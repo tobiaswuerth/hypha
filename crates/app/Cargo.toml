@@ -1,0 +1,16 @@
+[package]
+name = "hypha-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+hypha-domain = { workspace = true }
+hypha-store = { workspace = true }
+
+[dev-dependencies]
+hypha-testkit = { workspace = true }

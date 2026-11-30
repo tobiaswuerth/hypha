@@ -1,0 +1,79 @@
+use std::error::Error;
+use std::fs;
+use std::path::Path;
+
+use hypha_testkit::fresh;
+use xtask::shape::violations;
+use xtask::workspace::{Member, Source, Workspace, read};
+
+const BASE: &str = env!("CARGO_TARGET_TMPDIR");
+
+#[test]
+fn a_workspace_is_read_with_every_source_of_every_member_in_order() -> Result<(), Box<dyn Error>> {
+    let root = fresh(BASE, "reading")?;
+    for folder in ["crates/one/src/deep", "crates/one/tests", "xtask/src"] {
+        fs::create_dir_all(root.join(folder))?;
+    }
+    let files = [
+        ("Cargo.toml", "root"),
+        ("crates/one/Cargo.toml", "one"),
+        ("crates/one/src/lib.rs", "lib"),
+        ("crates/one/src/deep/part.rs", "part"),
+        ("crates/one/src/notes.txt", "notes"),
+        ("crates/one/tests/one.rs", "test"),
+        ("xtask/Cargo.toml", "tools"),
+        ("xtask/src/main.rs", "main"),
+    ];
+    for (path, text) in files {
+        fs::write(root.join(path), text)?;
+    }
+    let source = |path: &str, text: &str| Source {
+        path: path.to_owned(),
+        text: text.to_owned(),
+    };
+    let one = Member {
+        folder: "crates/one".to_owned(),
+        manifest: "one".to_owned(),
+        sources: vec![
+            source("crates/one/src/deep/part.rs", "part"),
+            source("crates/one/src/lib.rs", "lib"),
+            source("crates/one/tests/one.rs", "test"),
+        ],
+    };
+    let tools = Member {
+        folder: "xtask".to_owned(),
+        manifest: "tools".to_owned(),
+        sources: vec![source("xtask/src/main.rs", "main")],
+    };
+    assert_eq!(
+        read(&root)?,
+        Workspace {
+            manifest: "root".to_owned(),
+            members: vec![one, tools]
+        }
+    );
+    Ok(())
+}
+
+#[test]
+fn a_folder_that_is_no_workspace_is_not_read() -> Result<(), Box<dyn Error>> {
+    assert!(read(&fresh(BASE, "unreadable")?).is_err());
+    Ok(())
+}
+
+#[test]
+fn a_source_that_cannot_be_read_fails_the_reading() -> Result<(), Box<dyn Error>> {
+    let root = fresh(BASE, "folder-named-as-a-source")?;
+    fs::create_dir_all(root.join("crates/one/src/deep/folder.rs"))?;
+    fs::write(root.join("Cargo.toml"), "root")?;
+    fs::write(root.join("crates/one/Cargo.toml"), "one")?;
+    assert!(read(&root).is_err());
+    Ok(())
+}
+
+#[test]
+fn this_workspace_has_no_violation() -> Result<(), Box<dyn Error>> {
+    let found = violations(&read(&Path::new(env!("CARGO_MANIFEST_DIR")).join(".."))?);
+    assert_eq!(found, Vec::new(), "{found:#?}");
+    Ok(())
+}
