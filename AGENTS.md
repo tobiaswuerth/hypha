@@ -2,6 +2,9 @@
 
 A change is done when `cargo xtask gate` ends with `xtask: passed`. Quote that line in your report.
 
+Tests cover 100% of the code: every line and every function of every crate, `xtask` included. The gate fails at
+one line or one function less, and no code is exempt.
+
 [README.md](README.md) says what Hypha is to become. Before you change a crate, read its `README.md`.
 
 ## Where code goes
@@ -11,41 +14,92 @@ Decide in `domain`, act at the edge.
 - `domain` decides from values: pure functions and immutable values.
 - `store` observes and writes the disk. It decides nothing.
 - `app` runs a use case: observe with `store`, decide with `domain`, answer.
-- `cli` and `mcp` translate between the outside and `app`.
+- `cli` and `mcp` translate between the outside and `app`. `mcp` serves stdin and stdout itself and waits on a timer
+  for the heartbeat.
 - `hypha`, the binary, reads the arguments and the environment and writes the streams.
 
-A function that needs the time, a random value or a setting takes it as a parameter. The binary reads it once and
-passes it down in `Setting`.
+A function that needs the time, a random value or a setting takes it as a parameter. The binary reads the settings
+once and passes them down in `Setting`, and the time and an entropy value in each `Call`.
 
 ## A change, step by step
 
 1. Write a test of the behaviour in the crate's `tests/`, through public functions. Done when it fails for the
    reason you expect.
 2. Change the code. Done when that test passes.
-3. Run `cargo xtask gate`. Done when it ends with `xtask: passed`.
+3. Run `git add -N <file>` for each new file, then `cargo xtask gate`. Done when it ends with `xtask: passed`.
 4. A change a user can see gets a line under "Unreleased" in `CHANGELOG.md`. A change of what a crate does gets its
    `README.md` updated.
 
 ## A new verb
 
-1. `app`: write the use case and its `Verb`, and add the verb to `VERBS`. The command line has it from then on.
-2. `mcp`: if agents get it, add a `#[tool]` function that runs the verb.
-3. `README.md`: add its row to the table of commands.
+1. `app`: write the verb's module `crates/app/src/verbs/<name>.rs` with its `pub const` `Verb`: summary, whether
+   agents get it, its tail, how it opens the store, its parameters and the function that runs it. Add its entry to
+   `VERBS`. The command line has it from then on, and so does the MCP server when agents get it, with a schema built
+   from the parameters.
+2. `README.md`: add its row to the table of commands.
 
-Tests hold all three to `VERBS`.
+The verb reads the time and an entropy value from its `Call`, never from a clock: the binary passes both in for each
+command, and `hypha mcp` receives the binary's `now` and `entropy` functions and calls them for each tool call.
+
+Tests hold the command line, the MCP tools and the table to `VERBS`.
+
+## The gate
+
+`cargo xtask gate` runs five sessions, the fast ones first, and stops at the first that fails. `cargo xtask <session>`
+runs one.
+
+| Session | Holds |
+|---|---|
+| `files` | git tracks or ignores every file; tracked text has no byte order mark, conflict marker or path into your home folder, ends with a newline and stays under 512 KiB |
+| `fmt` | `cargo fmt --all --check` |
+| `shape` | each crate's dependencies to its layer row; the pinned configuration; each effect in its home crate; every file declared by a `mod` line; the lessons of earlier bugs; no comments, no silenced lint, no file over 400 lines |
+| `lint` | `cargo clippy --workspace --all-targets --locked` against the lint table |
+| `test` | every test passes, and the tests run every line and every function (`cargo llvm-cov`) |
 
 ## When a check fails
 
 Each finding says what to change: change the code. The lint table and `[workspace.metadata.layers]` in `Cargo.toml`,
-and the rules in `xtask`, change only with the maintainer's approval. When you think a check is wrong, stop and ask.
+and the rules in `xtask`, change only with the maintainer's approval; the lint table together with its copy in
+`xtask/src/pinned.rs`. When you think a check is wrong, stop and ask.
 
 What the checks do not say for themselves:
 
 - Names, types and tests carry the meaning. The code holds no comments.
 - A message to a user or an agent names the fix: `no project in <folder> or above it: run hypha init ...`.
 - Tests return `Result` and use `?`, since `unwrap`, `expect` and `panic!` are denied in tests too.
-- A test that needs a folder takes it from `hypha_testkit::fresh(env!("CARGO_TARGET_TMPDIR"), "<name>")`.
-- The gate counts lines. A closure or a `?` on a line of its own is a line: write the test that takes that path.
+- Nothing is indexed with `[]`: code uses `.get(..)`, `.first()`, `split_at_checked` or `.chars().take(n)`, tests
+  `.first().ok_or(..)?` or a slice pattern.
+- A test that needs a folder takes it from `hypha_testkit::fresh!("<name>")`: a folder outside the repository, kept
+  apart per checkout and per crate.
+- A test reads no clock and does not sleep: it passes the time in as a value, or waits for the outcome (joins the
+  thread, waits on the child). A later bug adds its lesson as a row of `LESSONS` in `xtask/src/lessons.rs`.
+- Cargo runs with `--locked`: a change of dependencies commits its `Cargo.lock`.
+- Coverage counts lines and functions. A closure or a `?` on a line of its own is a line, and a closure that never
+  runs is a function: write the test that takes that path, or map errors with a named function
+  (`.map_err(storage)`) that other tests already run.
+
+## Pins moved by hand
+
+Dependabot moves the crates and the actions once a month. Move these by hand, each to a release at least 7 days old:
+
+| Pin | Where |
+|---|---|
+| Rust toolchain | `rust-toolchain.toml` |
+| cargo-llvm-cov | `SETUP` in `xtask/src/gate.rs` |
+| actionlint, with its sha256 | job `workflows` in `.github/workflows/ci.yml` |
+| zizmor | job `workflows` in `.github/workflows/ci.yml` |
+| cargo-audit | `.github/workflows/audit.yml` |
+
+## Before the first release
+
+- Commit `crates/store/tests/layouts/0001.sql` and hold each `LAYOUT[i]` to its copy byte for byte, so that a
+  released layout step is never edited.
+- A package job: a release build on each system that answers `--version` and `doctor`; a static C runtime on
+  Windows, an older glibc or musl on Linux.
+- A release workflow that builds the commit CI tested (`workflow_run`), takes the dated `CHANGELOG.md` section as its
+  notes, and publishes every target or none.
+- `THIRD-PARTY-NOTICES` from cargo-about in every archive; cargo-deny's `licenses` and `sources` checks.
+- With the sessions that need them: a contract snapshot of every verb, and property tests with a fixed seed.
 
 ## Setup
 

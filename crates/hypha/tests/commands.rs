@@ -1,65 +1,98 @@
+mod common;
+
 use std::error::Error;
-use std::path::Path;
-use std::process::{Command, Output};
 
+use common::{hypha, said};
 use hypha_testkit::fresh;
-
-const BASE: &str = env!("CARGO_TARGET_TMPDIR");
-const SYNCED: [&str; 3] = ["OneDrive", "OneDriveCommercial", "OneDriveConsumer"];
-
-fn hypha(folder: &Path, argument: &str) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_hypha"));
-    command.arg(argument).current_dir(folder).env_remove("HYPHA_AGENT");
-    for name in SYNCED {
-        command.env_remove(name);
-    }
-    command
-}
-
-fn said(output: &Output) -> (bool, String, String) {
-    let texts = [&output.stdout, &output.stderr].map(|text| String::from_utf8_lossy(text).into_owned());
-    let [told, complained] = texts;
-    (output.status.success(), told, complained)
-}
 
 #[test]
 fn the_version_is_that_of_the_workspace() -> Result<(), Box<dyn Error>> {
-    let folder = fresh(BASE, "version")?;
+    let folder = fresh!("version")?;
     let expected = format!("hypha {}\n", env!("CARGO_PKG_VERSION"));
     assert_eq!(
-        said(&hypha(&folder, "--version").output()?),
+        said(&hypha(&folder, None).arg("--version").output()?),
         (true, expected, String::new())
     );
     Ok(())
 }
 
 #[test]
-fn init_creates_the_store_and_orient_finds_it_under_the_agents_name() -> Result<(), Box<dyn Error>> {
-    let folder = fresh(BASE, "commands")?;
-    let (created, briefing, _) = said(&hypha(&folder, "init").output()?);
+fn init_creates_the_store_and_says_how_to_set_up_the_agents() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("commands")?;
+    let (created, told, _) = said(&hypha(&folder, None).arg("init").output()?);
     assert!(created);
     assert!(folder.join(".hypha").join("store.db").is_file());
-    assert!(briefing.contains("YOU        unnamed"));
-    assert!(briefing.ends_with("ATTENTION  none\n"));
-    let (oriented, briefing, _) = said(&hypha(&folder, "orient").env("HYPHA_AGENT", "a").output()?);
-    assert!(oriented);
-    assert!(briefing.contains("YOU        agent a\n"));
+    assert!(told.starts_with(&format!("created the project in {}\n", folder.display())));
+    assert!(told.contains("\n  command  hypha\n  args     mcp\n"));
+    assert!(told.ends_with("set HYPHA_AGENT=<your name> first.\n"));
     Ok(())
 }
 
 #[test]
-fn a_project_in_a_synced_folder_is_told_so() -> Result<(), Box<dyn Error>> {
-    let folder = fresh(BASE, "synced")?;
-    let (created, briefing, _) = said(&hypha(&folder, "init").env("OneDriveCommercial", BASE).output()?);
-    assert!(created);
-    assert!(briefing.contains("ATTENTION  1\n  ! The store lies in the synced folder"));
+fn orient_acts_as_the_human_without_a_name_and_tells_an_agent_the_news() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("orient")?;
+    assert!(hypha(&folder, None).arg("init").output()?.status.success());
+    let (oriented, briefing, _) = said(&hypha(&folder, None).arg("orient").output()?);
+    assert!(oriented);
+    assert!(briefing.contains("YOU        human, HYPHA_AGENT not set: an agent sets HYPHA_AGENT=<its name>; you set"));
+    assert!(!briefing.contains("SINCE YOUR LAST CALL"));
+    let (oriented, briefing, _) = said(&hypha(&folder, Some("a")).arg("orient").output()?);
+    assert!(oriented);
+    assert!(briefing.contains("YOU        agent a\n"));
+    assert!(briefing.contains("SINCE YOUR LAST CALL  first call of a"));
+    Ok(())
+}
+
+#[test]
+fn the_human_adds_and_hints_and_an_agent_finds_and_hears_it() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("knowledge")?;
+    assert!(hypha(&folder, None).arg("init").output()?.status.success());
+    assert!(hypha(&folder, Some("a")).arg("orient").output()?.status.success());
+    let task = [
+        "add",
+        "task",
+        "Parse tables",
+        "--tags",
+        "pdf",
+        "--tags",
+        "tables",
+        "--priority",
+        "1",
+    ];
+    let (added, told, _) = said(&hypha(&folder, None).args(task).output()?);
+    assert!(added);
+    let id = told
+        .strip_prefix("added ")
+        .and_then(|rest| rest.split_whitespace().next())
+        .ok_or("no id in the answer")?;
+    assert!(!told.contains("SINCE YOUR LAST CALL"));
+    let (hinted, sent, _) = said(
+        &hypha(&folder, None)
+            .args(["hint", "Parse first", "--to", "a"])
+            .output()?,
+    );
+    assert!(hinted);
+    assert!(sent.contains("\nto a\n"));
+    let (found, listed, _) = said(
+        &hypha(&folder, Some("a"))
+            .args(["find", "pars", "--kind", "task"])
+            .output()?,
+    );
+    assert!(found);
+    assert!(listed.starts_with(&format!("found 1 node\n{id} task open \"Parse tables\"\n")));
+    assert!(listed.contains("! h-"));
+    let (shown, read, _) = said(&hypha(&folder, None).args(["show", id]).output()?);
+    assert!(shown);
+    assert!(read.starts_with(&format!(
+        "{id} task open v1 p1 \"Parse tables\"\ntags       pdf, tables\n"
+    )));
     Ok(())
 }
 
 #[test]
 fn a_failure_goes_to_the_error_stream_and_fails_the_command() -> Result<(), Box<dyn Error>> {
-    let folder = fresh(BASE, "failure")?;
-    let (oriented, told, complained) = said(&hypha(&folder, "orient").output()?);
+    let folder = fresh!("failure")?;
+    let (oriented, told, complained) = said(&hypha(&folder, None).arg("orient").output()?);
     assert!(!oriented);
     assert_eq!(told, "");
     assert!(complained.starts_with("error: no project in "));

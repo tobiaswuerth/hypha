@@ -1,23 +1,64 @@
 # store
 
-Creates, finds and opens a project's SQLite store on disk and reports how it runs.
+Creates, finds and opens a project's SQLite store, and reads and writes the graph inside one transaction at a time.
 
 ## Inputs & outputs
 
-- In: a project's folder (`create`), or any folder in or below a project (`find`).
-- Out: the file `.hypha/store.db` in the project's folder; a `Site` (project folder, store path, journal mode); the
-  failures `exists`, `missing` and `storage`.
+- In: a project's folder (`create`), any folder in or below a project or its git worktrees (`find`), a `Site` and a
+  closure over a `Ledger` (`write`, `read`), and domain values to write: `Node`, `Link`, `Change`, `Checkpoint`,
+  `Agent`, `Lease`, a `Grab` for a claim, a `Filter` for a list.
+- Out: the file `.hypha/store.db` and `.hypha/.gitignore`; a `Site` (project folder, store path, journal mode); domain
+  values read back; the failures `exists`, `missing`, `refused` and `storage`.
 
 ## Core functionality
 
-- Creates the folder `.hypha` and the database `store.db` in it, and refuses a project that already has its store.
-- Finds a project by walking up from a folder to the first one that holds `.hypha/store.db`.
-- Opens the database with a busy timeout of `BUSY_MILLISECONDS` (5,000) and asks for the journal mode `wal`.
-- Reports the journal mode SQLite answered, which is another one where `wal` is not possible.
-- Reports the version of the SQLite that is compiled into the binary (`sqlite`).
+- `create` refuses a folder in or below a git worktree, whose `.git` file names the main checkout (`run hypha init
+  in <main checkout>`), a folder below a project, as `find` would see it from there, and a folder that holds a store
+  already, each naming the folder to use; it writes `.hypha/.gitignore` with `*`, creates the database in journal mode
+  `wal` and migrates it. Of two concurrent creations, one wins and the other gets `exists`. When writing
+  `.gitignore` or setting `wal` fails, it removes the new store again, so that `init` can run once more.
+- `find` walks up from a folder. At a git worktree it uses the store of the main checkout when that has one (domain
+  `main_checkout`); otherwise the first folder that holds `.hypha/store.db` is the project.
+- Opening sets a busy timeout of `BUSY_MILLISECONDS` (5,000), `synchronous=NORMAL` and `foreign_keys=ON`, reads the
+  journal mode without setting it, and reads `PRAGMA user_version`, which counts the steps of `LAYOUT` applied. Only
+  when steps are missing does it take `BEGIN IMMEDIATE`, read the count again and apply them, so that opening a
+  current store writes nothing. A store with more steps than this binary knows is refused (`upgrade hypha`).
+- `LAYOUT` step 1: the tables `node`, `link`, `change` (with `seq`), `checkpoint`, `agent` and `lease`, and the
+  full-text index `node_text` over title and body, kept by triggers.
+- `write` runs its closure in `BEGIN IMMEDIATE` and commits on `Ok`; an `Err` rolls everything back. `read` runs a
+  deferred transaction on a connection that cannot write.
+- `Ledger` reads: a node, nodes by `Filter` (kind, status, area and the areas below it, owner, author, recipient, a
+  linked node and relation, changed after a seq; newest first), the areas in use, links of a node both ways with the
+  node at the other end, links by relation, blockers of a task, every `blocks` link with its blocker, claims of an
+  actor, live claims (domain `live`), checkpoints of a task (newest first), changes after a seq, the history of one
+  entity, the newest seq, agents, a lease, `integrity`.
+- `Ledger` writes that return `true` when they wrote a row: `insert_node` (`false` when the id is taken),
+  `set_fields`, `set_status` (also frees a claim), `set_review` (only when the flag differs), `insert_link`,
+  `delete_link`, `insert_checkpoint`, `register`, `record` and `advance` for agents (`advance` also when it keeps the
+  later cursor), `depart` (clears an agent's session while it is still the one given), `take_lease` and
+  `release_lease`. `append` returns the new seq.
+- `claim` is one compare-and-set: it takes a task that is open, or claimed with a lease that ran out, `GRACE_SECONDS`
+  included, or any claim when `force` is set, and only when every blocker is settled. It raises the fence and
+  returns it, or `None` when the guard refused.
+- `renew` sets `lease_until` to the later of the old and the new expiry for the claims of one owner and session, and
+  returns how many it renewed; `renew_task` does so for one task the owner holds and returns `true` when it did.
+- `mark_review` flags the nodes that derive from a node, transitively and safe against cycles, and the targets of
+  its `answers`, `supports` and `opposes`, and returns their ids. It neither flags nor follows the node named as its
+  successor.
+- `search` quotes each word as a prefix (`"word"*`), wants every word first, best match (`bm25`) first, and falls
+  back to any word, flagged `partial`. `similar` finds nodes whose titles share at least half of a title's words
+  (without `STOP_WORDS`); `strong` when a node of the same kind has all of them.
+- `words` splits a text where FTS5 does: a word is a run of letters, digits and combining marks. A `ü` written as
+  `u` and U+0308 stays inside its word, and FTS5 matches that word to `Müller` and `Muller` alike.
 
 ## Notes
 
 - The only shipped crate that touches the disk, and the only crate that depends on `rusqlite`, whose feature
-  `bundled` compiles SQLite into the binary.
-- The store has no tables yet.
+  `bundled` compiles SQLite with FTS5 into the binary.
+- It decides nothing: `app` reads, asks `domain`, and writes inside one `write`. Version checks, transitions, link
+  rules and ids are domain's; `insert_node` stores the `created_seq` it is given.
+- Refusals come from reads, never from SQLite errors. Every `rusqlite` error, a foreign key included, becomes code
+  `storage` with the store's path; so does a kind, status, relation or operation in a row that this binary does not
+  know. A store that stays locked by other calls past the busy timeout answers `<store> stayed busy with other calls
+  for 5 s, so this call wrote nothing: try again`; `busy` tells that failure apart from the others.
+- Sessions are `u64` in domain and signed integers in SQLite; the bits are kept as they are.

@@ -1,21 +1,28 @@
 # hypha
 
-The binary and the edge: reads the arguments and the environment, runs a verb or the MCP server, writes the answer and
-sets the exit code.
+The binary and the edge: reads the arguments and the environment, owns the clock and the randomness, runs a verb or
+the MCP server, writes the answer and sets the exit code.
 
 ## Inputs & outputs
 
-- In: the arguments; the working folder; `HYPHA_AGENT`; `OneDrive`, `OneDriveCommercial` and `OneDriveConsumer`.
+- In: the arguments; the working folder; `HYPHA_AGENT`; the system clock.
 - Out: the answer on stdout with exit code 0, or the error on stderr with exit code 1.
 
 ## Core functionality
 
-- Reads the environment once into a `Setting` and passes it down.
-- Runs a verb (`hypha init`, `hypha orient`) or serves MCP (`hypha mcp`), as `cli` read the arguments.
-- Takes an empty `HYPHA_AGENT` as no name.
-- Takes the three OneDrive variables as the synced folders.
+- Reads the environment once into a `Setting` and passes it down, with the claim length of the interface:
+  `CLI_LEASE_SECONDS` for a command, `MCP_LEASE_SECONDS` for the server.
+- Runs a verb through `perform` with a `Call` of the time and one entropy value, or serves MCP (`hypha mcp`) with the
+  two functions `now` and `entropy`: the server calls both for every tool call, and `now` for every heartbeat.
+- `now` is the unix time in seconds; `entropy` hashes the nanoseconds since the epoch with a fresh `RandomState`.
+- Takes an empty `HYPHA_AGENT` as no name: a command then acts as the human.
 
 ## Notes
 
-- The only shipped crate that may read the environment, a clock or a stream, or set the exit code.
-- Its tests run the built binary, as a command and as an MCP server.
+- The only shipped crate that may read the environment, a clock or randomness, or set the exit code. It writes a
+  command's answer to stdout or stderr; `mcp` serves MCP over stdin and stdout itself and waits on a tokio timer for
+  the heartbeat.
+- Its tests run the built binary, as a command and as an MCP server, and hold the docs and messages to `VERBS`. Five
+  agents race for thirty tasks, each call a process of its own, released together by a barrier: every task is
+  claimed once with fence 1, and SQLite's integrity check passes. Two agents and the human work through a goal on the
+  command line.

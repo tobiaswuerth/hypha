@@ -1,4 +1,4 @@
-use xtask::scan::{Scanned, scan};
+use xtask::scan::{Scanned, paths, scan, words};
 
 fn code(text: &str) -> String {
     scan(text).code
@@ -76,4 +76,13 @@ fn characters_leave_the_code_and_lifetimes_stay() {
     );
     assert_eq!(code("impl<'a> Holder<'a> {}"), "impl<'a> Holder<'a> {}");
     assert_eq!(code("let open = '\\"), "let open = ");
+}
+
+#[test]
+fn a_line_splits_into_words_and_into_paths_that_keep_their_colons() {
+    let line = "places.iter().any(std::path::Path::exists_now)";
+    let found: Vec<&str> = words(line).filter(|word| !word.is_empty()).collect();
+    assert_eq!(found, ["places", "iter", "any", "std", "path", "Path", "exists_now"]);
+    let found: Vec<&str> = paths(line).filter(|path| !path.is_empty()).collect();
+    assert_eq!(found, ["places", "iter", "any", "std::path::Path::exists_now"]);
 }

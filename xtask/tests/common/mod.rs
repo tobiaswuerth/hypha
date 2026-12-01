@@ -1,13 +1,11 @@
+use xtask::pinned::{ALIAS, LINTS};
+use xtask::shape::violations;
 use xtask::workspace::{Member, Source, Workspace};
 
-const ROOT: &str = r#"
-[workspace]
-members = ["crates/app", "crates/store"]
-
-[workspace.metadata.layers]
-hypha-app = ["hypha-store", "hypha-testkit"]
-hypha-store = ["rusqlite"]
-"#;
+const MEMBERS: &str = "[workspace]\nmembers = [\"crates/app\", \"crates/store\"]\n";
+const RELEASE: &str = "[profile.release]\noverflow-checks = true\n";
+const LAYERS: &str =
+    "[workspace.metadata.layers]\nhypha-app = [\"hypha-store\", \"hypha-testkit\"]\nhypha-store = [\"rusqlite\"]\n";
 
 pub fn manifest(name: &str, dependencies: &str) -> String {
     format!(
@@ -25,6 +23,7 @@ pub fn member(folder: &str, manifest: String, sources: &[(&str, &str)]) -> Membe
         folder: folder.to_owned(),
         manifest,
         sources: sources.collect(),
+        unread: Vec::new(),
     }
 }
 
@@ -40,7 +39,14 @@ pub fn sound(app: &[(&str, &str)], store: &[(&str, &str)]) -> Workspace {
         store,
     );
     Workspace {
-        manifest: ROOT.to_owned(),
+        manifest: format!("{MEMBERS}\n{LINTS}\n{RELEASE}\n{LAYERS}"),
+        config: format!("[alias]\nxtask = \"{ALIAS}\"\n"),
+        clippy_files: Vec::new(),
+        cargo_files: Vec::new(),
         members: vec![app, store],
     }
+}
+
+pub fn problems(workspace: &Workspace) -> Vec<String> {
+    violations(workspace).iter().map(ToString::to_string).collect()
 }

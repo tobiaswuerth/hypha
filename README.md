@@ -6,9 +6,24 @@ on the command line. It needs no server: every agent's process opens the same SQ
 
 ## Status
 
-A scaffold. The workspace, its gate and one path through every layer exist: `hypha init` creates a project's store,
-and `hypha orient` briefs on it, on the command line and as an MCP tool. The graph is not built yet; the sections
-"Goal", "Scope" and "Design" say what it is to become, "Plan" in which order.
+Ready for a first trial with a few agents on one machine. Steps 0 and 1 of the plan below are done but for the live
+status, and step 2 but for the text mirror; nothing is released yet. What works:
+
+- The commands of the table below, on the command line and, for agents, as MCP tools. `hypha init` creates a
+  project's store and says how to set up the agents; `hypha orient` briefs an agent on its claims, the goals, what
+  others work on, what is ready and what needs attention.
+- Work: agents claim with `hypha next --claim`, save where a task stands with `hypha checkpoint` and finish it with
+  `hypha conclude`; claims expire unless renewed, and when nothing is ready one agent at a time plans what comes next.
+- Knowledge: agents and you record and change it with `hypha add` and `hypha update`, read it with `hypha show` and
+  `hypha find`, and audit it with `hypha review`.
+- You watch with `hypha status` and steer with `hypha hint`. Every answer to an agent tells what changed since its
+  last call.
+- Tests run the built binary: five agents race for thirty tasks, each call a process of its own, and claim each task
+  exactly once; an MCP client drives the server; two agents and the human work through a goal on the command line.
+
+Not yet: a text mirror of the graph, export and import, a web view, a live status that refreshes itself, and keeping
+a retried call from acting twice. The sections "Goal", "Scope" and "Design" say what Hypha is to become, "Plan" in
+which order.
 
 ## Goal
 
@@ -30,7 +45,7 @@ Hypha holds state and structure. It does no reasoning and calls no model.
 | Hypha holds | Something else holds |
 |---|---|
 | Tasks, claims, findings, hypotheses, decisions and summaries, with their links and their history | Code, raw output and long documents: git and files |
-| Conclusions, with pointers to the evidence | The evidence itself, and search in it: a tool such as [sift](https://github.com/tobiaswuerth/sift) |
+| Conclusions, with pointers to the evidence | The evidence itself, and search in it: files and a search tool |
 | What a project knows, shared by its agents | What one agent knows about you: the harness's own memory |
 | Who works on what | Starting, stopping and showing agents: the harness and your terminals |
 
@@ -47,10 +62,9 @@ No server is needed, because its jobs move elsewhere:
 | Hand out work without collisions | A claim is one atomic write; it expires unless its process renews it |
 | Decide what comes next | An agenda computed from the graph, and you |
 | Notice dead agents | Their claims run out |
-| Tell agents the news | Every answer ends with what changed since that agent's last call |
+| Tell agents the news | Every answer tells what changed since that agent's last call |
 
-Two conditions follow: the store lies on a local disk that no sync client touches, and all agents run on the same
-side of the border between Windows and WSL.
+Two conditions follow: the store lies on a local disk, and all agents run on one machine in the same operating system.
 
 The graph is to hold eight kinds of node (goal, task, question, hypothesis, finding, decision, hint, summary) and
 typed links between them (blocks, part of, derived from, supports, opposes, supersedes, answers, tests, relates).
@@ -63,8 +77,8 @@ Its rules:
 - Every answer is small: ids and one line each, detail on request.
 - The database is the one source of truth. Text exports are one-way.
 
-Agents are to get nine tools: `orient`, `next`, `show`, `find`, `add`, `update`, `checkpoint`, `conclude` and
-`review`. The command line has the same verbs, and more for you: a live status, hints to agents, a web view.
+Agents are to get the verbs that work on the graph as tools; the table of commands marks them "agents and you". The
+command line has the same verbs, and more for you: a live status, hints to agents, a web view.
 
 ## Commands
 
@@ -72,9 +86,52 @@ Agents are to get nine tools: `orient`, `next`, `show`, `find`, `add`, `update`,
 |---|---|---|
 | `hypha init` | Create the project's store in the current folder | you |
 | `hypha orient` | Where am I, and does anything need my attention? | agents and you |
+| `hypha next` | What should I work on next? With --claim, take it | agents and you |
+| `hypha show` | What does this node hold, and how is it linked? | agents and you |
+| `hypha find` | Which nodes match these words or filters? | agents and you |
+| `hypha add` | Record a goal, task, question, hypothesis, finding, decision, hint or summary | agents and you |
+| `hypha update` | Change a node's fields, status or links | agents and you |
+| `hypha checkpoint` | Save where my claimed task stands, so that anyone can go on from here | agents and you |
+| `hypha conclude` | Finish my claimed task with its findings, or hand it back | agents and you |
+| `hypha review` | What in the graph needs checking or fixing? | agents and you |
+| `hypha status` | What are the agents doing, and what needs me? | you |
+| `hypha hint` | Tell one agent or all of them what to look at | you |
 
-`hypha mcp` serves the agents' commands as tools over stdin and stdout. Every agent's harness starts its own. The
-environment variable `HYPHA_AGENT` names the agent.
+`hypha mcp` serves the agents' commands as tools over stdin and stdout, with a schema built from each command's
+parameters. Every agent's harness starts its own; it renews the agent's claims every 5 minutes while it runs. The
+environment variable `HYPHA_AGENT` names the agent. Without it a command acts as the human, and the server acts under
+a nickname such as `amber-fox-7k2q`; `hypha next --claim`, `hypha checkpoint` and `hypha conclude` on the command
+line need the name, and the human claims as `HYPHA_AGENT=human`. `hypha <command> --help` lists a command's
+parameters.
+
+A claim lasts an hour from the command line and 15 minutes through MCP, renewed by every call and the heartbeat, and
+5 minutes of grace follow before another agent may take the task. Each claim and takeover raises the task's fence.
+The human takes over any claim; an agent takes over one that went an hour without a checkpoint. A refused write of an
+agent whose claim was taken over keeps its checkpoint as a late one.
+
+Every answer to an agent carries `SINCE YOUR LAST CALL`, at its end and in `orient` after `GOAL`: what others changed
+since its last call, the hints sent to it, also those sent before its first call, and a warning when another process
+acts under the same name. On the command line this needs `HYPHA_AGENT`; `init` and `hint` answer without it. `all`
+names every agent and is no name to act under.
+
+## Failure codes
+
+A command that fails writes `error: <message> [<code>]` to stderr and exits with 1; an MCP tool answers with the
+same text, marked as an error. The message names the fix, the code the kind of failure. What changed since the last
+call follows on the next lines, unless the arguments were refused before the store was opened. Usage errors the
+command line finds itself, such as an unknown flag or a word where a number belongs, print the parser's message and
+usage without a code.
+
+| Code | Means |
+|---|---|
+| `exists` | What is to be created exists already, such as a project in the folder or above it, or no free id is left |
+| `missing` | What is asked for does not exist, such as a project in the folder or above it |
+| `storage` | The store cannot be opened, read or written, stayed busy with other calls for 5 s, or a newer Hypha wrote it |
+| `protocol` | The MCP session could not start or broke off |
+| `argument` | A value is malformed or unknown, such as a title of two lines or a status its kind does not have |
+| `refused` | The graph's rules forbid it, such as `init` in a git worktree or a `blocks` link that closes a cycle |
+| `conflict` | The node changed since it was read, or its version is not the one given, or someone else claimed the task |
+| `similar` | A node of the same kind with the same words exists already |
 
 ## Setup
 
@@ -86,19 +143,28 @@ cargo install --locked --path crates/hypha
 hypha init
 ```
 
-Run `hypha init` in the project's folder. Then register the server in each harness. Hermes takes it in a profile's
-`config.yaml`:
+Run `hypha init` in the project's folder; it prints the next steps:
 
-```yaml
-mcp_servers:
-  hypha:
-    command: hypha
-    args: [mcp]
-    env:
-      HYPHA_AGENT: a
-```
+1. Register Hypha as an MCP server over stdio in each agent's harness: command `hypha`, arguments `mcp`, and the
+   agent's name in the environment variable `HYPHA_AGENT`. Many harnesses take a server in this shape:
 
-Claude Code takes the same three values in the project's `.mcp.json`.
+   ```json
+   { "command": "hypha", "args": ["mcp"], "env": { "HYPHA_AGENT": "a" } }
+   ```
+
+   The server looks for the project in the folder it starts in and the folders above it, as every command does: have
+   the harness start it in the project's folder, and set the working folder (often `cwd`) where the configuration
+   takes one.
+2. Give each agent a name of its own, in the server's env. Not every harness passes its own environment on to the
+   servers it starts, so a name set only in the terminal may not arrive. When several agents share one
+   configuration, such as one kept in the project, leave `HYPHA_AGENT` out of it, set the variable in each terminal
+   before you start the harness there, and check that `hypha orient` names the agent under `YOU`. Without a name,
+   the server acts under a nickname such as `amber-fox-7k2q`, which lasts only as long as the process. When two
+   processes act under one name, their answers warn of it.
+3. Add the paragraph `hypha init` prints to the instructions every agent reads, such as the project's `AGENTS.md`.
+
+On the command line, `HYPHA_AGENT` names the caller as well: an agent that works through a terminal sets it there,
+and you set `HYPHA_AGENT=human` to claim a task yourself.
 
 ## Modules
 
@@ -107,24 +173,28 @@ row. `testkit` and `xtask` are not shipped.
 
 ### Module: domain
 
-Takes values that the other crates observed and decides from them alone: which concerns a store raises, and how
-answers and failures read.
+Takes values that the other crates observed and decides from them alone: the graph's kinds, statuses and relations
+and their rules, ids, which tasks are ready and in which order, which concerns a store raises, and how answers and
+failures read.
 It is pure: no I/O, no clock, no environment, no dependencies.
 
 Details: [crates/domain/README.md](crates/domain/README.md)
 
 ### Module: store
 
-Creates, finds and opens the SQLite file `.hypha/store.db` of a project and reports how it runs.
-It is the only shipped crate that touches the disk.
+Creates, finds and opens the SQLite file `.hypha/store.db` of a project, also from its git worktrees, migrates its
+tables, and reads and writes the graph in one transaction at a time: nodes, links, claims with leases and fences,
+checkpoints, the change log, agents, the planning lease and full-text search.
+It is the only shipped crate that touches the disk, and it decides nothing.
 
 Details: [crates/store/README.md](crates/store/README.md)
 
 ### Module: app
 
-Runs the use cases over a `Setting` of values: observe with `store`, decide with `domain`, answer.
-Its table `VERBS` is the one list of what Hypha can do; the command line, the MCP tools and the table of commands
-above are held to it by tests.
+Runs the use cases over a `Call` of values: check the arguments, observe with `store`, decide with `domain`, answer,
+and tell the agent what changed since its last call.
+Its table `VERBS` is the one list of what Hypha can do: the command line and the MCP tools are built from it, and the
+table of commands above is held to it by a test.
 
 Details: [crates/app/README.md](crates/app/README.md)
 
@@ -137,15 +207,15 @@ Details: [crates/cli/README.md](crates/cli/README.md)
 
 ### Module: mcp
 
-Serves the verbs that agents get as MCP tools over stdin and stdout.
+Serves the verbs that agents get as MCP tools over stdin and stdout, and renews the agent's claims meanwhile.
 One process serves one agent and ends when its client leaves.
 
 Details: [crates/mcp/README.md](crates/mcp/README.md)
 
 ### Module: hypha
 
-The binary, and the edge of the program: it reads the arguments and the environment once, passes them down as
-values, writes the answer and sets the exit code.
+The binary, and the edge of the program: it reads the arguments, the environment and the clock, draws the randomness,
+passes them down as values, writes the answer and sets the exit code.
 
 Details: [crates/hypha/README.md](crates/hypha/README.md)
 
@@ -158,8 +228,8 @@ Details: [crates/testkit/README.md](crates/testkit/README.md)
 
 ### Module: xtask
 
-Runs the gate, the checks every change must pass: format, lints, the shape of the workspace, and tests that run every
-line.
+Runs the gate, the checks every change must pass: clean files, format, the shape of the workspace, lints, and tests
+that run every line and every function.
 
 Details: [xtask/README.md](xtask/README.md)
 
@@ -170,9 +240,22 @@ cargo xtask setup
 cargo xtask gate
 ```
 
-`setup` installs the one tool the gate needs beyond the toolchain. A change is done when `gate` passes; CI runs the
-same command on Linux, macOS and Windows. [AGENTS.md](AGENTS.md) holds the rules for changes, for agents and people
-alike.
+`setup` installs the one tool the gate needs beyond the toolchain, cargo-llvm-cov. `gate` runs five sessions and
+stops at the first that fails: `files` (git tracks or ignores every file, and tracked text is clean), `fmt`, `shape`
+(layers, pinned configuration, effects at the edge, declared modules, lessons of earlier bugs), `lint` (clippy) and
+`test` (every test passes and runs every line and every function). A change is done when `gate` passes.
+
+On GitHub:
+
+- CI runs on every pull request and every push to main: the job `gate` runs `cargo xtask gate` on Linux, macOS and
+  Windows, the job `workflows` checks the workflows with actionlint and zizmor, and `gates`, the one required check,
+  passes when both do.
+- Audit runs every Monday and on demand: cargo-audit checks the crates of `Cargo.lock` against the known advisories.
+  A finding fails the run, which GitHub mails; it holds up no pull request.
+- Dependabot opens a pull request once a month for the minor and patch updates of the crates, and one for the
+  actions, each a release at least 7 days old.
+
+[AGENTS.md](AGENTS.md) holds the rules for changes, for agents and people alike.
 
 ## Plan
 

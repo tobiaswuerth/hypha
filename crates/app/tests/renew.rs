@@ -1,0 +1,69 @@
+mod common;
+
+use std::error::Error;
+
+use common::{NOW, claim, named, project, seed};
+use hypha_app::{MCP_LEASE_SECONDS, REVIEW, Setting, depart, integrity, perform, renew};
+use hypha_domain::answers::Code;
+use hypha_domain::kinds::Kind;
+use hypha_domain::values::Node;
+use hypha_store::{find, read};
+use hypha_testkit::fresh;
+
+#[test]
+fn renewal_extends_the_claims_of_one_session_and_keeps_the_later_expiry() -> Result<(), Box<dyn Error>> {
+    let setting = project("renewal")?;
+    for id in ["t-0001", "t-0002", "t-0003", "t-0004"] {
+        seed(&setting, Node::new(id, Kind::Task, "Parse tables"), "human")?;
+    }
+    claim(&setting, "t-0001", "a", 5, NOW + 100)?;
+    claim(&setting, "t-0002", "a", 6, NOW + 100)?;
+    claim(&setting, "t-0003", "b", 5, NOW + 100)?;
+    claim(&setting, "t-0004", "a", 5, NOW + 10 * setting.lease)?;
+    let of_a = named(&setting, "a", NOW).setting;
+    assert_eq!(renew(&of_a, "a", 5, NOW + 50)?, 2);
+    let site = find(&setting.directory)?;
+    let mut leases = Vec::new();
+    for id in ["t-0001", "t-0002", "t-0003", "t-0004"] {
+        let task = read(&site, |ledger| ledger.node(id))?.ok_or("no such task")?;
+        leases.extend(task.claim.map(|claim| claim.lease_until));
+    }
+    assert_eq!(
+        leases,
+        [NOW + 50 + setting.lease, NOW + 100, NOW + 100, NOW + 10 * setting.lease]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_session_that_departed_leaves_no_warning_for_the_next_session_of_its_agent() -> Result<(), Box<dyn Error>> {
+    let setting = project("departing")?;
+    let served = |session: u64| named(&setting, "a", NOW).in_session(session, "unused");
+    perform(&REVIEW, &served(5))?;
+    assert!(depart(&setting, "a", 5)?);
+    assert!(!depart(&setting, "a", 5)?);
+    let restarted = perform(&REVIEW, &served(6))?;
+    assert!(!restarted.contains("another process"), "{restarted}");
+    let beside = perform(&REVIEW, &served(7))?;
+    assert!(beside.contains("! another process also acts as a"), "{beside}");
+    Ok(())
+}
+
+#[test]
+fn renewal_without_a_project_fails_as_missing() -> Result<(), Box<dyn Error>> {
+    let away = Setting {
+        directory: fresh!("no-project")?,
+        agent: Some("a".to_owned()),
+        lease: MCP_LEASE_SECONDS,
+    };
+    let failure = renew(&away, "a", 5, NOW).err().ok_or("renewed without a project")?;
+    assert_eq!(failure.code, Code::Missing);
+    Ok(())
+}
+
+#[test]
+fn the_integrity_check_of_a_sound_store_says_ok() -> Result<(), Box<dyn Error>> {
+    let setting = project("integrity")?;
+    assert_eq!(integrity(&setting)?, ["ok"]);
+    Ok(())
+}

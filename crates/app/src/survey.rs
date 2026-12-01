@@ -1,0 +1,65 @@
+use std::collections::BTreeMap;
+
+use hypha_domain::answers::Failure;
+use hypha_domain::audit::{Concern, Survey, audit};
+use hypha_domain::relations::Relation;
+use hypha_domain::statuses::Status;
+use hypha_domain::values::{Change, Operation};
+use hypha_store::{Filter, Ledger};
+
+use crate::HUMAN;
+use crate::graph::last_checkpoint;
+
+pub const SURVEYED: [Relation; 5] = [
+    Relation::Blocks,
+    Relation::DerivedFrom,
+    Relation::Supports,
+    Relation::Opposes,
+    Relation::Tests,
+];
+
+pub fn concerns(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Concern>, Failure> {
+    Ok(audit(&survey(ledger, actor, now)?))
+}
+
+pub fn survey(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Survey, Failure> {
+    let nodes = ledger.nodes(&Filter::default())?;
+    let mut links = Vec::new();
+    for relation in SURVEYED {
+        links.extend(ledger.links_by(relation)?);
+    }
+    let mut causes = BTreeMap::new();
+    let mut verified = BTreeMap::new();
+    let mut checkpoints = BTreeMap::new();
+    for node in &nodes {
+        let id = node.id.clone();
+        if node.review {
+            causes.extend(last(ledger, &id, Operation::Review)?.map(|cause| (id.clone(), cause)));
+        }
+        if node.status == Status::Verified {
+            verified.extend(last(ledger, &id, Operation::Verify)?.map(|detail| (id.clone(), detail)));
+        }
+        if node.status == Status::Claimed {
+            checkpoints.extend(last_checkpoint(ledger, &id)?.map(|at| (id.clone(), at)));
+        }
+    }
+    Ok(Survey {
+        nodes,
+        links,
+        causes,
+        verified,
+        checkpoints,
+        actor: actor.to_owned(),
+        human: actor == HUMAN,
+        now,
+    })
+}
+
+fn last(ledger: &Ledger<'_>, id: &str, operation: Operation) -> Result<Option<String>, Failure> {
+    let history: Vec<Change> = ledger.history(id)?;
+    Ok(history
+        .into_iter()
+        .rev()
+        .find(|change| change.operation == operation)
+        .map(|change| change.detail))
+}

@@ -1,5 +1,10 @@
+pub mod effects;
+pub mod files;
 pub mod gate;
+pub mod lessons;
 pub mod manifests;
+pub mod modules;
+pub mod pinned;
 pub mod scan;
 pub mod shape;
 pub mod sources;

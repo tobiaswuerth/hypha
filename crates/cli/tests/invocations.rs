@@ -1,33 +1,132 @@
-use hypha_app::VERBS;
-use hypha_cli::{Invocation, Message, NAME, SERVE, SERVING, answer, parse};
+use hypha_app::{Arguments, Form, Given, ORIENT, Parameter, SERVE, VERBS, Verb};
+use hypha_cli::{Invocation, Message, NAME, SERVING, answer, parse, parse_with};
 use hypha_domain::answers::{Code, Failure};
+use hypha_domain::kinds::KIND_NAMES;
 
-fn invoked(arguments: &[&str]) -> Invocation {
-    let line: Vec<String> = [NAME]
+const PARAMETERS: [Parameter; 6] = [
+    Parameter::choice("kind", "the kind of node", &KIND_NAMES)
+        .positional()
+        .required(),
+    Parameter::text("title", "one line").positional(),
+    Parameter::number("count", "how many to list"),
+    Parameter::flag("claim", "take the task"),
+    Parameter::list("refs", "pointers to evidence, like src/a.rs#L10-20"),
+    Parameter::text("area", "a path like ingest/pdf"),
+];
+
+const PROBE: Verb = Verb {
+    name: "probe",
+    summary: "Echo the arguments",
+    parameters: &PARAMETERS,
+    ..ORIENT
+};
+
+const PROBES: [Verb; 1] = [PROBE];
+
+fn line(arguments: &[&str]) -> Vec<String> {
+    [NAME]
         .iter()
         .chain(arguments)
         .map(|&argument| argument.to_owned())
-        .collect();
-    parse(&line)
+        .collect()
 }
 
-fn said(arguments: &[&str]) -> Option<Message> {
-    match invoked(arguments) {
-        Invocation::Say(message) => Some(message),
-        Invocation::Run(_) | Invocation::Serve => None,
+fn invoked(arguments: &[&str]) -> Invocation {
+    parse(&line(arguments))
+}
+
+fn probed(arguments: &[&str]) -> Option<Arguments> {
+    match parse_with(&PROBES, &line(arguments)) {
+        Invocation::Run(verb, given) if verb.name == PROBE.name => Some(given),
+        Invocation::Run(..) | Invocation::Serve | Invocation::Say(_) => None,
+    }
+}
+
+fn said_by(verbs: &'static [Verb], arguments: &[&str]) -> Message {
+    match parse_with(verbs, &line(arguments)) {
+        Invocation::Say(message) => message,
+        Invocation::Run(..) | Invocation::Serve => Message {
+            text: String::new(),
+            failed: false,
+        },
     }
 }
 
 #[test]
 fn every_verb_of_the_table_is_a_command() {
     for verb in &VERBS {
-        assert!(matches!(invoked(&[verb.name]), Invocation::Run(found) if found.name == verb.name));
+        let needed = verb
+            .parameters
+            .iter()
+            .filter(|parameter| parameter.positional && parameter.required)
+            .map(|parameter| match parameter.form {
+                Form::Choice(choices) => choices.first().copied().unwrap_or_default(),
+                Form::Text | Form::Number | Form::Flag | Form::List => "x",
+            });
+        let words: Vec<&str> = [verb.name].into_iter().chain(needed).collect();
+        assert!(matches!(invoked(&words), Invocation::Run(found, _) if found.name == verb.name));
     }
 }
 
 #[test]
 fn mcp_serves() {
     assert!(matches!(invoked(&[SERVE]), Invocation::Serve));
+    assert!(matches!(parse_with(&PROBES, &line(&[SERVE])), Invocation::Serve));
+}
+
+#[test]
+fn every_form_of_parameter_is_read_into_the_arguments() {
+    let given = probed(&[
+        "probe", "finding", "Spans", "--count", "-2", "--claim", "--refs", "a.rs,b", "--refs", "c.rs", "--area", "x",
+    ]);
+    let expected = Arguments::default()
+        .with("kind", "finding")
+        .with("title", "Spans")
+        .with("count", -2_i64)
+        .with("claim", Given::Flag(true))
+        .with("refs", vec!["a.rs,b".to_owned(), "c.rs".to_owned()])
+        .with("area", "x");
+    assert_eq!(given, Some(expected));
+}
+
+#[test]
+fn parameters_left_out_are_not_given() {
+    assert_eq!(
+        probed(&["probe", "task"]),
+        Some(Arguments::default().with("kind", "task"))
+    );
+}
+
+#[test]
+fn a_choice_outside_its_list_is_refused_naming_the_choices() {
+    let refused = said_by(&PROBES, &["probe", "gizmo"]);
+    assert!(refused.failed);
+    assert!(refused.text.contains("gizmo"));
+    assert!(refused.text.contains("goal, task, question"));
+}
+
+#[test]
+fn a_missing_positional_or_a_wrong_number_is_refused() {
+    assert!(said_by(&PROBES, &["probe"]).failed);
+    let refused = said_by(&PROBES, &["probe", "task", "--count", "many"]);
+    assert!(refused.failed);
+    assert!(refused.text.contains("many"));
+}
+
+#[test]
+fn help_of_a_verb_lists_its_parameters_with_their_summaries() {
+    let help = said_by(&PROBES, &["probe", "--help"]);
+    assert!(!help.failed);
+    for parameter in &PARAMETERS {
+        assert!(
+            help.text.contains(parameter.summary),
+            "{} in {}",
+            parameter.summary,
+            help.text
+        );
+    }
+    assert!(help.text.contains("--refs <refs>"));
+    assert!(help.text.contains("--claim"));
 }
 
 #[test]
@@ -36,15 +135,12 @@ fn the_version_is_said_without_failing() {
         text: format!("{NAME} {}\n", env!("CARGO_PKG_VERSION")),
         failed: false,
     };
-    assert_eq!(said(&["--version"]), Some(expected));
+    assert_eq!(said_by(&VERBS, &["--version"]), expected);
 }
 
 #[test]
 fn help_lists_every_command_with_its_summary() {
-    let help = said(&["--help"]).unwrap_or(Message {
-        text: String::new(),
-        failed: true,
-    });
+    let help = said_by(&VERBS, &["--help"]);
     assert!(!help.failed);
     assert!(help.text.contains(SERVING));
     assert!(VERBS.iter().all(|verb| help.text.contains(verb.summary)));
@@ -52,20 +148,14 @@ fn help_lists_every_command_with_its_summary() {
 
 #[test]
 fn an_unknown_command_fails_and_names_it() {
-    let refused = said(&["wander"]).unwrap_or(Message {
-        text: String::new(),
-        failed: false,
-    });
+    let refused = said_by(&VERBS, &["wander"]);
     assert!(refused.failed);
     assert!(refused.text.contains("wander"));
 }
 
 #[test]
 fn no_command_fails_with_the_help() {
-    let refused = said(&[]).unwrap_or(Message {
-        text: String::new(),
-        failed: false,
-    });
+    let refused = said_by(&VERBS, &[]);
     assert!(refused.failed);
     assert!(refused.text.contains(SERVING));
 }

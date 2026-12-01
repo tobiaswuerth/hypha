@@ -1,19 +1,90 @@
 # app
 
-Holds the use cases, and the one table of verbs that the CLI, the MCP server and the root README are held to.
+Holds the use cases and the one table of verbs that the command line, the MCP tools and the root README are built
+from or held to.
 
 ## Inputs & outputs
 
-- In: a `Setting` of values (working folder, agent name, synced folders), read once by the binary.
-- Out: a `Briefing` or a `Failure` for each verb.
+- In: a `Call`: the `Setting` the binary read once (folder, agent name, the interface's claim `lease`), the actor,
+  whether it is named, its session, `now`, an `entropy` value and the `Arguments`.
+- Out: the answer as text, or a `Failure` whose message names the fix; the store's writes.
 
 ## Core functionality
 
-- Lists every verb in `VERBS`: its name, its summary, whether agents get it as a tool, and the function that runs it.
-- `init` creates the project's store in the setting's folder and briefs on it.
-- `orient` finds the project from the setting's folder and briefs on it.
-- Builds a briefing by handing what `store` observed to the concerns of `domain`.
+- `VERBS` lists every verb: name, summary, whether agents get it as a tool, its `Tail`, its `Opening` (create the
+  store or find it), its `Parameter`s and the function that runs it. Each verb lives in `verbs/<name>.rs`.
+- A `Parameter` has a name, a summary, a `Form` (`Text`, `Number`, `Flag`, `List`, `Choice`) and may be positional
+  or required; `const fn` builders make one: `Parameter::text("id", "...").positional().required()`.
+- `perform` refuses `all` as the actor (domain `caller`) and checks the `Arguments` against the parameters (an
+  unknown name, a missing required one, a wrong form, a value outside a choice or a negative number is refused with
+  code `argument`, naming the parameter and its summary; a text is read as a number, a flag or a one-item list where
+  the parameter takes one), opens or creates the store, and runs the verb in one write transaction.
+- The tail: after an `Appended` verb, in the verb's write transaction, it renews the actor's claims of this session,
+  records the call, computes the delta, moves the actor's cursor to the newest change it read and acknowledges the
+  hints it showed. The delta follows the answer under `SINCE YOUR LAST CALL`. An `Inline` verb (`orient`, `status`)
+  runs the tail before itself in its transaction and renders the delta itself. A tail that fails takes the verb's
+  writes back with it, so an error never hides a call that took effect. After a failed verb the tail runs in a
+  transaction of its own, and its delta follows the error's first line; a verb with a `salvage` (`checkpoint`,
+  `conclude`) first keeps in that transaction what a refused call can keep. A verb that found the store busy (store
+  `busy`) gets no such transaction: its failure comes back as it is, and the call writes nothing.
+- The delta: a first call registers the actor; another process acting under the same name within
+  `MCP_LEASE_SECONDS` is warned of; active hints to the actor arrive by status, so also those written before its
+  first call; then the changes of others since the cursor (domain `render::delta`).
+- `Call::new` makes a command-line call: the actor is `HYPHA_AGENT`, else `HUMAN`, in session 0. `in_session` makes
+  it a served call: the session, and the nickname as actor when unnamed.
+- `init` creates the store and answers with the project, the store and its concerns, the MCP setup for any
+  harness (`SETUP`) and the paragraph for the instructions every agent reads (`INSTRUCTIONS`).
+- `orient` reads the actor's claims with their last checkpoint (late ones aside) and the nodes derived from them
+  since the claim, questions to the actor, active hints, open goals with their tasks, live claims of others with
+  their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain
+  render them. When it hears the delta, it acknowledges the hints to the actor that `HINTS` lists (domain `listed`).
+- `next` lists the ranked ready tasks, filtered by area. With `claim` it answers with the actor's live claim, or its
+  lapsed one of this session, which the tail renews, or ranks and claims the best inside its write transaction (the
+  store's guarded compare-and-set, the planning lease released) and answers like `show`. With `task` it claims that
+  task, or takes it over as domain `seize` allows: the actor's claim of another session, the human, a stale or a
+  lapsed claim; a takeover logs `took over from <owner>`. When the area holds none of the ready tasks, it says how many
+  are ready elsewhere and plans nothing. When nothing is ready at all it reads goals, live claims of others with the
+  tasks waiting on them, and the planning lease `plan`, which a `claim` takes when domain `turn` allows, and has
+  domain `render::agenda` answer. `orient` and `status` show the planning lease when that turn is `Idle`.
+- `checkpoint` takes `task` or the actor's one claim, holds the claim to domain `hold` (owner, session or fence),
+  writes the checkpoint with the seq of its change row and renews that task's lease alone. `conclude` checks the
+  same, then rule 4 and the exclusive modes (domain `ending`, `grounded`), writes the given notes as a checkpoint,
+  records new findings (derived from the task, its area, the call's refs) and links cited findings, decisions or
+  summaries, and ends the task done, dropped, or released open after a checkpoint since the claim. It answers with
+  the findings, the tasks now ready, the hypotheses the task tests and the goals whose tasks are all settled. A
+  refused call of an agent whose claim was taken over keeps its notes as a late checkpoint (`salvage`). Without
+  `task`, an agent that holds no claim means the task it lost last (domain `forfeited`).
+- `review` and `status` read a `Survey` of every node, the links of five relations, review causes, verifications and
+  last checkpoints, which domain `audit` turns into concerns; `status` adds the agents with their live claims (the
+  caller only with its own), the planning lease, ready and blocked tasks, questions to the caller and the delivery of
+  the caller's hints.
+- `add` checks the fields, takes `from` and the area from the actor's one claimed task when not given, checks the
+  recipient, refuses a strong similar node (domain `alike`), mints an id (the next attempt while one is taken), writes
+  the node with its `add` change, and makes its links: `parent`, `from`, `blocks`, `supersedes`, `link` items, every
+  current summary of a new summary's area, and `after` into it. It answers with the node, the links, their effects,
+  similar nodes other than those it links to, and warnings, among them a recipient that has not called yet (domain
+  `awaited`), as do `hint` and `update --to`.
+- A link is checked by domain `admit` (and `acyclic` for `blocks`), written with a `link` change, and has its
+  effects, each with a change row of the node it touches: `supersedes` supersedes the target and marks what derives
+  from it for review; `answers` answers an open question; `derived_from` into a superseded or retracted node marks the
+  source for review and names the successor. Unlinking keeps `supersedes` and reopens a question with no answer left.
+- `update` checks the version for content (domain `versioned`), changes the fields a kind lets change (refs added,
+  tags replaced), moves the status as domain `transition` allows (verify by rule 6, retract with a reason and mark
+  what derives from it, free a claim as domain `seize` allows and tell its owner, acknowledge a hint only as its
+  recipient, domain `acknowledging`), makes and removes links, and clears the review mark.
+- `show` reads a node with its links, history and checkpoints, and with `provenance` walks `derived_from` down to
+  the budgets; `find` searches words or lists by filter and reads each hit's last checkpoint and sources; `hint`
+  writes a hint by the caller (the human, unless `HYPHA_AGENT` names someone else) to an agent, all, or the owner of
+  the claimed task it is `on`, linked `relates` with label `on`.
+- `renew` extends the claims of one actor and session by the setting's lease, for the MCP heartbeat. `depart`
+  clears the actor's recorded session when a server ends, so that its next server is not warned of a second
+  process. `integrity` runs SQLite's integrity check.
 
 ## Notes
 
-- Reads no environment, clock or stream: every input is a parameter.
+- Reads no environment, clock or stream: every input is a value in the `Call`.
+- An unnamed command-line call hears no delta and moves no cursor, except a verb only for you (`agents: false`) whose
+  tail is not `Without`, such as `status`, which shows the human's. It may not claim, checkpoint or conclude: the
+  human claims with `HYPHA_AGENT=human`.
+- `CLI_LEASE_SECONDS` (3,600) and `MCP_LEASE_SECONDS` (900) are the claim lengths the binary puts in the `Setting`;
+  `SERVE` is the command that serves MCP.

@@ -1,7 +1,7 @@
 use core::fmt::{self, Display, Formatter};
 
 use crate::workspace::Workspace;
-use crate::{manifests, sources};
+use crate::{lessons, manifests, modules, sources};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Violation {
@@ -20,6 +20,8 @@ impl Display for Violation {
 pub fn violations(workspace: &Workspace) -> Vec<Violation> {
     let mut found = manifests::check(workspace);
     found.extend(sources::check(workspace));
+    found.extend(modules::check(workspace));
+    found.extend(lessons::check(workspace));
     found.sort_unstable();
     found
 }

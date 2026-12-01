@@ -6,12 +6,16 @@ use hypha_testkit::fresh;
 use xtask::shape::violations;
 use xtask::workspace::{Member, Source, Workspace, read};
 
-const BASE: &str = env!("CARGO_TARGET_TMPDIR");
-
 #[test]
 fn a_workspace_is_read_with_every_source_of_every_member_in_order() -> Result<(), Box<dyn Error>> {
-    let root = fresh(BASE, "reading")?;
-    for folder in ["crates/one/src/deep", "crates/one/tests", "xtask/src"] {
+    let root = fresh!("reading")?;
+    for folder in [
+        "crates/one/src/deep",
+        "crates/one/tests",
+        "crates/one/benches",
+        "xtask/src",
+        "xtask/examples",
+    ] {
         fs::create_dir_all(root.join(folder))?;
     }
     let files = [
@@ -21,6 +25,8 @@ fn a_workspace_is_read_with_every_source_of_every_member_in_order() -> Result<()
         ("crates/one/src/deep/part.rs", "part"),
         ("crates/one/src/notes.txt", "notes"),
         ("crates/one/tests/one.rs", "test"),
+        ("crates/one/build.rs", "build"),
+        ("crates/one/benches/one.rs", "bench"),
         ("xtask/Cargo.toml", "tools"),
         ("xtask/src/main.rs", "main"),
     ];
@@ -39,16 +45,21 @@ fn a_workspace_is_read_with_every_source_of_every_member_in_order() -> Result<()
             source("crates/one/src/lib.rs", "lib"),
             source("crates/one/tests/one.rs", "test"),
         ],
+        unread: vec!["crates/one/build.rs".to_owned(), "crates/one/benches".to_owned()],
     };
     let tools = Member {
         folder: "xtask".to_owned(),
         manifest: "tools".to_owned(),
         sources: vec![source("xtask/src/main.rs", "main")],
+        unread: vec!["xtask/examples".to_owned()],
     };
     assert_eq!(
         read(&root)?,
         Workspace {
             manifest: "root".to_owned(),
+            config: String::new(),
+            clippy_files: Vec::new(),
+            cargo_files: Vec::new(),
             members: vec![one, tools]
         }
     );
@@ -56,14 +67,56 @@ fn a_workspace_is_read_with_every_source_of_every_member_in_order() -> Result<()
 }
 
 #[test]
+fn the_configuration_is_read_and_no_file_of_crates_is_a_member() -> Result<(), Box<dyn Error>> {
+    let root = fresh!("configured")?;
+    for folder in [".cargo", "crates/one/.cargo", "xtask/.cargo"] {
+        fs::create_dir_all(root.join(folder))?;
+    }
+    let files = [
+        ("Cargo.toml", "root"),
+        (".cargo/config.toml", "config"),
+        ("clippy.toml", ""),
+        ("crates/.clippy.toml", ""),
+        ("crates/one/Cargo.toml", "one"),
+        ("crates/one/clippy.toml", ""),
+        (".cargo/config", ""),
+        ("xtask/.cargo/config.toml", ""),
+        ("crates/one/.cargo/config", ""),
+        ("xtask/Cargo.toml", "tools"),
+        ("xtask/.clippy.toml", ""),
+    ];
+    for (path, text) in files {
+        fs::write(root.join(path), text)?;
+    }
+    let workspace = read(&root)?;
+    let folders: Vec<&str> = workspace.members.iter().map(|member| member.folder.as_str()).collect();
+    assert_eq!(folders, ["crates/one", "xtask"]);
+    assert_eq!(workspace.config, "config");
+    assert_eq!(
+        workspace.clippy_files,
+        [
+            "clippy.toml",
+            "crates/.clippy.toml",
+            "crates/one/clippy.toml",
+            "xtask/.clippy.toml"
+        ]
+    );
+    assert_eq!(
+        workspace.cargo_files,
+        [".cargo/config", "crates/one/.cargo/config", "xtask/.cargo/config.toml"]
+    );
+    Ok(())
+}
+
+#[test]
 fn a_folder_that_is_no_workspace_is_not_read() -> Result<(), Box<dyn Error>> {
-    assert!(read(&fresh(BASE, "unreadable")?).is_err());
+    assert!(read(&fresh!("unreadable")?).is_err());
     Ok(())
 }
 
 #[test]
 fn a_source_that_cannot_be_read_fails_the_reading() -> Result<(), Box<dyn Error>> {
-    let root = fresh(BASE, "folder-named-as-a-source")?;
+    let root = fresh!("folder-named-as-a-source")?;
     fs::create_dir_all(root.join("crates/one/src/deep/folder.rs"))?;
     fs::write(root.join("Cargo.toml"), "root")?;
     fs::write(root.join("crates/one/Cargo.toml"), "one")?;

@@ -1,17 +1,13 @@
 mod common;
 
-use common::{manifest, member, sound};
-use xtask::shape::violations;
+use common::{manifest, member, problems, sound};
 use xtask::workspace::Workspace;
 
 fn store(manifest: String) -> Workspace {
     let mut workspace = sound(&[], &[]);
-    workspace.members[1] = member("crates/store", manifest, &[]);
+    workspace.members.retain(|member| member.folder != "crates/store");
+    workspace.members.push(member("crates/store", manifest, &[]));
     workspace
-}
-
-fn problems(workspace: &Workspace) -> Vec<String> {
-    violations(workspace).iter().map(ToString::to_string).collect()
 }
 
 fn problem(workspace: &Workspace) -> String {
@@ -37,11 +33,22 @@ fn a_root_manifest_that_is_no_toml_is_named() {
 #[test]
 fn a_folder_of_crates_that_is_no_member_is_named_and_so_is_a_member_without_a_folder() {
     let mut workspace = sound(&[], &[]);
-    workspace.members[0] = member("crates/stray", manifest("hypha-app", ""), &[]);
+    workspace.members.retain(|member| member.folder != "crates/app");
+    workspace
+        .members
+        .push(member("crates/stray", manifest("hypha-app", ""), &[]));
     let found = problems(&workspace);
     assert_eq!(found.len(), 2, "{found:?}");
-    assert!(found[0].starts_with("Cargo.toml:1: crates/app is a member or a folder, not both: "));
-    assert!(found[1].starts_with("Cargo.toml:1: crates/stray is a member or a folder, not both: "));
+    assert!(
+        found
+            .first()
+            .is_some_and(|one| one.starts_with("Cargo.toml:1: crates/app is a member or a folder, not both: "))
+    );
+    assert!(
+        found
+            .last()
+            .is_some_and(|other| other.starts_with("Cargo.toml:1: crates/stray is a member or a folder, not both: "))
+    );
 }
 
 #[test]
@@ -98,13 +105,18 @@ fn a_dependency_is_specified_by_the_workspace_alone() {
 
 #[test]
 fn the_testkit_is_for_tests_alone() {
-    let mut workspace = sound(&[], &[]);
+    let app = |dependencies: &str| {
+        let mut workspace = sound(&[], &[]);
+        workspace.members.retain(|member| member.folder != "crates/app");
+        workspace
+            .members
+            .push(member("crates/app", manifest("hypha-app", dependencies), &[]));
+        workspace
+    };
     let shipping = "[dependencies]\nhypha-store = { workspace = true }\nhypha-testkit = { workspace = true }\n";
-    workspace.members[0] = member("crates/app", manifest("hypha-app", shipping), &[]);
     assert!(
-        problem(&workspace).starts_with("crates/app/Cargo.toml:1: ships hypha-testkit, which is for tests alone: ")
+        problem(&app(shipping)).starts_with("crates/app/Cargo.toml:1: ships hypha-testkit, which is for tests alone: ")
     );
     let testing = "[dev-dependencies]\nhypha-testkit = { workspace = true }\n";
-    workspace.members[0] = member("crates/app", manifest("hypha-app", testing), &[]);
-    assert_eq!(problems(&workspace), Vec::<String>::new());
+    assert_eq!(problems(&app(testing)), Vec::<String>::new());
 }

@@ -1,0 +1,27 @@
+name: Audit
+
+# Once a week, the crates Cargo.lock names against the advisories known for them, since an advisory arrives while
+# nobody changes the repository. A finding fails this run, which GitHub mails; it holds up no pull request.
+on:
+  schedule:
+    - cron: "17 5 * * 1"  # Mondays, 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  crates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # Dependabot moves no version that a command names: a release at least a week old, moved by hand.
+      - run: cargo install --locked cargo-audit@0.23.0
+      - run: cargo audit --file Cargo.lock --deny warnings

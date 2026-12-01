@@ -14,8 +14,7 @@ pub fn scan(text: &str) -> Scanned {
         comments: Vec::new(),
     };
     let mut at = 0;
-    while let Some(&character) = characters.get(at) {
-        let rest = &characters[at..];
+    while let Some(rest @ &[character, ..]) = characters.get(at..) {
         let commented = comment(rest);
         if commented.is_some() {
             scanned.comments.push(scanned.code.matches('\n').count() + 1);
@@ -23,7 +22,7 @@ pub fn scan(text: &str) -> Scanned {
         if let Some(length) = commented.or_else(|| literal(rest)) {
             scanned
                 .code
-                .extend(rest[..length].iter().filter(|&&skipped| skipped == '\n'));
+                .extend(rest.iter().take(length).filter(|&&skipped| skipped == '\n'));
             at += length;
         } else {
             scanned.code.push(character);
@@ -31,6 +30,18 @@ pub fn scan(text: &str) -> Scanned {
         }
     }
     scanned
+}
+
+pub fn numbered(text: &str) -> impl Iterator<Item = (usize, &str)> {
+    text.lines().enumerate().map(|(index, line)| (index + 1, line))
+}
+
+pub fn words(line: &str) -> impl Iterator<Item = &str> {
+    line.split(|character: char| !(character.is_alphanumeric() || character == '_'))
+}
+
+pub fn paths(line: &str) -> impl Iterator<Item = &str> {
+    line.split(|character: char| !(character.is_alphanumeric() || character == '_' || character == ':'))
 }
 
 fn comment(rest: &[char]) -> Option<usize> {
@@ -48,8 +59,8 @@ fn comment(rest: &[char]) -> Option<usize> {
 fn block(rest: &[char]) -> usize {
     let mut depth = 0_usize;
     let mut at = 0;
-    while at < rest.len() {
-        match rest[at..] {
+    while let Some(tail @ [_, ..]) = rest.get(at..) {
+        match tail {
             ['/', '*', ..] => {
                 depth += 1;
                 at += 2;
@@ -82,8 +93,8 @@ fn literal(rest: &[char]) -> Option<usize> {
 
 fn quoted(rest: &[char]) -> usize {
     let mut at = 1;
-    while at < rest.len() {
-        match rest[at] {
+    while let Some(&character) = rest.get(at) {
+        match character {
             '\\' => at += 2,
             '"' => return at + 1,
             _ => at += 1,

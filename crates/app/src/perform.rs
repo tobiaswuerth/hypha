@@ -1,0 +1,68 @@
+use hypha_domain::answers::Failure;
+use hypha_domain::fields::caller;
+use hypha_domain::render::delta::recent;
+use hypha_store::{Ledger, Site, busy, create, find, write};
+
+use crate::Call;
+use crate::checks::checked;
+use crate::table::{Context, Opening, Tail, Verb};
+use crate::tail::tail;
+
+pub fn perform(verb: &Verb, call: &Call) -> Result<String, Failure> {
+    caller(&call.actor)?;
+    let arguments = checked(verb, &call.arguments)?;
+    let call = Call {
+        arguments,
+        ..call.clone()
+    };
+    let site = opened(verb.opening, &call)?;
+    let tailed = tailed(verb, &call);
+    let done = write(&site, |ledger| run(verb, ledger, &call, &site, tailed));
+    match done {
+        Err(failure) if tailed && !busy(&site, &failure) => {
+            let delta = write(&site, |ledger| salvaged(verb, ledger, &call, &site))?;
+            let message = format!("{}\n{}", failure.message, recent(&delta).trim_end());
+            Err(Failure::new(failure.code, message))
+        }
+        done => done,
+    }
+}
+
+fn salvaged(verb: &Verb, ledger: &mut Ledger<'_>, call: &Call, site: &Site) -> Result<Vec<String>, Failure> {
+    if let Some(salvage) = verb.salvage {
+        let context = Context {
+            call,
+            site,
+            delta: None,
+        };
+        salvage(ledger, &context)?;
+    }
+    tail(ledger, call)
+}
+
+fn run(verb: &Verb, ledger: &mut Ledger<'_>, call: &Call, site: &Site, tailed: bool) -> Result<String, Failure> {
+    let inline = tailed && verb.tail == Tail::Inline;
+    let delta = if inline { Some(tail(ledger, call)?) } else { None };
+    let context = Context {
+        call,
+        site,
+        delta: delta.as_deref(),
+    };
+    let answer = (verb.run)(ledger, &context)?;
+    if tailed && !inline {
+        return Ok(answer + &recent(&tail(ledger, call)?));
+    }
+    Ok(answer)
+}
+
+fn opened(opening: Opening, call: &Call) -> Result<Site, Failure> {
+    match opening {
+        Opening::Create => create(&call.setting.directory),
+        Opening::Find => find(&call.setting.directory),
+    }
+}
+
+fn tailed(verb: &Verb, call: &Call) -> bool {
+    let heard = call.named || call.session != 0 || !verb.agents;
+    verb.tail != Tail::Without && heard
+}

@@ -1,59 +1,94 @@
+mod checks;
+mod given;
+mod graph;
+mod links;
+mod perform;
+mod plan;
+mod ready;
+mod renew;
+mod survey;
+mod table;
+mod tail;
+mod texts;
+pub mod verbs;
+mod work;
+
 use std::path::PathBuf;
 
-use hypha_domain::answers::{Briefing, Failure};
-use hypha_domain::health::{Observation, concerns, dotted};
-use hypha_store::{Site, create, find, sqlite};
+use hypha_domain::health::Observation;
+use hypha_store::{Site, sqlite};
+
+pub use given::{Arguments, Given};
+pub use perform::perform;
+pub use renew::{depart, integrity, renew};
+pub use table::{Context, Form, Opening, Parameter, Salvage, Tail, Verb};
+pub use texts::{INSTRUCTIONS, SETUP};
+pub use verbs::add::ADD;
+pub use verbs::checkpoint::CHECKPOINT;
+pub use verbs::conclude::CONCLUDE;
+pub use verbs::find::FIND;
+pub use verbs::hint::HINT;
+pub use verbs::init::INIT;
+pub use verbs::next::NEXT;
+pub use verbs::orient::ORIENT;
+pub use verbs::review::REVIEW;
+pub use verbs::show::SHOW;
+pub use verbs::status::STATUS;
+pub use verbs::update::UPDATE;
+
+pub const HUMAN: &str = "human";
+pub const SERVE: &str = "mcp";
+pub const CLI_LEASE_SECONDS: i64 = 3_600;
+pub const MCP_LEASE_SECONDS: i64 = 900;
+pub const VERBS: [Verb; 12] = [
+    INIT, ORIENT, NEXT, SHOW, FIND, ADD, UPDATE, CHECKPOINT, CONCLUDE, REVIEW, STATUS, HINT,
+];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Setting {
     pub directory: PathBuf,
     pub agent: Option<String>,
-    pub synced: Vec<String>,
+    pub lease: i64,
 }
 
-#[derive(Debug, Clone, Copy)]
-pub struct Verb {
-    pub name: &'static str,
-    pub summary: &'static str,
-    pub agents: bool,
-    pub run: fn(&Setting) -> Result<Briefing, Failure>,
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Call {
+    pub setting: Setting,
+    pub actor: String,
+    pub named: bool,
+    pub session: u64,
+    pub now: i64,
+    pub entropy: u64,
+    pub arguments: Arguments,
 }
 
-pub const INIT: Verb = Verb {
-    name: "init",
-    summary: "Create the project's store in the current folder",
-    agents: false,
-    run: init,
-};
-pub const ORIENT: Verb = Verb {
-    name: "orient",
-    summary: "Where am I, and does anything need my attention?",
-    agents: true,
-    run: orient,
-};
-pub const VERBS: [Verb; 2] = [INIT, ORIENT];
+impl Call {
+    #[must_use]
+    pub fn new(setting: Setting, now: i64, entropy: u64, arguments: Arguments) -> Self {
+        let named = setting.agent.is_some();
+        let actor = setting.agent.clone().unwrap_or_else(|| HUMAN.to_owned());
+        Self {
+            setting,
+            actor,
+            named,
+            session: 0,
+            now,
+            entropy,
+            arguments,
+        }
+    }
 
-pub fn init(setting: &Setting) -> Result<Briefing, Failure> {
-    create(&setting.directory).map(|site| brief(setting, &site))
+    #[must_use]
+    pub fn in_session(self, session: u64, nickname: &str) -> Self {
+        let actor = if self.named { self.actor } else { nickname.to_owned() };
+        Self { actor, session, ..self }
+    }
 }
 
-pub fn orient(setting: &Setting) -> Result<Briefing, Failure> {
-    find(&setting.directory).map(|site| brief(setting, &site))
-}
-
-fn brief(setting: &Setting, site: &Site) -> Briefing {
-    let store = site.store.display().to_string();
-    let observation = Observation {
+fn observation(site: &Site) -> Observation {
+    Observation {
         sqlite: sqlite(),
         journal: site.journal.clone(),
-        store: store.clone(),
-        synced: setting.synced.clone(),
-    };
-    Briefing {
-        project: site.project.display().to_string(),
-        agent: setting.agent.clone(),
-        sqlite: dotted(observation.sqlite),
-        concerns: concerns(&observation),
-        store,
+        store: site.store.display().to_string(),
     }
 }

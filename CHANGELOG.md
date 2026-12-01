@@ -4,6 +4,107 @@ What changed for users, newest first.
 
 ## Unreleased
 
-- `hypha init` creates a project's store in `.hypha/store.db`.
-- `hypha orient` briefs on the project, the agent and the store, and names what needs attention.
-- `hypha mcp` serves `orient` to agents as an MCP tool over stdin and stdout.
+- A command that took effect never answers with an error: the news after its answer is read in the command's own
+  write, so a store busy with other calls can no longer fail it afterwards.
+- A store that stays busy with other calls for 5 seconds is answered with `<store> stayed busy with other calls for
+  5 s, so this call wrote nothing: try again` instead of `database is locked`.
+- Commands hold the store for less time, so that many agents at once wait less for each other: opening the store
+  writes nothing unless its tables need migrating, and `hypha orient`, `hypha status`, `hypha next` and `hypha add`
+  read the graph in a few queries instead of a few per open task or a pass over every node.
+- Claims hold when agents race: in a test, five agents call `hypha next --claim` and `hypha conclude` at once, each
+  call a process of its own, and claim thirty tasks with none claimed twice; the store stays intact.
+- `hypha next` lists the ready tasks best first, also within an area; an area with none ready says how many are
+  ready elsewhere and plans nothing. `hypha next --claim` claims the best one in one write, so that two agents never
+  get the same task, and answers with the task as `hypha show` shows it and its fence; while the agent holds a live
+  claim, or a lapsed one of the same process, which the call renews, it names that one instead.
+  `hypha next --task <id>` claims that task, or takes it over: the agent's own claim of another process,
+  any claim for the human, a claim whose lease ran out more than 5 minutes ago, or one that went an hour without a
+  checkpoint. A node that is no task, a settled task and a blocked one are refused, the last naming its blockers. The
+  previous owner hears of the takeover. A refused takeover says when the claim's lease and 5 minutes of grace run out.
+- When nothing is ready, `hypha next` says why: no goal, every goal met, goals whose tasks are all settled, tasks
+  waiting on claims of others, at most 5 of each. With `--claim` one agent at a time takes the planning lease for 10
+  minutes and gets the open goals, questions, untested hypotheses, blocked tasks and claims; the lease is offered
+  again only after new goals, questions, findings or hints, and until then `hypha orient` and `hypha status` say
+  planning idles and what starts the next round.
+- A cut list names a call that shows the rest: `hypha next --count <n>`, or past 10 ready tasks
+  `hypha find --kind task --status open`. `hypha status` lists the agents with a claim first and counts the others
+  past its budget; the map of `hypha orient` and the new-area warning of `hypha add` count the areas left out.
+- While `hypha next --claim` names a claim held by another process acting under the same name, it says how to take it
+  over with `hypha next --task <id>`, and `hypha orient` marks that claim.
+- `hypha checkpoint` saves what is done, what remains, what was decided and what is unsure for the agent's claimed
+  task and renews that task's lease, no other claim's. Another process acting under the same name needs the claim's
+  `--fence`.
+- `hypha conclude` ends the claimed task as done with its findings (new ones derive from the task and take its area
+  and the refs given with `--refs`; existing findings, decisions or summaries given with `--findings` are linked), or
+  with `--nothing "<why>"`, whose finding `No result: <why>` asks for no evidence or verification; `--drop` drops it,
+  `--release` hands it back open after a checkpoint. The answer names the tasks now ready, the hypotheses the task
+  tests and the goals whose tasks are all settled, at most 8 of each. An agent whose claim another took over or freed
+  is refused, also without `--task`, which then means the task it lost last, and its notes are kept as a late
+  checkpoint. A task the agent concluded or released itself keeps no late checkpoint, and a retried `hypha conclude`
+  hears that the agent concluded it already.
+- `hypha next --claim`, `hypha checkpoint` and `hypha conclude` on the command line need `HYPHA_AGENT`; the human
+  claims as `HYPHA_AGENT=human`.
+- `hypha review` lists what needs checking, each with the command that settles it: nodes marked for review, findings
+  without evidence, findings of done tasks not verified (their author is told that another agent verifies them, or
+  `--test <name>`), findings verified by their author's test, nodes both supported and opposed by nodes that still
+  hold, stale claims, hypotheses nothing tests, areas behind their summary and tasks nobody took for a day.
+  `hypha orient` counts them under `ATTENTION`.
+- `hypha status` shows you the agents with their claims, checkpoints, leases and last calls, your own claims among
+  them, who plans, the ready and blocked tasks, what needs you with a command you may run (`hypha update <id>
+  --status open` frees a stale claim), whether your hints were delivered, and what changed since your last look.
+- `hypha add` records a goal, task, question, hypothesis, finding, decision, hint or summary, with its links: a
+  parent, what it derives from, what blocks it, what it blocks, what it supersedes and any other link. While the agent
+  holds exactly one claim, the new node derives from that task and takes its area, and the answer says so.
+- `hypha add` refuses a node of the same kind whose title has the same words (code `similar`) unless `--distinct` is
+  given, and lists weaker matches; the nodes it links to are neither. It warns of a finding without evidence, a new
+  area and a missing area. A new summary supersedes the current summary of its area. A question or hint goes to an
+  agent, `human` or `all`; to an agent that has not called yet, the answer warns that it waits for its first call and
+  names the agents known.
+- `hypha update` changes a node's fields, status and links. Title, body and criterion need the `--version` read with
+  `hypha show`; a stale one, or one the node does not have yet, is refused with the node as it is now (code
+  `conflict`). Findings, decisions, hints and summaries keep their content, and a hypothesis takes its criterion
+  once. Refs are added, tags replaced.
+- `hypha update --status verified` needs an agent other than the author, or `--test <name>`; `--status retracted`
+  needs `--reason`. Superseding or retracting a node marks every node derived from it for review, and the nodes it
+  answers, supports or opposes, and names at most 8 of them; `--reviewed` clears the mark. A link that answers an
+  open question answers it; unlinking its last answer opens it again.
+- `hypha update --status open` or `dropped` frees a claimed task: its owner may, the human may, and anyone may once
+  the claim ran out or went an hour without a checkpoint. The owner hears it in its next answer.
+- `hypha show` shows a node with its fields, claim, review cause, verification, the reason given for its status
+  (such as `--status supported --reason "..."` or a retraction), links in and out by relation, and a task's
+  checkpoints with every note in full; `--provenance` traces what it derives from down to the evidence.
+- `hypha find` lists the nodes that match words (each also as the start of a longer word) and filters: kind, status,
+  area, owner, author, recipient, a linked node, a relation, changes since a number. When no node has every word,
+  it lists those with some.
+- `hypha hint` sends a hint by the caller, the human unless `HYPHA_AGENT` names someone else, to one agent or all;
+  with `--on` a claimed task, to its owner.
+- A release build stops at an integer overflow, as the tested build does, instead of going on with a wrong number.
+- When `hypha init` fails after creating the store, for example while writing `.hypha/.gitignore`, it removes the
+  store again, so that it can run once more.
+- `hypha init` creates a project's store in `.hypha/store.db` with the graph's tables, and `.hypha/.gitignore` so
+  that git ignores the folder. In a git worktree or a folder inside one it refuses and names the main checkout to run
+  it in; below a project it refuses and names the project, so that a project keeps one store.
+- Every command run in a git worktree uses the store of the main checkout.
+- A store written by a newer hypha is refused with "upgrade hypha"; an older one is migrated when it is opened.
+- `hypha orient` briefs an agent: its claims with lease, fence and last checkpoint, the questions asked of it, the
+  hints, the open goals and how many of their tasks are settled, what others work on, the ready tasks in order, stale
+  claims and nodes marked for review, the project's areas with their summaries, and the store with its concerns. A
+  criterion or checkpoint note shows its first line, up to 120 characters, and names `hypha show <id>` for the rest.
+  Without `HYPHA_AGENT` on the command line it greets the human and says how an agent names itself.
+- `hypha init` also prints how to register Hypha as an MCP server in any harness, in which folder to start it and
+  where to name the agent, and the paragraph for the instructions every agent reads.
+- Every answer to an agent carries `SINCE YOUR LAST CALL`, at its end and in `hypha orient` after the goals: what
+  others changed since its last call, the hints sent to it, also those sent before its first call, and a warning when
+  another process acts under the same name; a server that ended does not count. A hint with a body points to it
+  with `hypha show <id>`. A task of the agent that another concludes or checkpoints late is named; what does not
+  fit in 8 lines is counted in `... and N more: hypha find --since <seq>`. A failed command tells it too, after the
+  error's first line, unless its arguments were refused before the store was opened.
+- A hint counts as acknowledged once shown, also under `HINTS` in `hypha orient`; `hypha update --status
+  acknowledged` is for its recipient alone, and a hint to all is never acknowledged. `HYPHA_AGENT=all` is refused,
+  since `all` names every agent.
+- A command without `HYPHA_AGENT` acts as the human and hears no news; `hypha status` shows the human's.
+- `hypha mcp` serves every command for agents as an MCP tool, with a JSON schema of its parameters. An unknown tool or
+  an argument of the wrong type is answered with an error that names the fix.
+- `hypha mcp` renews the agent's claims every 5 minutes while it runs. Without `HYPHA_AGENT` it acts under a nickname
+  such as `amber-fox-7k2q`.
+- `hypha <command> --help` lists the command's parameters.
