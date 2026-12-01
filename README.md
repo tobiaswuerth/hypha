@@ -4,14 +4,44 @@ Hypha is a shared graph of tasks and knowledge for AI agents that work in parall
 as one tool among others, through MCP (Model Context Protocol, the standard by which agent harnesses call tools) or
 on the command line. It needs no server: every agent's process opens the same SQLite file.
 
+## A first look
+
+You set a goal and its tasks; an agent claims the best ready task, works, and leaves a finding:
+
+```
+$ hypha add goal "Cut the import time below 2 s" --area import
+added g-hgs7 goal open v1 p2 "Cut the import time below 2 s"
+
+$ hypha add task "Profile the importer" --parent g-hgs7 --area import
+added t-syz3 task open v1 p2 "Profile the importer"
+linked     part_of g-hgs7
+
+$ HYPHA_AGENT=a hypha next --claim
+claimed t-syz3 with fence 1
+t-syz3 task claimed v2 p2 "Profile the importer"
+area       import
+by         human · just now
+claimed    by a · 1 h left · fence 1
+links out  part_of g-hgs7 goal open import "Cut the import time below 2 s"
+SINCE YOUR LAST CALL  first call of a: what others change from now on shows here
+
+$ HYPHA_AGENT=a hypha conclude --finding "Row-by-row inserts take 80% of the import time" --refs bench/import_10k.txt
+concluded t-syz3 task done v3 p2 "Profile the importer"
+findings   f-a95f finding stated import "Row-by-row inserts take 80% of the import time"
+SINCE YOUR LAST CALL  nothing new
+```
+
+`hypha status` then lists the finding under `NEEDS YOU`, with the command that verifies it. An agent in a harness
+makes the same calls as MCP tools.
+
 ## Status
 
-Ready for a first trial with a few agents on one machine. Steps 0 and 1 of the plan below are done but for the live
-status, and step 2 but for the text mirror; nothing is released yet. What works:
+Hypha is ready for a first trial with a few agents on one machine. Nothing is released yet: you build it from
+source, as [Setup](#setup) says. What works:
 
-- The commands of the table below, on the command line and, for agents, as MCP tools. `hypha init` creates a
-  project's store and says how to set up the agents; `hypha orient` briefs an agent on its claims, the goals, what
-  others work on, what is ready and what needs attention.
+- Every command of the [table below](#commands), on the command line and, for agents, as MCP tools. `hypha init`
+  creates a project's store and says how to set up the agents; `hypha orient` briefs an agent on its claims, the
+  goals, what others work on, what is ready and what needs attention.
 - Work: agents claim with `hypha next --claim`, save where a task stands with `hypha checkpoint` and finish it with
   `hypha conclude`; claims expire unless renewed, and when nothing is ready one agent at a time plans what comes next.
 - Knowledge: agents and you record and change it with `hypha add` and `hypha update`, read it with `hypha show` and
@@ -22,63 +52,41 @@ status, and step 2 but for the text mirror; nothing is released yet. What works:
   exactly once; an MCP client drives the server; two agents and the human work through a goal on the command line.
 
 Not yet: a text mirror of the graph, export and import, a web view, a live status that refreshes itself, and keeping
-a retried call from acting twice. The sections "Goal", "Scope" and "Design" say what Hypha is to become, "Plan" in
-which order.
+a retried call from acting twice. Of the [plan](#plan), steps 0 and 1 are done except the live status, and step 2
+except the text mirror.
 
-## Goal
+## Setup
 
-An agent starts every session without memory, holds little context, can be cut off at any moment, and works beside
-other agents it cannot ask. Hypha is where the project's state lives instead. From it, any agent learns in one call:
+Hypha needs git, [rustup](https://rustup.rs) and a C compiler; `rust-toolchain.toml` names the toolchain, which
+rustup fetches on the first build. Build and install it:
 
-- what is to be done, who does it and what blocks it,
-- what was found and on which evidence, and what is only believed so far,
-- what was decided and why,
-- what changed since this agent last looked.
+```
+git clone https://github.com/tobiaswuerth/hypha
+cd hypha && cargo install --locked --path crates/hypha
+```
 
-It has to fit any kind of work (building, debugging, research, writing), any harness, and one agent as well as
-several. You watch and steer through the same store.
+Then run `hypha init` in your project's folder. It creates the store and prints the next steps:
 
-## Scope
+1. Register Hypha as an MCP server over stdio in each agent's harness: command `hypha`, arguments `mcp`, and the
+   agent's name in the environment variable `HYPHA_AGENT`. Many harnesses take a server in this shape:
 
-Hypha holds state and structure. It does no reasoning and calls no model.
+   ```json
+   { "command": "hypha", "args": ["mcp"], "env": { "HYPHA_AGENT": "a" } }
+   ```
 
-| Hypha holds | Something else holds |
-|---|---|
-| Tasks, claims, findings, hypotheses, decisions and summaries, with their links and their history | Code, raw output and long documents: git and files |
-| Conclusions, with pointers to the evidence | The evidence itself, and search in it: files and a search tool |
-| What a project knows, shared by its agents | What one agent knows about you: the harness's own memory |
-| Who works on what | Starting, stopping and showing agents: the harness and your terminals |
+   The server looks for the project in the folder it starts in and the folders above it, as every command does: have
+   the harness start it in the project's folder, and set the working folder (often `cwd`) where the configuration
+   takes one.
+2. Give each agent a name of its own, in the server's env. Not every harness passes its own environment on to the
+   servers it starts, so a name set only in the terminal may not arrive. When several agents share one
+   configuration, such as one kept in the project, leave `HYPHA_AGENT` out of it, set the variable in each terminal
+   before you start the harness there, and check that `hypha orient` names the agent under `YOU`. Without a name,
+   the server acts under a nickname such as `amber-fox-7k2q`, which lasts only as long as the process. When two
+   processes act under one name, their answers warn of it.
+3. Add the paragraph `hypha init` prints to the instructions every agent reads, such as the project's `AGENTS.md`.
 
-Out of scope at first: agents on several machines, a store on a network share, and runs that nobody attends. These
-need a server or a dispatcher, which can be added over the same core.
-
-## Design
-
-No server is needed, because its jobs move elsewhere:
-
-| A server's job | Where it goes |
-|---|---|
-| Keep the graph consistent | The same library in every process, in database transactions |
-| Hand out work without collisions | A claim is one atomic write; it expires unless its process renews it |
-| Decide what comes next | An agenda computed from the graph, and you |
-| Notice dead agents | Their claims run out |
-| Tell agents the news | Every answer tells what changed since that agent's last call |
-
-Two conditions follow: the store lies on a local disk, and all agents run on one machine in the same operating system.
-
-The graph is to hold eight kinds of node (goal, task, question, hypothesis, finding, decision, hint, summary) and
-typed links between them (blocks, part of, derived from, supports, opposes, supersedes, answers, tests, relates).
-Its rules:
-
-- Knowledge is never edited or deleted. A correction is a new node that supersedes the old one, and what was derived
-  from the old one is marked for review.
-- A finished task leaves a finding, also when the finding is "tried, did not work".
-- Done is not verified: someone other than the author, or a test, verifies.
-- Every answer is small: ids and one line each, detail on request.
-- The database is the one source of truth. Text exports are one-way.
-
-Agents are to get the verbs that work on the graph as tools; the table of commands marks them "agents and you". The
-command line has the same verbs, and more for you: a live status, hints to agents, a web view.
+On the command line, `HYPHA_AGENT` names the caller as well: an agent that works through a terminal sets it there,
+and you set `HYPHA_AGENT=human` to claim a task yourself.
 
 ## Commands
 
@@ -133,38 +141,70 @@ usage without a code.
 | `conflict` | The node changed since it was read, or its version is not the one given, or someone else claimed the task |
 | `similar` | A node of the same kind with the same words exists already |
 
-## Setup
+## Goal
 
-Hypha needs [rustup](https://rustup.rs) and a C compiler; `rust-toolchain.toml` names the toolchain, which rustup
-fetches on the first build.
+An agent starts every session without memory, holds little context, can be cut off at any moment, and works beside
+other agents it cannot ask. Hypha is where the project's state lives instead. From it, any agent learns in one call:
 
-```
-cargo install --locked --path crates/hypha
-hypha init
-```
+- what is to be done, who does it and what blocks it,
+- what was found and on which evidence, and what is only believed so far,
+- what was decided and why,
+- what changed since this agent last looked.
 
-Run `hypha init` in the project's folder; it prints the next steps:
+It fits any kind of work (building, debugging, research, writing), any harness, and one agent as well as several.
+You watch and steer through the same store.
 
-1. Register Hypha as an MCP server over stdio in each agent's harness: command `hypha`, arguments `mcp`, and the
-   agent's name in the environment variable `HYPHA_AGENT`. Many harnesses take a server in this shape:
+## Scope
 
-   ```json
-   { "command": "hypha", "args": ["mcp"], "env": { "HYPHA_AGENT": "a" } }
-   ```
+Hypha holds state and structure. It does no reasoning and calls no model.
 
-   The server looks for the project in the folder it starts in and the folders above it, as every command does: have
-   the harness start it in the project's folder, and set the working folder (often `cwd`) where the configuration
-   takes one.
-2. Give each agent a name of its own, in the server's env. Not every harness passes its own environment on to the
-   servers it starts, so a name set only in the terminal may not arrive. When several agents share one
-   configuration, such as one kept in the project, leave `HYPHA_AGENT` out of it, set the variable in each terminal
-   before you start the harness there, and check that `hypha orient` names the agent under `YOU`. Without a name,
-   the server acts under a nickname such as `amber-fox-7k2q`, which lasts only as long as the process. When two
-   processes act under one name, their answers warn of it.
-3. Add the paragraph `hypha init` prints to the instructions every agent reads, such as the project's `AGENTS.md`.
+| Hypha holds | Something else holds |
+|---|---|
+| Tasks, claims, findings, hypotheses, decisions and summaries, with their links and their history | Code, raw output and long documents: git and files |
+| Conclusions, with pointers to the evidence | The evidence itself, and search in it: files and a search tool |
+| What a project knows, shared by its agents | What one agent knows about you: the harness's own memory |
+| Who works on what | Starting, stopping and showing agents: the harness and your terminals |
 
-On the command line, `HYPHA_AGENT` names the caller as well: an agent that works through a terminal sets it there,
-and you set `HYPHA_AGENT=human` to claim a task yourself.
+Out of scope at first: agents on several machines, a store on a network share, and runs that nobody attends. These
+need a server or a dispatcher, which can be added over the same core.
+
+## Design
+
+No server is needed, because its jobs move elsewhere:
+
+| A server's job | Where it goes |
+|---|---|
+| Keep the graph consistent | The same library in every process, in database transactions |
+| Hand out work without collisions | A claim is one atomic write; it expires unless its process renews it |
+| Decide what comes next | An agenda computed from the graph, and you |
+| Notice dead agents | Their claims run out |
+| Tell agents the news | Every answer tells what changed since that agent's last call |
+
+Two conditions follow: the store lies on a local disk, and all agents run on one machine in the same operating system.
+
+The graph holds eight kinds of node (goal, task, question, hypothesis, finding, decision, hint, summary) and typed
+links between them (blocks, part of, derived from, supports, opposes, supersedes, answers, tests, relates). Its
+rules:
+
+- Knowledge is never edited or deleted. A correction is a new node that supersedes the old one, and what was derived
+  from the old one is marked for review.
+- A finished task leaves a finding, also when the finding is "tried, did not work".
+- Done is not verified: someone other than the author, or a test, verifies.
+- Every answer is small: ids and one line each, detail on request.
+- The database is the one source of truth. Text exports are one-way.
+
+Agents get the verbs that work on the graph as tools; the table of commands marks them "agents and you". The command
+line has the same verbs, and more for you: `hypha init`, `hypha status` and `hypha hint`.
+
+## Plan
+
+| Step | Content | Proves |
+|---|---|---|
+| 0 | The store's tables, the graph's rules, the verbs on the command line, tests with racing processes | The store is safe and the verbs suffice |
+| 1 | The verbs as MCP tools, claims that renew themselves, what changed in every answer, hints, a live status | Three agents work in parallel without collisions |
+| 2 | Text mirror, pointers to evidence, provenance, retraction, verification, summaries, `review` | Knowledge stays findable and correct as it grows |
+| 3 | Web view, helpers for ideas, hooks for harnesses | You stay oriented, and ideas stay diverse |
+| 4 | Optional: a server over HTTP, a dispatcher that starts agents, merging stores of several machines | Runs that nobody attends, and several machines |
 
 ## Modules
 
@@ -257,12 +297,6 @@ On GitHub:
 
 [AGENTS.md](AGENTS.md) holds the rules for changes, for agents and people alike.
 
-## Plan
+## License
 
-| Step | Content | Proves |
-|---|---|---|
-| 0 | The store's tables, the graph's rules, the verbs on the command line, tests with racing processes | The store is safe and the verbs suffice |
-| 1 | The verbs as MCP tools, claims that renew themselves, what changed in every answer, hints, a live status | Three agents work in parallel without collisions |
-| 2 | Text mirror, pointers to evidence, provenance, retraction, verification, summaries, `review` | Knowledge stays findable and correct as it grows |
-| 3 | Web view, helpers for ideas, hooks for harnesses | You stay oriented, and ideas stay diverse |
-| 4 | Optional: a server over HTTP, a dispatcher that starts agents, merging stores of several machines | Runs that nobody attends, and several machines |
+[MIT](LICENSE)

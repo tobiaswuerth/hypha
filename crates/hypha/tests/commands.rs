@@ -1,6 +1,7 @@
 mod common;
 
 use std::error::Error;
+use std::fs;
 
 use common::{hypha, said};
 use hypha_testkit::fresh;
@@ -22,7 +23,11 @@ fn init_creates_the_store_and_says_how_to_set_up_the_agents() -> Result<(), Box<
     let (created, told, _) = said(&hypha(&folder, None).arg("init").output()?);
     assert!(created);
     assert!(folder.join(".hypha").join("store.db").is_file());
-    assert!(told.starts_with(&format!("created the project in {}\n", folder.display())));
+    let (first, _) = told.split_once('\n').ok_or("init said nothing")?;
+    let named = first
+        .strip_prefix("created the project in ")
+        .ok_or("init named no folder")?;
+    assert_eq!(fs::canonicalize(named)?, fs::canonicalize(&folder)?);
     assert!(told.contains("\n  command  hypha\n  args     mcp\n"));
     assert!(told.ends_with("set HYPHA_AGENT=<your name> first.\n"));
     Ok(())

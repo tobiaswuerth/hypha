@@ -4,6 +4,7 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- Hypha is under the MIT licence, in `LICENSE`.
 - A command that took effect never answers with an error: the news after its answer is read in the command's own
   write, so a store busy with other calls can no longer fail it afterwards.
 - A store that stays busy with other calls for 5 seconds is answered with `<store> stayed busy with other calls for
