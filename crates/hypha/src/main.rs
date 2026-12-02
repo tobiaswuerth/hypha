@@ -1,12 +1,14 @@
 use std::env;
+use std::hash::{BuildHasher, RandomState};
 use std::io::{self, Write};
 use std::process::ExitCode;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use hypha_app::Setting;
+use hypha_app::{CLI_LEASE_SECONDS, Call, MCP_LEASE_SECONDS, Setting, perform};
 use hypha_cli::{Invocation, Message, answer, parse};
+use hypha_mcp::serve;
 
 const AGENT: &str = "HYPHA_AGENT";
-const SYNCED: [&str; 3] = ["OneDrive", "OneDriveCommercial", "OneDriveConsumer"];
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = env::args_os()
@@ -14,18 +16,33 @@ fn main() -> ExitCode {
         .collect();
     let message = match parse(&arguments) {
         Invocation::Say(message) => message,
-        Invocation::Serve => answer(hypha_mcp::serve(setting()).map(|()| "")),
-        Invocation::Run(verb) => answer((verb.run)(&setting())),
+        Invocation::Serve => answer(serve(setting(MCP_LEASE_SECONDS), now, entropy).map(|()| "")),
+        Invocation::Run(verb, given) => {
+            let call = Call::new(setting(CLI_LEASE_SECONDS), now(), entropy(), given);
+            answer(perform(verb, &call))
+        }
     };
     say(&message)
 }
 
-fn setting() -> Setting {
+fn setting(lease: i64) -> Setting {
     Setting {
         directory: env::current_dir().unwrap_or_default(),
         agent: env::var(AGENT).ok().filter(|name| !name.is_empty()),
-        synced: SYNCED.iter().filter_map(|name| env::var(name).ok()).collect(),
+        lease,
     }
+}
+
+fn since_epoch() -> Duration {
+    SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default()
+}
+
+fn now() -> i64 {
+    i64::try_from(since_epoch().as_secs()).unwrap_or(i64::MAX)
+}
+
+fn entropy() -> u64 {
+    RandomState::new().hash_one(since_epoch().as_nanos())
 }
 
 fn say(message: &Message) -> ExitCode {

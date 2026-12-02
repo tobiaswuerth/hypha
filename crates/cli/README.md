@@ -5,16 +5,23 @@ Translates a command line into an `Invocation`, and a use case's outcome into a 
 ## Inputs & outputs
 
 - In: the arguments as strings; the `Result` of a use case.
-- Out: an `Invocation` (`Run` a verb, `Serve` MCP, or `Say` a message); a `Message` (its text, and whether it failed).
+- Out: an `Invocation` (`Run` a verb with its `Arguments`, `Serve` MCP, or `Say` a message); a `Message` (its text,
+  and whether it failed).
 
 ## Core functionality
 
-- Builds one subcommand for each verb of `VERBS`, with the verb's summary as its help, and the subcommand `mcp`.
-- Returns help, version and usage errors as a `Message`, where `clap` would print and exit.
-- Fails a command line without a subcommand and says the help.
-- Renders a `Failure` as `error: <message> [<code>]`.
+- Builds the command with clap's builder from `VERBS`: a subcommand per verb with its summary, and `mcp`.
+- Each parameter becomes an argument: positional ones in their order, the others as `--<name>`. A `Flag` is a switch,
+  a `Number` an `i64` (negative ones pass, for `app` to refuse with the parameter's summary), a `List` an option given
+  once per item (no splitting at commas), a `Choice` a value with its possible values.
+- Reads the matches into `Arguments`: only what was given, a switch only when set.
+- `hypha <verb> --help` lists the parameters with their summaries.
+- Returns help, version and usage errors as a `Message`, where clap would print and exit; fails a command line
+  without a subcommand and says the help.
+- Renders a `Failure` as `error: <message> [<code>]`, the code after the message's first line.
 
 ## Notes
 
 - Prints and reads nothing: the binary writes the `Message`.
+- `parse_with` builds the same command from any table of verbs, which the tests use to reach every form.
 - The only crate that depends on `clap`.

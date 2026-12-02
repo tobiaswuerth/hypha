@@ -4,25 +4,55 @@ Runs the gate: every check a change must pass, in one command, stopping at the f
 
 ## Inputs & outputs
 
-- In: a command (`gate`, `fmt`, `lint`, `shape`, `test`, `setup`); the workspace's manifests and `.rs` files.
-- Out: one line for each session, the findings of `shape` as `path:line: problem`, and the fix for the session that
-  failed; exit code 0 or 1.
+- In: a command (`gate`, `files`, `fmt`, `shape`, `lint`, `test`, `setup`); the files git lists; the workspace's
+  manifests, cargo configuration and `.rs` files; the home folder from `USERPROFILE` or `HOME` and the other
+  variables of the environment.
+- Out: one line for each session, the findings of `files` and `shape` as `path:line: problem`, and the fix for the
+  session that failed; exit code 0 or 1.
 
 ## Core functionality
 
+- The gate runs the fast sessions first: `files`, `fmt`, `shape`, `lint`, `test`.
+- `files` refuses a file git neither tracks nor ignores: `git add -N` it, or name it in `.gitignore`. It refuses an
+  ignored file the build reads: a `.rs` or `.toml` file, `Cargo.lock`, or a folder in `crates/` or `xtask/`. In
+  tracked text it refuses a byte order mark, a merge conflict marker, a missing final newline and the home folder of
+  the machine running the gate. It refuses a tracked file over 512 KiB, `Cargo.lock` aside.
 - `fmt` runs `cargo fmt --all --check`.
+- `shape` holds each manifest to its row in `[workspace.metadata.layers]`, for every platform, and to what the
+  workspace sets once: version, edition, lints and the versions of dependencies. No target names its file with
+  `path`, no package names a build script, and no member holds `build.rs`, `examples/` or `benches/`.
+- `shape` pins the configuration: the lint table equals its copy in `src/pinned.rs`, the release build checks for
+  overflow and no profile turns the check off, the `xtask` alias builds with `--locked`. It refuses a `clippy.toml`
+  or `.clippy.toml` wherever clippy would read one, a cargo configuration beside `.cargo/config.toml` (`.cargo/config`
+  among them), and `rustflags`, `-A`, `--allow`, `--cap-lints` and `CLIPPY_CONF_DIR` in `.cargo/config.toml`. It
+  refuses a set variable of the environment whose name holds `RUSTFLAGS`, `CLIPPY_CONF_DIR`, `CARGO_ALIAS_` or
+  `OVERFLOW_CHECKS`, since each can steer the build.
+- `shape` holds the code: no comments, no `#[allow]`, `#[expect]` or `#[warn]`, no file over 400 lines, no tests and
+  no `static` in `src/`, one meaning for each type name. Every file under `src/` and under a folder of `tests/` is
+  declared by a `mod` line of its parent; no module names its file with `#[path]`, and no file is pasted in with
+  `include!`.
+- `shape` keeps each effect in its home crate: environment, process, clock (`std::time`, any `Instant`), random
+  values (`RandomState`) and streams in `hypha`; tokio's timers in `hypha` and `mcp`, for the heartbeat; the disk
+  and `std::os` in `store`; network, threads and tokio's `fs`, `net`, `process` and `signal` nowhere.
+- `shape` holds lessons, one row of `LESSONS` each: no clock and no sleep in `tests/`, no `HashMap` or `HashSet` in
+  `src/` or `tests/`.
 - `lint` runs `cargo clippy --workspace --all-targets --locked` against the lint table of `Cargo.toml`.
-- `shape` holds each manifest to its row in `[workspace.metadata.layers]` and to what the workspace sets once:
-  version, edition, lints and the versions of dependencies.
-- `shape` holds the code: no comments, no `#[allow]` or `#[expect]`, no file over 400 lines, no tests and no `static`
-  in `src/`, one meaning for each type name.
-- `shape` keeps each effect in its home crate: environment, process, clock and streams in `hypha`, the disk in
-  `store`, network and threads nowhere.
-- `test` runs every test under `cargo llvm-cov` and fails unless tests run every line.
+- `test` runs every test under `cargo llvm-cov` and fails unless the tests run every line and every function.
 - `setup` installs the pinned `cargo-llvm-cov`.
 
 ## Notes
 
-- `shape` reads text, not syntax: it sees `std::<module>` paths, grouped or not, and a list of calls on paths such as
-  `.exists()`.
-- `xtask` and `testkit` are not shipped and may use every effect.
+- `shape` reads text, not syntax: it sees `std::<module>` and `tokio::<module>` paths, grouped or not, a list of
+  calls on paths such as `.exists()`, also named as `Path::exists`, a list of names such as `RandomState`, and in
+  `src/` any attribute that names the word `test`.
+- `files` finds the home folder however a file writes it: with either slash, doubled backslashes, in any case,
+  percent-encoded, with its letters composed or decomposed, and as the 8.3 short name Windows gives a long one
+  (`C:\Users\ADALOV~1`).
+- `xtask` and `testkit` are not shipped and may use every effect; `testkit` may also wait with a deadline.
+- The lint table changes only with the maintainer's yes, in `Cargo.toml` and `src/pinned.rs` together.
+- A later bug adds its lesson as a row of `LESSONS` (scopes, patterns, cause, fix), with a test. A pattern with `::`
+  is a module, seen grouped or not; any other is a name.
+- `tests/workflows.rs` holds the workflows of `.github/workflows/`: every action is pinned by its commit SHA with
+  the tag as a comment, and no workflow sets `continue-on-error` or a variable that steers the build. In `ci.yml`, a
+  job runs `cargo xtask gate` on no condition, and the job `gates`, the one required check, needs every other job
+  and runs nothing but `test "$<variable>" = success` for each.

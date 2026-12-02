@@ -1,11 +1,27 @@
-use core::fmt::Display;
-use core::time::Duration;
-use std::fs;
+mod changes;
+mod claims;
+mod layout;
+mod ledger;
+mod links;
+mod nodes;
+mod search;
+mod site;
+
 use std::path::{Path, PathBuf};
 
 use hypha_domain::answers::{Code, Failure};
-use hypha_domain::health::JOURNAL;
-use rusqlite::{Connection, OpenFlags};
+use rusqlite::TransactionBehavior;
+
+pub use claims::Grab;
+pub use layout::LAYOUT;
+pub use ledger::Ledger;
+pub use nodes::Filter;
+pub use search::{Found, STOP_WORDS, Similar, words};
+pub use site::{IGNORE, IGNORED};
+
+use layout::migrate;
+use ledger::{begin, connect, failed, stalled};
+use site::{held, lookup, prepare, worktree};
 
 pub const FOLDER: &str = ".hypha";
 pub const FILE: &str = "store.db";
@@ -24,62 +40,67 @@ pub fn sqlite() -> i32 {
 }
 
 pub fn create(project: &Path) -> Result<Site, Failure> {
-    let folder = project.join(FOLDER);
-    if folder.join(FILE).exists() {
+    let inside = project
+        .ancestors()
+        .find_map(|folder| worktree(folder).map(|main| (folder, main)));
+    if let Some((folder, main)) = inside {
         let message = format!(
-            "{} already holds a project: run `hypha orient` there",
-            project.display()
+            "{} is a git worktree, whose agents share the store of the main checkout: run hypha init in {}",
+            folder.display(),
+            main.display()
         );
-        return Err(Failure {
-            code: Code::Exists,
-            message,
-        });
+        return Err(Failure::new(Code::Refused, message));
     }
-    if !folder.is_dir() {
-        fs::create_dir(&folder).map_err(|error| failed(&folder, &error))?;
+    if let Some(existing) = project.parent().and_then(lookup) {
+        return Err(held(&existing));
     }
-    open(
-        project,
-        OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE,
-    )
+    prepare(project)?;
+    open(project)
 }
 
 pub fn find(start: &Path) -> Result<Site, Failure> {
-    let project = start
-        .ancestors()
-        .find(|folder| folder.join(FOLDER).join(FILE).is_file())
-        .ok_or_else(|| {
-            let message = format!(
-                "no project in {} or above it: run `hypha init` in the project's folder",
-                start.display()
-            );
-            Failure {
-                code: Code::Missing,
-                message,
-            }
-        })?;
-    open(project, OpenFlags::SQLITE_OPEN_READ_WRITE)
+    let project = lookup(start).ok_or_else(|| {
+        let message = format!(
+            "no project in {} or above it: run hypha init in the project's folder",
+            start.display()
+        );
+        Failure::new(Code::Missing, message)
+    })?;
+    open(&project)
 }
 
-fn open(project: &Path, flags: OpenFlags) -> Result<Site, Failure> {
+pub fn write<T>(site: &Site, work: impl FnOnce(&mut Ledger<'_>) -> Result<T, Failure>) -> Result<T, Failure> {
+    let mut connection = connect(&site.store)?;
+    let mut ledger = begin(&mut connection, &site.store, TransactionBehavior::Immediate)?;
+    let answer = work(&mut ledger)?;
+    ledger.commit()?;
+    Ok(answer)
+}
+
+pub fn read<T>(site: &Site, work: impl FnOnce(&mut Ledger<'_>) -> Result<T, Failure>) -> Result<T, Failure> {
+    let mut connection = connect(&site.store)?;
+    connection
+        .pragma_update(None, "query_only", true)
+        .map_err(failed(&site.store))?;
+    let mut ledger = begin(&mut connection, &site.store, TransactionBehavior::Deferred)?;
+    work(&mut ledger)
+}
+
+#[must_use]
+pub fn busy(site: &Site, failure: &Failure) -> bool {
+    *failure == stalled(&site.store)
+}
+
+fn open(project: &Path) -> Result<Site, Failure> {
     let store = project.join(FOLDER).join(FILE);
-    let journal = journal(&store, flags).map_err(|error| failed(&store, &error))?;
+    let mut connection = connect(&store)?;
+    let journal = connection
+        .pragma_query_value(None, "journal_mode", |row| row.get(0))
+        .map_err(failed(&store))?;
+    migrate(&mut connection, &store)?;
     Ok(Site {
         project: project.to_path_buf(),
         store,
         journal,
     })
-}
-
-fn journal(store: &Path, flags: OpenFlags) -> rusqlite::Result<String> {
-    let connection = Connection::open_with_flags(store, flags)?;
-    connection.busy_timeout(Duration::from_millis(BUSY_MILLISECONDS))?;
-    connection.pragma_update_and_check(None, "journal_mode", JOURNAL, |row| row.get(0))
-}
-
-fn failed(path: &Path, error: &dyn Display) -> Failure {
-    Failure {
-        code: Code::Storage,
-        message: format!("{}: {error}", path.display()),
-    }
 }

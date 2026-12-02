@@ -6,7 +6,6 @@ pub struct Observation {
     pub sqlite: i32,
     pub journal: String,
     pub store: String,
-    pub synced: Vec<String>,
 }
 
 #[must_use]
@@ -26,30 +25,10 @@ pub fn concerns(observation: &Observation) -> Vec<String> {
             observation.journal
         )
     });
-    let synced = observation
-        .synced
-        .iter()
-        .filter(|folder| within(&observation.store, folder))
-        .map(|folder| {
-            format!(
-                "The store lies in the synced folder {folder}: a sync client can corrupt a database in use. \
-                 Move the project out of it."
-            )
-        });
-    outdated.into_iter().chain(unshared).chain(synced).collect()
+    outdated.into_iter().chain(unshared).collect()
 }
 
 #[must_use]
 pub fn dotted(sqlite: i32) -> String {
     format!("{}.{}.{}", sqlite / 1_000_000, sqlite / 1_000 % 1_000, sqlite % 1_000)
-}
-
-#[must_use]
-pub fn within(path: &str, folder: &str) -> bool {
-    let (path, folder) = (folded(path), folded(folder));
-    !folder.is_empty() && (path == folder || path.starts_with(&format!("{folder}/")))
-}
-
-fn folded(path: &str) -> String {
-    path.replace('\\', "/").trim_end_matches('/').to_lowercase()
 }

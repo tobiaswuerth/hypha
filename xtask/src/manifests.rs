@@ -1,25 +1,39 @@
 use std::collections::BTreeSet;
+use std::iter::once;
 
 use toml::{Table, Value};
 
+use crate::pinned;
 use crate::shape::Violation;
 use crate::workspace::{MANIFEST, Member, Workspace};
 
 pub const INHERITED: [&str; 4] = ["version", "edition", "rust-version", "publish"];
 pub const SECTIONS: [&str; 3] = ["dependencies", "dev-dependencies", "build-dependencies"];
+pub const PLATFORMS: &str = "target";
 pub const TESTKIT: &str = "hypha-testkit";
 pub const TESTED: &str = "dev-dependencies";
 pub const LAYERS: [&str; 3] = ["workspace", "metadata", "layers"];
+pub const TARGETS: [&str; 5] = ["lib", "bin", "test", "example", "bench"];
+pub const POINTER: &str = "path";
+pub const SCRIPT: [&str; 2] = ["package", "build"];
 
 #[must_use]
 pub fn check(workspace: &Workspace) -> Vec<Violation> {
     match workspace.manifest.parse::<Table>() {
         Ok(root) => {
-            let members = workspace.members.iter().flat_map(|member| inspect(&root, member));
-            listed(&root, workspace).into_iter().chain(members).collect()
+            let mut found = listed(&root, workspace);
+            found.extend(pinned::check(&root, workspace));
+            found.extend(workspace.members.iter().flat_map(|member| inspect(&root, member)));
+            found
         }
         Err(error) => vec![violation(MANIFEST, format!("is no TOML: {}", error.message()))],
     }
+}
+
+#[must_use]
+pub fn at<'table>(table: &'table Table, path: &[&str]) -> Option<&'table Value> {
+    let (first, rest) = path.split_first()?;
+    rest.iter().try_fold(table.get(*first)?, |value, key| value.get(*key))
 }
 
 fn listed(root: &Table, workspace: &Workspace) -> Vec<Violation> {
@@ -65,16 +79,59 @@ fn inspect(root: &Table, member: &Member) -> Vec<Violation> {
             "does not take its lints from the workspace: add `[lints]` with `workspace = true`".to_owned(),
         ));
     }
-    for section in SECTIONS {
-        for (dependency, value) in manifest.get(section).and_then(Value::as_table).into_iter().flatten() {
-            found.extend(
-                depends(name, section, dependency, value, &allowed)
-                    .into_iter()
-                    .map(|problem| violation(&path, problem)),
-            );
+    let platforms = manifest
+        .get(PLATFORMS)
+        .and_then(Value::as_table)
+        .into_iter()
+        .flat_map(Table::values)
+        .filter_map(Value::as_table);
+    for table in once(&manifest).chain(platforms) {
+        for section in SECTIONS {
+            for (dependency, value) in table.get(section).and_then(Value::as_table).into_iter().flatten() {
+                found.extend(
+                    depends(name, section, dependency, value, &allowed)
+                        .into_iter()
+                        .map(|problem| violation(&path, problem)),
+                );
+            }
         }
     }
+    found.extend(pointed(&manifest).into_iter().map(|problem| violation(&path, problem)));
+    found.extend(member.unread.iter().map(|unread| {
+        violation(
+            unread,
+            "cargo builds it, but the gate holds only src/ and tests/ to its rules: move the code there, \
+             or ask the maintainer"
+                .to_owned(),
+        )
+    }));
     found
+}
+
+fn pointed(manifest: &Table) -> Vec<String> {
+    let targets = TARGETS.iter().flat_map(|target| {
+        let tables: Vec<&Table> = match manifest.get(*target) {
+            Some(Value::Table(table)) => vec![table],
+            Some(Value::Array(tables)) => tables.iter().filter_map(Value::as_table).collect(),
+            _ => Vec::new(),
+        };
+        tables
+            .into_iter()
+            .filter_map(|table| table.get(POINTER))
+            .map(move |file| format!("[{target}] {POINTER} = {file}"))
+    });
+    let script = at(manifest, &SCRIPT)
+        .filter(|file| file.as_bool() != Some(false))
+        .map(|file| format!("{} = {file}", SCRIPT.join(".")));
+    targets
+        .chain(script)
+        .map(|key| {
+            format!(
+                "{key} points cargo at a file the gate does not read: keep the file where cargo finds it by \
+                 itself, and drop the key"
+            )
+        })
+        .collect()
 }
 
 fn depends(name: &str, section: &str, dependency: &str, value: &Value, allowed: &[&str]) -> Vec<String> {
@@ -106,11 +163,6 @@ fn strings(value: Option<&Value>) -> Vec<&str> {
         .flatten()
         .filter_map(Value::as_str)
         .collect()
-}
-
-fn at<'table>(table: &'table Table, path: &[&str]) -> Option<&'table Value> {
-    let (first, rest) = path.split_first()?;
-    rest.iter().try_fold(table.get(*first)?, |value, key| value.get(*key))
 }
 
 fn violation(path: &str, problem: String) -> Violation {

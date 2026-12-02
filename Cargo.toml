@@ -45,9 +45,10 @@ clap = { version = "4.6.10", default-features = false, features = [
 rmcp = { version = "3.12.0", default-features = false, features = ["macros", "server", "transport-io"] }
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 serde_json = "1.0.154"
-tokio = { version = "1.54.1", features = ["rt"] }
+tokio = { version = "1.54.1", features = ["rt", "time"] }
 toml = "1.2.3"
 
+# The lint table changes only with the maintainer's yes, together with its copy in xtask/src/pinned.rs.
 [workspace.lints.rust]
 unsafe_code = "forbid"
 warnings = { level = "deny", priority = -1 }
@@ -59,15 +60,19 @@ as_conversions = "deny"
 dbg_macro = "deny"
 exit = "deny"
 expect_used = "deny"
+indexing_slicing = "deny"
 mem_forget = "deny"
 panic = "deny"
 print_stderr = "deny"
 print_stdout = "deny"
+string_slice = "deny"
 todo = "deny"
 unimplemented = "deny"
 unreachable = "deny"
 unwrap_used = "deny"
 # The code holds no comments, so no function can carry the `# Errors` section this lint asks for.
 missing_errors_doc = "allow"
-# rmcp's `tool_handler` writes async functions that await nothing, and this lint reads what the macro wrote.
-unused_async_trait_impl = "allow"
+
+# Tests run debug builds, which panic on overflow. The release build does the same, so it ships what was tested.
+[profile.release]
+overflow-checks = true

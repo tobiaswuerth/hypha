@@ -1,22 +1,135 @@
 # domain
 
-Decides from values alone: turns what the other crates observed into concerns, and holds the answers and failures
-every interface speaks.
+Decides from values alone: the graph's kinds, statuses, relations and their rules, ids, readiness and ranking, the
+store's health, and how answers and failures read.
 
 ## Inputs & outputs
 
-- In: an `Observation` (SQLite's version number, the store's journal mode and path, the synced folders).
-- Out: concerns as sentences that name the fix; `Briefing` and `Failure` with the text they are read as.
+- In: values the other crates observed or were given: `Node`, `Link`, `Claim`, `Checkpoint`, `Change`, `Agent`,
+  `Lease`, the time `now` and an `entropy` value as numbers, an `Observation` of the store, a worktree's `.git` file.
+- Out: decisions (`Ok` or a `Failure` whose message names the fix), ids, ranked `Candidate`s, and text: one line per
+  node, headers, durations, cut lists, sections, the delta, the orientation, a shown node, found nodes, the outcome of
+  a change and the store's concerns.
 
 ## Core functionality
 
-- Compares SQLite's version with `LEAST_SQLITE` (3.51.3): older versions can corrupt a store that several processes
-  write.
-- Compares the journal mode with `JOURNAL` (`wal`), the mode in which several processes can write one store.
-- Reports each synced folder the store lies in, whatever the case and the slashes of the two paths.
-- Renders a `Briefing` as four parts: project, agent, store, and what needs attention.
-- Gives each `Failure` a `Code` (`exists`, `missing`, `storage`, `protocol`), printed after its message.
+- `kinds`: the eight kinds with name, plural, id prefix, statuses (the first is initial) and whether they block;
+  `kind_of` reads one from its name.
+- `statuses`: the sixteen statuses; `settled` (no longer blocks), `current` (still holds); `status_of` reads a status
+  a kind has, `status_among` one of a kind or of all; `TRANSITIONS`, the manual changes `update` may make;
+  `transition` refuses the rest and names the verb that does it (`next`, `conclude`, a `supersedes` link, or a new
+  node for one no longer current), and tells freeing a claimed task apart; `moved` writes a change of status as
+  `active -> acknowledged`.
+- `relations`: the nine relations; `admit` holds a new link to its constraints (no self links; `blocks` from a goal,
+  task, question or hypothesis into an open task; `answers` into a question; `tests` from a task into a hypothesis;
+  `supersedes` between two current findings, decisions or summaries, naming the successor of one already
+  superseded); `acyclic` refuses a `blocks` link that closes a cycle, a self link included, and names it; `detach`
+  keeps `supersedes`; `item` reads a link written as `<relation>:<id>` or `relates:<id>:<label>`.
+- `fields`: checks and normalises title (one line, 1 to 120 characters), area (lower-case path), tags, refs and
+  priority (1 to 3, default 2); `changeable` says which field a kind lets change (content of goals, tasks and
+  questions; a hypothesis's criterion once; bookkeeping always; a summary's area never); `hint_text` splits a hint
+  into title (its first line, cut at 120) and body; `recipient` accepts a known name or any one word, and `awaited`
+  warns of one that has not called yet; `caller` refuses `all` as the actor; `acknowledging` lets only a hint's
+  recipient acknowledge it, and nobody a hint to all.
+- `rules`: `versioned` wants the version read for a change of title, body or criterion and refuses a stale one, or
+  one ahead of the node, with the node as it is (`conflict`); `companions` keeps `--reason` with a status and
+  `--test` with `verified`; `verification` lets another agent verify a finding, or its author with a named test
+  (rule 6); `retraction` needs a reason; `seize` frees or takes over a claim for its owner, the human, or anyone
+  once it lapsed or went `STALE_SECONDS` without a checkpoint, and its refusal says when lease and grace run out;
+  `alike` refuses a strong similar node unless
+  distinct, drops those that no longer hold (`WITHDRAWN`) and those it is told to skip, and keeps at most
+  `MOST_SIMILAR` (3); a summary is never similar, since it replaces the one of its area.
+- `work`: rules 2 and 4 for the work verbs. `unnamed` refuses an unnamed command-line claim (`UNNAMED_CLAIM`);
+  `claimable` refuses a non-task, a settled task and one with unsettled blockers, naming them; `chosen` takes the one
+  claim when no task is named; `hold` lets the owner write in its own session, or another of its processes with the
+  claim's fence, and refuses everyone else; `elsewhere` tells a claim of another served session; `lost` tells an
+  agent whose claim another took over or freed since its last claim, which keeps its notes as a late checkpoint,
+  and `forfeited` names the task an agent lost last; a retry of the agent that concluded a task hears so;
+  `noted` wants one of `NOTES`;
+  `ending` (`Done`, `Dropped`, `Released`, never drop and release), `grounded` (a finding or `--nothing`, never
+  both), `citable` (a current finding, decision or summary) and `resumable` (a release after a checkpoint since the
+  claim) check a conclusion; `finding_title` and `no_result_title` hold `--finding` and `--nothing` to one title and
+  say how to fit them; `last_checkpoint` (the newest that is not late) and `claimed_since` (the seq of the last
+  claim); `complete` tells a goal whose tasks are all settled.
+- `planning`: the project's planning lease `PLAN` for `PLAN_SECONDS` (600). `turn` says whether the caller plans
+  (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
+  last round (`Idle`); `fresh` says whether goals, questions, findings or hints were added since.
+- `audit`: the concerns `review`, `status` and `ATTENTION` show, from a `Survey` of nodes, links, review causes,
+  verifications and last checkpoints, each a `Trouble` with a subject and a command: nodes marked for review, findings
+  without evidence, findings of done tasks not verified (no `No result` ones; the author is told that another agent
+  verifies them, or `--test`), findings verified by their author's test, nodes both supported and opposed by current
+  nodes, stale claims of others, open hypotheses without criterion or test, areas with
+  `BEHIND_NODES` (10) nodes past their summary or without one (unless a `Summarise <area>` task is open or claimed),
+  and ready tasks untouched for `IDLE_SECONDS` (a day). `lag` gives an area's newest current summary and how many
+  nodes of the area came after it, for `review` and `MAP` alike. For the human (`Survey::human`) a stale claim says
+  `hypha update <id> --status open` and an idle task `HYPHA_AGENT=human hypha next --task <id>`.
+- `ids`: `mint` makes `<prefix>-<4 characters>` from splitmix64 over entropy, ordinal and attempt, and refuses after
+  `MOST_ID_ATTEMPTS` (8); `nickname` makes `<adjective>-<noun>-<4 characters>`.
+- `ago`: `span` (`under 1 min`, `4 min`, `3 h`, `2 d`), `since` (`just now`, `4 min ago`), `lease`
+  (`12 min left`, `expired 5 min ago`), all clamped at zero.
+- `ranking`: `ready` (an open task, or a claim of another whose lease and `GRACE_SECONDS` (300) ran out, with every
+  blocker settled); `rank` (open before lapsed claims, priority, tasks unblocked, other agents in the area, age in
+  hours, creation); `reasons` (`p1 · unblocks 3 · b in area · 2 h old`); `live` and `stale` claims.
+- `worktrees`: `main_checkout` reads a worktree's `.git` file and returns the main checkout's folder.
+- `render`: `line` (`<id> <kind> <status> <area> "<title>"` and markers such as `[review]` or
+  `[claimed by b, 12 min left]`), `header` (with `v<version>` and `p<priority>`), `cut` (`N more: <call>`),
+  `section` (a label column of width 9, wider for a longer label), `number` and `tally` (`1 task, 3 findings`),
+  `brief` (a text's first line up to 120 characters, ending `… (<call>)` when it leaves something out).
+- `render::delta`: what an agent hears since its last call, at most `MOST_DELTA` (8) lines, then
+  `... and N more: hypha find --since <seq>`, which counts every line cut. First a first call or another process
+  under the same name, then the hints to the agent, a claim taken over (`took_over`) or freed (`freed`), a move, conclusion,
+  late checkpoint (`LATE`), review mark, verification, supersession or retraction of a node the agent wrote or holds,
+  a question to it, a hint to all; then `+ <counts> by <actors>` and the newest nodes added. `quoted` points to a
+  hint's body with `(more: hypha show <id>)`. It says which hints it showed, so that they are acknowledged. `recent`
+  renders the section `SINCE YOUR LAST CALL`, `nothing new` when empty.
+- `render::orient`: the briefing from an `Orientation`: `PROJECT`, `YOU` (the human on an unnamed command line and how
+  an agent names itself; claims with lease, fence, last checkpoint and what was recorded during them; questions to the
+  agent), `HINTS`, `GOAL` (with its criterion and how many of its tasks are settled), `SINCE YOUR LAST CALL`,
+  `OTHERS`, `READY`, `ATTENTION` (the count of each trouble of the audit, the stale claims by name), `MAP` (areas
+  with the areas below them, their summary and how many nodes are newer) and `STORE` with its concerns. `HINTS`,
+  `OTHERS`, `ATTENTION` and `MAP` are left out when empty; an empty `GOAL` says how to add one, an empty `READY` that
+  `next --claim` plans, or while planning idles what starts the next round.
+  A claim of another process acting as the agent says how to take it over. Each list is cut at its `MOST_*` budget
+  and names the call that shows the rest; `MAP` counts the areas it leaves out. A criterion and each checkpoint note
+  read as their `brief`. `listed` says which hints to the agent `HINTS` shows, so that they are acknowledged.
+- `render::next`: the ready tasks best first (`counted`: 5 unless given, at most `MOST_NEXT` (10)), cut with `rest`
+  (`next --count <n>`, past `MOST_NEXT` `NARROW`); an area with none ready and how many are ready elsewhere
+  (`outside`); a claim with its fence and whom it was taken from, and the live claims that keep `next --claim` from
+  taking a second, those of another process acting as the agent (`parted`) with how to take them over.
+- `render::agenda`: the answer when nothing is ready: how to add a goal, every goal met, goals to check, live claims
+  others hold that tasks wait on, who plans, and for the planner its goals, open questions, untested hypotheses,
+  blocked tasks, live claims and how to add a task (`MOST_PLANNED` (5) each); `resting` says what starts the next
+  planning round while it idles.
+- `render::work`: a saved checkpoint with the lease left, and a `Conclusion`: the findings, tasks now ready,
+  hypotheses to settle, goals to check (these three at most `MOST_DELTA` (8) each) and findings without evidence.
+- `render::review`: the audit's concerns by trouble, each with its total, at most `MOST_REVIEW` (5) and a command;
+  `attention` counts them for `orient`.
+- `render::overview`: `status` for the human: `AGENTS` (live claims with checkpoint, lease and last call first, then
+  agents without a claim, counted past the budget; agents quiet for a day counted), `PLANNING` (who plans, or idle
+  until news), `READY`, `BLOCKED`, `NEEDS YOU` (questions to the human, findings to verify,
+  contradictions, stale claims, idle tasks), `HINTS` with their delivery and `SINCE YOUR LAST CALL`, at most
+  `MOST_STATUS` (8) each.
+- `render::show`: a node from a `Shown`: header, area, tags, recipient, author and age, claim with lease and fence,
+  criterion (`when`, `done when`, `test`), the cause of a review mark, who verified it, the reason given with the move
+  to its status (under the status, such as `retracted`), refs or how to add evidence, body, links out and in by
+  relation (`MOST_LINKS` (8) each), the last and late checkpoints with each note in full (`notes`), and
+  the provenance from an `Origin` tree under `sources` (`MOST_DEPTH` (6) levels, `MOST_BRANCH` (4) per level,
+  repeats marked).
+- `render::found`: the nodes `find` matched, one line each with their markers (a claimed task's checkpoint, a finding
+  without evidence), the partial or empty result, and the rest past the limit (`MOST_FOUND` (20), at most 100).
+- `render::outcomes`: the answer of `add`, `update` and `hint` (`added <header>`, notes, links, effects, similar
+  nodes, warnings), and the texts that change rows and answers share: a link, a supersession, review marks with their
+  cause (at most `MOST_DELTA` (8) nodes), an answered or reopened question, a freed claim, a new area, no area.
+- `health`: compares SQLite's version with `LEAST_SQLITE` (3.51.3) and the journal mode with `JOURNAL` (`wal`).
+- `answers`: each `Failure` has a `Code` (`exists`, `missing`, `storage`, `protocol`, `argument`, `refused`,
+  `conflict`, `similar`), printed after the first line of its message.
+- `values`: `Node::lacks_evidence` (a current finding without refs or a finding it derives from, rule 5, unless
+  `Node::no_result`: its title starts with `No result: `);
+  `Agent::crowded` tells when another recent process acts under the same name; `EVERYONE` (`all`) is the recipient of
+  a hint to all.
 
 ## Notes
 
-- Pure: no I/O, no clock, no environment and no dependencies, held by `cargo xtask shape`.
+- Pure: no I/O, no clock, no randomness, no environment and no dependencies, held by `cargo xtask shape`. Time and
+  entropy come in as parameters.
+- Every message to a user or an agent names the fix.

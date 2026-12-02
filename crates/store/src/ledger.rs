@@ -1,0 +1,205 @@
+use core::fmt::Display;
+use core::time::Duration;
+use std::path::Path;
+
+use hypha_domain::answers::{Code, Failure};
+use hypha_domain::kinds::Kind;
+use hypha_domain::relations::Relation;
+use hypha_domain::statuses::Status;
+use hypha_domain::values::{Agent, Change, Checkpoint, Claim, Lease, Link, Node, Operation};
+use rusqlite::types::Type;
+use rusqlite::{Connection, ErrorCode, OpenFlags, OptionalExtension, Params, Row, Transaction, TransactionBehavior};
+
+use crate::BUSY_MILLISECONDS;
+
+pub struct Ledger<'a> {
+    transaction: Transaction<'a>,
+    store: &'a Path,
+}
+
+pub fn storage<E: Display>(path: &Path) -> impl Fn(E) -> Failure + '_ {
+    move |error| Failure::new(Code::Storage, format!("{}: {error}", path.display()))
+}
+
+pub fn failed(store: &Path) -> impl Fn(rusqlite::Error) -> Failure + '_ {
+    move |error| match error.sqlite_error_code() {
+        Some(ErrorCode::DatabaseBusy) => stalled(store),
+        _ => storage(store)(error),
+    }
+}
+
+pub fn stalled(store: &Path) -> Failure {
+    let message = format!(
+        "{} stayed busy with other calls for {} s, so this call wrote nothing: try again",
+        store.display(),
+        BUSY_MILLISECONDS / 1_000
+    );
+    Failure::new(Code::Storage, message)
+}
+
+pub fn connect(store: &Path) -> Result<Connection, Failure> {
+    let connection = Connection::open_with_flags(store, OpenFlags::SQLITE_OPEN_READ_WRITE).map_err(failed(store))?;
+    connection
+        .busy_timeout(Duration::from_millis(BUSY_MILLISECONDS))
+        .map_err(failed(store))?;
+    connection
+        .pragma_update(None, "synchronous", "NORMAL")
+        .map_err(failed(store))?;
+    connection
+        .pragma_update(None, "foreign_keys", true)
+        .map_err(failed(store))?;
+    Ok(connection)
+}
+
+pub fn begin<'a>(
+    connection: &'a mut Connection,
+    store: &'a Path,
+    behavior: TransactionBehavior,
+) -> Result<Ledger<'a>, Failure> {
+    let transaction = connection.transaction_with_behavior(behavior).map_err(failed(store))?;
+    Ok(Ledger { transaction, store })
+}
+
+impl Ledger<'_> {
+    pub(crate) fn commit(self) -> Result<(), Failure> {
+        self.transaction.commit().map_err(failed(self.store))
+    }
+
+    pub(crate) fn all<T, P: Params>(
+        &self,
+        sql: &str,
+        params: P,
+        map: impl FnMut(&Row<'_>) -> rusqlite::Result<T>,
+    ) -> Result<Vec<T>, Failure> {
+        let mut statement = self.transaction.prepare_cached(sql).map_err(failed(self.store))?;
+        let rows = statement.query_map(params, map).map_err(failed(self.store))?;
+        rows.collect::<rusqlite::Result<Vec<T>>>().map_err(failed(self.store))
+    }
+
+    pub(crate) fn one<T, P: Params>(
+        &self,
+        sql: &str,
+        params: P,
+        map: impl FnOnce(&Row<'_>) -> rusqlite::Result<T>,
+    ) -> Result<Option<T>, Failure> {
+        let mut statement = self.transaction.prepare_cached(sql).map_err(failed(self.store))?;
+        statement.query_row(params, map).optional().map_err(failed(self.store))
+    }
+
+    pub(crate) fn run<P: Params>(&self, sql: &str, params: P) -> Result<usize, Failure> {
+        let mut statement = self.transaction.prepare_cached(sql).map_err(failed(self.store))?;
+        statement.execute(params).map_err(failed(self.store))
+    }
+
+    pub fn integrity(&self) -> Result<Vec<String>, Failure> {
+        self.all("PRAGMA integrity_check", [], |row| row.get(0))
+    }
+}
+
+pub fn decoded<T>(row: &Row<'_>, column: &str, named: fn(&str) -> Option<T>) -> rusqlite::Result<T> {
+    let name: String = row.get(column)?;
+    named(&name).ok_or_else(|| {
+        let unknown = format!("the store holds the unknown {column} {name}: upgrade hypha");
+        rusqlite::Error::FromSqlConversionFailure(usize::MAX, Type::Text, unknown.into())
+    })
+}
+
+#[must_use]
+pub const fn signed(value: u64) -> i64 {
+    i64::from_ne_bytes(value.to_ne_bytes())
+}
+
+#[must_use]
+pub const fn unsigned(value: i64) -> u64 {
+    u64::from_ne_bytes(value.to_ne_bytes())
+}
+
+pub fn node(row: &Row<'_>) -> rusqlite::Result<Node> {
+    let tags: String = row.get("tags")?;
+    let refs: String = row.get("refs")?;
+    let claim = Claim {
+        owner: row.get("owner")?,
+        session: unsigned(row.get("session")?),
+        lease_until: row.get("lease_until")?,
+        taken_at: row.get("claimed_at")?,
+    };
+    Ok(Node {
+        id: row.get("id")?,
+        kind: decoded(row, "kind", Kind::named)?,
+        title: row.get("title")?,
+        body: row.get("body")?,
+        status: decoded(row, "status", Status::named)?,
+        area: row.get("area")?,
+        tags: tags.split_whitespace().map(str::to_owned).collect(),
+        refs: refs
+            .lines()
+            .filter(|line| !line.is_empty())
+            .map(str::to_owned)
+            .collect(),
+        criterion: row.get("criterion")?,
+        recipient: row.get("recipient")?,
+        priority: row.get("priority")?,
+        author: row.get("author")?,
+        created_at: row.get("created_at")?,
+        created_seq: row.get("created_seq")?,
+        updated_at: row.get("updated_at")?,
+        version: row.get("version")?,
+        review: row.get("review")?,
+        fence: row.get("fence")?,
+        claim: (!claim.owner.is_empty()).then_some(claim),
+    })
+}
+
+pub fn link(row: &Row<'_>) -> rusqlite::Result<Link> {
+    Ok(Link {
+        source: row.get("source")?,
+        target: row.get("target")?,
+        relation: decoded(row, "relation", Relation::named)?,
+        label: row.get("label")?,
+        author: row.get("link_author")?,
+        seq: row.get("seq")?,
+    })
+}
+
+pub fn change(row: &Row<'_>) -> rusqlite::Result<Change> {
+    Ok(Change {
+        seq: row.get("seq")?,
+        at: row.get("at")?,
+        actor: row.get("actor")?,
+        entity: row.get("entity")?,
+        operation: decoded(row, "op", Operation::named)?,
+        detail: row.get("detail")?,
+    })
+}
+
+pub fn checkpoint(row: &Row<'_>) -> rusqlite::Result<Checkpoint> {
+    Ok(Checkpoint {
+        task: row.get("task")?,
+        seq: row.get("seq")?,
+        at: row.get("at")?,
+        agent: row.get("agent")?,
+        done: row.get("done")?,
+        remaining: row.get("remaining")?,
+        decisions: row.get("decisions")?,
+        uncertain: row.get("uncertain")?,
+        late: row.get("late")?,
+    })
+}
+
+pub fn agent(row: &Row<'_>) -> rusqlite::Result<Agent> {
+    Ok(Agent {
+        name: row.get("name")?,
+        seen: row.get("seen")?,
+        last_at: row.get("last_at")?,
+        session: unsigned(row.get("session")?),
+    })
+}
+
+pub fn lease(row: &Row<'_>) -> rusqlite::Result<Lease> {
+    Ok(Lease {
+        name: row.get("name")?,
+        owner: row.get("owner")?,
+        until: row.get("until")?,
+        seq: row.get("seq")?,
+    })
+}

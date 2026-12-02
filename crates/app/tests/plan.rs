@@ -1,0 +1,165 @@
+mod acts;
+mod common;
+
+use std::error::Error;
+
+use acts::{act, added, stored};
+use common::{NOW, claim, named, project, seed};
+use hypha_app::{Arguments, Call, HINT, NEXT, ORIENT, STATUS, Setting, perform};
+use hypha_domain::kinds::Kind;
+use hypha_domain::planning::{PLAN, PLAN_SECONDS};
+use hypha_domain::relations::Relation;
+use hypha_domain::render::agenda::resting;
+use hypha_domain::render::orient::NOTHING_READY;
+use hypha_domain::statuses::Status;
+use hypha_domain::values::{Lease, Link, Node};
+use hypha_store::{find, read, write};
+
+const LATER: i64 = NOW + 7_200;
+
+fn planning() -> Arguments {
+    Arguments::default().with("claim", true)
+}
+
+fn lease(setting: &Setting) -> Result<Option<Lease>, Box<dyn Error>> {
+    let site = find(&setting.directory)?;
+    Ok(read(&site, |ledger| ledger.lease(PLAN))?)
+}
+
+fn graph(setting: &Setting) -> Result<(), Box<dyn Error>> {
+    let nodes = [
+        Node {
+            criterion: "all tables load".to_owned(),
+            ..Node::new("g-0001", Kind::Goal, "Tables load")
+        },
+        Node {
+            status: Status::Done,
+            ..Node::new("t-0001", Kind::Task, "Read the sheets")
+        },
+        Node {
+            status: Status::Done,
+            ..Node::new("t-0002", Kind::Task, "Test the lines")
+        },
+        Node::new("t-0003", Kind::Task, "Merge cells"),
+        Node::new("t-0004", Kind::Task, "Parse tables"),
+        Node::new("t-0006", Kind::Task, "Load fonts"),
+        Node::new("q-0001", Kind::Question, "Which parser?"),
+        Node::new("hy-0001", Kind::Hypothesis, "Lines mark spans"),
+        Node::new("hy-0002", Kind::Hypothesis, "Fonts mark headers"),
+    ];
+    for node in nodes {
+        seed(setting, node, "human")?;
+    }
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.insert_link(&Link::new("t-0001", Relation::PartOf, "g-0001"))?;
+        ledger.insert_link(&Link::new("t-0002", Relation::Tests, "hy-0002"))?;
+        ledger.insert_link(&Link::new("t-0004", Relation::Blocks, "t-0003"))
+    })?;
+    claim(setting, "t-0004", "b", 0, LATER)?;
+    claim(setting, "t-0006", "d", 0, LATER)?;
+    Ok(())
+}
+
+#[test]
+fn without_an_open_goal_nothing_is_planned() -> Result<(), Box<dyn Error>> {
+    let setting = project("goalless")?;
+    let call = named(&setting, "a", NOW);
+    let none = act(&NEXT, &call, planning())?;
+    assert!(none.starts_with("nothing ready, and no goal yet: hypha add goal \"<what success means>\""));
+    let met = Node {
+        status: Status::Met,
+        ..Node::new("g-0001", Kind::Goal, "Tables load")
+    };
+    seed(&setting, met, "human")?;
+    let done = act(&NEXT, &call, planning())?;
+    assert!(done.starts_with("nothing ready: every goal is met or dropped; hypha add goal"));
+    assert_eq!(lease(&setting)?, None);
+    Ok(())
+}
+
+#[test]
+fn the_first_to_find_nothing_ready_plans_with_everything_it_needs() -> Result<(), Box<dyn Error>> {
+    let setting = project("planner")?;
+    graph(&setting)?;
+    let answer = act(&NEXT, &named(&setting, "a", NOW), planning())?;
+    let expected = [
+        "nothing ready: you plan what comes next, the planning lease is yours (10 min left)\n",
+        "g-0001 \"Tables load\" has all its tasks settled: check its criterion, then hypha update g-0001 --status met\n",
+        "b on t-0004 \"Parse tables\" · 2 h left: t-0003 waits on it\n",
+        "GOALS      g-0001 \"Tables load\" · when: all tables load · 1 of 1 tasks settled\n",
+        "QUESTIONS  q-0001 \"Which parser?\"\n",
+        "UNTESTED   hy-0001 \"Lines mark spans\"\n",
+        "BLOCKED    t-0003 \"Merge cells\" waits on t-0004\n",
+        "CLAIMS     b on t-0004 \"Parse tables\" · 2 h left\n           d on t-0006 \"Load fonts\" · 2 h left\n",
+        "ADD        hypha add task \"<title>\" --parent g-0001 --criterion \"<how to tell>\"\n",
+    ];
+    for part in expected {
+        assert!(answer.contains(part), "{part} in {answer}");
+    }
+    assert!(answer.starts_with(expected.first().copied().unwrap_or_default()));
+    assert!(!answer.contains("hy-0002"));
+    assert!(!answer.contains("d on t-0006 \"Load fonts\" · 2 h left: "));
+    let taken = lease(&setting)?.ok_or("no planning lease")?;
+    assert_eq!((taken.owner.as_str(), taken.until), ("a", NOW + PLAN_SECONDS));
+    Ok(())
+}
+
+#[test]
+fn while_planning_idles_orient_and_status_say_what_starts_the_next_round() -> Result<(), Box<dyn Error>> {
+    let setting = project("idling")?;
+    graph(&setting)?;
+    act(&NEXT, &named(&setting, "a", NOW), planning())?;
+    let later = NOW + PLAN_SECONDS + 10;
+    let idle = format!("READY      {}\n", resting("a"));
+    let oriented = perform(&ORIENT, &named(&setting, "c", later))?;
+    assert!(oriented.contains(&idle), "{oriented}");
+    let human = |now: i64, arguments: Arguments| Call::new(setting.clone(), now, 5, arguments);
+    let watched = perform(&STATUS, &human(later, Arguments::default()))?;
+    let planning = "PLANNING   idle since a's round, until new goals, questions, findings or hints\n";
+    assert!(watched.contains(&format!("{planning}{idle}")), "{watched}");
+    let hint = Arguments::default().with("text", "Plan the fonts");
+    perform(&HINT, &human(later + 10, hint))?;
+    let hinted = perform(&ORIENT, &named(&setting, "c", later + 20))?;
+    assert!(hinted.contains(&format!("READY      {NOTHING_READY}\n")), "{hinted}");
+    let open = perform(&STATUS, &human(later + 30, Arguments::default()))?;
+    assert!(open.contains("PLANNING   nobody\n"), "{open}");
+    Ok(())
+}
+
+#[test]
+fn the_lease_is_refused_while_held_and_offered_again_only_after_news() -> Result<(), Box<dyn Error>> {
+    let setting = project("replanning")?;
+    graph(&setting)?;
+    act(&NEXT, &named(&setting, "a", NOW), planning())?;
+    let round = lease(&setting)?.ok_or("no planning lease")?.seq;
+    let busy = "nothing ready: a plans what comes next (9 min left); meanwhile hypha review\n";
+    let other = named(&setting, "c", NOW + 60);
+    assert!(act(&NEXT, &other, planning())?.starts_with(busy));
+    assert!(act(&NEXT, &other, Arguments::default())?.starts_with(busy));
+    let again = act(&NEXT, &named(&setting, "a", NOW + 120), planning())?;
+    assert!(again.starts_with("nothing ready: you plan what comes next, the planning lease is yours (10 min left)"));
+    let renewed = lease(&setting)?.ok_or("no planning lease")?;
+    assert_eq!((renewed.until, renewed.seq), (NOW + 120 + PLAN_SECONDS, round));
+    let expired = named(&setting, "c", NOW + 120 + PLAN_SECONDS);
+    let idle = "nothing ready, and nothing new since the last planning round by a: hypha review";
+    assert!(act(&NEXT, &expired, planning())?.starts_with(idle));
+    assert!(act(&NEXT, &expired, Arguments::default())?.starts_with(idle));
+    added(
+        &named(&setting, "b", NOW + 800),
+        "finding",
+        "Spans need lines",
+        Arguments::default(),
+    )?;
+    let offered = act(&NEXT, &named(&setting, "c", NOW + 900), Arguments::default())?;
+    assert!(offered.starts_with("nothing ready: hypha next --claim takes the planning lease"));
+    let taken = act(&NEXT, &named(&setting, "c", NOW + 900), planning())?;
+    assert!(taken.starts_with("nothing ready: you plan what comes next"));
+    seed(&setting, Node::new("t-0007", Kind::Task, "Read the fonts"), "human")?;
+    let claimed = act(&NEXT, &named(&setting, "c", NOW + 950), planning())?;
+    assert!(claimed.starts_with("claimed t-0007 with fence 1\n"));
+    let ended = lease(&setting)?.ok_or("no planning lease")?;
+    assert_eq!((ended.owner.as_str(), ended.until), ("c", NOW + 950));
+    assert_eq!(stored(&setting, "t-0007")?.status, Status::Claimed);
+    Ok(())
+}

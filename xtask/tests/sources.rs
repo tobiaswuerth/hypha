@@ -1,13 +1,8 @@
 mod common;
 
-use common::{manifest, member, sound};
-use xtask::shape::violations;
-use xtask::sources::{EFFECTS, MOST_LINES, modules};
-use xtask::workspace::Workspace;
-
-fn problems(workspace: &Workspace) -> Vec<String> {
-    violations(workspace).iter().map(ToString::to_string).collect()
-}
+use common::{manifest, member, problems, sound};
+use xtask::effects::{EFFECTS, named};
+use xtask::sources::MOST_LINES;
 
 fn app(path: &str, text: &str) -> Vec<String> {
     problems(&sound(&[(path, text)], &[]))
@@ -48,6 +43,8 @@ fn no_check_is_silenced_in_code_or_in_tests() {
         "#![allow(clippy::panic)]",
         "#[expect(unused)]",
         "#![expect(unused)]",
+        "#![warn(warnings, clippy::indexing_slicing)]",
+        "#[warn(clippy::pedantic)]",
     ] {
         let found = app("tests/one.rs", &format!("\n{silencing}\nconst ONE: u8 = 1;\n"));
         assert_eq!(
@@ -66,7 +63,11 @@ fn tests_live_outside_the_code() {
     for marked in ["#[cfg(test)]\nmod tests {}\n", "#[test]\nfn one() {}\n"] {
         let found = app("src/lib.rs", marked);
         assert_eq!(found.len(), 1, "{found:?}");
-        assert!(found[0].starts_with("crates/app/src/lib.rs:1: tests beside the code: "));
+        assert!(
+            found
+                .first()
+                .is_some_and(|one| one.starts_with("crates/app/src/lib.rs:1: tests beside the code: "))
+        );
         assert_eq!(app("tests/one.rs", marked), Vec::<String>::new());
     }
 }
@@ -80,7 +81,11 @@ fn no_value_lives_for_the_whole_process() {
     ] {
         let found = app("src/lib.rs", &format!("{kept}\n"));
         assert_eq!(found.len(), 1, "{found:?}");
-        assert!(found[0].starts_with("crates/app/src/lib.rs:1: keeps state for the whole process: "));
+        assert!(
+            found
+                .first()
+                .is_some_and(|one| one.starts_with("crates/app/src/lib.rs:1: keeps state for the whole process: "))
+        );
     }
     assert_eq!(app("src/lib.rs", "thread_local! {}\n").len(), 1);
     assert_eq!(
@@ -119,32 +124,59 @@ fn a_call_that_touches_the_disk_is_an_effect_too() {
         "pub fn there(path: &std::path::Path) -> bool {\n    path.exists()\n}\n",
     );
     assert_eq!(found.len(), 1, "{found:?}");
-    assert!(found[0].starts_with("crates/app/src/lib.rs:2: .exists() touches the disk, "));
+    assert!(
+        found
+            .first()
+            .is_some_and(|one| one.starts_with("crates/app/src/lib.rs:2: .exists() touches the disk, "))
+    );
 }
 
 #[test]
 fn every_module_of_a_group_is_seen() {
-    let grouped = "use std::{\n    env,\n    io::{self, Write},\n    path::Path,\n};\nuse std::process::ExitCode;\n";
-    let named: Vec<(usize, String)> = [(1, "env"), (1, "io"), (1, "path"), (6, "process")]
-        .map(|(line, module)| (line, module.to_owned()))
-        .into();
-    assert_eq!(modules(grouped), named);
-    assert_eq!(app("src/lib.rs", grouped).len(), 3);
+    let grouped = "use std::{\n    env,\n    io::{self, Write},\n    path::Path,\n};\nuse std::process::ExitCode;\n\
+                   use tokio::{fs, runtime};\n";
+    let found: Vec<(usize, String)> = [
+        (1, "std::env"),
+        (1, "std::io"),
+        (1, "std::path"),
+        (6, "std::process"),
+        (7, "tokio::fs"),
+        (7, "tokio::runtime"),
+    ]
+    .map(|(line, module)| (line, module.to_owned()))
+    .into();
+    assert_eq!(named(grouped), found);
+    assert_eq!(app("src/lib.rs", grouped).len(), 4);
 }
 
 #[test]
 fn a_name_after_a_path_is_no_module() {
     let fields = "use std::path::Path;\npub struct Span {\n    pub path: u8,\n    pub time: u8,\n    pub fs: u8,\n}\n";
-    assert_eq!(modules(fields), [(1, "path".to_owned())]);
+    assert_eq!(named(fields), [(1, "std::path".to_owned())]);
     assert_eq!(app("src/lib.rs", fields), Vec::<String>::new());
 }
 
 #[test]
 fn what_never_ships_may_reach_anything() {
-    let reaching = "use std::{env, fs, io, net, process, thread, time};\n";
+    let uses: Vec<&str> = EFFECTS.iter().flat_map(|effect| effect.uses).copied().collect();
+    let lines: Vec<String> = uses
+        .iter()
+        .map(|used| {
+            if used.contains("::") {
+                format!("use {used};")
+            } else if used.starts_with('.') {
+                format!("let one = place{used};")
+            } else {
+                format!("let one = {used}::new();")
+            }
+        })
+        .collect();
+    let reaching = format!("{}\n", lines.join("\n"));
+    let reaching = reaching.as_str();
     let mut workspace = sound(&[], &[]);
-    let members = ["\"crates/store\"", "\"crates/store\", \"crates/testkit\", \"xtask\""];
-    workspace.manifest = workspace.manifest.replace(members[0], members[1]);
+    workspace.manifest = workspace
+        .manifest
+        .replace("\"crates/store\"]", "\"crates/store\", \"crates/testkit\", \"xtask\"]");
     workspace.manifest.push_str("hypha-testkit = []\nxtask = []\n");
     workspace.members.push(member(
         "crates/testkit",
@@ -155,7 +187,13 @@ fn what_never_ships_may_reach_anything() {
         .members
         .push(member("xtask", manifest("xtask", ""), &[("src/lib.rs", reaching)]));
     assert_eq!(problems(&workspace), Vec::<String>::new());
-    assert_eq!(app("src/lib.rs", reaching).len(), EFFECTS.len());
+    let found = app("src/lib.rs", reaching);
+    assert_eq!(found.len(), uses.len(), "{found:?}");
+    assert!(
+        uses.iter()
+            .all(|used| found.iter().any(|one| one.contains(&format!(": {used} ")))),
+        "{found:?}"
+    );
 }
 
 #[test]
@@ -170,7 +208,7 @@ fn a_type_has_a_name_of_its_own_in_the_whole_workspace() {
         ]
     );
     assert_eq!(
-        problems(&sound(&[("tests/one.rs", one)], &[("tests/one.rs", one)])),
+        problems(&sound(&[("tests/one.rs", one)], &[("tests/one.rs", other)])),
         Vec::<String>::new()
     );
 }

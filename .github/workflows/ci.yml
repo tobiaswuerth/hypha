@@ -1,6 +1,6 @@
 name: CI
 
-# Every job runs the gate, as `cargo xtask gate` runs it locally.
+# The gate on every system, as `cargo xtask gate` runs it locally, and an audit of the workflows.
 on:
   pull_request:
   push:
@@ -9,8 +9,9 @@ on:
 permissions:
   contents: read
 
+# A pull request's newer commit cancels its older run; each commit of main has a group of its own and keeps its run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -30,18 +31,49 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      # rustup reads rust-toolchain.toml and fetches the toolchain it names.
+      # The cache's key holds `rustc -vV`, so the toolchain comes first.
+      - name: The toolchain rust-toolchain.toml names
+        run: rustup toolchain install
+      # The dependencies and cargo-llvm-cov, built once. Only main saves, so a branch costs no cache storage.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
+        with:
+          cache-bin: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo xtask setup
       - run: cargo xtask gate
 
+  workflows:
+    # Mistakes GitHub reports only at run time (actionlint), and holes in the workflows' security (zizmor). Dependabot
+    # moves neither version: each is a release at least a week old, moved by hand.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint, held to its checksum
+        env:
+          VERSION: "1.7.12"
+          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          tarball="$RUNNER_TEMP/actionlint_${VERSION}_linux_amd64.tar.gz"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --output "$tarball" \
+            "https://github.com/rhysd/actionlint/releases/download/v$VERSION/actionlint_${VERSION}_linux_amd64.tar.gz"
+          echo "$SHA256  $tarball" | sha256sum --check
+          tar --extract --gzip --file "$tarball" --directory "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint"
+      - name: zizmor, with the policy of .github/zizmor.yml
+        run: pipx run --spec zizmor==1.33.1 zizmor --offline .
+
   gates:
-    # One required check for the whole matrix, so that the matrix may change.
+    # One required check for the whole matrix and the audit of the workflows, so that the matrix may change.
     if: always()
-    needs: [gate]
+    needs: [gate, workflows]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: The gate passed on every system
+      - name: The gate passed on every system, and the workflows passed their audit
         env:
           GATE: ${{ needs.gate.result }}
-        run: test "$GATE" = success
+          WORKFLOWS: ${{ needs.workflows.result }}
+        run: test "$GATE" = success && test "$WORKFLOWS" = success

@@ -1,0 +1,118 @@
+use std::error::Error;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::thread;
+
+use hypha_domain::answers::{Code, Failure};
+use hypha_store::{FILE, FOLDER, LAYOUT, Site, create, find, read};
+use hypha_testkit::fresh;
+use rusqlite::Connection;
+
+const TABLES: [&str; 7] = ["agent", "change", "checkpoint", "lease", "link", "node", "node_text"];
+
+fn scaffold(name: &str) -> Result<PathBuf, Box<dyn Error>> {
+    let project = fresh!(name)?;
+    fs::create_dir(project.join(FOLDER))?;
+    let connection = Connection::open(project.join(FOLDER).join(FILE))?;
+    connection.pragma_update(None, "journal_mode", "wal")?;
+    Ok(project)
+}
+
+fn version(store: &Path) -> Result<i64, Box<dyn Error>> {
+    Ok(Connection::open(store)?.pragma_query_value(None, "user_version", |row| row.get(0))?)
+}
+
+fn tables(site: &Site) -> Result<Vec<String>, Box<dyn Error>> {
+    let connection = Connection::open(&site.store)?;
+    let mut statement = connection.prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?1, ?2, ?3, ?4, ?5, ?6, ?7) ORDER BY name",
+    )?;
+    let names = statement.query_map(TABLES, |row| row.get(0))?;
+    Ok(names.collect::<Result<Vec<String>, _>>()?)
+}
+
+#[test]
+fn a_created_store_has_every_step_of_the_layout() -> Result<(), Box<dyn Error>> {
+    let site = create(&fresh!("layout")?)?;
+    assert_eq!(version(&site.store)?, i64::try_from(LAYOUT.len())?);
+    assert_eq!(tables(&site)?, TABLES);
+    assert_eq!(read(&site, |ledger| ledger.integrity())?, ["ok"]);
+    Ok(())
+}
+
+#[test]
+fn a_scaffold_store_without_tables_is_migrated_when_found() -> Result<(), Box<dyn Error>> {
+    let project = scaffold("scaffold")?;
+    assert_eq!(version(&project.join(FOLDER).join(FILE))?, 0);
+    let site = find(&project)?;
+    assert_eq!(site.journal, "wal");
+    assert_eq!(version(&site.store)?, i64::try_from(LAYOUT.len())?);
+    assert_eq!(tables(&site)?, TABLES);
+    assert_eq!(find(&project)?, site);
+    Ok(())
+}
+
+#[test]
+fn opening_a_store_of_this_layout_writes_nothing() -> Result<(), Box<dyn Error>> {
+    let site = create(&fresh!("current")?)?;
+    let watcher = Connection::open(&site.store)?;
+    let before: i64 = watcher.pragma_query_value(None, "data_version", |row| row.get(0))?;
+    assert_eq!(find(&site.project)?, site);
+    let after: i64 = watcher.pragma_query_value(None, "data_version", |row| row.get(0))?;
+    assert_eq!(after, before);
+    Ok(())
+}
+
+#[test]
+fn a_store_written_by_a_newer_hypha_is_refused() -> Result<(), Box<dyn Error>> {
+    let project = scaffold("newer")?;
+    let store = project.join(FOLDER).join(FILE);
+    Connection::open(&store)?.pragma_update(None, "user_version", 99)?;
+    let failure = find(&project).err().ok_or("a newer store was opened")?;
+    assert_eq!(failure.code, Code::Storage);
+    assert!(failure.message.starts_with(&store.display().to_string()));
+    let told = format!(
+        "the store was written by a newer hypha (layout 99, this one knows {}): upgrade hypha",
+        LAYOUT.len()
+    );
+    assert!(failure.message.ends_with(&told));
+    assert_eq!(version(&store)?, 99);
+    Ok(())
+}
+
+#[test]
+fn two_threads_opening_one_scaffold_store_migrate_it_once() -> Result<(), Box<dyn Error>> {
+    let project = scaffold("threads")?;
+    let opened: Vec<Result<Site, Failure>> = thread::scope(|scope| {
+        let first = scope.spawn(|| find(&project));
+        let second = scope.spawn(|| find(&project));
+        [first.join(), second.join()].into_iter().flatten().collect()
+    });
+    assert_eq!(opened.len(), 2);
+    let sites = opened.into_iter().collect::<Result<Vec<Site>, Failure>>()?;
+    assert_eq!(sites.first(), sites.last());
+    let site = sites.first().ok_or("no site")?;
+    assert_eq!(version(&site.store)?, i64::try_from(LAYOUT.len())?);
+    assert_eq!(tables(site)?, TABLES);
+    Ok(())
+}
+
+#[test]
+fn of_two_concurrent_creations_one_creates_and_the_other_is_told_it_exists() -> Result<(), Box<dyn Error>> {
+    let project = fresh!("race")?;
+    let created: Vec<Result<Site, Failure>> = thread::scope(|scope| {
+        let first = scope.spawn(|| create(&project));
+        let second = scope.spawn(|| create(&project));
+        [first.join(), second.join()].into_iter().flatten().collect()
+    });
+    assert_eq!(created.len(), 2);
+    let codes: Vec<Option<Code>> = created
+        .iter()
+        .map(|outcome| outcome.as_ref().err().map(|failure| failure.code))
+        .collect();
+    assert!(codes.contains(&None));
+    assert!(codes.contains(&Some(Code::Exists)));
+    let site = find(&project)?;
+    assert_eq!(version(&site.store)?, i64::try_from(LAYOUT.len())?);
+    Ok(())
+}
