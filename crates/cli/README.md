@@ -16,7 +16,7 @@ Translates a command line into an `Invocation`, and a use case's outcome into a 
   a `Number` an `i64` (negative ones pass, for `app` to refuse with the parameter's summary), a `List` an option given
   once per item (no splitting at commas), a `Choice` a value with its possible values.
 - Reads the matches into `Arguments`: only what was given, a switch only when set.
-- `hypha <verb> --help` lists the parameters with their summaries.
+- `hypha <verb> --help` lists the parameters with their summaries; a `List`'s ends with `; repeat --<name> for more`.
 - Returns help, version and usage errors as a `Message`, where clap would print and exit; fails a command line
   without a subcommand and says the help.
 - Renders a `Failure` as `error: <message> [<code>]`, the code after the message's first line.

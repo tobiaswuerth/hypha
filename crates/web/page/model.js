@@ -181,7 +181,8 @@ export function workers(snapshot) {
         }));
       const quiet = now - when > DAY && work.length === 0;
       return { name, seen: `last call ${ago(now - when)} ago`, quiet, work };
-    });
+    })
+    .filter((worker) => worker.name !== HUMAN || worker.work.length > 0);
 }
 
 /** @param {Snapshot} snapshot */

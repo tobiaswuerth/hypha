@@ -298,18 +298,20 @@ function happened(view, event) {
     change.actor,
   );
   const detail =
-    change.detail === '' ? null : el(document, 'span', { class: 'muted small' }, linked(view, pieces(change.detail)));
-  return el(
+    change.detail === ''
+      ? []
+      : [' ', el(document, 'span', { class: 'muted small' }, linked(view, pieces(change.detail)))];
+  const when = el(
     document,
-    'li',
-    { class: fresh ? 'fresh' : '' },
-    el(document, 'span', { class: 'muted small' }, clock(change.at)),
+    'div',
+    { class: 'meta small' },
+    el(document, 'span', { class: 'muted' }, clock(change.at)),
+    ' ',
     actor,
-    el(document, 'span', {}, change.operation),
-    idButton(view, change.entity),
-    el(document, 'span', {}, title),
-    detail,
+    ` ${change.operation}`,
   );
+  const what = el(document, 'div', {}, idButton(view, change.entity), ` ${title}`, detail);
+  return el(document, 'li', { class: fresh ? 'event fresh' : 'event' }, when, what);
 }
 
 /**

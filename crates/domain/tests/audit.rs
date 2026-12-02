@@ -226,6 +226,37 @@ fn a_ready_task_nobody_touched_for_a_day_is_idle() {
 }
 
 #[test]
+fn an_open_goal_whose_tasks_are_all_settled_waits_for_its_criterion() {
+    let nodes = vec![
+        node("g-1", Kind::Goal, Status::Open),
+        node("g-2", Kind::Goal, Status::Open),
+        node("g-3", Kind::Goal, Status::Open),
+        node("g-4", Kind::Goal, Status::Met),
+        node("t-1", Kind::Task, Status::Done),
+        node("t-2", Kind::Task, Status::Dropped),
+        node("t-3", Kind::Task, Status::Claimed),
+        node("t-4", Kind::Task, Status::Done),
+        node("t-5", Kind::Task, Status::Done),
+        node("q-1", Kind::Question, Status::Open),
+    ];
+    let links = vec![
+        Link::new("t-1", Relation::PartOf, "g-1"),
+        Link::new("t-2", Relation::PartOf, "g-1"),
+        Link::new("q-1", Relation::PartOf, "g-1"),
+        Link::new("t-3", Relation::PartOf, "g-2"),
+        Link::new("t-4", Relation::PartOf, "g-2"),
+        Link::new("t-5", Relation::PartOf, "g-4"),
+    ];
+    assert_eq!(
+        found(&survey(nodes, links), Trouble::Settled),
+        [pair(
+            "g-1 goal open \"Step\" · 2 of 2 tasks settled; check its criterion",
+            "hypha update g-1 --status met"
+        )]
+    );
+}
+
+#[test]
 fn the_lag_of_an_area_counts_the_nodes_within_it_since_its_newest_current_summary() {
     let mut nodes: Vec<Node> = (3..6)
         .map(|seq| Node {
@@ -309,6 +340,7 @@ fn every_trouble_has_a_label_and_counts_one_and_many() {
             "OWN TEST",
             "CONTRADICT",
             "STALE",
+            "SETTLED",
             "UNTESTED",
             "SUMMARY",
             "IDLE"
@@ -324,6 +356,7 @@ fn every_trouble_has_a_label_and_counts_one_and_many() {
             "1 finding verified by its author's test",
             "1 node both supported and opposed",
             "1 stale claim",
+            "1 open goal with all its tasks settled",
             "1 hypothesis nothing tests",
             "1 area behind its summary",
             "1 ready task nobody took for a day",
@@ -339,6 +372,7 @@ fn every_trouble_has_a_label_and_counts_one_and_many() {
             "2 findings verified by their author's test",
             "2 nodes both supported and opposed",
             "2 stale claims",
+            "2 open goals with all their tasks settled",
             "2 hypotheses nothing tests",
             "2 areas behind their summary",
             "2 ready tasks nobody took for a day",

@@ -88,8 +88,24 @@ ol.rows {
   overflow-wrap: anywhere;
 }
 
+.rows li > * {
+  min-width: 0;
+}
+.rows .id,
+.rows .tag {
+  flex: none;
+}
+
 .rows li:first-child {
   border-top: 0;
+}
+.rows li.event {
+  display: block;
+}
+.event .meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .rows li.fresh {
   animation: flash 4s ease-out;
@@ -152,6 +168,11 @@ code,
 }
 
 .command {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
+  vertical-align: bottom;
   cursor: copy;
 }
 

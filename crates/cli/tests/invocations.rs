@@ -144,6 +144,14 @@ fn help_of_a_verb_lists_its_parameters_with_their_summaries() {
 }
 
 #[test]
+fn help_of_a_list_says_to_repeat_its_option_for_more() {
+    let help = said_by(&PROBES, &["probe", "--help"]);
+    let refs = "pointers to evidence, like src/a.rs#L10-20; repeat --refs for more\n";
+    assert!(help.text.contains(refs), "{}", help.text);
+    assert_eq!(help.text.matches("; repeat").count(), 1, "{}", help.text);
+}
+
+#[test]
 fn the_version_is_said_without_failing() {
     let expected = Message {
         text: format!("{NAME} {}\n", env!("CARGO_PKG_VERSION")),

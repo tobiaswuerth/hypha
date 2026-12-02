@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { clock } from '../model.js';
 import { all, click, like, opened, sample, text } from './fake.js';
 
 /** @typedef {import('../types.js').Snapshot} Snapshot */
@@ -62,6 +63,16 @@ test('an agent filters the activity to what it did, until everyone is shown agai
   assert.equal(text(page.window, '#activity-body p.small'), 'Only what human did. Show everyone');
   await click(page.window, '#activity-body li:first-child .actor');
   assert.equal(all(page.window, '#activity-body li').length, 22);
+});
+
+test('a change reads when, who and what on one line, and the node it touched on the next', async () => {
+  const page = await opened();
+  const rows = page.window.document.querySelectorAll('#activity-body li');
+  const lines = [...rows].slice(0, 2).map((row) => [...row.children].map((line) => line.textContent));
+  assert.deepEqual(lines, [
+    [`${clock(sample.now)} human hint`, 'h-z88t Look at the parser first'],
+    [`${clock(sample.now)} a link`, 'q-z88t Which database do we target first? derived_from t-wy7d'],
+  ]);
 });
 
 test('a tab of the knowledge lists its kind, or says there is none yet', async () => {

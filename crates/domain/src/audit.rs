@@ -7,8 +7,10 @@ use crate::ranking::{live, stale};
 use crate::relations::Relation;
 use crate::render::line::line;
 use crate::render::lists::{DOT, number};
+use crate::render::orient::Progress;
 use crate::statuses::Status;
 use crate::values::{Link, Node};
+use crate::work::complete;
 
 pub const IDLE_SECONDS: i64 = 86_400;
 pub const BEHIND_NODES: usize = 10;
@@ -23,18 +25,20 @@ pub enum Trouble {
     SelfVerified,
     Contradicted,
     Stale,
+    Settled,
     Untested,
     Behind,
     Idle,
 }
 
-pub const TROUBLES: [Trouble; 9] = [
+pub const TROUBLES: [Trouble; 10] = [
     Trouble::Marked,
     Trouble::Unproven,
     Trouble::Unverified,
     Trouble::SelfVerified,
     Trouble::Contradicted,
     Trouble::Stale,
+    Trouble::Settled,
     Trouble::Untested,
     Trouble::Behind,
     Trouble::Idle,
@@ -50,6 +54,7 @@ impl Trouble {
             Self::SelfVerified => "OWN TEST",
             Self::Contradicted => "CONTRADICT",
             Self::Stale => "STALE",
+            Self::Settled => "SETTLED",
             Self::Untested => "UNTESTED",
             Self::Behind => "SUMMARY",
             Self::Idle => "IDLE",
@@ -71,6 +76,10 @@ impl Trouble {
             ),
             Self::Contradicted => ("node both supported and opposed", "nodes both supported and opposed"),
             Self::Stale => ("stale claim", "stale claims"),
+            Self::Settled => (
+                "open goal with all its tasks settled",
+                "open goals with all their tasks settled",
+            ),
             Self::Untested => ("hypothesis nothing tests", "hypotheses nothing tests"),
             Self::Behind => ("area behind its summary", "areas behind their summary"),
             Self::Idle => ("ready task nobody took for a day", "ready tasks nobody took for a day"),
@@ -145,6 +154,7 @@ pub fn audit(survey: &Survey) -> Vec<Concern> {
             verified(survey, node),
             contradicted(&atlas, node),
             quiet(survey, node),
+            settled(&atlas, node),
             untested(&atlas, node),
             idle(&atlas, survey, node),
         ];
@@ -264,6 +274,32 @@ fn quiet(survey: &Survey, node: &Node) -> Option<Concern> {
         format!("hypha next --task {}", node.id)
     };
     Some(concern(Trouble::Stale, subject, command))
+}
+
+fn settled(atlas: &Atlas<'_>, node: &Node) -> Option<Concern> {
+    if node.kind != Kind::Goal || node.status != Status::Open {
+        return None;
+    }
+    let tasks = atlas
+        .back(Relation::PartOf, &node.id)
+        .into_iter()
+        .filter(|part| part.kind == Kind::Task)
+        .cloned()
+        .collect();
+    let progress = Progress {
+        goal: node.clone(),
+        tasks,
+    };
+    if !complete(&progress) {
+        return None;
+    }
+    let count = progress.tasks.len();
+    let subject = format!(
+        "{}{DOT}{count} of {count} tasks settled; check its criterion",
+        line(node, &[])
+    );
+    let command = format!("hypha update {} --status met", node.id);
+    Some(concern(Trouble::Settled, subject, command))
 }
 
 fn untested(atlas: &Atlas<'_>, node: &Node) -> Option<Concern> {

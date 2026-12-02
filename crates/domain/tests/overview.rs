@@ -188,6 +188,11 @@ fn ready_blocked_needs_and_hints_are_listed_and_cut() {
             subject: "f-1 finding stated \"Spans\"".to_owned(),
             command: "hypha update f-1 --reviewed".to_owned(),
         },
+        Concern {
+            trouble: Trouble::Settled,
+            subject: "g-1 goal open \"Parse\" · 2 of 2 tasks settled; check its criterion".to_owned(),
+            command: "hypha update g-1 --status met".to_owned(),
+        },
     ];
     let hints = vec![
         Sent {
@@ -224,7 +229,9 @@ fn ready_blocked_needs_and_hints_are_listed_and_cut() {
         "           1 more: hypha next --count 9\n",
         "BLOCKED    t-9 \"Merge\" waits on q-1\n",
         "NEEDS YOU  q-1 \"Which parser?\" asked by b: hypha add decision \"<answer>\" --link answers:q-1\n\
-         \x20          b on t-3, no checkpoint for 2 h: hypha next --task t-3\n",
+         \x20          b on t-3, no checkpoint for 2 h: hypha next --task t-3\n\
+         \x20          g-1 goal open \"Parse\" · 2 of 2 tasks settled; check its criterion: hypha update g-1 \
+         --status met\n",
         "HINTS      h-1 to b: delivered 3 min ago\n           h-2 to c: not yet\n           h-3 to all: every agent \
          sees it in orient\n",
     ];

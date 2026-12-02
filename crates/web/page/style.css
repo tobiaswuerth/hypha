@@ -202,6 +202,7 @@ h3 {
   border: 0;
   background: none;
   padding: 0;
+  white-space: nowrap;
 }
 
 .id:hover {

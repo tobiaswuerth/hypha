@@ -9,10 +9,11 @@ use crate::render::orient::Busy;
 use crate::values::{Agent, EVERYONE, Lease, Node};
 
 pub const MOST_STATUS: usize = 8;
-pub const NEEDING: [Trouble; 4] = [
+pub const NEEDING: [Trouble; 5] = [
     Trouble::Unverified,
     Trouble::Contradicted,
     Trouble::Stale,
+    Trouble::Settled,
     Trouble::Idle,
 ];
 pub const NOBODY: &str = "none yet: an agent shows here after its first call";

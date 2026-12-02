@@ -58,7 +58,8 @@ store's health, and how answers and failures read.
   verifications and last checkpoints, each a `Trouble` with a subject and a command: nodes marked for review, findings
   without evidence, findings of done tasks not verified (no `No result` ones; the author is told that another agent
   verifies them, or `--test`), findings verified by their author's test, nodes both supported and opposed by current
-  nodes, stale claims of others, open hypotheses without criterion or test, areas with
+  nodes, stale claims of others, open goals whose tasks are all settled (`work::complete`), to check their criterion
+  and set them met, open hypotheses without criterion or test, areas with
   `BEHIND_NODES` (10) nodes past their summary or without one (unless a `Summarise <area>` task is open or claimed),
   and ready tasks untouched for `IDLE_SECONDS` (a day). `lag` gives an area's newest current summary and how many
   nodes of the area came after it, for `review` and `MAP` alike. For the human (`Survey::human`) a stale claim says
@@ -107,7 +108,8 @@ store's health, and how answers and failures read.
 - `render::overview`: `status` for the human: `AGENTS` (live claims with checkpoint, lease and last call first, then
   agents without a claim, counted past the budget; agents quiet for a day counted), `PLANNING` (who plans, or idle
   until news), `READY`, `BLOCKED`, `NEEDS YOU` (questions to the human, findings to verify,
-  contradictions, stale claims, idle tasks), `HINTS` with their delivery and `SINCE YOUR LAST CALL`, at most
+  contradictions, stale claims, goals to check, idle tasks), `HINTS` with their delivery and `SINCE YOUR LAST CALL`,
+  at most
   `MOST_STATUS` (8) each.
 - `render::show`: a node from a `Shown`: header, area, tags, recipient, author and age, claim with lease and fence,
   criterion (`when`, `done when`, `test`), the cause of a review mark, who verified it, the reason given with the move
