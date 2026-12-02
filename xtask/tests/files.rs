@@ -96,6 +96,19 @@ fn a_byte_order_mark_is_named() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+fn text_read_in_another_encoding_and_saved_again_is_named_on_its_line() -> Result<(), Box<dyn Error>> {
+    let garbled = "fine · × é – ’\nhypha \u{c2}\u{b7} shop\nclose \u{c3}\u{2014}\nit\u{e2}\u{20ac}\u{2122}s\n\
+                   S\u{e3}o Paulo, \u{c3}ngel, \u{c2} tone, p\u{e2}t\u{e9}\n";
+    let problem = "holds UTF-8 that was read in another encoding and saved again, like \u{c2}\u{b7} for \u{b7}: \
+                   restore the characters, and edit with a tool that reads and writes UTF-8";
+    assert_eq!(
+        written("garbled", &[("page.js", garbled.as_bytes())])?,
+        [2, 3, 4].map(|line| format!("page.js:{line}: {problem}"))
+    );
+    Ok(())
+}
+
+#[test]
 fn a_merge_conflict_marker_is_named_on_its_line() -> Result<(), Box<dyn Error>> {
     let conflicted = "one\n<<<<<<< HEAD\ntwo\n=======\nthree\n>>>>>>> branch\n========\n<<<<<<<\n= ======= =\n";
     let problem = "holds a merge conflict marker: resolve the conflict and remove the markers";

@@ -33,7 +33,7 @@ pub const EFFECTS: [Effect; 13] = [
     Effect {
         does: "waits on a timer",
         uses: &["tokio::time"],
-        homes: &["crates/hypha/", "crates/mcp/"],
+        homes: &["crates/hypha/", "crates/mcp/", "crates/web/"],
     },
     Effect {
         does: "draws a random value",
@@ -70,7 +70,7 @@ pub const EFFECTS: [Effect; 13] = [
     Effect {
         does: "opens the network",
         uses: &["std::net", "tokio::net"],
-        homes: &[],
+        homes: &["crates/web/"],
     },
     Effect {
         does: "starts a thread",

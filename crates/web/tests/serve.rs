@@ -1,0 +1,107 @@
+use std::error::Error;
+use std::io::{Read, Write};
+use std::net::{Shutdown, TcpStream};
+use std::thread;
+
+use hypha_domain::answers::Code;
+use hypha_testkit::fresh;
+use hypha_web::{LOOPBACK, open};
+
+type Answered = Result<(u16, String), String>;
+
+fn clock() -> i64 {
+    100_000
+}
+
+fn entropy() -> u64 {
+    42
+}
+
+fn port_of(address: &str) -> Result<u16, Box<dyn Error>> {
+    let origin = address.split_once("/#").map_or(address, |(origin, _)| origin);
+    let port = origin.rsplit_once(':').ok_or("no port in the address")?.1;
+    Ok(port.parse()?)
+}
+
+fn exchange(port: u16, parts: &[&str], half: bool) -> Answered {
+    let mut stream = TcpStream::connect((LOOPBACK, port)).map_err(|error| error.to_string())?;
+    for part in parts {
+        stream.write_all(part.as_bytes()).map_err(|error| error.to_string())?;
+        stream.flush().map_err(|error| error.to_string())?;
+    }
+    if half {
+        stream.shutdown(Shutdown::Write).map_err(|error| error.to_string())?;
+    }
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer).map_err(|error| error.to_string())?;
+    let (head, body) = answer.split_once("\r\n\r\n").ok_or(format!("no head in {answer:?}"))?;
+    let status = head.split(' ').nth(1).ok_or("no status")?;
+    Ok((status.parse().map_err(|_| "no number")?, body.to_owned()))
+}
+
+fn client(port: u16, token: &str) -> Vec<Answered> {
+    let host = format!("Host: {LOOPBACK}:{port}\r\n");
+    let called = |path: &str, body: &str| {
+        let head = format!(
+            "POST {path} HTTP/1.1\r\n{host}Authorization: Bearer {token}\r\nContent-Length: {}\r\n\r\n",
+            body.len()
+        );
+        exchange(port, &[&head, body], false)
+    };
+    vec![
+        exchange(
+            port,
+            &[&format!("GET / HTTP/1.1\r\n{host}Connection: keep-alive\r\n\r\n")],
+            false,
+        ),
+        exchange(port, &[&format!("GET /app.js HTTP/1.1\r\n{host}")], true),
+        called("/api/hello", "{}"),
+        called("/api/quit", "{}"),
+    ]
+}
+
+#[test]
+fn the_view_answers_on_the_loopback_until_it_is_stopped() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("served")?;
+    let web = open(folder, 0, clock, entropy)?;
+    let address = web.address();
+    let port = port_of(&address)?;
+    let token = address.split_once("/#").ok_or("no token in the address")?.1.to_owned();
+    assert_eq!(address, format!("http://{LOOPBACK}:{port}/#{token}"));
+    assert_eq!(token, format!("{:016x}{:016x}", 42, 42));
+    let asking = thread::spawn(move || client(port, &token));
+    let said = web.serve()?;
+    let answers = asking.join().map_err(|_| "the client broke off")?;
+    let statuses: Vec<u16> = answers
+        .iter()
+        .map(|answer| answer.as_ref().map_or(0, |(status, _)| *status))
+        .collect();
+    assert_eq!(statuses, [200, 400, 200, 200], "{answers:?}");
+    let page = answers.first().ok_or("no page")?.as_ref().map_err(String::clone)?;
+    assert!(page.1.starts_with("<!doctype html>"));
+    assert_eq!(said, format!("stopped the web view on port {port}\n"));
+    Ok(())
+}
+
+#[test]
+fn a_port_in_use_is_refused_with_how_to_choose_another() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("taken")?;
+    let first = open(folder.clone(), 0, clock, entropy)?;
+    let port = port_of(&first.address())?;
+    let failure = open(folder, port, clock, entropy)
+        .err()
+        .ok_or("two views listen on one port")?;
+    assert_eq!(failure.code, Code::Protocol);
+    assert!(
+        failure
+            .message
+            .starts_with(&format!("the web view cannot listen on {LOOPBACK}:{port}: "))
+    );
+    assert!(
+        failure
+            .message
+            .ends_with(": pass another --port, or 0 for any free one")
+    );
+    drop(first);
+    Ok(())
+}

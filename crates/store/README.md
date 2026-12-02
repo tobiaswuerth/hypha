@@ -12,7 +12,8 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
 
 ## Core functionality
 
-- `create` refuses a folder in or below a git worktree, whose `.git` file names the main checkout (`run hypha init
+- `create` refuses a folder that does not exist (`missing`: `no folder <folder>: create it, or check the path`), a
+  folder in or below a git worktree, whose `.git` file names the main checkout (`run hypha init
   in <main checkout>`), a folder below a project, as `find` would see it from there, and a folder that holds a store
   already, each naming the folder to use; it writes `.hypha/.gitignore` with `*`, creates the database in journal mode
   `wal` and migrates it. Of two concurrent creations, one wins and the other gets `exists`. When writing

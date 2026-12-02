@@ -48,12 +48,16 @@ source, as [Setup](#setup) says. What works:
   `hypha find`, and audit it with `hypha review`.
 - You watch with `hypha status` and steer with `hypha hint`. Every answer to an agent tells what changed since its
   last call.
+- You follow every project live in the browser with `hypha web`: open or create a project by its folder, and see
+  what needs you, what each agent works on and its last checkpoint, the goals with their tasks by lane, the
+  knowledge by kind, and every change as it happens.
 - Tests run the built binary: five agents race for thirty tasks, each call a process of its own, and claim each task
-  exactly once; an MCP client drives the server; two agents and the human work through a goal on the command line.
+  exactly once; an MCP client drives the server; two agents and the human work through a goal on the command line;
+  a real browser follows a project in the web view while an agent changes it.
 
-Not yet: a text mirror of the graph, export and import, a web view, a live status that refreshes itself, and keeping
-a retried call from acting twice. Of the [plan](#plan), steps 0 and 1 are done except the live status, and step 2
-except the text mirror.
+Not yet: a text mirror of the graph, export and import, steering from the web view, and keeping a retried call from
+acting twice. Of the [plan](#plan), steps 0 and 1 are done, with the web view as the live status, step 2 except the
+text mirror, and of step 3 the web view.
 
 ## Setup
 
@@ -112,6 +116,15 @@ a nickname such as `amber-fox-7k2q`; `hypha next --claim`, `hypha checkpoint` an
 line need the name, and the human claims as `HYPHA_AGENT=human`. `hypha <command> --help` lists a command's
 parameters.
 
+`hypha web` serves a live view of your projects in the browser and prints its address, such as
+`http://127.0.0.1:53124/#<token>`; open it, and stop the view there or with Ctrl+C. It listens on this machine only,
+answers no address but `127.0.0.1` and `localhost`, and wants the token, which changes with every start. Open a
+project by its folder, or create one there; the page keeps the folders you opened and shows the project `hypha web`
+started in. Every 2 s it reads the project without writing to it, so it moves no agent's cursor and takes no claim:
+what needs you, the agents with their claims and last checkpoints, the goals with their tasks as ready, working,
+blocked and done, the knowledge by kind, and the newest changes first. An id opens what `hypha show --provenance`
+answers. `--port` picks the port, 0, the default, a free one.
+
 A claim lasts an hour from the command line and 15 minutes through MCP, renewed by every call and the heartbeat, and
 5 minutes of grace follow before another agent may take the task. Each claim and takeover raises the task's fence.
 The human takes over any claim; an agent takes over one that went an hour without a checkpoint. A refused write of an
@@ -135,7 +148,7 @@ usage without a code.
 | `exists` | What is to be created exists already, such as a project in the folder or above it, or no free id is left |
 | `missing` | What is asked for does not exist, such as a project in the folder or above it |
 | `storage` | The store cannot be opened, read or written, stayed busy with other calls for 5 s, or a newer Hypha wrote it |
-| `protocol` | The MCP session could not start or broke off |
+| `protocol` | The MCP session or the web view could not start or broke off, such as on a port in use |
 | `argument` | A value is malformed or unknown, such as a title of two lines or a status its kind does not have |
 | `refused` | The graph's rules forbid it, such as `init` in a git worktree or a `blocks` link that closes a cycle |
 | `conflict` | The node changed since it was read, or its version is not the one given, or someone else claimed the task |
@@ -252,6 +265,14 @@ One process serves one agent and ends when its client leaves.
 
 Details: [crates/mcp/README.md](crates/mcp/README.md)
 
+### Module: web
+
+Serves a live view of projects in the browser over HTTP on `127.0.0.1`: the page, and calls that read and create
+projects through `app`, guarded by the address and a token.
+It is the only crate that opens the network.
+
+Details: [crates/web/README.md](crates/web/README.md)
+
 ### Module: hypha
 
 The binary, and the edge of the program: it reads the arguments, the environment and the clock, draws the randomness,
@@ -280,20 +301,24 @@ cargo xtask setup
 cargo xtask gate
 ```
 
-`setup` installs the one tool the gate needs beyond the toolchain, cargo-llvm-cov. `gate` runs five sessions and
-stops at the first that fails: `files` (git tracks or ignores every file, and tracked text is clean), `fmt`, `shape`
-(layers, pinned configuration, effects at the edge, declared modules, lessons of earlier bugs), `lint` (clippy) and
-`test` (every test passes and runs every line and every function). A change is done when `gate` passes.
+`setup` installs what the gate needs beyond the toolchain: cargo-llvm-cov, and the page's tools of
+`package-lock.json` with npm, which needs [Node.js](https://nodejs.org) 24 or later. `gate` runs five sessions and
+stops at the first that fails: `files` (git tracks or ignores every file, and tracked text is clean), `fmt` (rustfmt,
+and Biome for the page), `shape` (layers, pinned configuration, effects at the edge, declared modules, lessons of
+earlier bugs), `lint` (clippy; Biome and the TypeScript compiler for the page) and `test` (every test passes and runs
+every line and every function; the page's tests run every line, branch and function of it, and a browser test drives
+the built binary in Chrome or Edge). A change is done when `gate` passes.
 
 On GitHub:
 
 - CI runs on every pull request and every push to main: the job `gate` runs `cargo xtask gate` on Linux, macOS and
   Windows, the job `workflows` checks the workflows with actionlint and zizmor, and `gates`, the one required check,
   passes when both do.
-- Audit runs every Monday and on demand: cargo-audit checks the crates of `Cargo.lock` against the known advisories.
-  A finding fails the run, which GitHub mails; it holds up no pull request.
-- Dependabot opens a pull request once a month for the minor and patch updates of the crates, and one for the
-  actions, each a release at least 7 days old.
+- Audit runs every Monday and on demand: cargo-audit checks the crates of `Cargo.lock`, and npm the page's tools of
+  `package-lock.json`, against the known advisories. A finding fails the run, which GitHub mails; it holds up no pull
+  request.
+- Dependabot opens a pull request once a month for the minor and patch updates of the crates, one for the page's
+  tools and one for the actions, each a release at least 7 days old.
 
 [AGENTS.md](AGENTS.md) holds the rules for changes, for agents and people alike.
 

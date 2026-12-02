@@ -53,7 +53,8 @@ fn tokio_reaches_no_further_than_std() {
     let text = "use tokio::fs;\nuse tokio::{net::TcpListener, process, signal};\n";
     let expected = [
         "crates/store/src/lib.rs:1: tokio::fs touches the disk, which no crate may do: take the value as a parameter",
-        "crates/store/src/lib.rs:2: tokio::net opens the network, which no crate may do: take the value as a parameter",
+        "crates/store/src/lib.rs:2: tokio::net opens the network, which only crates/web/ may do: \
+         take the value as a parameter",
         "crates/store/src/lib.rs:2: tokio::process starts or ends a process, which no crate may do: \
          take the value as a parameter",
         "crates/store/src/lib.rs:2: tokio::signal waits for a signal, which no crate may do: \
@@ -137,11 +138,41 @@ fn tokio_reads_a_clock_only_where_std_may() {
             ),
             format!(
                 "crates/app/src/lib.rs:{line}: tokio::time waits on a timer, which only crates/hypha/, \
-                 crates/mcp/ may do: take the value as a parameter"
+                 crates/mcp/, crates/web/ may do: take the value as a parameter"
             ),
         ]
     });
     assert_eq!(app("src/lib.rs", text), expected.concat());
+}
+
+#[test]
+fn only_the_web_view_opens_the_network_and_it_waits_on_timers_but_reads_no_clock() {
+    let text = "use std::net::TcpStream;\nuse tokio::net::TcpListener;\nuse tokio::time::timeout;\n";
+    let source = |path: &str| Source {
+        path: path.to_owned(),
+        text: text.to_owned(),
+    };
+    assert_eq!(
+        reaches(&source("crates/web/src/serve.rs"), &scan(text).code),
+        Vec::new()
+    );
+    let found: Vec<String> = reaches(&source("crates/mcp/src/lib.rs"), &scan(text).code)
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    let expected = ["std::net", "tokio::net"].iter().zip(1..).map(|(used, line)| {
+        format!(
+            "crates/mcp/src/lib.rs:{line}: {used} opens the network, which only crates/web/ may do: \
+             take the value as a parameter"
+        )
+    });
+    assert_eq!(found, expected.collect::<Vec<String>>());
+    let reading = "pub fn started() -> tokio::time::Instant {\n    tokio::time::Instant::now()\n}\n";
+    let web = Source {
+        path: "crates/web/src/serve.rs".to_owned(),
+        text: reading.to_owned(),
+    };
+    assert_eq!(reaches(&web, &scan(reading).code).len(), 2);
 }
 
 #[test]

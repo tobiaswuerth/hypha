@@ -40,6 +40,10 @@ pub fn sqlite() -> i32 {
 }
 
 pub fn create(project: &Path) -> Result<Site, Failure> {
+    if !project.is_dir() {
+        let message = format!("no folder {}: create it, or check the path", project.display());
+        return Err(Failure::new(Code::Missing, message));
+    }
     let inside = project
         .ancestors()
         .find_map(|folder| worktree(folder).map(|main| (folder, main)));

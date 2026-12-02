@@ -7,6 +7,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use hypha_app::{CLI_LEASE_SECONDS, Call, MCP_LEASE_SECONDS, Setting, perform};
 use hypha_cli::{Invocation, Message, answer, parse};
 use hypha_mcp::serve;
+use hypha_web::open;
 
 const AGENT: &str = "HYPHA_AGENT";
 
@@ -17,12 +18,28 @@ fn main() -> ExitCode {
     let message = match parse(&arguments) {
         Invocation::Say(message) => message,
         Invocation::Serve => answer(serve(setting(MCP_LEASE_SECONDS), now, entropy).map(|()| "")),
+        Invocation::Web(port) => {
+            let opened = open(setting(CLI_LEASE_SECONDS).directory, port, now, entropy);
+            answer(opened.and_then(|web| {
+                announce(&format!(
+                    "hypha web: open {} in your browser; stop it there or with Ctrl+C\n",
+                    web.address()
+                ));
+                web.serve()
+            }))
+        }
         Invocation::Run(verb, given) => {
             let call = Call::new(setting(CLI_LEASE_SECONDS), now(), entropy(), given);
             answer(perform(verb, &call))
         }
     };
     say(&message)
+}
+
+fn announce(text: &str) {
+    let mut out = io::stdout();
+    let told = out.write_all(text.as_bytes()).and_then(|()| out.flush());
+    drop(told);
 }
 
 fn setting(lease: i64) -> Setting {

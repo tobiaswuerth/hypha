@@ -39,6 +39,10 @@ jobs:
         with:
           cache-bin: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Node.js runs the page's tools from package-lock.json; the browser test drives the Chrome every runner has.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: "24"
       - run: cargo xtask setup
       - run: cargo xtask gate
 

@@ -6,7 +6,7 @@ use std::process::Command;
 
 use hypha_testkit::fresh;
 use xtask::files::UNTRACKED;
-use xtask::gate::{GATE, Machine, SESSIONS, SETUP, Step, run, spawn, usage};
+use xtask::gate::{BIOME, GATE, Machine, NPM, SESSIONS, SETUP, SETUP_STEPS, Step, TSC, run, spawn, usage};
 use xtask::pinned::{ALIAS, LINTS, steers};
 
 fn root() -> PathBuf {
@@ -68,7 +68,12 @@ fn unsteered() -> Command {
 fn the_gate_runs_every_session_fast_ones_first_and_says_that_it_passed() -> Result<(), Box<dyn Error>> {
     let (passed, programs, told) = ran(GATE, &sound("order")?, None);
     assert!(passed, "{told:?}");
-    assert_eq!(programs, ["fmt", "clippy", "llvm-cov"]);
+    assert_eq!(
+        programs,
+        [
+            "fmt", BIOME, "clippy", BIOME, TSC, "llvm-cov", "--test", "build", "--test"
+        ]
+    );
     assert_eq!(
         told,
         [
@@ -87,10 +92,13 @@ fn the_gate_runs_every_session_fast_ones_first_and_says_that_it_passed() -> Resu
 fn the_gate_stops_at_the_first_session_that_fails_and_says_how_to_fix_it() -> Result<(), Box<dyn Error>> {
     let (passed, programs, told) = ran(GATE, &sound("stop")?, Some("clippy"));
     assert!(!passed);
-    assert_eq!(programs, ["fmt", "clippy"]);
+    assert_eq!(programs, ["fmt", BIOME, "clippy"]);
     assert_eq!(
         told.last().map(String::as_str),
-        Some("xtask: lint failed. Change the code as each lint says. No lint is silenced.")
+        Some(
+            "xtask: lint failed. Change the code as each lint or type error says. No lint is silenced, no type \
+             is loosened."
+        )
     );
     Ok(())
 }
@@ -134,11 +142,14 @@ fn one_session_runs_alone_and_setup_is_no_part_of_the_gate() {
         ran("fmt", &root(), None),
         (
             true,
-            vec!["fmt".to_owned()],
+            vec!["fmt".to_owned(), BIOME.to_owned()],
             vec!["xtask: fmt".to_owned(), "xtask: passed".to_owned()]
         )
     );
-    assert_eq!(ran(SETUP.name, &root(), None).1, ["install"]);
+    assert_eq!(ran(SETUP.name, &root(), None).1, ["install", "ci"]);
+    let npm = SETUP_STEPS.iter().find(|step| step.arguments.first() == Some(&"ci"));
+    assert_eq!(npm.map(|step| step.program), Some(NPM));
+    assert_eq!(NPM, if cfg!(windows) { "npm.cmd" } else { "npm" });
 }
 
 #[test]

@@ -4,6 +4,13 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- `hypha web` serves a live view of your projects in the browser, on this machine only: open a project by its folder
+  or create one there, and follow what needs you, what each agent works on with its last checkpoint, the goals with
+  their tasks as ready, working, blocked and done, the knowledge by kind, and every change as it happens. An id opens
+  the node with its provenance. The view reads without writing, wants the token it prints, answers no other address
+  than `127.0.0.1` and `localhost`, and stops from the page or with Ctrl+C; `--port` picks its port.
+- `hypha init` in a folder that does not exist fails with `no folder <folder>: create it, or check the path` instead
+  of the system's error.
 - Hypha is under the MIT licence, in `LICENSE`.
 - A command that took effect never answers with an error: the news after its answer is read in the command's own
   write, so a store busy with other calls can no longer fail it afterwards.

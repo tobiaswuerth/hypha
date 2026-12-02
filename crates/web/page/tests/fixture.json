@@ -1,0 +1,458 @@
+{
+  "agents": [
+    {
+      "lastAt": 1767225600,
+      "name": "a"
+    },
+    {
+      "lastAt": 1767225600,
+      "name": "b"
+    }
+  ],
+  "blocked": [
+    {
+      "blockers": [
+        "t-wy7d"
+      ],
+      "task": "t-z88t"
+    }
+  ],
+  "changes": [
+    {
+      "actor": "human",
+      "at": 1767225600,
+      "detail": "",
+      "entity": "h-z88t",
+      "operation": "hint",
+      "seq": 22
+    },
+    {
+      "actor": "a",
+      "at": 1767225600,
+      "detail": "derived_from t-wy7d",
+      "entity": "q-z88t",
+      "operation": "link",
+      "seq": 21
+    },
+    {
+      "actor": "a",
+      "at": 1767225600,
+      "detail": "",
+      "entity": "q-z88t",
+      "operation": "add",
+      "seq": 20
+    },
+    {
+      "actor": "human",
+      "at": 1767225600,
+      "detail": "",
+      "entity": "d-z88t",
+      "operation": "add",
+      "seq": 19
+    },
+    {
+      "actor": "human",
+      "at": 1767225600,
+      "detail": "",
+      "entity": "hy-z88t",
+      "operation": "add",
+      "seq": 18
+    },
+    {
+      "actor": "human",
+      "at": 1767225600,
+      "detail": "",
+      "entity": "f-wy7d",
+      "operation": "add",
+      "seq": 17
+    },
+    {
+      "actor": "b",
+      "at": 1767225600,
+      "detail": "claimed -> done",
+      "entity": "t-cvzs",
+      "operation": "conclude",
+      "seq": 16
+    },
+    {
+      "actor": "b",
+      "at": 1767225600,
+      "detail": "derived_from t-cvzs",
+      "entity": "f-z88t",
+      "operation": "link",
+      "seq": 15
+    },
+    {
+      "actor": "b",
+      "at": 1767225600,
+      "detail": "",
+      "entity": "f-z88t",
+      "operation": "add",
+      "seq": 14
+    },
+    {
+      "actor": "b",
+      "at": 1767225600,
+      "detail": "",
+      "entity": "t-cvzs",
+      "operation": "claim",
+      "seq": 13
+    },
+    {
+      "actor": "a",
+      "at": 1767225600,
+      "detail": "",
+      "entity": "t-wy7d",
+      "operation": "checkpoint",
+      "seq": 12
+    },
+    {
+      "actor": "a",
+      "at": 1767225600,
+      "detail": "",
+      "entity": "t-wy7d",
+      "operation": "claim",
+      "seq": 11
+    },
+    {
+      "actor": "human",
+      "at": 1767225600,
+      "detail": "",
+      "entity": "t-tdsh",
+      "operation": "add",
+      "seq": 10
+    },
+    {
+      "actor": "human",
+      "at": 1767225600,
+      "detail": "part_of g-z88t",
+      "entity": "t-cvzs",
+      "operation": "link",
+      "seq": 9
+    },
+    {
+      "actor": "human",
+      "at": 1767225600,
+      "detail": "",
+      "entity": "t-cvzs",
+      "operation": "add",
+      "seq": 8
+    },
+    {
+      "actor": "human",
+      "at": 1767225600,
+      "detail": "part_of g-z88t",
+      "entity": "t-wy7d",
+      "operation": "link",
+      "seq": 7
+    },
+    {
+      "actor": "human",
+      "at": 1767225600,
+      "detail": "blocks t-z88t",
+      "entity": "t-wy7d",
+      "operation": "link",
+      "seq": 6
+    },
+    {
+      "actor": "human",
+      "at": 1767225600,
+      "detail": "",
+      "entity": "t-wy7d",
+      "operation": "add",
+      "seq": 5
+    },
+    {
+      "actor": "human",
+      "at": 1767225600,
+      "detail": "part_of g-z88t",
+      "entity": "t-z88t",
+      "operation": "link",
+      "seq": 4
+    },
+    {
+      "actor": "human",
+      "at": 1767225600,
+      "detail": "",
+      "entity": "t-z88t",
+      "operation": "add",
+      "seq": 3
+    },
+    {
+      "actor": "human",
+      "at": 1767225600,
+      "detail": "",
+      "entity": "g-wy7d",
+      "operation": "add",
+      "seq": 2
+    },
+    {
+      "actor": "human",
+      "at": 1767225600,
+      "detail": "",
+      "entity": "g-z88t",
+      "operation": "add",
+      "seq": 1
+    }
+  ],
+  "checkpoints": [
+    {
+      "agent": "a",
+      "at": 1767225600,
+      "decisions": "",
+      "done": "timed the parser and the inserts",
+      "remaining": "profile the index rebuild",
+      "task": "t-wy7d",
+      "uncertain": ""
+    }
+  ],
+  "concerns": [
+    {
+      "command": "hypha update f-wy7d --refs <file#L10-20>",
+      "subject": "f-wy7d finding stated \"The parser allocates per cell\"",
+      "trouble": "EVIDENCE"
+    },
+    {
+      "command": "hypha update f-z88t --status verified",
+      "subject": "f-z88t finding stated import \"Row-by-row inserts take 80% of the import time\" · from t-cvzs",
+      "trouble": "VERIFY"
+    },
+    {
+      "command": "hypha add task \"<how to test it>\" --link tests:hy-z88t",
+      "subject": "hy-z88t hypothesis open \"Batching halves the import time\"",
+      "trouble": "UNTESTED"
+    }
+  ],
+  "links": [
+    {
+      "label": "",
+      "relation": "blocks",
+      "source": "t-wy7d",
+      "target": "t-z88t"
+    },
+    {
+      "label": "",
+      "relation": "part_of",
+      "source": "t-z88t",
+      "target": "g-z88t"
+    },
+    {
+      "label": "",
+      "relation": "part_of",
+      "source": "t-wy7d",
+      "target": "g-z88t"
+    },
+    {
+      "label": "",
+      "relation": "part_of",
+      "source": "t-cvzs",
+      "target": "g-z88t"
+    },
+    {
+      "label": "",
+      "relation": "derived_from",
+      "source": "f-z88t",
+      "target": "t-cvzs"
+    },
+    {
+      "label": "",
+      "relation": "derived_from",
+      "source": "q-z88t",
+      "target": "t-wy7d"
+    }
+  ],
+  "nodes": [
+    {
+      "area": "",
+      "author": "human",
+      "claim": null,
+      "createdAt": 1767225600,
+      "createdSeq": 22,
+      "id": "h-z88t",
+      "kind": "hint",
+      "priority": 2,
+      "recipient": "a",
+      "review": false,
+      "status": "active",
+      "title": "Look at the parser first",
+      "updatedAt": 1767225600
+    },
+    {
+      "area": "import",
+      "author": "a",
+      "claim": null,
+      "createdAt": 1767225600,
+      "createdSeq": 20,
+      "id": "q-z88t",
+      "kind": "question",
+      "priority": 2,
+      "recipient": "human",
+      "review": false,
+      "status": "open",
+      "title": "Which database do we target first?",
+      "updatedAt": 1767225600
+    },
+    {
+      "area": "",
+      "author": "human",
+      "claim": null,
+      "createdAt": 1767225600,
+      "createdSeq": 19,
+      "id": "d-z88t",
+      "kind": "decision",
+      "priority": 2,
+      "recipient": "",
+      "review": false,
+      "status": "active",
+      "title": "Keep SQLite for the cache",
+      "updatedAt": 1767225600
+    },
+    {
+      "area": "",
+      "author": "human",
+      "claim": null,
+      "createdAt": 1767225600,
+      "createdSeq": 18,
+      "id": "hy-z88t",
+      "kind": "hypothesis",
+      "priority": 2,
+      "recipient": "",
+      "review": false,
+      "status": "open",
+      "title": "Batching halves the import time",
+      "updatedAt": 1767225600
+    },
+    {
+      "area": "",
+      "author": "human",
+      "claim": null,
+      "createdAt": 1767225600,
+      "createdSeq": 17,
+      "id": "f-wy7d",
+      "kind": "finding",
+      "priority": 2,
+      "recipient": "",
+      "review": false,
+      "status": "stated",
+      "title": "The parser allocates per cell",
+      "updatedAt": 1767225600
+    },
+    {
+      "area": "import",
+      "author": "b",
+      "claim": null,
+      "createdAt": 1767225600,
+      "createdSeq": 14,
+      "id": "f-z88t",
+      "kind": "finding",
+      "priority": 2,
+      "recipient": "",
+      "review": false,
+      "status": "stated",
+      "title": "Row-by-row inserts take 80% of the import time",
+      "updatedAt": 1767225600
+    },
+    {
+      "area": "ops",
+      "author": "human",
+      "claim": null,
+      "createdAt": 1767225600,
+      "createdSeq": 10,
+      "id": "t-tdsh",
+      "kind": "task",
+      "priority": 2,
+      "recipient": "",
+      "review": false,
+      "status": "open",
+      "title": "Tidy the logs",
+      "updatedAt": 1767225600
+    },
+    {
+      "area": "import",
+      "author": "human",
+      "claim": null,
+      "createdAt": 1767225600,
+      "createdSeq": 8,
+      "id": "t-cvzs",
+      "kind": "task",
+      "priority": 1,
+      "recipient": "",
+      "review": false,
+      "status": "done",
+      "title": "Write the benchmark",
+      "updatedAt": 1767225600
+    },
+    {
+      "area": "import",
+      "author": "human",
+      "claim": {
+        "leaseUntil": 1767229200,
+        "owner": "a",
+        "takenAt": 1767225600
+      },
+      "createdAt": 1767225600,
+      "createdSeq": 5,
+      "id": "t-wy7d",
+      "kind": "task",
+      "priority": 2,
+      "recipient": "",
+      "review": false,
+      "status": "claimed",
+      "title": "Profile the importer",
+      "updatedAt": 1767225600
+    },
+    {
+      "area": "import",
+      "author": "human",
+      "claim": null,
+      "createdAt": 1767225600,
+      "createdSeq": 3,
+      "id": "t-z88t",
+      "kind": "task",
+      "priority": 2,
+      "recipient": "",
+      "review": false,
+      "status": "open",
+      "title": "Batch the inserts",
+      "updatedAt": 1767225600
+    },
+    {
+      "area": "",
+      "author": "human",
+      "claim": null,
+      "createdAt": 1767225600,
+      "createdSeq": 2,
+      "id": "g-wy7d",
+      "kind": "goal",
+      "priority": 2,
+      "recipient": "",
+      "review": false,
+      "status": "open",
+      "title": "Document the importer",
+      "updatedAt": 1767225600
+    },
+    {
+      "area": "",
+      "author": "human",
+      "claim": null,
+      "createdAt": 1767225600,
+      "createdSeq": 1,
+      "id": "g-z88t",
+      "kind": "goal",
+      "priority": 2,
+      "recipient": "",
+      "review": false,
+      "status": "open",
+      "title": "Cut the import time below 2 s",
+      "updatedAt": 1767225600
+    }
+  ],
+  "now": 1767225600,
+  "planner": null,
+  "project": "/home/me/shop",
+  "ready": [
+    "t-tdsh"
+  ],
+  "seq": 22,
+  "store": "/home/me/shop/.hypha/store.db"
+}

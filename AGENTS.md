@@ -14,8 +14,8 @@ Decide in `domain`, act at the edge.
 - `domain` decides from values: pure functions and immutable values.
 - `store` observes and writes the disk. It decides nothing.
 - `app` runs a use case: observe with `store`, decide with `domain`, answer.
-- `cli` and `mcp` translate between the outside and `app`. `mcp` serves stdin and stdout itself and waits on a timer
-  for the heartbeat.
+- `cli`, `mcp` and `web` translate between the outside and `app`. `mcp` serves stdin and stdout itself and waits on a
+  timer for the heartbeat. `web` alone opens the network, on `127.0.0.1`, and waits on a timer for slow requests.
 - `hypha`, the binary, reads the arguments and the environment and writes the streams.
 
 A function that needs the time, a random value or a setting takes it as a parameter. The binary reads the settings
@@ -43,6 +43,25 @@ command, and `hypha mcp` receives the binary's `now` and `entropy` functions and
 
 Tests hold the command line, the MCP tools and the table to `VERBS`.
 
+## The page
+
+The web view's page lives in `crates/web/page`: JavaScript modules and CSS, built into the binary, with no framework
+and no build step.
+
+- `model.js` decides from a snapshot and knows no DOM; `draw.js` builds the elements; `app.js` holds the state and the
+  actions; `api.js` calls the view; `main.js` starts the page on its window.
+- Every element is built from text with `el(...)`, never from markup, so that nothing an agent writes runs in the
+  browser.
+- Types are JSDoc and `types.d.ts`, checked strictly by `tsc`. `types.d.ts` declares the JSON the view answers, and
+  `tests/fixture.json` is what `/api/look` answers for the sample project of `crates/web/tests/contract.rs`. When that
+  answer changes on purpose, run `HYPHA_ACCEPT=1 cargo test -p hypha-web --test contract`, read the fixture's diff,
+  and change the types and the page to it.
+- A test of the page goes in `crates/web/page/tests/`, a file per subject, through `start(host)` with the fake host
+  of `tests/fake.js`, or through `model.js`.
+- The browser test, `tests/browser.e2e.js`, drives the built binary in Chrome or Edge; `HYPHA_BROWSER` names another
+  Chromium-based browser.
+- Every file of `page/` but `types.d.ts` is served: add it to `PAGES` in `crates/web/src/routes.rs`.
+
 ## The gate
 
 `cargo xtask gate` runs five sessions, the fast ones first, and stops at the first that fails. `cargo xtask <session>`
@@ -50,11 +69,11 @@ runs one.
 
 | Session | Holds |
 |---|---|
-| `files` | git tracks or ignores every file; tracked text has no byte order mark, conflict marker or path into your home folder, ends with a newline and stays under 512 KiB |
-| `fmt` | `cargo fmt --all --check` |
+| `files` | git tracks or ignores every file; tracked text has no byte order mark, conflict marker, path into your home folder or UTF-8 read in another encoding and saved again, ends with a newline and stays under 512 KiB |
+| `fmt` | `cargo fmt --all --check`; Biome's format of the page |
 | `shape` | each crate's dependencies to its layer row; the pinned configuration; each effect in its home crate; every file declared by a `mod` line; the lessons of earlier bugs; no comments, no silenced lint, no file over 400 lines |
-| `lint` | `cargo clippy --workspace --all-targets --locked` against the lint table |
-| `test` | every test passes, and the tests run every line and every function (`cargo llvm-cov`) |
+| `lint` | `cargo clippy --workspace --all-targets --locked` against the lint table; Biome's lints of `biome.jsonc` and the TypeScript compiler of `tsconfig.json` over the page, warnings as errors |
+| `test` | every test passes, and the tests run every line and every function (`cargo llvm-cov`); the page's tests run every line, branch and function of it (`node --test`); a browser test drives the built binary |
 
 ## When a check fails
 
@@ -85,6 +104,7 @@ Dependabot moves the crates and the actions once a month. Move these by hand, ea
 | Pin | Where |
 |---|---|
 | Rust toolchain | `rust-toolchain.toml` |
+| Node.js | `engines` in `package.json`, `node-version` in `.github/workflows/ci.yml` and `audit.yml` |
 | cargo-llvm-cov | `SETUP` in `xtask/src/gate.rs` |
 | actionlint, with its sha256 | job `workflows` in `.github/workflows/ci.yml` |
 | zizmor | job `workflows` in `.github/workflows/ci.yml` |
@@ -103,4 +123,5 @@ Dependabot moves the crates and the actions once a month. Move these by hand, ea
 
 ## Setup
 
-`cargo xtask setup`, once. It needs rustup, a C compiler and the network.
+`cargo xtask setup`, once, and again when `package-lock.json` changes. It needs rustup, a C compiler, Node.js 24 or
+later and the network; the browser test needs Chrome or Edge.

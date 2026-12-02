@@ -11,6 +11,7 @@ mod table;
 mod tail;
 mod texts;
 pub mod verbs;
+mod view;
 mod work;
 
 use std::path::PathBuf;
@@ -35,9 +36,11 @@ pub use verbs::review::REVIEW;
 pub use verbs::show::SHOW;
 pub use verbs::status::STATUS;
 pub use verbs::update::UPDATE;
+pub use view::{MOST_CHANGES, Snapshot, detail, snapshot};
 
 pub const HUMAN: &str = "human";
 pub const SERVE: &str = "mcp";
+pub const WEB: &str = "web";
 pub const CLI_LEASE_SECONDS: i64 = 3_600;
 pub const MCP_LEASE_SECONDS: i64 = 900;
 pub const VERBS: [Verb; 12] = [

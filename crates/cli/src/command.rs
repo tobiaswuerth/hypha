@@ -1,11 +1,18 @@
 use clap::builder::PossibleValuesParser;
 use clap::{Arg, ArgAction, Command, value_parser};
-use hypha_app::{Form, Parameter, SERVE, Verb};
+use hypha_app::{Form, Parameter, SERVE, Verb, WEB};
 
-use crate::{ABOUT, NAME, SERVING};
+use crate::{ABOUT, NAME, SERVING, VIEWING};
+
+pub const PORT: &str = "port";
 
 #[must_use]
 pub fn command(verbs: &'static [Verb]) -> Command {
+    let port = Arg::new(PORT)
+        .long(PORT)
+        .help("the port to listen on, on 127.0.0.1; 0 picks a free one")
+        .value_parser(value_parser!(u16))
+        .default_value("0");
     Command::new(NAME)
         .bin_name(NAME)
         .version(env!("CARGO_PKG_VERSION"))
@@ -14,6 +21,7 @@ pub fn command(verbs: &'static [Verb]) -> Command {
         .arg_required_else_help(true)
         .subcommands(verbs.iter().map(subcommand))
         .subcommand(Command::new(SERVE).about(SERVING))
+        .subcommand(Command::new(WEB).about(VIEWING).arg(port))
 }
 
 fn subcommand(verb: &'static Verb) -> Command {
