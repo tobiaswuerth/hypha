@@ -86,6 +86,14 @@ Then run `hypha init` in your project's folder. It creates the store and sets th
   { "mcpServers": { "hypha": { "command": "hypha", "args": ["mcp"], "env": { "HYPHA_AGENT": "${HYPHA_AGENT:-}" } } } }
   ```
 
+- `.claude/settings.json`, unless the project has one, gives Claude Code three hooks, so that agents keep Hypha
+  current without relying on memory. Each session starts with `hypha orient`, also after its context was compacted,
+  so that the agent sees what it holds. Before each edit with Claude Code's file tools, `hypha guard` refuses a named
+  agent that holds no live claim, and at the end of each turn, `hypha guard --stop` refuses one whose claim has gone
+  ten minutes without a checkpoint; each refusal names the command that clears it. A session without `HYPHA_AGENT`,
+  a person at work, passes, and so does every action when the store cannot be read. When the project has settings of
+  its own, init shows the hooks to add to them.
+
 Start each agent in the project's folder with a name of its own in `HYPHA_AGENT`, such as `HYPHA_AGENT=a claude`.
 Another harness registers the server itself: command `hypha`, arguments `mcp`, and the agent's name in
 `HYPHA_AGENT`. The server looks for the project in the folder it starts in and the folders above it, as every command
@@ -101,7 +109,7 @@ and you set `HYPHA_AGENT=human` to claim a task yourself.
 
 | Command | Answers | For |
 |---|---|---|
-| `hypha init` | Create the project's store in the current folder | you |
+| `hypha init` | Create the project in the current folder and set it up for agents | you |
 | `hypha orient` | Where am I, and does anything need my attention? | agents and you |
 | `hypha next` | What should I work on next? With --claim, take it | agents and you |
 | `hypha show` | What does this node hold, and how is it linked? | agents and you |
@@ -113,6 +121,7 @@ and you set `HYPHA_AGENT=human` to claim a task yourself.
 | `hypha review` | What in the graph needs checking or fixing? | agents and you |
 | `hypha status` | What are the agents doing, and what needs me? | you |
 | `hypha hint` | Tell one agent or all of them what to look at | you |
+| `hypha guard` | Answer Claude Code's hooks: a named agent edits only under a live claim, and stops only after a checkpoint | you |
 
 `hypha mcp` serves the agents' commands as tools over stdin and stdout, with a schema built from each command's
 parameters. Every agent's harness starts its own; it renews the agent's claims every 5 minutes while it runs. The

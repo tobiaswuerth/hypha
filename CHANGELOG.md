@@ -8,6 +8,10 @@ What changed for users, newest first.
   follows, also what the MCP server tells agents when they connect), keeping what the file holds, and writes a
   `.mcp.json` for Claude Code unless the project has one. When a `CLAUDE.md` does not name `AGENTS.md`, init says to
   add the line `@AGENTS.md` to it.
+- `hypha init` also writes Claude Code's hooks to `.claude/settings.json` unless the project has one, and else
+  shows them to add: each session starts with `hypha orient`, also after its context was compacted, and `hypha guard`
+  refuses a named agent's edit while it holds no live claim, and its stop after ten minutes without a checkpoint,
+  each time with the command that clears it. A session without `HYPHA_AGENT` passes.
 - The instructions agents get are a numbered loop: orient, claim before working, plan in broad steps and split what
   is too big, record as you go, checkpoint, conclude with a finding, read what changed; each step when it happens,
   never later.

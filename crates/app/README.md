@@ -33,9 +33,13 @@ from or held to.
 - `Call::new` makes a command-line call: the actor is `HYPHA_AGENT`, else `HUMAN`, in session 0. `in_session` makes
   it a served call: the session, and the nickname as actor when unnamed.
 - `init` creates the store, adds the Hypha section (`INSTRUCTIONS`, also the MCP server's instructions) to the
-  project's `AGENTS.md` as domain `setup` decides, writes `.mcp.json` unless one exists, and answers with the project,
-  the store and its concerns, what it wrote or kept (and a `CLAUDE.md` that does not name `AGENTS.md`), and how to
-  start agents and register the server in another harness (`SETUP`).
+  project's `AGENTS.md` as domain `setup` decides, writes `.mcp.json` and `.claude/settings.json` unless they exist,
+  and answers with the project, the store and its concerns, what it wrote or kept (and a `CLAUDE.md` that does not
+  name `AGENTS.md`), how to start agents and register the server in another harness (`SETUP`), and the hooks to add
+  to settings that lack them.
+- `guard` answers Claude Code's hooks for a named caller: it reads the caller's claims with their last checkpoint and
+  answers as domain `guard` decides, a refused edit (`--stop`: a refused end of turn) as the JSON of domain
+  `render::hooks`, or nothing to let it pass. An unnamed caller always passes, and the guard writes nothing.
 - `orient` reads the actor's claims with their last checkpoint (late ones aside) and the nodes derived from them
   since the claim, questions to the actor, active hints, open goals with their tasks, live claims of others with
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain

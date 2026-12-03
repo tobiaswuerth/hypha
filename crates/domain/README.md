@@ -79,8 +79,13 @@ store's health, and how answers and failures read.
 - `worktrees`: `main_checkout` reads a worktree's `.git` file and returns the main checkout's folder.
 - `setup`: what `init` writes for agents: `agents_file` adds the Hypha `section` (between `START` and `END`) to an
   `AGENTS.md`, or makes one, and leaves one that has it; `MCP_JSON`, the `.mcp.json` that starts `hypha mcp` under
-  `${HYPHA_AGENT:-}`; `linked` tells whether Claude Code reads `AGENTS.md` beside a `CLAUDE.md`; `report` says what was
-  `Created`, `Appended` or `Kept`.
+  `${HYPHA_AGENT:-}`; `HOOKS_JSON`, the `.claude/settings.json` whose hooks run `hypha orient` as each session starts
+  and `hypha guard` before each edit and stop; `written` finds a file `Created` (missing), `Kept` (it holds Hypha's
+  mark) or `Lacking`; `linked` tells whether Claude Code reads `AGENTS.md` beside a `CLAUDE.md`; `report` says what
+  was `Created`, `Appended`, `Kept` or found `Lacking`, and `advice` shows the hooks to add to settings that lack them.
+- `guard`: the rules of `hypha guard`. `edit` refuses an edit while the agent holds no live claim, naming `hypha next
+  --claim`, or the checkpoint that renews a claim whose lease ran out; `stop` refuses the end of a turn while a claim
+  has gone `QUIET_SECONDS` (600) without a checkpoint since it was taken, naming the checkpoint or the conclusion.
 - `render`: `line` (`<id> <kind> <status> <area> "<title>"` and markers such as `[review]` or
   `[claimed by b, 12 min left]`), `header` (with `v<version>` and `p<priority>`), `cut` (`N more: <call>`),
   `section` (a label column of width 9, wider for a longer label), `number` and `tally` (`1 task, 3 findings`),
@@ -132,6 +137,8 @@ store's health, and how answers and failures read.
 - `render::outcomes`: the answer of `add`, `update` and `hint` (`added <header>`, notes, links, effects, similar
   nodes, warnings), and the texts that change rows and answers share: a link, a supersession, review marks with their
   cause (at most `MOST_DELTA` (8) nodes), an answered or reopened question, a freed claim, a new area, no area.
+- `render::hooks`: the JSON Claude Code reads from a hook: `denied` refuses a tool call, `blocked` the end of a turn,
+  each with its reason written as a JSON string.
 - `health`: compares SQLite's version with `LEAST_SQLITE` (3.51.3) and the journal mode with `JOURNAL` (`wal`).
 - `answers`: each `Failure` has a `Code` (`exists`, `missing`, `storage`, `protocol`, `argument`, `refused`,
   `conflict`, `similar`), printed after the first line of its message.

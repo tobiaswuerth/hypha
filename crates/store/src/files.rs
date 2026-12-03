@@ -16,6 +16,10 @@ pub fn text(path: &Path) -> Result<Option<String>, Failure> {
 
 pub fn put(path: &Path, content: &str) -> Result<(), Failure> {
     let staged = path.with_extension(NEW);
+    path.parent()
+        .map(fs::create_dir_all)
+        .transpose()
+        .map_err(storage(path))?;
     fs::write(&staged, content).map_err(storage(path))?;
     fs::rename(&staged, path).map_err(storage(path))
 }

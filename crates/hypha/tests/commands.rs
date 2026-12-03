@@ -34,6 +34,33 @@ fn init_creates_the_store_and_says_how_to_set_up_the_agents() -> Result<(), Box<
     let agents = fs::read_to_string(folder.join("AGENTS.md"))?;
     assert!(agents.contains("Work on nothing you have not claimed."));
     assert!(fs::read_to_string(folder.join(".mcp.json"))?.contains("\"args\": [\"mcp\"]"));
+    let settings = fs::read_to_string(folder.join(".claude").join("settings.json"))?;
+    assert!(settings.contains("\"command\": \"hypha guard --stop\""));
+    Ok(())
+}
+
+#[test]
+fn the_guard_answers_claude_codes_hooks_on_its_output_and_lets_an_unnamed_session_pass() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("guard")?;
+    assert!(hypha(&folder, None).arg("init").output()?.status.success());
+    let refused = said(&hypha(&folder, Some("a")).arg("guard").output()?);
+    assert_eq!(
+        refused,
+        (
+            true,
+            "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\
+             \"permissionDecisionReason\":\"a holds no claimed task: take one with hypha next --claim before you \
+             edit\"}}\n"
+                .to_owned(),
+            String::new()
+        )
+    );
+    let passed = (true, String::new(), String::new());
+    assert_eq!(said(&hypha(&folder, None).arg("guard").output()?), passed);
+    assert_eq!(
+        said(&hypha(&folder, Some("a")).args(["guard", "--stop"]).output()?),
+        passed
+    );
     Ok(())
 }
 
