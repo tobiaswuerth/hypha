@@ -3,9 +3,10 @@ mod common;
 use std::error::Error;
 
 use common::{NOW, claim, named, project, seed};
-use hypha_app::{MCP_LEASE_SECONDS, REVIEW, Setting, depart, integrity, perform, renew};
+use hypha_app::{ADD, Arguments, Call, MCP_LEASE_SECONDS, NEXT, REVIEW, Setting, depart, integrity, perform, renew};
 use hypha_domain::answers::Code;
 use hypha_domain::kinds::Kind;
+use hypha_domain::planning::PLAN;
 use hypha_domain::values::Node;
 use hypha_store::{find, read};
 use hypha_testkit::fresh;
@@ -40,12 +41,69 @@ fn a_session_that_departed_leaves_no_warning_for_the_next_session_of_its_agent()
     let setting = project("departing")?;
     let served = |session: u64| named(&setting, "a", NOW).in_session(session, "unused");
     perform(&REVIEW, &served(5))?;
-    assert!(depart(&setting, "a", 5)?);
-    assert!(!depart(&setting, "a", 5)?);
+    assert!(depart(&setting, "a", 5, NOW)?);
+    assert!(!depart(&setting, "a", 5, NOW)?);
     let restarted = perform(&REVIEW, &served(6))?;
     assert!(!restarted.contains("another process"), "{restarted}");
     let beside = perform(&REVIEW, &served(7))?;
     assert!(beside.contains("! another process also acts as a"), "{beside}");
+    Ok(())
+}
+
+fn claiming(call: &Call) -> Call {
+    Call {
+        arguments: Arguments::default().with("claim", true),
+        ..call.clone()
+    }
+}
+
+fn planning(name: &str) -> Result<Setting, Box<dyn Error>> {
+    let setting = project(name)?;
+    let goal = Node {
+        criterion: "tables load".to_owned(),
+        ..Node::new("g-0001", Kind::Goal, "Tables load")
+    };
+    seed(&setting, goal, "human")?;
+    let planner = named(&setting, "a", NOW).in_session(5, "unused");
+    let offered = perform(&NEXT, &claiming(&planner))?;
+    assert!(offered.contains("the planning lease is yours"), "{offered}");
+    let waiting = perform(&NEXT, &claiming(&named(&setting, "b", NOW + 60)))?;
+    assert!(
+        waiting.starts_with("nothing ready: a plans what comes next"),
+        "{waiting}"
+    );
+    Ok(setting)
+}
+
+#[test]
+fn a_session_that_departs_without_planning_hands_the_round_to_the_next_agent() -> Result<(), Box<dyn Error>> {
+    let setting = planning("abandoned-round")?;
+    assert!(depart(&setting, "a", 5, NOW + 120)?);
+    let taken = perform(&NEXT, &claiming(&named(&setting, "b", NOW + 180)))?;
+    assert!(taken.contains("the planning lease is yours"), "{taken}");
+    Ok(())
+}
+
+#[test]
+fn a_session_that_departs_after_planning_ends_its_round() -> Result<(), Box<dyn Error>> {
+    let setting = planning("ended-round")?;
+    let planner = named(&setting, "a", NOW + 90).in_session(5, "unused");
+    let task = Arguments::default()
+        .with("kind", "task")
+        .with("title", "Parse tables")
+        .with("parent", "g-0001")
+        .with("criterion", "tables parse");
+    perform(
+        &ADD,
+        &Call {
+            arguments: task,
+            ..planner
+        },
+    )?;
+    assert!(depart(&setting, "a", 5, NOW + 120)?);
+    let site = find(&setting.directory)?;
+    let lease = read(&site, |ledger| ledger.lease(PLAN))?.map(|held| (held.owner, held.until));
+    assert_eq!(lease, Some(("a".to_owned(), NOW + 120)));
     Ok(())
 }
 

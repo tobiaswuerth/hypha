@@ -57,7 +57,8 @@ store's health, and how answers and failures read.
   all settled, and `unplanned` one with no open task.
 - `planning`: the project's planning lease `PLAN` for `PLAN_SECONDS` (600). `turn` says whether the caller plans
   (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
-  last round (`Idle`); `fresh` says whether goals, questions, findings or hints were added since.
+  last round (`Idle`); `fresh` says whether goals, questions, findings or hints were added since; `abandoned` says
+  that a round's planner recorded nothing since it took the lease.
 - `audit`: the concerns `review`, `status` and `ATTENTION` show, from a `Survey` of nodes, links, review causes,
   verifications and last checkpoints, each a `Trouble` with a subject and a command: nodes marked for review, findings
   without evidence, findings of done tasks not verified (no `No result` ones; the author is told that another agent

@@ -34,6 +34,8 @@ const TAKE: &str = "INSERT INTO lease (name, owner, until, seq) VALUES (:name, :
 
 const RELEASE: &str = "UPDATE lease SET until = min(until, :now) WHERE name = :name AND owner = :owner";
 
+const DROP: &str = "DELETE FROM lease WHERE name = :name AND owner = :owner";
+
 impl Ledger<'_> {
     pub fn append(&mut self, change: &Change) -> Result<i64, Failure> {
         let parameters = named_params! {
@@ -109,5 +111,9 @@ impl Ledger<'_> {
 
     pub fn release_lease(&mut self, name: &str, owner: &str, now: i64) -> Result<bool, Failure> {
         Ok(self.run(RELEASE, named_params! {":name": name, ":owner": owner, ":now": now})? > 0)
+    }
+
+    pub fn drop_lease(&mut self, name: &str, owner: &str) -> Result<bool, Failure> {
+        Ok(self.run(DROP, named_params! {":name": name, ":owner": owner})? > 0)
     }
 }

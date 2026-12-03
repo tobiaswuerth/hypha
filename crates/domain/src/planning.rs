@@ -30,6 +30,11 @@ pub fn turn(lease: Option<&Lease>, actor: &str, now: i64, newest: i64, fresh: bo
 }
 
 #[must_use]
+pub fn abandoned(round: &Lease, since: &[Change]) -> bool {
+    !since.iter().any(|change| change.actor == round.owner)
+}
+
+#[must_use]
 pub fn fresh(changes: &[Change]) -> bool {
     changes.iter().any(|change| {
         let added = matches!(change.operation, Operation::Add | Operation::Hint);

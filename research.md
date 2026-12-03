@@ -72,7 +72,8 @@ Google's lock service hands out sequencers, numbers that grow with each grant, s
 lock was lost. (no DOI) [USENIX OSDI 2006](https://www.usenix.org/legacy/event/osdi06/tech/full_papers/burrows/burrows_html/)
 
 **Hypha:** each claim and takeover raises the task's fence, and a write with an older fence is refused, so an agent
-that lost its claim cannot overwrite its successor.
+that lost its claim cannot overwrite its successor. As Chubby's locks end with their client's session, the planning
+lease ends with its MCP session, and a round that recorded nothing goes to the next agent at once.
 
 ### On optimistic methods for concurrency control (Kung and Robinson, 1981)
 

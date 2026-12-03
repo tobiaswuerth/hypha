@@ -25,7 +25,7 @@ const PARAMETERS: [Parameter; 12] = [
     TASK,
     Parameter::list(
         "finding",
-        "a finding to record, as its title; one per result, also \"tried X: it did not work\"",
+        "a finding to record, as its title of at most 120 characters; one per result, also \"tried X: it did not work\"",
     ),
     Parameter::list(
         FINDINGS,

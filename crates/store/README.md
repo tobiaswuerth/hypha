@@ -40,8 +40,9 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
 - `Ledger` writes that return `true` when they wrote a row: `insert_node` (`false` when the id is taken),
   `set_fields`, `set_status` (also frees a claim), `set_review` (only when the flag differs), `insert_link`,
   `delete_link`, `insert_checkpoint`, `register`, `record` and `advance` for agents (`advance` also when it keeps the
-  later cursor), `depart` (clears an agent's session while it is still the one given), `take_lease` and
-  `release_lease`. `append` returns the new seq.
+  later cursor), `depart` (clears an agent's session while it is still the one given), `take_lease`,
+  `release_lease` (ends a lease now and keeps it as the last round) and `drop_lease` (removes it, as if the round
+  never was). `append` returns the new seq.
 - `claim` is one compare-and-set: it takes a task that is open, or claimed with a lease that ran out, `GRACE_SECONDS`
   included, or any claim when `force` is set, and only when every blocker is settled. It raises the fence and
   returns it, or `None` when the guard refused.
