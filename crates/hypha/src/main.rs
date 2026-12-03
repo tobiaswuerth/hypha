@@ -7,7 +7,7 @@ use std::io::{self, Write};
 use std::process::ExitCode;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use hypha_app::{CLI_LEASE_SECONDS, Call, MCP_LEASE_SECONDS, Setting, perform, supervise};
+use hypha_app::{CLI_LEASE_SECONDS, Call, MCP_LEASE_SECONDS, Setting, perform, supervise, work};
 use hypha_cli::{Exit, Invocation, Message, answer, parse};
 use hypha_mcp::serve;
 use hypha_web::open;
@@ -35,6 +35,17 @@ fn main() -> ExitCode {
         }
         Invocation::Supervise(name, command) => {
             answer(supervise(&setting(CLI_LEASE_SECONDS), &name, &command, &Os::default()))
+        }
+        Invocation::Work(name, task, command) => {
+            let worked = work(
+                &setting(CLI_LEASE_SECONDS),
+                &name,
+                task.as_deref(),
+                &command,
+                &Os::default(),
+                entropy(),
+            );
+            answer(worked)
         }
         Invocation::Run(verb, given) => {
             let call = Call::new(setting(CLI_LEASE_SECONDS), now(), entropy(), given);

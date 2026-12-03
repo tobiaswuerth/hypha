@@ -380,6 +380,54 @@ within bounds at an overhead of milliseconds. [doi:10.1145/3744916.3764546](http
 enforcement; the guard decides from the store alone, and any other status lets the action go ahead, so that a broken
 store never stops the work.
 
+## Runs that Hypha drives
+
+### LLMs get lost in multi-turn conversation (Laban et al., 2025)
+
+In 200,000 simulated conversations, models did 39% worse over several turns than on one full instruction, and once
+off track they did not recover. [doi:10.48550/arXiv.2505.06120](https://doi.org/10.48550/arXiv.2505.06120)
+
+**Hypha:** a job is one run: `hypha work` gives a fresh agent process one brief, and nothing carries over from the run
+before.
+
+### Humanize MLE agents: multi-agent session alternation beyond single-agent limits (Li et al., 2026)
+
+Agents that take turns on one workspace in short sessions, with the context reset between them, beat long single
+sessions: 8 points over the best open baseline in a quarter of the time. [doi:10.48550/arXiv.2610.13494](https://doi.org/10.48550/arXiv.2610.13494)
+
+**Hypha:** the state stays in the store and the working tree, and every job starts from them in a new process.
+
+### Why retrying fails: context contamination in LLM agent pipelines (Yang, 2026)
+
+A retry that keeps the failed attempt in its context fails about seven times more often per step than a clean
+restart. [doi:10.48550/arXiv.2605.08563](https://doi.org/10.48550/arXiv.2605.08563)
+
+**Hypha:** a run that ends without a result hands its task back with a checkpoint, and the next attempt is a new
+process with a new brief.
+
+### Learning what to investigate next: meta-reasoning for long-horizon research agents (Samanta et al., 2026)
+
+An outer loop reads a persistent research record and writes a work order, and a fresh executor carries each order
+out. [doi:10.48550/arXiv.2610.02525](https://doi.org/10.48550/arXiv.2610.02525)
+
+**Hypha:** the brief is that work order, written by code from the graph: the task with its criterion, its links and
+its last checkpoint, or what there is to plan.
+
+### Beyond the agent harness: boundary criteria for software-factory orchestration (Hua, 2026)
+
+Proposes a rule for layers: what is confined to one run belongs to the agent's harness, and what coordinates runs or
+hands state from one run to a later one belongs to a layer above it. [doi:10.48550/arXiv.2611.06946](https://doi.org/10.48550/arXiv.2611.06946)
+
+**Hypha:** Hypha is that layer: it picks the job, writes the brief and settles the run, and leaves everything inside
+the run to the harness, which it starts as a command.
+
+### Knowing when to stop: the evidence-action gap in coding agents (Chen et al., 2026)
+
+Coding agents that cannot finish keep trying: a third used up their budget, and a way to hand the work off cut that
+from 34% to 7%. [doi:10.48550/arXiv.2610.31895](https://doi.org/10.48550/arXiv.2610.31895)
+
+**Hypha:** every brief names "not finished" as a normal ending, with what is done, what remains and what blocks.
+
 ## People in the loop
 
 ### Principles of mixed-initiative user interfaces (Horvitz, 1999)

@@ -15,7 +15,7 @@ use hypha_domain::answers::{Code, Failure};
 use rusqlite::TransactionBehavior;
 
 pub use claims::Grab;
-pub use files::{put, text};
+pub use files::{BRIEFS, drop_brief, keep_brief, put, text};
 pub use layout::LAYOUT;
 pub use ledger::Ledger;
 pub use nodes::Filter;

@@ -1,6 +1,7 @@
 pub mod agenda;
 pub mod delta;
 pub mod found;
+pub mod jobs;
 pub mod line;
 pub mod lists;
 pub mod next;

@@ -26,7 +26,7 @@ pub fn integrity(setting: &Setting) -> Result<Vec<String>, Failure> {
     read(&site, |ledger| ledger.integrity())
 }
 
-fn hand_back(ledger: &mut Ledger<'_>, actor: &str, now: i64) -> Result<(), Failure> {
+pub fn hand_back(ledger: &mut Ledger<'_>, actor: &str, now: i64) -> Result<(), Failure> {
     let Some(round) = ledger
         .lease(PLAN)?
         .filter(|held| held.owner == actor && held.until > now)

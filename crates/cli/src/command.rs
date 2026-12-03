@@ -1,12 +1,13 @@
 use clap::builder::PossibleValuesParser;
 use clap::{Arg, ArgAction, Command, value_parser};
-use hypha_app::{Form, Parameter, RUN, SERVE, Verb, WEB};
+use hypha_app::{Form, Parameter, RUN, SERVE, Verb, WEB, WORK};
 
-use crate::{ABOUT, NAME, RUNNING, SERVING, VIEWING};
+use crate::{ABOUT, NAME, RUNNING, SERVING, VIEWING, WORKING};
 
 pub const PORT: &str = "port";
 pub const NAMED: &str = "name";
 pub const COMMAND: &str = "command";
+pub const TASK: &str = "task";
 
 #[must_use]
 pub fn command(verbs: &'static [Verb]) -> Command {
@@ -24,10 +25,24 @@ pub fn command(verbs: &'static [Verb]) -> Command {
         .subcommands(verbs.iter().map(subcommand))
         .subcommand(Command::new(SERVE).about(SERVING))
         .subcommand(Command::new(WEB).about(VIEWING).arg(port))
-        .subcommand(supervising())
+        .subcommand(supervising(
+            RUN,
+            RUNNING,
+            "the command and its arguments, best after --",
+        ))
+        .subcommand(working())
 }
 
-fn supervising() -> Command {
+fn working() -> Command {
+    let task = Arg::new(TASK)
+        .long(TASK)
+        .help("give the agent this task, like t-9k2q, instead of the best ready one");
+    let worded = "the command and its arguments after --, with {brief} where the agent's harness takes its prompt, or \
+                  {file} for the path of a file that holds it";
+    supervising(WORK, WORKING, worded).arg(task)
+}
+
+fn supervising(name: &'static str, about: &'static str, worded: &'static str) -> Command {
     let named = Arg::new(NAMED)
         .required(true)
         .help("the agent's name, which the command gets in HYPHA_AGENT");
@@ -36,8 +51,8 @@ fn supervising() -> Command {
         .num_args(1..)
         .trailing_var_arg(true)
         .allow_hyphen_values(true)
-        .help("the command and its arguments, best after --");
-    Command::new(RUN).about(RUNNING).arg(named).arg(command)
+        .help(worded);
+    Command::new(name).about(about).arg(named).arg(command)
 }
 
 fn subcommand(verb: &'static Verb) -> Command {

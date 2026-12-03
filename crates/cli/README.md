@@ -12,8 +12,9 @@ Translates a command line into an `Invocation`, and a use case's outcome into a 
 ## Core functionality
 
 - Builds the command with clap's builder from `VERBS`: a subcommand per verb with its summary, `mcp`, `web` with
-  `--port` (a `u16`, 0 unless given, which picks a free port), and `run <name> <command>...`, whose command takes
-  every word after the name, hyphens included, best after `--`.
+  `--port` (a `u16`, 0 unless given, which picks a free port), `run <name> <command>...`, whose command takes
+  every word after the name, hyphens included, best after `--`, and `work <name> [--task <id>] <command>...`, which
+  reads its command the same way.
 - Each parameter becomes an argument: positional ones in their order, the others as `--<name>`. A `Flag` is a switch,
   a `Number` an `i64` (negative ones pass, for `app` to refuse with the parameter's summary), a `List` an option given
   once per item (no splitting at commas), a `Choice` a value with its possible values.

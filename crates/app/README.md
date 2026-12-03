@@ -42,6 +42,15 @@ from or held to.
   refuses one that runs, then the binary's `Process` starts the command; each beat polls it, extends the record with
   `beat` and ends the command when `stop` asked; `finish` removes the record however the command ended. The verb
   `stop` sets the flag of a live run, so that the next beat ends its command.
+- `work` runs one job for `hypha work`. It refuses a name that cannot name a file and a command without `{brief}` or
+  `{file}` (domain `profiles`), then takes the name as `supervise` does. In one write transaction it assigns the job
+  with the verb `next`: the task given, a live claim that an earlier run of the name left, the best ready task, or
+  the planning lease. The profile follows from what the name then holds (domain `fitting`); when it holds nothing, no
+  command starts and the answer says why. It writes the brief (store `keep_brief`), starts the command with the
+  brief filled in, watches it as `supervise` does, and settles the job: a task that its agent ended stays as the
+  agent left it; a task still claimed is handed back through `conclude --release` with a checkpoint that says how
+  the run ended; a planning round is handed back as `depart` does, with the count of nodes it added. The brief's file
+  goes once the job is settled, also when the command could not start.
 - `orient` reads the actor's claims with their last checkpoint (late ones aside) and the nodes derived from them
   since the claim, questions to the actor, active hints, open goals with their tasks, live claims of others with
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain

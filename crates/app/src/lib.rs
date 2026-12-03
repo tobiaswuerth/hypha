@@ -1,6 +1,7 @@
 mod checks;
 mod given;
 mod graph;
+mod jobs;
 mod links;
 mod perform;
 mod plan;
@@ -21,6 +22,7 @@ use hypha_domain::health::Observation;
 use hypha_store::{Site, sqlite};
 
 pub use given::{Arguments, Given};
+pub use jobs::work;
 pub use perform::perform;
 pub use renew::{depart, integrity, renew};
 pub use runs::{BEAT_MILLISECONDS, Process, beat, begin, finish, supervise, vacant};
@@ -46,6 +48,7 @@ pub const HUMAN: &str = "human";
 pub const SERVE: &str = "mcp";
 pub const WEB: &str = "web";
 pub const RUN: &str = "run";
+pub const WORK: &str = "work";
 pub const CLI_LEASE_SECONDS: i64 = 3_600;
 pub const MCP_LEASE_SECONDS: i64 = 900;
 pub const VERBS: [Verb; 14] = [

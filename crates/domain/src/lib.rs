@@ -8,6 +8,7 @@ pub mod ids;
 pub mod kinds;
 pub mod launch;
 pub mod planning;
+pub mod profiles;
 pub mod ranking;
 pub mod relations;
 pub mod render;
