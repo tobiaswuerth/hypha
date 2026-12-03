@@ -1,5 +1,5 @@
 use crate::statuses::Status;
-use crate::values::{Job, Node, Operation};
+use crate::values::{Checkpoint, Job, Node, Operation};
 
 pub const MOST_ATTEMPTS: usize = 2;
 pub const MOST_ENDING_CHARS: usize = 400;
@@ -26,6 +26,8 @@ pub const YIELDS: [Yield; 8] = [
     Yield::Reviewed,
     Yield::Unreviewed,
 ];
+
+pub const FRUITLESS: [Yield; 2] = [Yield::Nothing, Yield::Returned];
 
 impl Yield {
     #[must_use]
@@ -80,8 +82,16 @@ pub fn ending(how: &str) -> String {
 #[must_use]
 pub fn fruitless(jobs: &[Job], task: &str) -> usize {
     jobs.iter()
-        .filter(|job| job.node == task && job.result == Yield::Nothing.name())
+        .filter(|job| job.node == task && FRUITLESS.iter().any(|yielded| job.result == yielded.name()))
         .count()
+}
+
+#[must_use]
+pub fn told(checkpoints: &[Checkpoint]) -> Vec<&Checkpoint> {
+    let mut kept: Vec<&Checkpoint> = checkpoints.iter().filter(|left| !left.late).collect();
+    kept.sort_by_key(|left| left.seq);
+    let from = kept.len().saturating_sub(MOST_ATTEMPTS);
+    kept.split_off(from)
 }
 
 #[must_use]

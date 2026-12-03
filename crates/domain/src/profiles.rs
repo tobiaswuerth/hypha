@@ -228,8 +228,10 @@ pub fn barred(role: &Role, verb: &str) -> Failure {
 pub fn brief(role: &Role, name: &str, matter: &str) -> String {
     format!(
         "You are {name}. Hypha started you for one job on this project, and this brief is all you start with: nothing \
-         from earlier runs carries over. What you record in Hypha is your result; nobody reads your chat.\n\n{}\n{}\n\n\
-         {}",
+         from earlier runs carries over. What you record in Hypha is your result; nobody reads your chat. Your actions \
+         in Hypha are {}: call each as the tool of that name where your harness lists Hypha's tools, and as the \
+         command written below where it does not.\n\n{}\n{}\n\n{}",
+        role.actions.join(", "),
         role.profile.heading,
         matter.trim_end(),
         role.prompt

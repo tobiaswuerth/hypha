@@ -1,13 +1,13 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::drive::{Drive, agent_name, drive, startable, words};
-use hypha_domain::jobs::{Yield, asks, ending, fruitless, judges, of_plan, of_review, of_task};
+use hypha_domain::jobs::{FRUITLESS, Yield, asks, ending, fruitless, judges, of_plan, of_review, of_task, told};
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{PLAN, closed as rounded_off};
 use hypha_domain::profiles::{Occasion, Profile, REVIEW, brief, briefed, filled, fitting, tools_file};
 use hypha_domain::ranking::live;
 use hypha_domain::relations::{Item, Relation};
 use hypha_domain::render::jobs::{
-    REMAINING, STUCK, assigned, idle, planned, reviewed, settled, stuck_title, traced, unfinished, waits,
+    REMAINING, assigned, idle, planned, reviewed, settled, stuck, stuck_title, traced, unfinished, waits,
 };
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Job, Node, Operation};
@@ -290,7 +290,7 @@ fn closed(
         ..assignment.job.clone()
     };
     ledger.end_job(&ended)?;
-    let Some(task) = assignment.node.as_ref().filter(|_| yielded == Yield::Nothing) else {
+    let Some(task) = assignment.node.as_ref().filter(|_| FRUITLESS.contains(&yielded)) else {
         return Ok(String::new());
     };
     let runs = fruitless(&ledger.jobs_of(&task.id)?, &task.id);
@@ -299,7 +299,7 @@ fn closed(
     }
     let draft = Node {
         recipient: HUMAN.to_owned(),
-        body: STUCK.to_owned(),
+        body: stuck(&told(&ledger.checkpoints(&task.id)?)),
         area: task.area.clone(),
         ..Node::new("", Kind::Question, &stuck_title(&task.id, runs))
     };

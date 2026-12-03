@@ -116,8 +116,8 @@ the project: the task you name with `--task`, a claim that an earlier run of the
 review, or the planning. It claims the task before the command starts, sets `HYPHA_AGENT` and `HYPHA_ROLE` for it,
 keeps what the command writes in `.hypha/runs/<number>.log`, and settles the job when the command ends: a task the
 agent concluded or handed back stays as the agent left it, and one it left without a result goes back open with a
-checkpoint that says how the run ended. After every second run that leaves a task without a result, the task waits
-on a question to you, so that no task is tried without end. `hypha stop <name>` ends a run's command from anywhere,
+checkpoint that says how the run ended. After every second run that leaves a task open, handed back or not, the task
+waits on a question to you that says what those runs left as the reason, so that no task is tried without end. `hypha stop <name>` ends a run's command from anywhere,
 within seconds, as Stop in the view does. Another command than the project's follows `--`.
 
 The server keeps no state of its own, so it can stop and start at any moment. It keeps the list of your projects in

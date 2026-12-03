@@ -79,6 +79,18 @@ test('what a run writes reads line by line: structured lines as what they say, t
   assert.equal(digest('{"text":"kept as written"}\n', true), '{"text":"kept as written"}\n');
 });
 
+test('what a call was given is told whole, and a text that a line holds twice is told once', () => {
+  const lines = [
+    '{"type":"said","message":{"content":[{"type":"call","name":"add","input":{"kind":"task","title":"Parse tables","deep":{"criterion":"a test passes"},"count":3}}]}}',
+    '{"type":"heard","message":{"content":[{"type":"answer","content":"added t-0001"}]},"result":"added t-0001","id":"x-2"}',
+    '{"type":"call","name":"shell","arguments":{"cwd":"src"}}',
+  ];
+  assert.equal(
+    digest(lines.join('\n'), false),
+    ['said: add task Parse tables a test passes', 'heard: added t-0001', 'call: shell src', ''].join('\n'),
+  );
+});
+
 test('a long text in what a run writes is cut', () => {
   const long = JSON.stringify({ result: 'x'.repeat(MOST_TOLD_CHARS + 50) });
   assert.equal(digest(long, false), `${'x'.repeat(MOST_TOLD_CHARS)}…\n`);

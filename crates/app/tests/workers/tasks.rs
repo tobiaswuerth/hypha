@@ -281,8 +281,37 @@ fn a_task_left_without_a_result_twice_waits_on_a_question_to_the_human() -> Resu
             "t-0001 has no result after 2 runs: what should change?"
         )
     );
+    assert_eq!(
+        question.body,
+        "No run finished this task. What the last runs left:\n- a: the run ended before it concluded: a ended with \
+         exit code 1\n- a: the run ended before it concluded: a ended with exit code 1\nAnswer with what should \
+         change, split the task into parts, or drop it: the task waits until this question is settled."
+    );
     let third = work(&setting, &order("a"), &worker(&setting, Act::Concludes))?;
     assert!(third.starts_with("nothing for a to do\n"), "{third}");
     assert_eq!(task(&setting, "t-0001")?.status, Status::Open);
+    Ok(())
+}
+
+#[test]
+fn a_task_handed_back_twice_waits_on_a_question_that_says_what_its_agents_left() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-returned")?;
+    tables(&setting)?;
+    let first = work(&setting, &order("a"), &worker(&setting, Act::Releases))?;
+    assert!(!first.contains("waits on"), "{first}");
+    let second = work(&setting, &order("b"), &worker(&setting, Act::Releases))?;
+    let (_, asked) = second
+        .split_once("\nt-0001 now waits on ")
+        .ok_or("the second hand-back asked nothing")?;
+    let (id, _) = asked.split_once(',').ok_or("the answer names no question")?;
+    let question = task(&setting, id)?;
+    assert_eq!(question.title, "t-0001 has no result after 2 runs: what should change?");
+    assert!(
+        question
+            .body
+            .contains("What the last runs left:\n- a: the header row\n- b: the header row\nAnswer with"),
+        "{}",
+        question.body
+    );
     Ok(())
 }

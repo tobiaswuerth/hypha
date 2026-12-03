@@ -147,8 +147,8 @@ store's health, and how answers and failures read.
   profile with a model, arguments, actions and a prompt: `usual` makes the one a profile has by default, `role` reads
   a role file (lines `model:`, `arguments:` and `actions:`, a line `---`, then the prompt; without `---` the whole
   file is the prompt, and any other line above it is refused), `written` writes one back, and `allows` and `barred`
-  hold a call to the role's actions. `brief` writes what the agent starts with: who it is, the matter under the
-  profile's heading and the role's prompt. `briefed` refuses a command without `{brief}` or `{file}`, and `filled`
+  hold a call to the role's actions. `brief` writes what the agent starts with: who it is, the actions of its role (as
+  tools or as commands, whichever its harness offers), the matter under the profile's heading and the role's prompt. `briefed` refuses a command without `{brief}` or `{file}`, and `filled`
   puts the brief, its file, the tools file (`{mcp}`), the model and the arguments into the command's words
   (`{model}` without a model is refused; a word that is exactly `{arguments}` becomes the role's words).
   `tools_file` writes the JSON that points an agent's harness at `hypha mcp`, and `quoted` quotes a text as JSON.
@@ -156,8 +156,8 @@ store's health, and how answers and failures read.
   `Returned`, or `Nothing` while the worker still holds it), `of_plan` from the count of nodes a planner added
   (`Planned`, `Unplanned`) and `of_review` from the count of findings a reviewer settled (`Reviewed`, `Unreviewed`).
   `judges` tells the operations (`verify`, `retract`) that settle a finding. `ending` keeps how the command ended,
-  cut at `MOST_ENDING_CHARS` (400). `fruitless` counts the runs that left a task without a result, and `asks` is
-  true at every multiple of `MOST_ATTEMPTS` (2).
+  cut at `MOST_ENDING_CHARS` (400). `fruitless` counts the runs that left a task open (`FRUITLESS`: left without a result, or handed back), `asks` is
+  true at every multiple of `MOST_ATTEMPTS` (2), and `told` picks the checkpoints of the last two such runs.
 - `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count
   of ready tasks, whether planning or a review is due, the runs spent, the jobs so far, the open goals) and the
   `Limits` (workers, runs): `Start` with the `names` (`a<N>`, counting on from the jobs so far, skipping live ones)
@@ -168,7 +168,7 @@ store's health, and how answers and failures read.
   without a result), `planned` (nodes added, statuses changed), `reviewed`, `traced` (where the command's output is
   kept), `under_review` (the settled task whose findings a reviewer gets), `unfinished`, the checkpoint note of a
   run without a result, cut at `MOST_UNFINISHED_CHARS` (400), and for a task that asks the human `stuck_title`,
-  `STUCK` and `waits`.
+  `stuck` (what the last runs left as the reason, each cut at `MOST_LEFT_CHARS` (400)) and `waits`.
 - `health`: compares SQLite's version with `LEAST_SQLITE` (3.51.3) and the journal mode with `JOURNAL` (`wal`).
 - `answers`: each `Failure` has a `Code` (`exists`, `missing`, `storage`, `protocol`, `argument`, `refused`,
   `conflict`, `similar`), printed after the first line of its message.

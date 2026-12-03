@@ -26,7 +26,7 @@ What changed for users, newest first.
 - In the view you add a goal with its target, how to tell that it is reached and where the project stands, answer a
   question an agent asked you, set the command, the model and the number of agents, and start or pause them.
 - The view shows what a run's command writes while it runs: Trace, on an agent or a run, opens it as a digest of
-  what the agent said and called, or as written. Every run keeps what it wrote in `.hypha/runs/<number>.log`.
+  what the agent said, what it called and with what, or as written. Every run keeps what it wrote in `.hypha/runs/<number>.log`.
 - `hypha work <name>` gives a fresh agent one job and settles it when the command ends: the task named with
   `--task`, a ready task, findings to review, or the planning. It runs the project's command, or the one after `--`.
   The command gets the job as a brief, in place of `{brief}`, or as the path of a file that holds it, in place of
@@ -38,8 +38,9 @@ What changed for users, newest first.
   agent learns what Hypha wants of it from the brief of its run, and the MCP server sends an agent that has a brief
   to it.
 - Every run of `hypha work` is kept in the store, with its role, how its command ended and what it left. After
-  every second run that leaves a task without a result, the task waits on a question to you, which `hypha status`
-  lists: answer it, split the task or drop it. The store gains a table for these records the first time this version
+  every second run that leaves a task open, handed back or not, the task waits on a question to you, which says what
+  the last two runs left as the reason and which `hypha status` lists: answer it, split the task or drop it. A brief
+  names the actions of its role, as tools or as commands, whichever the agent's harness offers. The store gains a table for these records the first time this version
   opens it; an older version still running then asks to be upgraded.
 - Every command that one of Hypha's rules refuses now exits with 2, other failures with 1.
 - When an agent's MCP session ends, its planning lease ends with it: a round in which it recorded nothing goes to

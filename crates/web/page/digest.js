@@ -1,21 +1,23 @@
 export const TELLING = ['text', 'thinking', 'content', 'result', 'command', 'description', 'message', 'error', 'name'];
+export const GIVEN = ['input', 'arguments'];
 export const MOST_TOLD_CHARS = 600;
 
 /**
  * @param {unknown} value
  * @param {string} key
+ * @param {boolean} given
  * @returns {string[]}
  */
-function told(value, key) {
+function told(value, key, given) {
   if (typeof value === 'string') {
     const clipped = value.length > MOST_TOLD_CHARS ? `${value.slice(0, MOST_TOLD_CHARS)}…` : value;
-    return TELLING.includes(key) ? [clipped] : [];
+    return given || TELLING.includes(key) ? [clipped] : [];
   }
   if (Array.isArray(value)) {
-    return value.flatMap((each) => told(each, key));
+    return value.flatMap((each) => told(each, key, given));
   }
   if (value !== null && typeof value === 'object') {
-    return Object.entries(value).flatMap(([name, each]) => told(each, name));
+    return Object.entries(value).flatMap(([name, each]) => told(each, name, given || GIVEN.includes(name)));
   }
   return [];
 }
@@ -33,9 +35,7 @@ function summed(line) {
     return line;
   }
   const { type } = /** @type {{ type?: unknown }} */ (parsed);
-  const words = told({ ...parsed, type: null }, '')
-    .join(' ')
-    .trim();
+  const words = [...new Set(told({ ...parsed, type: null }, '', false))].join(' ').trim();
   const label = typeof type === 'string' ? `${type}: ` : '';
   return words === '' ? '' : `${label}${words}`;
 }

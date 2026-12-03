@@ -1,13 +1,13 @@
 use crate::jobs::Yield;
 use crate::profiles::Profile;
 use crate::render::lists::number;
-use crate::values::Node;
+use crate::values::{Checkpoint, Node};
 
 pub const MOST_UNFINISHED_CHARS: usize = 400;
+pub const MOST_LEFT_CHARS: usize = 400;
 pub const REMAINING: &str = "see what the run left in the working tree, then go on from it or start over";
-pub const STUCK: &str = "Each run ended before it concluded, and the checkpoints of the task say how. Answer with what \
-                         should change, split the task into parts, or drop it: the task waits until this question is \
-                         settled.";
+const ASKED: &str = "Answer with what should change, split the task into parts, or drop it: the task waits until this \
+                     question is settled.";
 
 #[must_use]
 pub fn idle(name: &str, agenda: &str) -> String {
@@ -57,6 +57,22 @@ pub fn planned(name: &str, added: usize, moved: usize) -> String {
 #[must_use]
 pub fn stuck_title(id: &str, runs: usize) -> String {
     format!("{id} has no result after {runs} runs: what should change?")
+}
+
+#[must_use]
+pub fn stuck(told: &[&Checkpoint]) -> String {
+    let left: String = told.iter().map(|note| left(note)).collect();
+    format!("No run finished this task. What the last runs left:\n{left}{ASKED}")
+}
+
+fn left(note: &Checkpoint) -> String {
+    let said = [note.uncertain.trim(), note.remaining.trim()]
+        .into_iter()
+        .find(|text| !text.is_empty())
+        .unwrap_or("nothing");
+    let kept: String = said.chars().take(MOST_LEFT_CHARS).collect();
+    let cut = if kept.len() < said.len() { "…" } else { "" };
+    format!("- {}: {kept}{cut}\n", note.agent)
 }
 
 #[must_use]

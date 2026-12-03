@@ -94,6 +94,14 @@ fn a_brief_says_who_the_agent_is_what_it_gets_and_how_it_ends() {
     );
     assert!(
         text.contains(
+            " nobody reads your chat. Your actions in Hypha are show, find, add, conclude: call each as the tool of \
+             that name where your harness lists Hypha's tools, and as the command written below where it does not.\n\nYOUR \
+             TASK\n"
+        ),
+        "{text}"
+    );
+    assert!(
+        text.contains(
             "\n\nYOUR TASK\nclaimed t-0001 with fence 1\nt-0001 task claimed \"Parse tables\"\n\nHOW TO WORK\n- "
         ),
         "{text}"
