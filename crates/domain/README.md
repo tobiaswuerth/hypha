@@ -78,17 +78,11 @@ store's health, and how answers and failures read.
   blocker settled); `rank` (open before lapsed claims, priority, tasks unblocked, other agents in the area, age in
   hours, creation); `reasons` (`p1 · unblocks 3 · b in area · 2 h old`); `live` and `stale` claims.
 - `worktrees`: `main_checkout` reads a worktree's `.git` file and returns the main checkout's folder.
-- `setup`: what `init` writes for agents: `agents_file` adds the Hypha `section` (between `START` and `END`) to an
-  `AGENTS.md`, or makes one, and leaves one that has it; `report` says whether the file was `Created`, `Appended` or
-  `Kept`.
 - `launch`: starting an agent from the web view. `agent_name` takes 1 to `MOST_NAME_CHARS` (32) letters, digits, `-`
   and `_`, and not `all`, so that a name reaches no shell unquoted; `agent_command` refuses an empty command, naming
   `HYPHA_COMMAND`; `argv` fills a terminal template with `Placeholders`: `{name}`, `{folder}`, `{hypha}`, and
   `{command}`, which as a word of its own becomes the command's words and inside a word their text joined by spaces;
   `launched` says what runs and how to end it.
-- `guard`: the rules of `hypha guard`. `edit` refuses an edit while the agent holds no live claim, naming `hypha next
-  --claim`, or the checkpoint that renews a claim whose lease ran out; `stop` refuses the end of a turn while a claim
-  has gone `QUIET_SECONDS` (600) without a checkpoint since it was taken, naming the checkpoint or the conclusion.
 - `render`: `line` (`<id> <kind> <status> <area> "<title>"` and markers such as `[review]` or
   `[claimed by b, 12 min left]`), `header` (with `v<version>` and `p<priority>`), `cut` (`N more: <call>`),
   `section` (a label column of width 9, wider for a longer label), `number` and `tally` (`1 task, 3 findings`),

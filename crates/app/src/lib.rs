@@ -32,7 +32,6 @@ pub use verbs::add::ADD;
 pub use verbs::checkpoint::CHECKPOINT;
 pub use verbs::conclude::CONCLUDE;
 pub use verbs::find::FIND;
-pub use verbs::guard::GUARD;
 pub use verbs::hint::HINT;
 pub use verbs::init::INIT;
 pub use verbs::next::NEXT;
@@ -51,8 +50,8 @@ pub const RUN: &str = "run";
 pub const WORK: &str = "work";
 pub const CLI_LEASE_SECONDS: i64 = 3_600;
 pub const MCP_LEASE_SECONDS: i64 = 900;
-pub const VERBS: [Verb; 14] = [
-    INIT, ORIENT, NEXT, SHOW, FIND, ADD, UPDATE, CHECKPOINT, CONCLUDE, REVIEW, STATUS, HINT, GUARD, STOP,
+pub const VERBS: [Verb; 13] = [
+    INIT, ORIENT, NEXT, SHOW, FIND, ADD, UPDATE, CHECKPOINT, CONCLUDE, REVIEW, STATUS, HINT, STOP,
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]

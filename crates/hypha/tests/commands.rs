@@ -18,7 +18,7 @@ fn the_version_is_that_of_the_workspace() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-fn init_creates_the_store_and_says_how_to_set_up_the_agents() -> Result<(), Box<dyn Error>> {
+fn init_creates_the_store_and_says_how_to_put_an_agent_to_work() -> Result<(), Box<dyn Error>> {
     let folder = fresh!("commands")?;
     let (created, told, _) = said(&hypha(&folder, None).arg("init").output()?);
     assert!(created);
@@ -28,33 +28,27 @@ fn init_creates_the_store_and_says_how_to_set_up_the_agents() -> Result<(), Box<
         .strip_prefix("created the project in ")
         .ok_or("init named no folder")?;
     assert_eq!(fs::canonicalize(named)?, fs::canonicalize(&folder)?);
-    assert!(told.contains("\n  command  hypha\n  args     mcp\n"));
-    assert!(told.contains("\nAGENTS.md  created with the Hypha section every agent reads\n"));
-    assert!(told.ends_with("acts under a nickname such as amber-fox-7k2q.\n"));
-    let agents = fs::read_to_string(folder.join("AGENTS.md"))?;
-    assert!(agents.contains("Work on nothing you have not claimed."));
+    assert!(told.contains("\n  hypha work <name> -- "), "{told}");
+    assert!(told.ends_with("and what needs you.\n"), "{told}");
+    assert!(!folder.join("AGENTS.md").exists());
     Ok(())
 }
 
 #[test]
-fn the_guard_refuses_with_exit_code_two_and_lets_an_unnamed_caller_pass() -> Result<(), Box<dyn Error>> {
-    let folder = fresh!("guard")?;
+fn a_command_that_a_rule_refuses_exits_with_two() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("refusal")?;
     assert!(hypha(&folder, None).arg("init").output()?.status.success());
-    let refused = hypha(&folder, Some("a")).arg("guard").output()?;
+    let refused = hypha(&folder, Some("a"))
+        .args(["conclude", "--nothing", "nothing was tried"])
+        .output()?;
     assert_eq!(refused.status.code(), Some(2));
-    assert_eq!(
-        said(&refused),
-        (
-            false,
-            String::new(),
-            "error: a holds no claimed task: take one with hypha next --claim before you edit [refused]\n".to_owned()
-        )
-    );
-    let passed = (true, String::new(), String::new());
-    assert_eq!(said(&hypha(&folder, None).arg("guard").output()?), passed);
-    assert_eq!(
-        said(&hypha(&folder, Some("a")).args(["guard", "--stop"]).output()?),
-        passed
+    let (_, told, complained) = said(&refused);
+    assert_eq!(told, "");
+    assert!(
+        complained.starts_with(
+            "error: you hold no claim: pass --task <id>, or claim a task with hypha next --claim [refused]\n"
+        ),
+        "{complained}"
     );
     Ok(())
 }

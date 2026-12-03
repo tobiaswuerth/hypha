@@ -21,12 +21,10 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   `.gitignore` or setting `wal` fails, it removes the new store again, so that `init` can run once more.
 - `find` walks up from a folder. At a git worktree it uses the store of the main checkout when that has one (domain
   `main_checkout`); otherwise the first folder that holds `.hypha/store.db` is the project.
-- `text` reads a project file whole (`None` when it does not exist), and `put` replaces one whole: it writes a sibling
-  `<name>.hypha-new` and renames it over the file, so that a reader never sees half of it. `init` uses them for
-  `AGENTS.md`, whose owner is the project: Hypha adds to it and never deletes it.
-- `keep_brief` writes the brief of a run to `.hypha/briefs/<name>.md` with `put`, creating the folder, and
-  `drop_brief` removes it. The file belongs to the run of that name: `hypha work` writes it before its command
-  starts and removes it when the job is settled. A run that died leaves it, and the next run of the name replaces it.
+- `keep_brief` writes the brief of a run to `.hypha/briefs/<name>.md`, creating the folder: it writes a sibling
+  `<name>.hypha-new` and renames it over the file, so that a reader never sees half of it. `drop_brief` removes the
+  file. It belongs to the run of that name: `hypha work` writes it before its command starts and removes it when the
+  job is settled. A run that died leaves it, and the next run of the name replaces it.
 - Opening sets a busy timeout of `BUSY_MILLISECONDS` (5,000), `synchronous=NORMAL` and `foreign_keys=ON`, reads the
   journal mode without setting it, and reads `PRAGMA user_version`, which counts the steps of `LAYOUT` applied. Only
   when steps are missing does it take `BEGIN IMMEDIATE`, read the count again and apply them, so that opening a
