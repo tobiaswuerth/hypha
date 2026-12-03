@@ -1,0 +1,12 @@
+Hypha holds the crates below, each under the license printed after its list.
+{{#each licenses}}
+
+================================================================================
+{{{name}}} ({{{id}}})
+{{#each used_by}}
+- {{{crate.name}}} {{{crate.version}}}{{#if crate.repository}}, {{{crate.repository}}}{{/if}}
+{{/each}}
+================================================================================
+
+{{{text}}}
+{{/each}}

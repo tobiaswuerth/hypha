@@ -39,8 +39,8 @@ ended, the roles, the knowledge by kind, and every change as it happens.
 
 ## Status
 
-Hypha is ready for a first trial on one machine. Nothing is released yet: you build it from source, as
-[Setup](#setup) says. What works:
+Hypha is ready for a first trial on one machine: install a release or build it from source, as [Setup](#setup) says.
+What works:
 
 - Every command of the [table below](#commands), on the command line and, for agents, as MCP tools.
 - The server: `hypha serve` serves the view of every project you opened and starts the agents of each project that
@@ -65,8 +65,31 @@ goal, a text mirror of the graph, export and import, and keeping a retried call 
 
 ## Setup
 
-Hypha needs git, [rustup](https://rustup.rs) and a C compiler; `rust-toolchain.toml` names the toolchain, which
-rustup fetches on the first build. Build and install it:
+Install the latest release. On Linux and macOS:
+
+```
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/tobiaswuerth/hypha/releases/latest/download/install.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```
+irm https://github.com/tobiaswuerth/hypha/releases/latest/download/install.ps1 | iex
+```
+
+The script downloads the build for your system, checks it against the `SHA256SUMS` of the release and installs one
+file: `~/.local/bin/hypha`, or `%LOCALAPPDATA%\Programs\hypha\hypha.exe`, whose folder it adds to your PATH. Run it
+again to update. `HYPHA_VERSION` names another version than the latest, and `HYPHA_INSTALL` another folder. There is
+a build for Windows on x64, for macOS 11 or later on Apple silicon and on Intel, and for Linux on x64 and arm64,
+whatever the distribution. It needs nothing installed, but on Windows the Visual C++ runtime, which most systems
+have: where `VCRUNTIME140.dll` is missing, the script names where to get it.
+
+A [release](https://github.com/tobiaswuerth/hypha/releases) also holds the archives themselves, each with the binary,
+the license and the licenses of the crates inside it. GitHub keeps a signed record of the workflow run that built
+every file, and `gh attestation verify <file> --repo tobiaswuerth/hypha` checks a download against it.
+
+To build Hypha from source instead, you need git, [rustup](https://rustup.rs) and a C compiler; `rust-toolchain.toml`
+names the toolchain, which rustup fetches on the first build:
 
 ```
 git clone https://github.com/tobiaswuerth/hypha
@@ -369,8 +392,13 @@ the built binary in Chrome or Edge). A change is done when `gate` passes.
 On GitHub:
 
 - CI runs on every pull request and every push to main: the job `gate` runs `cargo xtask gate` on Linux, macOS and
-  Windows, the job `workflows` checks the workflows with actionlint and zizmor, and `gates`, the one required check,
-  passes when both do.
+  Windows, the job `workflows` checks the workflows with actionlint and zizmor, the job `licenses` holds every crate
+  of `Cargo.lock` to crates.io and to the licenses of `deny.toml` with cargo-deny, and `gates`, the one required
+  check, passes when all three do.
+- Release, started by hand on main, publishes the version `Cargo.toml` names. It builds Hypha for the five targets,
+  runs each binary and installs each archive with its install script, and then publishes the archives with their
+  checksums, a signed record of the build and the notes of that version's section in `CHANGELOG.md`: every target or
+  none. A pull request that changes what a release is made of runs it as a trial that publishes nothing.
 - Audit runs every Monday and on demand: cargo-audit checks the crates of `Cargo.lock`, and npm the page's tools of
   `package-lock.json`, against the known advisories. A finding fails the run, which GitHub mails; it holds up no pull
   request.

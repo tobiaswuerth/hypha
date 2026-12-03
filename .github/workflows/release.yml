@@ -1,0 +1,351 @@
+name: Release
+
+# Started by hand on main, it publishes the version Cargo.toml names: a build of Hypha for every system below, each
+# run before it is packed, with the checksums, a signed record of where the files were built and the install scripts.
+# Every file is on the release before it becomes public, so a release has every target or does not exist. A pull
+# request that changes what a release is made of runs the same jobs as a trial and publishes nothing.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - release/**
+      - about.toml
+      - Cargo.lock
+      - rust-toolchain.toml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    # What this run releases: the version, its notes, the licenses of the crates in the binary, the install scripts.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read  # whether CI passed for the commit
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The toolchain rust-toolchain.toml names
+        run: rustup toolchain install
+      - name: The version Cargo.toml names
+        id: version
+        run: |
+          version="$(cargo metadata --locked --no-deps --format-version 1 |
+            jq --raw-output '.packages[] | select(.name == "hypha") | .version')"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: A release starts on main, from a commit CI passed, for a version not released yet
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if test "$GITHUB_REF" != refs/heads/main; then
+            echo "::error::a release starts on main, and this run is on $GITHUB_REF: choose main under Run workflow"
+            exit 1
+          fi
+          released="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$VERSION" |
+            jq --arg ref "refs/tags/v$VERSION" 'map(select(.ref == $ref)) | length')"
+          if test "$released" != 0; then
+            echo "::error::v$VERSION is released already: raise the version in Cargo.toml, date its section in" \
+              "CHANGELOG.md, merge that, then run this again"
+            exit 1
+          fi
+          passed="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" \
+            --status success --limit 1 --json databaseId --jq length)"
+          if test "$passed" = 0; then
+            echo "::error::CI has not passed for $GITHUB_SHA: wait for it, or fix what it found, then run this again"
+            exit 1
+          fi
+      # The release takes the section the changelog dates for this version, and a trial the unreleased one.
+      - name: The notes, from the section of CHANGELOG.md
+        env:
+          HEADING: >-
+            ${{ github.event_name == 'workflow_dispatch'
+            && format('## {0} - ', steps.version.outputs.version) || '## Unreleased' }}
+          PUBLISHES: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          awk -v heading="$HEADING" '
+            index($0, "## ") == 1 { inside = index($0, heading) == 1; next }
+            inside { print }
+          ' CHANGELOG.md > notes.md
+          if test "$PUBLISHES" = true && ! grep --quiet '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no section \"$HEADING<date>\" that says what changed: rename" \
+              "\"## Unreleased\" to it, put an empty \"## Unreleased\" above it, merge that, then run this again"
+            exit 1
+          fi
+      - name: The install script for Linux and macOS, linted
+        if: github.event_name == 'pull_request'
+        run: shellcheck release/install.sh
+      # Dependabot moves no version that a command names: a release at least a week old, moved by hand.
+      - name: cargo-about, held to its checksum
+        env:
+          VERSION: "0.9.3"
+          SHA256: 3ad1e94ea1e63d69d1961f4fb15ccbbe9575d906111f96d2cb4dce6df48f71b4
+        run: |
+          name="cargo-about-$VERSION-x86_64-unknown-linux-musl"
+          tarball="$RUNNER_TEMP/$name.tar.gz"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --output "$tarball" \
+            "https://github.com/EmbarkStudios/cargo-about/releases/download/$VERSION/$name.tar.gz"
+          echo "$SHA256  $tarball" | sha256sum --check
+          tar --extract --gzip --file "$tarball" --directory "$RUNNER_TEMP" --strip-components 1 "$name/cargo-about"
+      - name: The licenses of the crates in the binary, as about.toml accepts them
+        run: |
+          cargo fetch --locked
+          "$RUNNER_TEMP/cargo-about" generate --frozen --fail --manifest-path crates/hypha/Cargo.toml \
+            --output-file THIRD-PARTY-NOTICES release/about.hbs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: inputs
+          path: |
+            notes.md
+            THIRD-PARTY-NOTICES
+            release/install.sh
+            release/install.ps1
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    name: build (${{ matrix.target }})
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+          - target: aarch64-apple-darwin
+            os: macos-latest
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      TARGET: ${{ matrix.target }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      # How each target links, so that the binary runs where nothing is installed for it: musl in place of the
+      # system's C library on Linux, and macOS from version 11 on. On Windows it asks for the Visual C++ runtime.
+      CC_x86_64_unknown_linux_musl: musl-gcc
+      CC_aarch64_unknown_linux_musl: musl-gcc
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: inputs
+          path: inputs
+      - name: The toolchain rust-toolchain.toml names, with this target
+        run: |
+          rustup toolchain install
+          rustup target add "$TARGET"
+      - name: The C compiler that builds SQLite against musl
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends musl-tools
+      - run: cargo build --release --locked --package hypha --target "$TARGET"
+      - name: The binary needs nothing installed, on Linux and macOS
+        if: runner.os != 'Windows'
+        run: |
+          binary="target/$TARGET/release/hypha"
+          case "$RUNNER_OS" in
+            Linux)
+              kind="$(file "$binary")"
+              echo "$kind"
+              if ! grep --quiet static <<< "$kind"; then
+                echo "::error::hypha needs the system's C library: build it for a musl target, which links it in"
+                exit 1
+              fi
+              ;;
+            macOS)
+              loads="$(otool -l "$binary")"
+              grep --after-context 4 LC_BUILD_VERSION <<< "$loads"
+              if ! grep --quiet "minos $MACOSX_DEPLOYMENT_TARGET" <<< "$loads"; then
+                echo "::error::hypha asks for a newer macOS than $MACOSX_DEPLOYMENT_TARGET: build it with" \
+                  "MACOSX_DEPLOYMENT_TARGET set"
+                exit 1
+              fi
+              ;;
+          esac
+      - name: The binary answers, creates a project and reads it
+        run: |
+          hypha="$PWD/target/$TARGET/release/hypha"
+          answered="$("$hypha" --version)"
+          if test "$answered" != "hypha $VERSION"; then
+            echo "::error::the binary answers \"$answered\" for its version, and Cargo.toml names $VERSION"
+            exit 1
+          fi
+          export HYPHA_HOME="$RUNNER_TEMP/home"
+          cd "$(mktemp -d)"
+          "$hypha" init
+          "$hypha" status
+      - name: The archive, with the licenses beside the binary
+        run: |
+          folder="package/hypha-$TARGET"
+          mkdir -p "$folder" dist
+          cp LICENSE inputs/THIRD-PARTY-NOTICES "$folder/"
+          if test "$RUNNER_OS" = Windows; then
+            cp "target/$TARGET/release/hypha.exe" "$folder/"
+            (cd package && 7z a -tzip "../dist/hypha-$TARGET.zip" "hypha-$TARGET")
+          else
+            cp "target/$TARGET/release/hypha" "$folder/"
+            tar -czf "dist/hypha-$TARGET.tar.gz" -C package "hypha-$TARGET"
+          fi
+      # A server on this machine stands in for the releases, and the scripts run as README.md starts them. The second
+      # run replaces a Hypha that is running, as an update does.
+      - name: The install script installs this archive, and again over a Hypha that runs
+        run: |
+          export HYPHA_RELEASES=http://127.0.0.1:8731
+          export HYPHA_INSTALL="$RUNNER_TEMP/installed"
+          export HYPHA_HOME="$RUNNER_TEMP/home"
+          served="$RUNNER_TEMP/served/latest/download"
+          mkdir -p "$served"
+          cp dist/* inputs/release/install.sh inputs/release/install.ps1 "$served/"
+          if command -v sha256sum > /dev/null; then
+            (cd "$served" && sha256sum --text hypha-* > SHA256SUMS)
+          else
+            (cd "$served" && shasum -a 256 hypha-* > SHA256SUMS)
+          fi
+          python="$(command -v python3 || command -v python)"
+          "$python" -m http.server 8731 --bind 127.0.0.1 --directory "$RUNNER_TEMP/served" \
+            > "$RUNNER_TEMP/served.log" 2>&1 &
+          server=$!
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 --output /dev/null \
+            "$HYPHA_RELEASES/latest/download/SHA256SUMS"
+          installs() {
+            if test "$RUNNER_OS" = Windows; then
+              powershell -NoProfile -ExecutionPolicy Bypass -Command \
+                "irm $HYPHA_RELEASES/latest/download/install.ps1 | iex"
+            else
+              curl --fail --silent --show-error --location "$HYPHA_RELEASES/latest/download/install.sh" | sh
+            fi
+            answered="$("$HYPHA_INSTALL/hypha" --version)"
+            if test "$answered" != "hypha $VERSION"; then
+              echo "::error::the installed binary answers \"$answered\" for its version, and the archive holds $VERSION"
+              exit 1
+            fi
+          }
+          installs
+          "$HYPHA_INSTALL/hypha" serve --port 8732 > "$RUNNER_TEMP/serve.log" 2>&1 &
+          running=$!
+          installs
+          kill "$running" "$server"
+      - name: The user's PATH names the folder once after two installs
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $folder = "$env:RUNNER_TEMP/installed"
+          $path = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+          $named = @($path -split ';' | Where-Object { $_ -eq $folder })
+          if ($named.Count -ne 1) { throw "the user's PATH names $folder $($named.Count) times: $path" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: hypha-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    # Only a run started by hand publishes, and only once every target is built and checked.
+    if: github.event_name == 'workflow_dispatch'
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write  # the tag and the release
+      id-token: write  # signs the record of where the files were built
+      attestations: write  # keeps that record
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - name: No draft of this release is left from an earlier run
+        run: |
+          left="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq --arg tag "v$VERSION" 'map(select(.tag_name == $tag)) | length')"
+          if test "$left" != 0; then
+            echo "::error::a draft of the release v$VERSION is left from an earlier run: delete it under Releases," \
+              "then run this again"
+            exit 1
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: hypha-*
+          path: dist
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: inputs
+          path: inputs
+      - name: The install scripts beside the archives, and the checksum of every file
+        run: |
+          cp inputs/release/install.sh inputs/release/install.ps1 dist/
+          (cd dist && sha256sum --text -- *) > SHA256SUMS
+          mv SHA256SUMS dist/
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: The release, public once every file is on it
+        run: |
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Hypha $VERSION" \
+            --notes-file inputs/notes.md --draft dist/*
+          gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false
+
+  installed:
+    # The release as a user gets it: the command README.md gives installs it on each system, and the record of where
+    # an archive was built verifies.
+    needs: [plan, publish]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: read  # reads the record back, to verify it
+    env:
+      HYPHA_VERSION: ${{ needs.plan.outputs.version }}
+      HYPHA_RELEASES: https://github.com/${{ github.repository }}/releases
+    steps:
+      - name: The install script of the release, on Linux and macOS
+        if: runner.os != 'Windows'
+        run: |
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+            "$HYPHA_RELEASES/download/v$HYPHA_VERSION/install.sh" | sh
+          test "$("$HOME/.local/bin/hypha" --version)" = "hypha $HYPHA_VERSION"
+      - name: The install script of the release, on Windows
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          irm "$env:HYPHA_RELEASES/download/v$env:HYPHA_VERSION/install.ps1" | iex
+          $answered = & "$env:LOCALAPPDATA\Programs\hypha\hypha.exe" --version
+          if ($answered -ne "hypha $env:HYPHA_VERSION") { throw "the installed binary answers $answered" }
+      - name: The record of where an archive was built
+        if: runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v$HYPHA_VERSION" --repo "$GITHUB_REPOSITORY" \
+            --pattern hypha-x86_64-unknown-linux-musl.tar.gz
+          gh attestation verify hypha-x86_64-unknown-linux-musl.tar.gz --repo "$GITHUB_REPOSITORY"

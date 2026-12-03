@@ -1,0 +1,13 @@
+# What a crate in Cargo.lock must be to get in: `cargo deny check licenses sources`, which CI runs on every pull
+# request. about.toml accepts the same licenses for the notices a release carries.
+
+[licenses]
+allow = ["Apache-2.0", "MIT", "Unicode-3.0", "Zlib"]
+
+# Hypha's own crates are not published and carry the license of the repository.
+[licenses.private]
+ignore = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

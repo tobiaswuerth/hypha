@@ -40,7 +40,9 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
 - Opening sets a busy timeout of `BUSY_MILLISECONDS` (5,000), `synchronous=NORMAL` and `foreign_keys=ON`, reads the
   journal mode without setting it, and reads `PRAGMA user_version`, which counts the steps of `LAYOUT` applied. Only
   when steps are missing does it take `BEGIN IMMEDIATE`, read the count again and apply them, so that opening a
-  current store writes nothing. A store with more steps than this binary knows is refused (`upgrade hypha`).
+  current store writes nothing. A store with more steps than this binary knows is refused (`upgrade hypha`). A test
+  holds each step to its copy in `tests/layouts`, byte for byte: a released step is never edited, and what the store
+  needs next is a new step with its copy there.
 - `LAYOUT` step 1: the tables `node`, `link`, `change` (with `seq`), `checkpoint`, `agent` and `lease`, and the
   full-text index `node_text` over title and body, kept by triggers.
 - `LAYOUT` step 2: the table `run`, one row per agent that `hypha work` watches: name, command, start, the time its

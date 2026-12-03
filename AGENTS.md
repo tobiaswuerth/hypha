@@ -139,16 +139,37 @@ least 7 days old:
 | actionlint, with its sha256 | job `workflows` in `.github/workflows/ci.yml` |
 | zizmor | job `workflows` in `.github/workflows/ci.yml` |
 | cargo-audit | `.github/workflows/audit.yml` |
+| cargo-deny, with its sha256 | job `licenses` in `.github/workflows/ci.yml` |
+| cargo-about, with its sha256 | job `plan` in `.github/workflows/release.yml` |
+
+## A release
+
+The maintainer starts a release. You prepare its pull request and start nothing.
+
+1. In `CHANGELOG.md`, rename `## Unreleased` to `## <version> - <date>` and put an empty `## Unreleased` above it. For
+   a later version than the one `Cargo.toml` names, set `version` under `[workspace.package]` and commit the
+   `Cargo.lock` the next build writes.
+2. Merge that, and wait for CI on main.
+3. The maintainer starts the workflow Release on main: Run workflow on its page under Actions, or
+   `gh workflow run release.yml`. It refuses another branch than main, a commit CI has not passed, a version that has
+   its tag already and a changelog without that section, each with the fix. It publishes every target or none, and
+   then installs the release on each system as the README says.
+
+What a release is made of:
+
+- `.github/workflows/release.yml` builds, checks, packs and publishes; `release/` holds the two install scripts and
+  the template of the notices. A pull request that changes one of them, `about.toml`, `Cargo.lock` or
+  `rust-toolchain.toml` runs the workflow as a trial that publishes nothing: read its result before you merge.
+- `deny.toml` and `about.toml` name the licenses a crate may have. They change only with the maintainer's approval,
+  both together.
+- A released step of `LAYOUT` is never edited: a test holds each step to its copy in `crates/store/tests/layouts`,
+  byte for byte. What the store needs next is a new step, with its copy as the next file there.
 
 ## Before the first release
 
-- Commit `crates/store/tests/layouts/0001.sql` and hold each `LAYOUT[i]` to its copy byte for byte, so that a
-  released layout step is never edited.
-- A package job: a release build on each system that answers `--version` and `doctor`; a static C runtime on
-  Windows, an older glibc or musl on Linux.
-- A release workflow that builds the commit CI tested (`workflow_run`), takes the dated `CHANGELOG.md` section as its
-  notes, and publishes every target or none.
-- `THIRD-PARTY-NOTICES` from cargo-about in every archive; cargo-deny's `licenses` and `sources` checks.
+- A static C runtime on Windows: `hypha.exe` still asks for the Visual C++ runtime. Linking it in takes
+  `-C target-feature=+crt-static`, a rustflag, which the pinned configuration and the test of the workflows refuse:
+  it needs the maintainer's approval.
 - With the sessions that need them: a contract snapshot of every verb, and property tests with a fixed seed.
 
 ## Setup
