@@ -318,3 +318,8 @@ pub fn unplanned(progress: &Progress) -> bool {
 fn refused(message: String) -> Failure {
     Failure::new(Code::Refused, message)
 }
+
+#[must_use]
+pub fn stalled(progress: &Progress) -> bool {
+    !progress.tasks.is_empty() && unplanned(progress)
+}

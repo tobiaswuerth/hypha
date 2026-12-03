@@ -5,7 +5,9 @@ import { all, click, like, opened, sample, text } from './fake.js';
 
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 
-const ASKED = /^asked a's run to stop/u;
+const NO_GOAL =
+  'No goal yet: say below what to reach, how to tell that it is reached and where the project stands, then press Start.';
+const NO_RUN = 'No run yet: set the command and press Start, and hypha serve starts the agents.';
 
 /** @param {Snapshot} seen */
 function showing(seen) {
@@ -25,11 +27,10 @@ test('an empty project says so in every section', async () => {
   });
   const page = await showing(empty);
   assert.equal(text(page.window, '#needs-body'), 'Nothing needs you now.');
-  assert.equal(text(page.window, '#agents-body'), 'No agent has called yet.');
-  assert.equal(
-    text(page.window, '#goals-body'),
-    'No goals or tasks yet: add a goal with hypha add goal "<what to reach>" --criterion "<how to tell>".',
-  );
+  assert.equal(text(page.window, '#agents-body'), 'No agent is at work.');
+  assert.equal(text(page.window, '#goals-body'), '');
+  assert.equal(text(page.window, '#map-body'), NO_GOAL);
+  assert.equal(text(page.window, '#runs-body'), NO_RUN);
   assert.equal(text(page.window, '#knowledge-body .empty'), 'No findings yet.');
   assert.equal(text(page.window, '#activity-body'), 'Nothing happened yet.');
 });
@@ -40,17 +41,6 @@ test('the agents show who plans, who went quiet and whose lease ran out', async 
   assert.equal(text(page.window, '#agents-body p.small'), 'p plans what comes next, 10 min left');
   assert.deepEqual(all(page.window, '#agents-body .agent.quiet .name'), ['b']);
   assert.deepEqual(all(page.window, '#agents-body .claim .trouble'), ['lease ran out 1 d ago']);
-});
-
-test('a card says nothing more when there is nothing more to say', async () => {
-  const plain = like({});
-  const tidy = plain.nodes.find((node) => node.id === 't-tdsh');
-  assert.ok(tidy);
-  tidy.area = '';
-  const page = await showing(plain);
-  const card = page.window.document.querySelector('#goals-body .goal:last-child .card');
-  assert.equal(card?.children.length, 1);
-  assert.equal(card?.textContent, 't-tdsh Tidy the logs');
 });
 
 test('an agent filters the activity to what it did, until everyone is shown again', async () => {
@@ -87,21 +77,21 @@ test('a tab of the knowledge lists its kind, or says there is none yet', async (
   assert.equal(text(page.window, '#knowledge-body .empty'), 'No summaries yet.');
 });
 
-test('a run shows its command with Stop, and a run asked to stop says so', async () => {
+test('an agent that runs shows its job with Trace and Stop, and one asked to stop says so', async () => {
+  const job = { n: 3, name: 'a', role: 'work', node: 't-wy7d', endedAt: 0, ending: '', result: '' };
   const seen = like({
     runs: [
       { name: 'a', command: 'agent', startedAt: sample.now - 300, stop: false },
       { name: 'r', command: 'helper', startedAt: sample.now - 60, stop: true },
     ],
+    jobs: [{ ...job, startedAt: sample.now - 300 }],
   });
-  const asked = { body: { text: "asked a's run to stop: hypha run ends its command within seconds\n" } };
-  const page = await opened({ '/api/look': () => ({ body: seen }), '/api/stop': () => asked });
+  const page = await showing(seen);
+  assert.deepEqual(all(page.window, '#agents-body .agent .name'), ['a', 'b', 'r']);
   assert.deepEqual(all(page.window, '#agents-body .run'), [
-    'runs agent · started 5 min ago Stop',
-    'runs helper · started 1 min ago stopping',
+    'work t-wy7d · started 5 min ago TraceStop',
+    'starts · started 1 min ago stopping',
   ]);
-  await click(page.window, '#agents-body .halt');
-  const stopping = page.calls.find((one) => one.path === '/api/stop');
-  assert.equal(stopping?.body.name, 'a');
-  assert.match(text(page.window, '#notice'), ASKED);
+  assert.deepEqual(all(page.window, '#agents-body .run .id'), ['t-wy7d']);
+  assert.deepEqual(all(page.window, '#runs-body li span'), ['#3 a · work', 'running for 5 min']);
 });

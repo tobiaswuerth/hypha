@@ -142,6 +142,7 @@ fn marks_on_the_agents_own_nodes_are_alarms_with_their_detail() {
         change(44, "a", "f-31cq", Operation::Retract, "mine"),
         change(45, "d", "f-31cq", Operation::Verify, ""),
         change(46, "d", "f-31cq", Operation::Retract, "wrong table"),
+        change(47, "c", "t-9k2q", Operation::Status, "claimed -> dropped"),
     ];
     let nodes = vec![node("f-31cq", Kind::Finding, "a", "Spans need lines"), owned];
     let told = delta(&news(changes, nodes));
@@ -152,6 +153,7 @@ fn marks_on_the_agents_own_nodes_are_alarms_with_their_detail() {
             "! t-9k2q marked for review by c",
             "! f-31cq verified by d",
             "! f-31cq retracted by d: wrong table",
+            "! t-9k2q moved by c: claimed -> dropped",
             "+ 1 other change by c",
         ]
     );

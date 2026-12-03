@@ -48,7 +48,10 @@ pub fn prepare(project: &Path) -> Result<(), Failure> {
 }
 
 pub fn held(project: &Path) -> Failure {
-    let message = format!("{} already holds a project: run hypha orient there", project.display());
+    let message = format!(
+        "{} already holds a project: open it in the view, or run hypha status there",
+        project.display()
+    );
     Failure::new(Code::Exists, message)
 }
 

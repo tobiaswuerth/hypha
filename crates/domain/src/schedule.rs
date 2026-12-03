@@ -1,4 +1,4 @@
-pub const WORKER: &str = "w";
+pub const AGENT: &str = "a";
 pub const WORK: &str = "work";
 pub const AFTER: &str = "--";
 
@@ -13,65 +13,76 @@ pub struct Picture {
     pub live: Vec<String>,
     pub ready: usize,
     pub plannable: bool,
+    pub reviewable: bool,
     pub spent: usize,
+    pub jobs: usize,
+    pub open: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Tick {
     Start(Vec<String>),
     Rest,
+    Still(usize),
     Paused,
 }
 
 #[must_use]
-pub fn slots(workers: usize) -> Vec<String> {
-    (1..=workers).map(|number| format!("{WORKER}{number}")).collect()
+pub fn names(picture: &Picture, count: usize) -> Vec<String> {
+    (picture.jobs + 1..)
+        .map(|number| format!("{AGENT}{number}"))
+        .filter(|name| !picture.live.contains(name))
+        .take(count)
+        .collect()
 }
 
 #[must_use]
 pub fn schedule(picture: &Picture, limits: &Limits) -> Tick {
-    let demand = picture.ready + usize::from(picture.plannable);
+    let demand = picture.ready + usize::from(picture.plannable) + usize::from(picture.reviewable);
     let left = limits.runs.saturating_sub(picture.spent);
     if demand > 0 && left == 0 {
         return Tick::Paused;
     }
-    let free: Vec<String> = slots(limits.workers)
-        .into_iter()
-        .filter(|name| !picture.live.contains(name))
-        .take(demand.min(left))
-        .collect();
-    if free.is_empty() {
+    let free = limits.workers.saturating_sub(picture.live.len());
+    let fresh = names(picture, free.min(demand).min(left));
+    if demand == 0 && picture.live.is_empty() {
+        return Tick::Still(picture.open);
+    }
+    if fresh.is_empty() {
         return Tick::Rest;
     }
-    Tick::Start(free)
+    Tick::Start(fresh)
 }
 
 #[must_use]
-pub fn worker(hypha: &str, name: &str, command: &[String]) -> Vec<String> {
-    let head = [hypha, WORK, name, AFTER].map(str::to_owned);
-    head.into_iter().chain(command.iter().cloned()).collect()
+pub fn worker(hypha: &str, name: &str) -> Vec<String> {
+    [hypha, WORK, name].map(str::to_owned).to_vec()
 }
 
 #[must_use]
 pub fn started(names: &[String]) -> String {
-    format!("hypha serve: started {}\n", names.join(", "))
+    format!("started {}", names.join(", "))
 }
 
 #[must_use]
 pub fn paused(limits: &Limits) -> String {
     format!(
-        "hypha serve: paused after {} runs, with work left: stop it and start hypha serve again to go on, with --runs \
-         for more\n",
-        limits.runs
+        "paused after {} runs, with work left: press Start in the view, or run hypha drive --start, for {} more",
+        limits.runs, limits.runs
     )
 }
 
 #[must_use]
-pub fn failed(message: &str) -> String {
-    format!("hypha serve: {message}\n")
+pub fn unstarted(name: &str, error: &str) -> String {
+    format!("{name} did not start: {error}")
 }
 
 #[must_use]
-pub fn unstarted(name: &str, error: &str) -> String {
-    format!("hypha serve: {name} did not start: {error}\n")
+pub fn still(open: usize) -> String {
+    if open == 0 {
+        return "no goal is open: add the next one in the view, or with hypha add goal".to_owned();
+    }
+    "waits for you: no task is ready and no planning is due. Answer what the view lists under Needs you, give a hint, or \
+     press Start to plan anew"
+        .to_owned()
 }

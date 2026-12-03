@@ -122,6 +122,7 @@ fn another_process_under_the_same_name_needs_the_fence() -> Result<(), Box<dyn E
     let setting = project("fencing")?;
     seed(&setting, task("t-0001"), "human")?;
     let mcp = Setting {
+        role: None,
         lease: MCP_LEASE_SECONDS,
         ..setting.clone()
     };

@@ -1,4 +1,8 @@
-use std::fs;
+use std::fs::{self, File};
+#[cfg(unix)]
+use std::os::unix::fs::FileExt;
+#[cfg(windows)]
+use std::os::windows::fs::FileExt;
 use std::path::{Path, PathBuf};
 
 use hypha_domain::answers::Failure;
@@ -7,29 +11,139 @@ use crate::Site;
 use crate::ledger::storage;
 
 pub const BRIEFS: &str = "briefs";
+pub const ROLES: &str = "roles";
+pub const TRACES: &str = "runs";
+pub const MOST_TRACES: i64 = 200;
+pub const MOST_TRACE_BYTES: u64 = 65_536;
 const NEW: &str = "hypha-new";
 
+#[derive(Debug)]
+pub struct Trace {
+    pub path: PathBuf,
+    pub file: File,
+}
+
+impl Trace {
+    pub fn twin(&self) -> Result<File, Failure> {
+        self.file.try_clone().map_err(storage(&self.path))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Traced {
+    pub text: String,
+    pub next: u64,
+    pub more: bool,
+}
+
 pub fn keep_brief(site: &Site, name: &str, content: &str) -> Result<PathBuf, Failure> {
-    let path = brief(site, name);
-    let folder = site.store.with_file_name(BRIEFS);
+    kept(site, BRIEFS, &format!("{name}.md"), content)
+}
+
+pub fn keep_tools(site: &Site, name: &str, content: &str) -> Result<PathBuf, Failure> {
+    kept(site, BRIEFS, &format!("{name}.json"), content)
+}
+
+pub fn drop_brief(site: &Site, name: &str) -> Result<(), Failure> {
+    dropped(&within(site, BRIEFS, &format!("{name}.md")))?;
+    dropped(&within(site, BRIEFS, &format!("{name}.json")))
+}
+
+pub fn role_file(site: &Site, name: &str) -> Result<Option<String>, Failure> {
+    let path = within(site, ROLES, &format!("{name}.md"));
+    if !path.try_exists().map_err(storage(&path))? {
+        return Ok(None);
+    }
+    fs::read_to_string(&path).map(Some).map_err(storage(&path))
+}
+
+pub fn keep_role(site: &Site, name: &str, content: &str) -> Result<PathBuf, Failure> {
+    kept(site, ROLES, &format!("{name}.md"), content)
+}
+
+pub fn drop_role(site: &Site, name: &str) -> Result<(), Failure> {
+    dropped(&within(site, ROLES, &format!("{name}.md")))
+}
+
+pub fn open_trace(site: &Site, job: i64) -> Result<Trace, Failure> {
+    let path = within(site, TRACES, &format!("{job}.log"));
+    let folder = site.store.with_file_name(TRACES);
+    fs::create_dir_all(&folder).map_err(storage(&folder))?;
+    dropped(&within(site, TRACES, &format!("{}.log", job - MOST_TRACES)))?;
+    let file = File::create(&path).map_err(storage(&path))?;
+    Ok(Trace { path, file })
+}
+
+pub fn read_trace(site: &Site, job: i64, from: u64) -> Result<Traced, Failure> {
+    let path = within(site, TRACES, &format!("{job}.log"));
+    if !path.try_exists().map_err(storage(&path))? {
+        return Ok(Traced {
+            text: String::new(),
+            next: 0,
+            more: false,
+        });
+    }
+    let file = File::open(&path).map_err(storage(&path))?;
+    let length = file.metadata().map_err(storage(&path))?.len();
+    let from = from.min(length);
+    let wanted = usize::try_from(MOST_TRACE_BYTES.min(length - from)).unwrap_or_default();
+    let mut bytes = vec![0_u8; wanted];
+    let mut filled = 0;
+    let mut read = wanted;
+    while read > 0 && filled < wanted {
+        let rest = bytes.get_mut(filled..).unwrap_or_default();
+        read = part(&file, rest, from + wide(filled), &path)?;
+        filled += read;
+    }
+    bytes.truncate(filled);
+    let read = wide(bytes.len());
+    let more = from + read < length;
+    let whole = bytes.iter().rposition(|byte| *byte == b'\n').map(|at| at + 1);
+    let kept = match whole {
+        Some(end) if more => bytes.get(..end).unwrap_or_default(),
+        _ => bytes.as_slice(),
+    };
+    Ok(Traced {
+        text: String::from_utf8_lossy(kept).into_owned(),
+        next: from + wide(kept.len()),
+        more,
+    })
+}
+
+fn wide(count: usize) -> u64 {
+    u64::try_from(count).unwrap_or(MOST_TRACE_BYTES)
+}
+
+#[cfg(unix)]
+fn part(file: &File, bytes: &mut [u8], from: u64, path: &Path) -> Result<usize, Failure> {
+    file.read_at(bytes, from).map_err(storage(path))
+}
+
+#[cfg(windows)]
+fn part(file: &File, bytes: &mut [u8], from: u64, path: &Path) -> Result<usize, Failure> {
+    file.seek_read(bytes, from).map_err(storage(path))
+}
+
+fn within(site: &Site, folder: &str, file: &str) -> PathBuf {
+    site.store.with_file_name(folder).join(file)
+}
+
+fn kept(site: &Site, folder: &str, file: &str, content: &str) -> Result<PathBuf, Failure> {
+    let path = within(site, folder, file);
+    let folder = site.store.with_file_name(folder);
     fs::create_dir_all(&folder).map_err(storage(&folder))?;
     put(&path, content)?;
     Ok(path)
 }
 
-pub fn drop_brief(site: &Site, name: &str) -> Result<(), Failure> {
-    let path = brief(site, name);
-    if path.try_exists().map_err(storage(&path))? {
-        fs::remove_file(&path).map_err(storage(&path))?;
+fn dropped(path: &Path) -> Result<(), Failure> {
+    if path.try_exists().map_err(storage(path))? {
+        fs::remove_file(path).map_err(storage(path))?;
     }
     Ok(())
 }
 
-fn brief(site: &Site, name: &str) -> PathBuf {
-    site.store.with_file_name(BRIEFS).join(format!("{name}.md"))
-}
-
-fn put(path: &Path, content: &str) -> Result<(), Failure> {
+pub fn put(path: &Path, content: &str) -> Result<(), Failure> {
     let staged = path.with_extension(NEW);
     fs::write(&staged, content).map_err(storage(path))?;
     fs::rename(&staged, path).map_err(storage(path))

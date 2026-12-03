@@ -20,28 +20,121 @@
     <button type="button" id="create">Create</button>
   </form>
   <span id="live" role="status"></span>
-  <button type="button" id="stop" title="Stop hypha web">Stop</button>
+  <button type="button" id="stop" title="Stop hypha serve">Stop</button>
 </header>
 <p id="notice" hidden></p>
 <main id="view" hidden>
+  <section id="drive">
+    <h2>Scheduler</h2>
+    <div class="body" id="drive-body"></div>
+    <form id="driving" class="stacked" autocomplete="off">
+      <label class="grow">The command that starts one agent
+        <input id="command" name="command" spellcheck="false"
+               placeholder="your harness, with {brief} or {file}, and {model}, {arguments}, {mcp} where it takes them">
+      </label>
+      <label>Model
+        <input id="model" name="model" spellcheck="false" placeholder="for roles that name none">
+      </label>
+      <span class="labelled">
+        <label for="agents">Agents at once</label>
+        <span class="stepper">
+          <button type="button" id="fewer" title="One agent fewer">−</button>
+          <input id="agents" name="agents" type="number" min="1" max="16" step="1">
+          <button type="button" id="more" title="One agent more">+</button>
+        </span>
+      </span>
+      <label>Runs per start
+        <input id="runs" name="runs" type="number" min="1" max="10000" step="1">
+      </label>
+      <span class="buttons">
+        <button type="submit">Save</button>
+        <button type="button" id="start" class="go" title="Let hypha serve start agents for this project">Start</button>
+        <button type="button" id="pause" title="Start no further agent; those that run finish their job" hidden>Pause</button>
+      </span>
+    </form>
+  </section>
   <div class="wide">
-    <section id="goals"><h2>Goals and tasks</h2><div class="body" id="goals-body"></div></section>
+    <section id="map">
+      <h2>From the start to the target</h2>
+      <div class="body" id="goals-body"></div>
+      <div class="body" id="map-body"></div>
+      <p class="legend small muted">
+        <span class="key ready">ready</span>
+        <span class="key working">working</span>
+        <span class="key blocked">blocked</span>
+        <span class="key settled">done</span>
+        Drag a node to move it, the background to pan, and scroll to zoom. Click a node to read it.
+        <button type="button" id="tidy" title="Put every node back where the layout places it">Tidy</button>
+      </p>
+      <form id="goaling" class="stacked" autocomplete="off">
+        <label class="grow">Target: what to reach
+          <input id="target" name="target" maxlength="120" placeholder="like: the shop takes card payments">
+        </label>
+        <label class="grow">How to tell that it is reached
+          <input id="check" name="check" placeholder="like: a test order paid by card arrives in the ledger">
+        </label>
+        <label class="grow">Starting point: where the project stands
+          <textarea id="origin" name="origin" rows="2" maxlength="1200"
+                    placeholder="what exists, what is known, what must not change"></textarea>
+        </label>
+        <span class="buttons"><button type="submit">Add the goal</button></span>
+      </form>
+    </section>
     <section id="knowledge"><h2>Knowledge</h2><div class="body" id="knowledge-body"></div></section>
   </div>
   <div class="side">
-    <section id="needs"><h2>Needs you</h2><div class="body" id="needs-body"></div></section>
-    <section id="agents"><h2>Agents</h2>
-      <form id="launching" class="launch" autocomplete="off">
-        <input id="agent-name" name="agent" spellcheck="false" maxlength="32" aria-label="New agent's name"
-               placeholder="a name, like a or review-bot">
-        <button type="submit">New agent</button>
+    <section id="needs">
+      <h2>Needs you</h2>
+      <div class="body" id="needs-body"></div>
+      <form id="answering" class="stacked" autocomplete="off" hidden>
+        <strong id="asked" class="grow"></strong>
+        <label class="grow">Your answer in one line
+          <input id="answer" name="answer" maxlength="120">
+        </label>
+        <label class="grow">Details
+          <textarea id="answer-more" name="more" rows="3" maxlength="1200"></textarea>
+        </label>
+        <span class="buttons">
+          <button type="submit">Answer</button>
+          <button type="button" id="unask">Cancel</button>
+        </span>
       </form>
-      <div class="body" id="agents-body"></div></section>
+    </section>
+    <section id="agents"><h2>Agents</h2><div class="body" id="agents-body"></div></section>
+    <section id="runs"><h2>Runs</h2><div class="body" id="runs-body"></div></section>
+    <section id="roles">
+      <h2>Roles</h2>
+      <div class="body" id="roles-body"></div>
+      <form id="roling" class="stacked" autocomplete="off" hidden>
+        <strong id="role-title" class="grow"></strong>
+        <label>Model
+          <input id="role-model" name="model" spellcheck="false" placeholder="the project's model">
+        </label>
+        <label class="grow">Further arguments for {arguments}
+          <input id="role-arguments" name="arguments" spellcheck="false">
+        </label>
+        <label class="grow">Actions it may call
+          <input id="role-actions" name="actions" spellcheck="false" placeholder="show, find, add, conclude">
+        </label>
+        <label class="grow">What it is told
+          <textarea id="role-prompt" name="prompt" rows="12" spellcheck="false"></textarea>
+        </label>
+        <span class="buttons">
+          <button type="submit">Save</button>
+          <button type="button" id="role-reset" title="Drop the file and use the built-in role">Reset</button>
+          <button type="button" id="role-cancel">Cancel</button>
+        </span>
+      </form>
+    </section>
     <section id="activity"><h2>Activity</h2><div class="body" id="activity-body"></div></section>
   </div>
 </main>
 <aside id="detail" hidden>
-  <div class="bar"><strong id="detail-title"></strong><button type="button" id="close" aria-label="Close">×</button></div>
+  <div class="bar">
+    <strong id="detail-title"></strong>
+    <label id="rawing" class="small" hidden><input type="checkbox" id="raw"> as written</label>
+    <button type="button" id="close" aria-label="Close">×</button>
+  </div>
   <pre id="detail-text"></pre>
 </aside>
 </body>

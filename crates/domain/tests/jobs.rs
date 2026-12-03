@@ -1,8 +1,10 @@
-use hypha_domain::jobs::{MOST_ATTEMPTS, MOST_ENDING_CHARS, YIELDS, Yield, asks, ending, fruitless, of_plan, of_task};
+use hypha_domain::jobs::{
+    MOST_ATTEMPTS, MOST_ENDING_CHARS, YIELDS, Yield, asks, ending, fruitless, judges, of_plan, of_review, of_task,
+};
 use hypha_domain::kinds::Kind;
 use hypha_domain::render::jobs::{STUCK, stuck_title, waits};
 use hypha_domain::statuses::Status;
-use hypha_domain::values::{Job, Node};
+use hypha_domain::values::{Job, Node, OPERATIONS, Operation};
 
 fn job(node: &str, result: Yield) -> Job {
     Job {
@@ -22,7 +24,16 @@ fn every_yield_has_a_name_of_its_own() {
     let names: Vec<&str> = YIELDS.iter().map(|yielded| yielded.name()).collect();
     assert_eq!(
         names,
-        ["concluded", "dropped", "returned", "nothing", "planned", "unplanned"]
+        [
+            "concluded",
+            "dropped",
+            "returned",
+            "nothing",
+            "planned",
+            "unplanned",
+            "reviewed",
+            "unreviewed"
+        ]
     );
 }
 
@@ -44,6 +55,19 @@ fn a_run_yields_what_its_task_shows_once_the_command_ended() {
     assert_eq!(of_task(&done, true), Yield::Nothing);
     assert_eq!(of_plan(0), Yield::Unplanned);
     assert_eq!(of_plan(2), Yield::Planned);
+    assert_eq!(of_review(0), Yield::Unreviewed);
+    assert_eq!(of_review(2), Yield::Reviewed);
+}
+
+#[test]
+fn only_a_verdict_on_a_finding_is_a_judgement() {
+    for operation in OPERATIONS {
+        assert_eq!(
+            judges(operation),
+            matches!(operation, Operation::Verify | Operation::Retract),
+            "{operation:?}"
+        );
+    }
 }
 
 #[test]

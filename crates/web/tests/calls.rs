@@ -1,0 +1,158 @@
+mod common;
+
+use std::error::Error;
+use std::fs;
+
+use common::{REGISTRY, answer, door, post, project, text};
+use hypha_testkit::fresh;
+use hypha_web::{DO, FORGET, HELLO, OPEN, ROLE, ROLES, TRACE, respond};
+use serde_json::{Value, json};
+
+fn done(folder: &std::path::Path, verb: &str, arguments: &Value) -> hypha_web::Reply {
+    let body = json!({ "folder": folder, "verb": verb, "arguments": arguments });
+    respond(&post(DO, &body), &door(folder))
+}
+
+#[test]
+fn a_project_is_listed_when_opened_and_unlisted_when_forgotten() -> Result<(), Box<dyn Error>> {
+    let folder = project("listed")?;
+    let door = door(&folder);
+    let shown = folder.display().to_string();
+    let asked = json!({ "folder": folder });
+    assert_eq!(
+        answer(&respond(&post(HELLO, &json!({})), &door))?.get("projects"),
+        Some(&json!([]))
+    );
+    let opened = answer(&respond(&post(OPEN, &asked), &door))?;
+    assert_eq!(opened, json!({ "project": shown, "projects": [shown] }));
+    let again = answer(&respond(&post(OPEN, &asked), &door))?;
+    assert_eq!(again.get("projects"), Some(&json!([shown])));
+    assert_eq!(fs::read_to_string(folder.join(REGISTRY))?.trim(), shown);
+    assert_eq!(
+        answer(&respond(&post(HELLO, &json!({})), &door))?.get("projects"),
+        Some(&json!([shown]))
+    );
+    let forgotten = answer(&respond(&post(FORGET, &asked), &door))?;
+    assert_eq!(forgotten, json!({ "projects": [] }));
+    let missing = respond(&post(OPEN, &json!({ "folder": fresh!("barren")? })), &door);
+    assert_eq!(text(&answer(&missing)?, "/code"), "missing");
+    Ok(())
+}
+
+#[test]
+fn a_verb_runs_as_the_human_with_its_arguments() -> Result<(), Box<dyn Error>> {
+    let folder = project("verbs")?;
+    let arguments = json!({ "kind": "goal", "title": "Ship it", "criterion": "it ships", "area": "app" });
+    let added = done(&folder, "add", &arguments);
+    assert_eq!(added.status, 200, "{}", added.body);
+    assert!(text(&answer(&added)?, "/text").contains("Ship it"));
+    let driven = done(
+        &folder,
+        "drive",
+        &json!({ "agents": 2, "command": "agent {brief}", "start": true }),
+    );
+    assert_eq!(driven.status, 200, "{}", driven.body);
+    let seen = answer(&respond(
+        &post("/api/look", &json!({ "folder": folder })),
+        &door(&folder),
+    ))?;
+    assert_eq!(seen.pointer("/drive/on"), Some(&json!(true)));
+    assert_eq!(seen.pointer("/drive/agents"), Some(&json!(2)));
+    assert_eq!(text(&seen, "/nodes/0/criterion"), "it ships");
+    assert_eq!(text(&seen, "/nodes/0/area"), "app");
+    Ok(())
+}
+
+#[test]
+fn a_list_of_strings_is_an_argument_and_no_arguments_is_none() -> Result<(), Box<dyn Error>> {
+    let folder = project("lists")?;
+    let task = done(
+        &folder,
+        "add",
+        &json!({ "kind": "task", "title": "Parse", "criterion": "parses", "refs": ["a.md"] }),
+    );
+    assert_eq!(task.status, 200, "{}", task.body);
+    let listed = respond(&post("/api/look", &json!({ "folder": folder })), &door(&folder));
+    assert_eq!(answer(&listed)?.pointer("/nodes/0/refs"), Some(&json!(["a.md"])));
+    let bare = respond(
+        &post(DO, &json!({ "folder": folder, "verb": "status" })),
+        &door(&folder),
+    );
+    assert_eq!(bare.status, 200, "{}", bare.body);
+    Ok(())
+}
+
+#[test]
+fn an_argument_no_parameter_takes_is_refused_with_its_name() -> Result<(), Box<dyn Error>> {
+    let folder = project("odd")?;
+    for odd in [json!(1.5), json!({ "a": 1 }), json!([1]), json!(null)] {
+        let reply = done(&folder, "add", &json!({ "title": odd }));
+        let refused = answer(&reply)?;
+        assert_eq!((reply.status, text(&refused, "/code")), (422, "argument"), "{odd}");
+        assert!(text(&refused, "/error").starts_with("title is "), "{refused}");
+        assert!(text(&refused, "/error").contains("pass a string"), "{refused}");
+    }
+    Ok(())
+}
+
+#[test]
+fn an_unknown_verb_is_refused() -> Result<(), Box<dyn Error>> {
+    let folder = project("unknown")?;
+    let reply = done(&folder, "dance", &json!({}));
+    let refused = answer(&reply)?;
+    assert_eq!((reply.status, text(&refused, "/code")), (422, "argument"));
+    assert_eq!(
+        text(&refused, "/error"),
+        "\"dance\" is no command: run hypha --help for the list"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_trace_is_read_from_where_it_ended() -> Result<(), Box<dyn Error>> {
+    let folder = project("traced")?;
+    let door = door(&folder);
+    let runs = folder.join(".hypha").join("runs");
+    fs::create_dir_all(&runs)?;
+    fs::write(runs.join("3.log"), "first\nsecond\n")?;
+    let read = |from: u64| -> Result<Value, Box<dyn Error>> {
+        answer(&respond(
+            &post(TRACE, &json!({ "folder": folder, "run": 3, "from": from })),
+            &door,
+        ))
+    };
+    assert_eq!(
+        read(0)?,
+        json!({ "text": "first\nsecond\n", "next": 13, "more": false })
+    );
+    assert_eq!(read(6)?, json!({ "text": "second\n", "next": 13, "more": false }));
+    let none = answer(&respond(&post(TRACE, &json!({ "folder": folder, "run": 9 })), &door))?;
+    assert_eq!(none, json!({ "text": "", "next": 0, "more": false }));
+    Ok(())
+}
+
+#[test]
+fn the_four_roles_are_listed_kept_and_reset() -> Result<(), Box<dyn Error>> {
+    let folder = project("roles")?;
+    let door = door(&folder);
+    let listed = answer(&respond(&post(ROLES, &json!({ "folder": folder })), &door))?;
+    let roles = listed.get("roles").and_then(Value::as_array).ok_or("no roles")?;
+    assert_eq!(roles.len(), 4);
+    let name = text(roles.first().ok_or("no role")?, "/name").to_owned();
+    assert_eq!(roles.first().and_then(|role| role.get("edited")), Some(&json!(false)));
+    let edit = json!({
+        "folder": folder, "name": name, "model": "small", "arguments": "--fast", "actions": "orient, next", "prompt": "Be brief."
+    });
+    let kept = answer(&respond(&post(ROLE, &edit), &door))?;
+    assert_eq!(text(&kept, "/model"), "small");
+    assert_eq!(text(&kept, "/actions"), "orient, next");
+    assert_eq!(kept.get("edited"), Some(&json!(true)));
+    let bad = json!({ "folder": folder, "name": name, "actions": "dance" });
+    assert_eq!(respond(&post(ROLE, &bad), &door).status, 422);
+    let reset = answer(&respond(
+        &post(ROLE, &json!({ "folder": folder, "name": name, "reset": true })),
+        &door,
+    ))?;
+    assert_eq!(reset.get("edited"), Some(&json!(false)));
+    Ok(())
+}

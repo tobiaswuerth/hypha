@@ -36,16 +36,22 @@ pub fn settled(name: &str, id: &str, yielded: Yield) -> String {
         Yield::Concluded => format!("{name} concluded {id}\n"),
         Yield::Dropped => format!("{name} dropped {id}\n"),
         Yield::Nothing => format!("{name} left {id} without a result: it is handed back with a checkpoint\n"),
-        Yield::Returned | Yield::Planned | Yield::Unplanned => format!("{name} handed {id} back\n"),
+        Yield::Returned | Yield::Planned | Yield::Unplanned | Yield::Reviewed | Yield::Unreviewed => {
+            format!("{name} handed {id} back\n")
+        }
     }
 }
 
 #[must_use]
-pub fn planned(name: &str, added: usize) -> String {
-    if added == 0 {
+pub fn planned(name: &str, added: usize, moved: usize) -> String {
+    if added + moved == 0 {
         return format!("{name} added nothing to the plan\n");
     }
-    format!("{name} planned: {} added\n", number(added, "node", "nodes"))
+    format!(
+        "{name} planned: {} added, {} changed\n",
+        number(added, "node", "nodes"),
+        number(moved, "status", "statuses")
+    )
 }
 
 #[must_use]
@@ -56,4 +62,26 @@ pub fn stuck_title(id: &str, runs: usize) -> String {
 #[must_use]
 pub fn waits(id: &str, question: &str) -> String {
     format!("{id} now waits on {question}, which asks you what should change\n")
+}
+
+#[must_use]
+pub fn reviewed(name: &str, settled: usize) -> String {
+    if settled == 0 {
+        return format!("{name} settled no finding\n");
+    }
+    format!("{name} reviewed: {} settled\n", number(settled, "finding", "findings"))
+}
+
+#[must_use]
+pub fn traced(file: &str) -> String {
+    format!("what its command writes is kept in {file}\n")
+}
+
+#[must_use]
+pub fn under_review(task: &Node) -> String {
+    format!(
+        "{} \"{}\" is settled, and the findings below are what it left. Each waits for a second pair of eyes.\ndone \
+         when: {}\n",
+        task.id, task.title, task.criterion
+    )
 }

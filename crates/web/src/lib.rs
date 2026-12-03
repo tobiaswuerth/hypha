@@ -5,10 +5,10 @@ mod routes;
 mod serve;
 
 pub use http::{Asked, GUARDS, HEAD_END, JSON, MOST_BYTES, Reply, parse};
-pub use json::pictured;
-pub use page::{API, APP, BOARD, DRAW, ICON, INDEX, MAIN, MODEL, SCRIPTS, STYLE};
+pub use json::{arguments, pictured, role, traced};
+pub use page::{ACTS, API, APP, BOARD, DIGEST, DRAW, GRAPH, ICON, INDEX, MAIN, MAP, MODEL, PANELS, SCRIPTS, STYLE};
 pub use routes::{
-    CALLS, CREATE, CSS, Door, HELLO, HTML, LAUNCH, LOOK, LOOPBACK, Launcher, PAGES, QUIT, SCRIPT, SHOW, STOPPING, SVG,
-    respond,
+    CALLS, CSS, DO, Door, FORGET, HELLO, HTML, LOOK, LOOPBACK, OPEN, PAGES, QUIT, ROLE, ROLES, SCRIPT, SHOW, SVG,
+    TRACE, respond,
 };
 pub use serve::{CHUNK, LEAST_PULSE, PATIENCE_SECONDS, Pulse, Web, open};

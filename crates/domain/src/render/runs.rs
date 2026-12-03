@@ -20,12 +20,12 @@ pub fn busy(run: &Run, now: i64) -> String {
 
 #[must_use]
 pub fn asked(name: &str) -> String {
-    format!("asked {name}'s run to stop: hypha run ends its command within seconds\n")
+    format!("asked {name}'s run to stop: its command ends within seconds\n")
 }
 
 #[must_use]
 pub fn absent(name: &str) -> String {
-    format!("no run of {name}: hypha run {name} -- <command> starts one")
+    format!("no run of {name}: hypha status lists the agents that run")
 }
 
 #[must_use]

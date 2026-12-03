@@ -3,8 +3,17 @@ use rmcp::model::{JsonObject, Tool};
 use rmcp::serde_json::Value;
 
 #[must_use]
-pub fn tools() -> Vec<Tool> {
-    VERBS.iter().filter(|verb| verb.agents).map(tool).collect()
+pub fn offered(allowed: Option<&[String]>) -> Vec<&'static Verb> {
+    VERBS
+        .iter()
+        .filter(|verb| verb.agents)
+        .filter(|verb| allowed.is_none_or(|names| names.iter().any(|name| name == verb.name)))
+        .collect()
+}
+
+#[must_use]
+pub fn tools(allowed: Option<&[String]>) -> Vec<Tool> {
+    offered(allowed).into_iter().map(tool).collect()
 }
 
 #[must_use]

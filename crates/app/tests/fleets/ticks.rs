@@ -1,0 +1,150 @@
+use std::error::Error;
+
+use hypha_app::{Arguments, Call, NEXT, Setting, begin, perform, tick};
+use hypha_domain::answers::Code;
+use hypha_domain::kinds::Kind;
+use hypha_domain::planning::PLAN_SECONDS;
+use hypha_domain::relations::Relation;
+use hypha_domain::schedule::Tick;
+use hypha_domain::statuses::Status;
+use hypha_domain::values::{Link, Node};
+use hypha_store::{find, write};
+use hypha_testkit::fresh;
+
+use super::{goal, limits, ran, start, task};
+use crate::common::{NOW, claim, named, project, seed};
+
+#[test]
+fn a_tick_starts_an_agent_for_each_ready_task_that_a_free_slot_can_take() -> Result<(), Box<dyn Error>> {
+    let setting = project("tick-ready")?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(2, 10))?, Tick::Still(0));
+    for id in ["t-0001", "t-0002", "t-0003"] {
+        task(&setting, id)?;
+    }
+    assert_eq!(tick(&setting, NOW, NOW, &limits(2, 10))?, start(&["a1", "a2"]));
+    assert_eq!(tick(&setting, NOW, NOW, &limits(1, 10))?, start(&["a1"]));
+    begin(&setting, "a1", "agent", NOW)?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(2, 10))?, start(&["a2"]));
+    assert_eq!(tick(&setting, NOW, NOW, &limits(1, 10))?, Tick::Rest);
+    claim(&setting, "t-0001", "a1", 0, NOW + 900)?;
+    claim(&setting, "t-0002", "b", 0, NOW + 900)?;
+    claim(&setting, "t-0003", "c", 0, NOW + 900)?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(2, 10))?, Tick::Rest);
+    Ok(())
+}
+
+#[test]
+fn an_agent_is_named_after_the_number_of_jobs_kept_so_far() -> Result<(), Box<dyn Error>> {
+    let setting = project("tick-names")?;
+    task(&setting, "t-0001")?;
+    ran(&setting, NOW - 100)?;
+    ran(&setting, NOW - 90)?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(1, 10))?, start(&["a3"]));
+    Ok(())
+}
+
+#[test]
+fn with_nothing_else_to_do_one_planner_starts_for_an_open_goal() -> Result<(), Box<dyn Error>> {
+    let setting = project("tick-plan")?;
+    goal(&setting, "g-0001")?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(2, 10))?, start(&["a1"]));
+    Ok(())
+}
+
+#[test]
+fn a_goal_without_a_task_gets_its_planner_beside_the_workers_but_a_planned_goal_does_not() -> Result<(), Box<dyn Error>>
+{
+    let setting = project("tick-due")?;
+    goal(&setting, "g-0001")?;
+    task(&setting, "t-0001")?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(3, 10))?, start(&["a1", "a2"]));
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.insert_link(&Link::new("t-0001", Relation::PartOf, "g-0001"))
+    })?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(3, 10))?, start(&["a1"]));
+    Ok(())
+}
+
+#[test]
+fn planning_waits_while_an_agent_runs_or_another_holds_the_turn() -> Result<(), Box<dyn Error>> {
+    let setting = project("tick-waits")?;
+    goal(&setting, "g-0001")?;
+    task(&setting, "t-0001")?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.insert_link(&Link::new("t-0001", Relation::PartOf, "g-0001"))
+    })?;
+    claim(&setting, "t-0001", "b", 0, NOW + 900)?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(2, 10))?, start(&["a1"]));
+    begin(&setting, "b", "agent", NOW)?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(2, 10))?, Tick::Rest);
+    Ok(())
+}
+
+#[test]
+fn a_planning_lease_of_another_agent_holds_the_planner_back_until_it_lapses() -> Result<(), Box<dyn Error>> {
+    let setting = project("tick-lease")?;
+    goal(&setting, "g-0001")?;
+    let planning = Call {
+        arguments: Arguments::default().with("claim", true),
+        ..named(&setting, "b", NOW)
+    };
+    perform(&NEXT, &planning)?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(2, 10))?, Tick::Still(1));
+    assert_eq!(
+        tick(&setting, NOW + PLAN_SECONDS + 1, NOW, &limits(2, 10))?,
+        Tick::Still(1)
+    );
+    Ok(())
+}
+
+#[test]
+fn a_finding_of_a_settled_task_calls_a_reviewer_beside_the_workers() -> Result<(), Box<dyn Error>> {
+    let setting = project("tick-review")?;
+    let done = Node {
+        status: Status::Done,
+        ..Node::new("t-0001", Kind::Task, "Parse tables")
+    };
+    seed(&setting, done, "human")?;
+    let finding = Node {
+        refs: vec!["src/tables.rs#L1".to_owned()],
+        ..Node::new("f-0001", Kind::Finding, "Tables parse")
+    };
+    seed(&setting, finding, "c")?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.insert_link(&Link::new("f-0001", Relation::DerivedFrom, "t-0001"))
+    })?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(2, 10))?, start(&["a1"]));
+    task(&setting, "t-0002")?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(3, 10))?, start(&["a1", "a2"]));
+    begin(&setting, "a1", "agent", NOW)?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(3, 10))?, start(&["a2", "a3"]));
+    Ok(())
+}
+
+#[test]
+fn the_scheduler_pauses_once_the_runs_since_its_start_are_spent() -> Result<(), Box<dyn Error>> {
+    let setting = project("tick-spent")?;
+    task(&setting, "t-0001")?;
+    for started_at in [NOW - 5, NOW + 1, NOW + 2] {
+        ran(&setting, started_at)?;
+    }
+    assert_eq!(tick(&setting, NOW + 3, NOW, &limits(1, 2))?, Tick::Paused);
+    assert_eq!(tick(&setting, NOW + 3, NOW, &limits(1, 3))?, start(&["a4"]));
+    Ok(())
+}
+
+#[test]
+fn a_tick_outside_a_project_fails_as_missing() -> Result<(), Box<dyn Error>> {
+    let setting = Setting {
+        directory: fresh!("tick-nowhere")?,
+        ..project("tick-elsewhere")?
+    };
+    let failure = tick(&setting, NOW, NOW, &limits(1, 10))
+        .err()
+        .ok_or("ticked without a project")?;
+    assert_eq!(failure.code, Code::Missing);
+    Ok(())
+}

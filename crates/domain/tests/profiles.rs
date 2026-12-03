@@ -1,8 +1,12 @@
 use hypha_domain::answers::Code;
 use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
-use hypha_domain::profiles::{BRIEF, FILE, PLAN, PROFILES, WORK, brief, briefed, filled, fitting};
-use hypha_domain::render::jobs::{REMAINING, assigned, idle, planned, settled, unfinished};
+use hypha_domain::profiles::{
+    BRIEF, FILE, Occasion, PLAN, PROFILES, RETHINK, REVIEW, WORK, brief, briefed, fitting, profile,
+};
+use hypha_domain::render::jobs::{
+    REMAINING, assigned, idle, planned, reviewed, settled, traced, under_review, unfinished,
+};
 use hypha_domain::values::Node;
 
 fn words(line: &[&str]) -> Vec<String> {
@@ -11,16 +15,76 @@ fn words(line: &[&str]) -> Vec<String> {
 
 #[test]
 fn the_state_of_the_project_picks_the_profile_of_a_run() {
-    assert_eq!(fitting(true, false), Some(&WORK));
-    assert_eq!(fitting(true, true), Some(&WORK));
-    assert_eq!(fitting(false, true), Some(&PLAN));
-    assert_eq!(fitting(false, false), None);
+    assert_eq!(fitting(Occasion::Task), &WORK);
+    assert_eq!(fitting(Occasion::Review), &REVIEW);
+    assert_eq!(fitting(Occasion::Plan), &PLAN);
+    assert_eq!(fitting(Occasion::Rethink), &RETHINK);
+}
+
+#[test]
+fn a_profile_is_found_by_its_name_and_a_wrong_name_lists_the_right_ones() -> Result<(), String> {
+    for known in PROFILES {
+        assert_eq!(profile(known.name), Ok(&known));
+    }
+    let refused = profile("coach").err().ok_or("found a profile")?;
+    assert_eq!(refused.code, Code::Argument);
+    assert_eq!(refused.message, "no role coach: use one of plan, work, review, rethink");
+    Ok(())
+}
+
+#[test]
+fn every_profile_has_a_name_of_its_own_and_says_how_to_work_and_to_end() {
+    let names: Vec<&str> = PROFILES.iter().map(|profile| profile.name).collect();
+    assert_eq!(names, ["plan", "work", "review", "rethink"]);
+    for profile in PROFILES {
+        assert!(!profile.summary.is_empty(), "{}", profile.name);
+        assert!(!profile.when.is_empty(), "{}", profile.name);
+        assert!(!profile.rules.is_empty(), "{}", profile.name);
+        assert!(!profile.endings.is_empty(), "{}", profile.name);
+        assert!(!profile.actions.is_empty(), "{}", profile.name);
+    }
+}
+
+#[test]
+fn only_the_work_profile_concludes() {
+    for profile in PROFILES {
+        assert_eq!(
+            profile.actions.contains(&"conclude"),
+            profile.name == "work",
+            "{}",
+            profile.name
+        );
+    }
+}
+
+#[test]
+fn a_command_takes_its_brief_as_text_or_as_the_path_of_a_file() {
+    assert_eq!(
+        briefed(&words(&["agent", "--prompt", BRIEF, "Read {file} first"])),
+        Ok(())
+    );
+    assert_eq!(briefed(&words(&["agent", FILE])), Ok(()));
+}
+
+#[test]
+fn a_command_that_takes_no_brief_is_refused_with_the_way_to_give_one() -> Result<(), String> {
+    let refused = briefed(&words(&["agent", "--fast"]))
+        .err()
+        .ok_or("ran without a brief")?;
+    assert_eq!(refused.code, Code::Argument);
+    assert_eq!(
+        refused.message,
+        "the command has no place for the brief: write {brief} where the agent's harness takes its prompt, or {file} \
+         for the path of a file that holds it"
+    );
+    Ok(())
 }
 
 #[test]
 fn a_brief_says_who_the_agent_is_what_it_gets_and_how_it_ends() {
+    let role = hypha_domain::profiles::usual(&WORK);
     let text = brief(
-        &WORK,
+        &role,
         "a",
         "claimed t-0001 with fence 1\nt-0001 task claimed \"Parse tables\"\n\n",
     );
@@ -35,7 +99,7 @@ fn a_brief_says_who_the_agent_is_what_it_gets_and_how_it_ends() {
         "{text}"
     );
     assert!(
-        text.contains("\n\nHOW TO END\nEnd in one of these ways, then stop:\n- finished: hypha conclude --finding "),
+        text.contains("\nHOW TO END\nEnd in one of these ways, then stop:\n- finished: hypha conclude --finding "),
         "{text}"
     );
     assert!(
@@ -47,55 +111,14 @@ fn a_brief_says_who_the_agent_is_what_it_gets_and_how_it_ends() {
 
 #[test]
 fn a_planner_is_told_to_plan_and_to_work_on_nothing() {
-    let text = brief(&PLAN, "b", "nothing ready: you plan what comes next\n");
+    let role = hypha_domain::profiles::usual(&PLAN);
+    let text = brief(&role, "b", "nothing ready: you plan what comes next\n");
     assert!(
         text.contains("\n\nWHAT TO PLAN\nnothing ready: you plan what comes next\n\nHOW TO WORK\n- Plan only"),
         "{text}"
     );
     assert!(text.contains("\n- Claim no task"), "{text}");
     assert!(text.contains("hypha add question "), "{text}");
-}
-
-#[test]
-fn every_profile_has_a_name_of_its_own_and_says_how_to_work_and_to_end() {
-    let mut names: Vec<&str> = PROFILES.iter().map(|profile| profile.name).collect();
-    names.dedup();
-    assert_eq!(names, ["work", "plan"]);
-    for profile in PROFILES {
-        assert!(!profile.summary.is_empty(), "{}", profile.name);
-        assert!(!profile.rules.is_empty(), "{}", profile.name);
-        assert!(profile.endings.len() >= 2, "{}", profile.name);
-    }
-}
-
-#[test]
-fn a_command_takes_its_brief_as_text_or_as_the_path_of_a_file() {
-    let command = words(&["agent", "--prompt", BRIEF, "Read {file} first"]);
-    assert_eq!(briefed(&command), Ok(()));
-    assert_eq!(
-        filled(&command, "Do {file} well", "/p/.hypha/briefs/a.md"),
-        [
-            "agent",
-            "--prompt",
-            "Do {file} well",
-            "Read /p/.hypha/briefs/a.md first"
-        ]
-    );
-    assert_eq!(briefed(&words(&["agent", FILE])), Ok(()));
-}
-
-#[test]
-fn a_command_that_takes_no_brief_is_refused_with_the_way_to_give_one() -> Result<(), String> {
-    let refused = briefed(&words(&["agent", "--fast"]))
-        .err()
-        .ok_or("ran without a brief")?;
-    assert_eq!(refused.code, Code::Argument);
-    assert_eq!(
-        refused.message,
-        "the command takes no brief: put {brief} where your agent's harness takes its prompt, or {file} for the path \
-         of a file that holds it, as in hypha work a -- <harness> \"Read {file} and do what it says\""
-    );
-    Ok(())
 }
 
 #[test]
@@ -110,13 +133,39 @@ fn the_terminal_hears_what_a_run_is_for_and_how_it_was_settled() {
     assert_eq!(settled("a", "t-0001", Yield::Concluded), "a concluded t-0001\n");
     assert_eq!(settled("a", "t-0001", Yield::Dropped), "a dropped t-0001\n");
     assert_eq!(settled("a", "t-0001", Yield::Returned), "a handed t-0001 back\n");
+    assert_eq!(settled("a", "t-0001", Yield::Reviewed), "a handed t-0001 back\n");
     assert_eq!(
         settled("a", "t-0001", Yield::Nothing),
         "a left t-0001 without a result: it is handed back with a checkpoint\n"
     );
-    assert_eq!(planned("a", 0), "a added nothing to the plan\n");
-    assert_eq!(planned("a", 1), "a planned: 1 node added\n");
-    assert_eq!(planned("a", 3), "a planned: 3 nodes added\n");
+}
+
+#[test]
+fn a_planner_and_a_reviewer_are_heard_by_what_they_changed() {
+    assert_eq!(planned("a", 0, 0), "a added nothing to the plan\n");
+    assert_eq!(planned("a", 1, 0), "a planned: 1 node added, 0 statuses changed\n");
+    assert_eq!(planned("a", 3, 1), "a planned: 3 nodes added, 1 status changed\n");
+    assert_eq!(planned("a", 0, 2), "a planned: 0 nodes added, 2 statuses changed\n");
+    assert_eq!(reviewed("a", 0), "a settled no finding\n");
+    assert_eq!(reviewed("a", 1), "a reviewed: 1 finding settled\n");
+    assert_eq!(reviewed("a", 2), "a reviewed: 2 findings settled\n");
+}
+
+#[test]
+fn a_trace_and_a_task_under_review_are_named_for_the_reader() {
+    assert_eq!(
+        traced("/p/.hypha/traces/a.log"),
+        "what its command writes is kept in /p/.hypha/traces/a.log\n"
+    );
+    let task = Node {
+        criterion: "tables load".to_owned(),
+        ..Node::new("t-0001", Kind::Task, "Parse tables")
+    };
+    assert_eq!(
+        under_review(&task),
+        "t-0001 \"Parse tables\" is settled, and the findings below are what it left. Each waits for a second pair of \
+         eyes.\ndone when: tables load\n"
+    );
 }
 
 #[test]

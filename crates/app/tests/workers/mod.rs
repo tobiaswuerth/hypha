@@ -1,17 +1,38 @@
+mod commands;
+mod fillings;
+mod planning;
+mod reviews;
+mod tasks;
+
 use std::cell::{Cell, RefCell};
+use std::error::Error;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 
-use hypha_app::{ADD, Arguments, CONCLUDE, Call, Process, STOP, Setting, Verb, perform};
+use hypha_app::{ADD, Arguments, CONCLUDE, Call, DRIVE, ORIENT, Order, Process, STOP, Setting, UPDATE, Verb, perform};
+use hypha_domain::answers::{Code, Failure};
+use hypha_domain::kinds::Kind;
+use hypha_domain::planning::PLAN;
+use hypha_domain::values::{Checkpoint, Lease, Node};
+use hypha_store::{Trace, find, read};
 
-use crate::common::{NOW, named};
+use crate::common::{NOW, named, seed};
+
+pub const LINGERS: u32 = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {
     Concludes,
     Releases,
     Plans,
+    Meets,
+    Verifies,
+    Retracts,
     Leaves,
     Waits,
+    Strays,
     Absent,
+    Lingers,
 }
 
 pub struct Worker {
@@ -20,40 +41,83 @@ pub struct Worker {
     pub clock: Cell<i64>,
     pub ended: Cell<bool>,
     pub argv: RefCell<Vec<String>>,
+    pub role: RefCell<String>,
     pub brief: RefCell<String>,
+    pub tools: RefCell<String>,
+    pub trace: RefCell<PathBuf>,
     pub said: RefCell<Vec<String>>,
+    pub refused: RefCell<Vec<String>>,
 }
 
 impl Worker {
-    fn does(&self, name: &str, verb: &Verb, arguments: Arguments) -> Result<u32, String> {
+    fn does(&self, name: &str, role: &str, verb: &Verb, arguments: Arguments) -> Result<u32, String> {
         let call = Call {
             arguments,
-            ..named(&self.setting, name, self.now())
+            ..named(&self.within(role), name, self.now())
         };
         perform(verb, &call).map(|_| 0).map_err(|failure| failure.message)
+    }
+
+    fn within(&self, role: &str) -> Setting {
+        Setting {
+            role: Some(role.to_owned()),
+            ..self.setting.clone()
+        }
+    }
+
+    fn strays(&self, name: &str, role: &str) {
+        for verb in [&ORIENT, &STOP] {
+            let given = Arguments::default().with("name", name);
+            let call = Call {
+                arguments: given,
+                ..named(&self.within(role), name, self.now())
+            };
+            if let Err(failure) = perform(verb, &call) {
+                self.refused.borrow_mut().push(failure.message);
+            }
+        }
     }
 }
 
 impl Process for Worker {
     type Child = u32;
 
-    fn start(&self, name: &str, command: &[String]) -> Result<u32, String> {
+    fn start(&self, name: &str, role: &str, command: &[String], trace: Trace) -> Result<u32, String> {
         self.argv.replace(command.to_vec());
-        let file = command.last().cloned().unwrap_or_default();
-        self.brief
-            .replace(std::fs::read_to_string(file).map_err(|error| error.to_string())?);
+        self.role.replace(role.to_owned());
+        self.trace.replace(trace.path.clone());
+        (&trace.file)
+            .write_all(format!("{name} started as {role}\n").as_bytes())
+            .map_err(|error| error.to_string())?;
+        if let Some(file) = command.iter().rev().find(|word| has_extension(word, "md")) {
+            self.brief
+                .replace(std::fs::read_to_string(file).map_err(|error| error.to_string())?);
+        }
+        if let Some(file) = command.iter().find(|word| has_extension(word, "json")) {
+            self.tools
+                .replace(std::fs::read_to_string(file).map_err(|error| error.to_string())?);
+        }
         let given = Arguments::default();
         match self.act {
             Act::Absent => Err("no such program".to_owned()),
-            Act::Leaves => Ok(0),
-            Act::Waits => self.does(name, &STOP, given.with("name", name)),
+            Act::Leaves | Act::Lingers => Ok(0),
+            Act::Waits => {
+                let call = Call::new(self.setting.clone(), self.now(), 3, given.with("name", name));
+                perform(&STOP, &call).map(|_| 0).map_err(|failure| failure.message)
+            }
+            Act::Strays => {
+                self.strays(name, role);
+                Ok(0)
+            }
             Act::Releases => self.does(
                 name,
+                role,
                 &CONCLUDE,
                 given.with("release", true).with("remaining", "the header row"),
             ),
             Act::Concludes => self.does(
                 name,
+                role,
                 &CONCLUDE,
                 given
                     .with("finding", vec!["Tables parse".to_owned()])
@@ -61,6 +125,7 @@ impl Process for Worker {
             ),
             Act::Plans => self.does(
                 name,
+                role,
                 &ADD,
                 given
                     .with("kind", "task")
@@ -68,12 +133,30 @@ impl Process for Worker {
                     .with("parent", "g-0001")
                     .with("criterion", "a profile names the slowest step"),
             ),
+            Act::Meets => self.does(name, role, &UPDATE, given.with("id", "g-0001").with("status", "met")),
+            Act::Verifies => self.does(
+                name,
+                role,
+                &UPDATE,
+                given.with("id", "f-0001").with("status", "verified"),
+            ),
+            Act::Retracts => self.does(
+                name,
+                role,
+                &UPDATE,
+                given
+                    .with("id", "f-0001")
+                    .with("status", "retracted")
+                    .with("reason", "the file shows nothing of the kind"),
+            ),
         }
     }
 
-    fn poll(&self, _child: &mut u32) -> Result<Option<Option<i32>>, String> {
+    fn poll(&self, child: &mut u32) -> Result<Option<Option<i32>>, String> {
+        *child += 1;
         let code = i32::from(self.act == Act::Leaves);
-        Ok((self.act != Act::Waits).then_some(Some(code)))
+        let waiting = self.act == Act::Waits || (self.act == Act::Lingers && *child < LINGERS);
+        Ok((!waiting).then_some(Some(code)))
     }
 
     fn end(&self, _child: &mut u32) -> Result<(), String> {
@@ -101,11 +184,80 @@ pub fn worker(setting: &Setting, act: Act) -> Worker {
         clock: Cell::new(NOW),
         ended: Cell::new(false),
         argv: RefCell::new(Vec::new()),
+        role: RefCell::new(String::new()),
         brief: RefCell::new(String::new()),
+        tools: RefCell::new(String::new()),
+        trace: RefCell::new(PathBuf::new()),
         said: RefCell::new(Vec::new()),
+        refused: RefCell::new(Vec::new()),
     }
 }
 
 pub fn command() -> Vec<String> {
     ["agent", "--prompt", "{brief}", "{file}"].map(str::to_owned).to_vec()
+}
+
+pub fn order(name: &str) -> Order {
+    Order {
+        name: name.to_owned(),
+        task: None,
+        command: command(),
+        hypha: "/bin/hypha".to_owned(),
+        entropy: 5,
+    }
+}
+
+fn tables(setting: &Setting) -> Result<(), Box<dyn Error>> {
+    seed(setting, Node::new("t-0001", Kind::Task, "Parse tables"), "human")
+}
+
+fn task(setting: &Setting, id: &str) -> Result<Node, Box<dyn Error>> {
+    let site = find(&setting.directory)?;
+    Ok(read(&site, |ledger| ledger.node(id))?.ok_or("no such node")?)
+}
+
+fn checkpoints(setting: &Setting) -> Result<Vec<Checkpoint>, Failure> {
+    let site = find(&setting.directory)?;
+    read(&site, |ledger| ledger.checkpoints("t-0001"))
+}
+
+fn lease(setting: &Setting) -> Result<Option<Lease>, Failure> {
+    let site = find(&setting.directory)?;
+    read(&site, |ledger| ledger.lease(PLAN))
+}
+
+fn kept(setting: &Setting, node: &str) -> Result<Vec<[String; 4]>, Failure> {
+    let site = find(&setting.directory)?;
+    let jobs = read(&site, |ledger| ledger.jobs_of(node))?;
+    Ok(jobs
+        .into_iter()
+        .map(|job| [job.name, job.profile, job.ending, job.result])
+        .collect())
+}
+
+fn free(setting: &Setting, hand: &Worker) -> Result<(), Box<dyn Error>> {
+    let arguments = Arguments::default().with("name", "a");
+    let absent = perform(&STOP, &Call::new(setting.clone(), NOW + 60, 3, arguments))
+        .err()
+        .ok_or("the run outlived its command")?;
+    assert_eq!(absent.code, Code::Missing);
+    for file in hand
+        .argv
+        .borrow()
+        .iter()
+        .filter(|word| has_extension(word, "md") || has_extension(word, "json"))
+    {
+        assert!(!Path::new(file).exists(), "{file} outlived its run");
+    }
+    Ok(())
+}
+
+fn driven(setting: &Setting, arguments: Arguments) -> Result<String, Failure> {
+    perform(&DRIVE, &Call::new(setting.clone(), NOW, 3, arguments))
+}
+
+fn has_extension(word: &str, extension: &str) -> bool {
+    Path::new(word)
+        .extension()
+        .is_some_and(|found| found.eq_ignore_ascii_case(extension))
 }

@@ -28,8 +28,8 @@ pub fn due(ledger: &Ledger<'_>, call: &Call) -> Result<bool, Failure> {
     Ok(false)
 }
 
-pub fn plannable(ledger: &Ledger<'_>, call: &Call, ready: usize) -> Result<bool, Failure> {
-    if ready > 0 {
+pub fn plannable(ledger: &Ledger<'_>, call: &Call, busy: bool) -> Result<bool, Failure> {
+    if busy {
         return due(ledger, call);
     }
     let open = ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?;

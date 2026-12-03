@@ -5,17 +5,17 @@ Translates a command line into an `Invocation`, and a use case's outcome into a 
 ## Inputs & outputs
 
 - In: the arguments as strings; the `Result` of a use case.
-- Out: an `Invocation` (`Run` a verb with its `Arguments`, serve `Mcp`, serve the `Web` view on a port, `Host` the view with the scheduler, `Supervise` a
-  named agent's command, or `Say` a message); a `Message` (its text, and its `Exit`: answered, failed, or refused by
+- Out: an `Invocation` (`Run` a verb with its `Arguments`, serve `Mcp`, `Host` the view and the scheduler as a
+  `Hosting` of a port and a pause between looks, `Work` one job of a named agent, with its task and command, or `Say`
+  a message); a `Message` (its text, and its `Exit`: answered, failed, or refused by
   one of Hypha's rules, with the exit status 0, 1 or 2).
 
 ## Core functionality
 
-- Builds the command with clap's builder from `VERBS`: a subcommand per verb with its summary, `mcp`, `web` with
-  `--port` (a `u16`, 0 unless given, which picks a free port), `run <name> <command>...`, whose command takes
-  every word after the name, hyphens included, best after `--`, and `work <name> [--task <id>] <command>...`, which
-  reads its command the same way, and `serve` with `--port`, `--workers`, `--runs`, `--every` (each at least 1) and
-  an optional command, read into a `Hosting`.
+- Builds the command with clap's builder from `VERBS`: a subcommand per verb with its summary, `mcp`, `serve` with
+  `--port` (a `u16`, 0 unless given, which picks a free port) and `--every` (seconds, at least 1, 3 unless given),
+  read into a `Hosting`, and `work <name> [--task <id>] [<command>...]`, whose optional command takes every word
+  after the name, hyphens included, best after `--`; without one the project's command is used.
 - Each parameter becomes an argument: positional ones in their order, the others as `--<name>`. A `Flag` is a switch,
   a `Number` an `i64` (negative ones pass, for `app` to refuse with the parameter's summary), a `List` an option given
   once per item (no splitting at commas), a `Choice` a value with its possible values.

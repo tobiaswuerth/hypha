@@ -8,7 +8,16 @@ use hypha_store::{FILE, FOLDER, LAYOUT, Site, create, find, read};
 use hypha_testkit::fresh;
 use rusqlite::Connection;
 
-const TABLES: [&str; 7] = ["agent", "change", "checkpoint", "lease", "link", "node", "node_text"];
+const TABLES: [&str; 8] = [
+    "agent",
+    "change",
+    "checkpoint",
+    "lease",
+    "link",
+    "node",
+    "node_text",
+    "setting",
+];
 
 fn scaffold(name: &str) -> Result<PathBuf, Box<dyn Error>> {
     let project = fresh!(name)?;
@@ -25,7 +34,7 @@ fn version(store: &Path) -> Result<i64, Box<dyn Error>> {
 fn tables(site: &Site) -> Result<Vec<String>, Box<dyn Error>> {
     let connection = Connection::open(&site.store)?;
     let mut statement = connection.prepare(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?1, ?2, ?3, ?4, ?5, ?6, ?7) ORDER BY name",
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ORDER BY name",
     )?;
     let names = statement.query_map(TABLES, |row| row.get(0))?;
     Ok(names.collect::<Result<Vec<String>, _>>()?)

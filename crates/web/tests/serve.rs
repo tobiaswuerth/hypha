@@ -2,31 +2,17 @@ use core::time::Duration;
 use std::error::Error;
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpStream};
-use std::path::Path;
 use std::sync::mpsc;
 use std::thread;
 
 use hypha_domain::answers::Code;
 use hypha_testkit::fresh;
-use hypha_web::{LOOPBACK, Launcher, Pulse, open};
+use hypha_web::{LOOPBACK, Pulse, open};
 
 type Answered = Result<(u16, String), String>;
 
 fn clock() -> i64 {
     100_000
-}
-
-fn unspawned(_argv: &[String], _folder: &Path) -> Result<(), String> {
-    Err("no terminal in this test".to_owned())
-}
-
-fn launcher() -> Launcher {
-    Launcher {
-        terminal: Vec::new(),
-        command: Vec::new(),
-        hypha: String::new(),
-        spawn: unspawned,
-    }
 }
 
 fn entropy() -> u64 {
@@ -79,7 +65,7 @@ fn client(port: u16, token: &str) -> Vec<Answered> {
 #[test]
 fn the_view_answers_on_the_loopback_until_it_is_stopped() -> Result<(), Box<dyn Error>> {
     let folder = fresh!("served")?;
-    let web = open(folder, 0, clock, entropy, launcher())?;
+    let web = open(folder.clone(), folder.join("projects.txt"), 0, clock, entropy)?;
     let address = web.address();
     let port = port_of(&address)?;
     let token = address.split_once("/#").ok_or("no token in the address")?.1.to_owned();
@@ -102,9 +88,9 @@ fn the_view_answers_on_the_loopback_until_it_is_stopped() -> Result<(), Box<dyn 
 #[test]
 fn a_port_in_use_is_refused_with_how_to_choose_another() -> Result<(), Box<dyn Error>> {
     let folder = fresh!("taken")?;
-    let first = open(folder.clone(), 0, clock, entropy, launcher())?;
+    let first = open(folder.clone(), folder.join("projects.txt"), 0, clock, entropy)?;
     let port = port_of(&first.address())?;
-    let failure = open(folder, port, clock, entropy, launcher())
+    let failure = open(folder.clone(), folder.join("projects.txt"), port, clock, entropy)
         .err()
         .ok_or("two views listen on one port")?;
     assert_eq!(failure.code, Code::Protocol);
@@ -132,7 +118,7 @@ fn quit(port: u16, token: &str) -> Answered {
 #[test]
 fn a_pulse_beats_again_and_again_while_the_view_serves() -> Result<(), Box<dyn Error>> {
     let folder = fresh!("pulsed")?;
-    let web = open(folder, 0, clock, entropy, launcher())?;
+    let web = open(folder.clone(), folder.join("projects.txt"), 0, clock, entropy)?;
     let address = web.address();
     let port = port_of(&address)?;
     let token = address.split_once("/#").ok_or("no token in the address")?.1.to_owned();

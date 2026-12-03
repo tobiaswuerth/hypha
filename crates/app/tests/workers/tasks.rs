@@ -1,0 +1,288 @@
+use std::error::Error;
+
+use hypha_app::{begin, work};
+use hypha_domain::answers::Code;
+use hypha_domain::kinds::Kind;
+use hypha_domain::render::jobs::REMAINING;
+use hypha_domain::statuses::Status;
+use hypha_domain::values::Node;
+
+use super::{Act, LINGERS, order, worker};
+use super::{checkpoints, free, kept, tables, task};
+use crate::common::{NOW, claim, project, seed};
+
+#[test]
+fn a_worker_gets_the_best_ready_task_as_its_brief_and_its_conclusion_settles_it() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-concludes")?;
+    tables(&setting)?;
+    let hand = worker(&setting, Act::Concludes);
+    assert_eq!(
+        work(&setting, &order("a"), &hand)?,
+        "a ended with exit code 0\na concluded t-0001\n"
+    );
+    let trace = hand.trace.borrow().display().to_string();
+    assert_eq!(
+        hand.said.borrow().as_slice(),
+        [format!(
+            "running a: agent --prompt {{brief}} {{file}} (hypha stop a ends it)\na works on t-0001 \"Parse \
+             tables\"\nwhat its command writes is kept in {trace}\n"
+        )]
+    );
+    assert_eq!(hand.role.borrow().as_str(), "work");
+    let brief = hand.brief.borrow().clone();
+    assert!(brief.starts_with("You are a. Hypha started you"), "{brief}");
+    assert!(
+        brief.contains("\n\nYOUR TASK\nclaimed t-0001 with fence 1\nt-0001 task claimed"),
+        "{brief}"
+    );
+    assert!(brief.contains("\"Parse tables\""), "{brief}");
+    assert!(brief.contains("HOW TO END\n"), "{brief}");
+    assert!(!brief.contains("SINCE YOUR LAST CALL"), "{brief}");
+    let argv = hand.argv.borrow().clone();
+    assert_eq!(
+        argv.get(..3),
+        Some(["agent".to_owned(), "--prompt".to_owned(), brief].as_slice())
+    );
+    assert_eq!(task(&setting, "t-0001")?.status, Status::Done);
+    free(&setting, &hand)
+}
+
+#[test]
+fn a_run_that_ends_without_a_result_hands_its_task_back_with_a_checkpoint() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-leaves")?;
+    tables(&setting)?;
+    let hand = worker(&setting, Act::Leaves);
+    assert_eq!(
+        work(&setting, &order("a"), &hand)?,
+        "a ended with exit code 1\na left t-0001 without a result: it is handed back with a checkpoint\n"
+    );
+    let left = task(&setting, "t-0001")?;
+    assert_eq!((left.status, left.claim), (Status::Open, None));
+    let notes: Vec<(String, String, String)> = checkpoints(&setting)?
+        .into_iter()
+        .map(|note| (note.agent, note.remaining, note.uncertain))
+        .collect();
+    assert_eq!(
+        notes,
+        [(
+            "a".to_owned(),
+            REMAINING.to_owned(),
+            "the run ended before it concluded: a ended with exit code 1".to_owned()
+        )]
+    );
+    free(&setting, &hand)
+}
+
+#[test]
+fn an_agent_that_hands_its_task_back_itself_is_taken_at_its_word() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-releases")?;
+    tables(&setting)?;
+    let hand = worker(&setting, Act::Releases);
+    assert_eq!(
+        work(&setting, &order("a"), &hand)?,
+        "a ended with exit code 0\na handed t-0001 back\n"
+    );
+    let remaining: Vec<String> = checkpoints(&setting)?.into_iter().map(|note| note.remaining).collect();
+    assert_eq!(remaining, ["the header row"]);
+    free(&setting, &hand)
+}
+
+#[test]
+fn with_no_goal_and_no_task_no_command_starts() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-idle")?;
+    let hand = worker(&setting, Act::Concludes);
+    let answer = work(&setting, &order("a"), &hand)?;
+    assert!(
+        answer.starts_with("nothing for a to do\nnothing ready, and no goal yet: hypha add goal "),
+        "{answer}"
+    );
+    assert_eq!(*hand.argv.borrow(), Vec::<String>::new());
+    assert_eq!(*hand.said.borrow(), Vec::<String>::new());
+    assert_eq!(kept(&setting, "")?, Vec::<[String; 4]>::new());
+    free(&setting, &hand)
+}
+
+#[test]
+fn a_named_task_is_worked_instead_of_the_best_one() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-named")?;
+    tables(&setting)?;
+    seed(&setting, Node::new("t-0002", Kind::Task, "Parse lists"), "human")?;
+    let hand = worker(&setting, Act::Concludes);
+    let wanted = hypha_app::Order {
+        task: Some("t-0002".to_owned()),
+        ..order("a")
+    };
+    assert_eq!(
+        work(&setting, &wanted, &hand)?,
+        "a ended with exit code 0\na concluded t-0002\n"
+    );
+    assert_eq!(task(&setting, "t-0001")?.status, Status::Open);
+    Ok(())
+}
+
+#[test]
+fn a_claim_that_an_earlier_run_left_is_taken_up_again() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-resumes")?;
+    seed(&setting, Node::new("t-0002", Kind::Task, "Parse lists"), "human")?;
+    tables(&setting)?;
+    claim(&setting, "t-0001", "a", 0, NOW + 900)?;
+    let hand = worker(&setting, Act::Concludes);
+    assert_eq!(
+        work(&setting, &order("a"), &hand)?,
+        "a ended with exit code 0\na concluded t-0001\n"
+    );
+    let brief = hand.brief.borrow().clone();
+    assert!(
+        brief.contains("\n\nYOUR TASK\nyou hold t-0001 already, with fence 1\n"),
+        "{brief}"
+    );
+    assert_eq!(task(&setting, "t-0002")?.status, Status::Open);
+    Ok(())
+}
+
+#[test]
+fn stop_ends_the_command_and_its_task_goes_back() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-stopped")?;
+    tables(&setting)?;
+    let hand = worker(&setting, Act::Waits);
+    assert_eq!(
+        work(&setting, &order("a"), &hand)?,
+        "stopped a: hypha stop ended its command\na left t-0001 without a result: it is handed back with a \
+         checkpoint\n"
+    );
+    assert!(hand.ended.get());
+    assert_eq!(task(&setting, "t-0001")?.claim, None);
+    free(&setting, &hand)
+}
+
+#[test]
+fn a_command_that_runs_a_while_is_watched_and_its_claims_are_kept_alive() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-lingers")?;
+    tables(&setting)?;
+    let hand = worker(&setting, Act::Lingers);
+    assert_eq!(
+        work(&setting, &order("a"), &hand)?,
+        "a ended with exit code 0\na left t-0001 without a result: it is handed back with a checkpoint\n"
+    );
+    assert_eq!(hand.clock.get(), NOW + i64::from(LINGERS) - 1);
+    assert!(!hand.ended.get());
+    free(&setting, &hand)
+}
+
+#[test]
+fn a_command_that_cannot_start_fails_once_its_task_is_handed_back() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-absent")?;
+    tables(&setting)?;
+    let hand = worker(&setting, Act::Absent);
+    let failure = work(&setting, &order("a"), &hand)
+        .err()
+        .ok_or("worked with a command that did not start")?;
+    assert_eq!(failure.code, Code::Protocol);
+    assert!(
+        failure
+            .message
+            .starts_with("the command did not start or could not be watched: no such program"),
+        "{}",
+        failure.message
+    );
+    assert_eq!(task(&setting, "t-0001")?.claim, None);
+    let uncertain: Vec<String> = checkpoints(&setting)?.into_iter().map(|note| note.uncertain).collect();
+    assert_eq!(
+        uncertain,
+        [
+            "the run ended before it concluded: the command did not start or could not be watched: no such program: \
+             check that it is installed and on PATH"
+        ]
+    );
+    free(&setting, &hand)
+}
+
+#[test]
+fn a_run_is_refused_before_it_claims_when_its_command_or_its_name_cannot_serve() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-refused")?;
+    tables(&setting)?;
+    let hand = worker(&setting, Act::Concludes);
+    let unbriefed = hypha_app::Order {
+        command: vec!["agent".to_owned()],
+        ..order("a")
+    };
+    let unbriefed = work(&setting, &unbriefed, &hand)
+        .err()
+        .ok_or("worked without a brief")?;
+    assert_eq!(unbriefed.code, Code::Argument);
+    assert!(
+        unbriefed
+            .message
+            .starts_with("the command has no place for the brief: ")
+    );
+    let unnamed = work(&setting, &order("a/b"), &hand)
+        .err()
+        .ok_or("worked under a name that is no file name")?;
+    assert_eq!(unnamed.code, Code::Argument);
+    begin(&setting, "a", "agent", NOW)?;
+    let twice = work(&setting, &order("a"), &hand)
+        .err()
+        .ok_or("worked twice under one name")?;
+    assert_eq!(twice.code, Code::Exists);
+    assert_eq!(task(&setting, "t-0001")?.claim, None);
+    assert_eq!(*hand.argv.borrow(), Vec::<String>::new());
+    Ok(())
+}
+
+#[test]
+fn a_task_that_cannot_be_claimed_fails_the_run_and_frees_its_name() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-unknown")?;
+    let hand = worker(&setting, Act::Concludes);
+    let wanted = hypha_app::Order {
+        task: Some("t-9999".to_owned()),
+        ..order("a")
+    };
+    let failure = work(&setting, &wanted, &hand)
+        .err()
+        .ok_or("worked on a task that does not exist")?;
+    assert_eq!(failure.code, Code::Missing);
+    free(&setting, &hand)
+}
+
+#[test]
+fn every_run_is_kept_with_its_profile_how_it_ended_and_what_it_yielded() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-ledger")?;
+    tables(&setting)?;
+    work(&setting, &order("a"), &worker(&setting, Act::Leaves))?;
+    work(&setting, &order("b"), &worker(&setting, Act::Concludes))?;
+    assert_eq!(
+        kept(&setting, "t-0001")?,
+        [
+            ["a", "work", "a ended with exit code 1", "nothing"].map(str::to_owned),
+            ["b", "work", "b ended with exit code 0", "concluded"].map(str::to_owned),
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_task_left_without_a_result_twice_waits_on_a_question_to_the_human() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-stuck")?;
+    tables(&setting)?;
+    let first = work(&setting, &order("a"), &worker(&setting, Act::Leaves))?;
+    assert!(!first.contains("waits on"), "{first}");
+    let second = work(&setting, &order("a"), &worker(&setting, Act::Leaves))?;
+    let (_, asked) = second
+        .split_once("\nt-0001 now waits on ")
+        .ok_or("the second run without a result asked nothing")?;
+    let (id, rest) = asked.split_once(',').ok_or("the answer names no question")?;
+    assert_eq!(rest, " which asks you what should change\n");
+    let question = task(&setting, id)?;
+    assert_eq!(
+        (question.kind, question.recipient.as_str(), question.title.as_str()),
+        (
+            Kind::Question,
+            "human",
+            "t-0001 has no result after 2 runs: what should change?"
+        )
+    );
+    let third = work(&setting, &order("a"), &worker(&setting, Act::Concludes))?;
+    assert!(third.starts_with("nothing for a to do\n"), "{third}");
+    assert_eq!(task(&setting, "t-0001")?.status, Status::Open);
+    Ok(())
+}

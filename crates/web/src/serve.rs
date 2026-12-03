@@ -12,7 +12,7 @@ use tokio::sync::Notify;
 use tokio::time::{Interval, interval, timeout};
 
 use crate::http::{Asked, Reply, parse};
-use crate::routes::{Door, LOOPBACK, Launcher, respond};
+use crate::routes::{Door, LOOPBACK, respond};
 
 pub const PATIENCE_SECONDS: u64 = 10;
 pub const CHUNK: usize = 8_192;
@@ -32,10 +32,10 @@ pub struct Web {
 
 pub fn open(
     directory: PathBuf,
+    registry: PathBuf,
     port: u16,
     clock: fn() -> i64,
     entropy: fn() -> u64,
-    launcher: Launcher,
 ) -> Result<Web, Failure> {
     let runtime = Builder::new_current_thread()
         .enable_all()
@@ -48,11 +48,11 @@ pub fn open(
     let token = format!("{:016x}{:016x}", entropy(), entropy());
     let door = Door {
         directory,
+        registry,
         port,
         token,
         clock,
         entropy,
-        launcher,
     };
     Ok(Web {
         runtime,

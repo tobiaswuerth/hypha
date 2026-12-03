@@ -6,8 +6,10 @@ mod layout;
 mod ledger;
 mod links;
 mod nodes;
+mod registry;
 mod runs;
 mod search;
+mod settings;
 mod site;
 
 use std::path::{Path, PathBuf};
@@ -16,10 +18,14 @@ use hypha_domain::answers::{Code, Failure};
 use rusqlite::TransactionBehavior;
 
 pub use claims::Grab;
-pub use files::{BRIEFS, drop_brief, keep_brief};
+pub use files::{
+    BRIEFS, MOST_TRACE_BYTES, MOST_TRACES, ROLES, TRACES, Trace, Traced, drop_brief, drop_role, keep_brief, keep_role,
+    keep_tools, open_trace, read_trace, role_file,
+};
 pub use layout::LAYOUT;
 pub use ledger::Ledger;
 pub use nodes::Filter;
+pub use registry::{delist, enlist, known};
 pub use search::{Found, STOP_WORDS, Similar, words};
 pub use site::{IGNORE, IGNORED};
 

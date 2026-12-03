@@ -103,6 +103,7 @@ fn project(name: &str, agent: Option<&str>) -> Result<Setting, Box<dyn Error>> {
     let setting = Setting {
         directory: fresh!(name)?,
         agent: agent.map(str::to_owned),
+        role: None,
         lease: CLI_LEASE_SECONDS,
     };
     perform(&INIT, &call(&setting, Arguments::default()))?;
@@ -117,6 +118,7 @@ fn refused(arguments: Arguments) -> Result<String, Box<dyn Error>> {
     let setting = Setting {
         directory: fresh!("unchecked")?,
         agent: None,
+        role: None,
         lease: CLI_LEASE_SECONDS,
     };
     let failure = perform(&PROBE, &call(&setting, arguments))
@@ -341,6 +343,7 @@ fn a_verb_that_finds_its_project_fails_where_there_is_none() -> Result<(), Box<d
     let setting = Setting {
         directory: fresh!("nowhere")?,
         agent: Some("a".to_owned()),
+        role: None,
         lease: CLI_LEASE_SECONDS,
     };
     let failure = perform(&PROBE, &call(&setting, id())).err().ok_or("found a project")?;

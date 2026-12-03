@@ -11,6 +11,7 @@ pub fn project(name: &str) -> Result<Setting, Box<dyn Error>> {
     let setting = Setting {
         directory: fresh!(name)?,
         agent: None,
+        role: None,
         lease: CLI_LEASE_SECONDS,
     };
     perform(&INIT, &Call::new(setting.clone(), NOW, 1, Arguments::default()))?;

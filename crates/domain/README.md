@@ -54,11 +54,12 @@ store's health, and how answers and failures read.
   added, since the claim) and `whole` (no open parts left, for done or dropped) check a conclusion; `finding_title`
   and `no_result_title` hold `--finding` and `--nothing` to one title and say how to fit them; `last_checkpoint` (the
   newest that is not late) and `claimed_since` (the seq of the last claim); `complete` tells a goal whose tasks are
-  all settled, and `unplanned` one with no open task.
+  all settled, `unplanned` one with no open task, and `stalled` one with tasks of which none is open.
 - `planning`: the project's planning lease `PLAN` for `PLAN_SECONDS` (600). `turn` says whether the caller plans
   (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
-  last round (`Idle`); `fresh` says whether goals, questions, findings or hints were added since; `abandoned` says
-  that a round's planner recorded nothing since it took the lease.
+  last round (`Idle`); `fresh` says whether goals, questions, findings, decisions or hints were added since; `abandoned` says
+  that a round's planner recorded nothing since it took the lease; `closed` ends a round at the latest change of its
+  planner, and `extended` holds a round for another `PLAN_SECONDS`.
 - `audit`: the concerns `review`, `status` and `ATTENTION` show, from a `Survey` of nodes, links, review causes,
   verifications and last checkpoints, each a `Trouble` with a subject and a command: nodes marked for review, findings
   without evidence, findings of done tasks not verified (no `No result` ones; the author is told that another agent
@@ -78,11 +79,11 @@ store's health, and how answers and failures read.
   blocker settled); `rank` (open before lapsed claims, priority, tasks unblocked, other agents in the area, age in
   hours, creation); `reasons` (`p1 · unblocks 3 · b in area · 2 h old`); `live` and `stale` claims.
 - `worktrees`: `main_checkout` reads a worktree's `.git` file and returns the main checkout's folder.
-- `launch`: starting an agent from the web view. `agent_name` takes 1 to `MOST_NAME_CHARS` (32) letters, digits, `-`
-  and `_`, and not `all`, so that a name reaches no shell unquoted; `agent_command` refuses an empty command, naming
-  `HYPHA_COMMAND`; `argv` fills a terminal template with `Placeholders`: `{name}`, `{folder}`, `{hypha}`, and
-  `{command}`, which as a word of its own becomes the command's words and inside a word their text joined by spaces;
-  `launched` says what runs and how to end it.
+- `drive`: how a project is driven. The settings `ON`, `AGENTS`, `RUNS`, `SINCE`, `COMMAND`, `MODEL`, `SAID` and
+  `SAID_AT` make a `Drive` (`drive`; a missing or non-numeric one takes the usual: off, 1 agent, 30 runs). `count`
+  holds `--agents` and `--runs` to 1 up to a most (`MOST_AGENTS` 16, `MOST_RUNS` 10,000). `words` splits a command at
+  blanks, a double quote grouping what it holds. `agent_name` takes 1 to `MOST_NAME_CHARS` (32) letters, digits, `-`
+  and `_`, and not `all`, so that a name reaches no shell unquoted; `startable` refuses a drive without a command.
 - `render`: `line` (`<id> <kind> <status> <area> "<title>"` and markers such as `[review]` or
   `[claimed by b, 12 min left]`), `header` (with `v<version>` and `p<priority>`), `cut` (`N more: <call>`),
   `section` (a label column of width 9, wider for a longer label), `number` and `tally` (`1 task, 3 findings`),
@@ -134,27 +135,40 @@ store's health, and how answers and failures read.
 - `render::outcomes`: the answer of `add`, `update` and `hint` (`added <header>`, notes, links, effects, similar
   nodes, warnings), and the texts that change rows and answers share: a link, a supersession, review marks with their
   cause (at most `MOST_DELTA` (8) nodes), an answered or reopened question, a freed claim, a new area, no area.
-- `render::runs`: the answers about `hypha run`: `running`, `busy` (a second run of a name, with how to end the first),
+- `render::runs`: the answers about a run that `hypha work` watches: `running`, `busy` (a second run of a name, with how to end the first),
   `asked`, `absent`, `ended` (with the exit code, or by a signal) and `stopped`; a run's record lasts `RUN_SECONDS`
   (30) past its last beat.
-- `profiles`: what a run is for. A `Profile` has a name, a summary, the words for what its agent is doing, the
-  heading of its brief, its rules and its endings; `PROFILES` holds `WORK` (one ready task) and `PLAN` (the next
-  steps of the goals). `fitting` picks the profile from what the agent holds, a task or the planning lease, and none
-  when it holds neither. `brief` writes what the agent starts with: who it is, the matter under the profile's
-  heading, how to work and how to end. `briefed` refuses a command without `{brief}` or `{file}`, and `filled` puts
-  the brief's text and the path of its file into the command's words.
+- `render::drive`: `driven` writes the sections `DRIVE` (off, or on with the agents at once and the runs spent),
+  `COMMAND`, `MODEL` and, when there is one, `SAID`.
+- `profiles`: what a run is for. A `Profile` has a name, a summary, when it fits, the words for what its agent is
+  doing, the heading of its brief, its rules, its endings and the `actions`, the verbs its agent may call;
+  `PROFILES` holds `PLAN`, `WORK` (one ready task), `REVIEW` (findings not yet verified) and `RETHINK` (a goal whose
+  tasks are all settled). `fitting` picks the profile of an `Occasion`, `profile` one by its name. A `Role` is a
+  profile with a model, arguments, actions and a prompt: `usual` makes the one a profile has by default, `role` reads
+  a role file (lines `model:`, `arguments:` and `actions:`, a line `---`, then the prompt; without `---` the whole
+  file is the prompt, and any other line above it is refused), `written` writes one back, and `allows` and `barred`
+  hold a call to the role's actions. `brief` writes what the agent starts with: who it is, the matter under the
+  profile's heading and the role's prompt. `briefed` refuses a command without `{brief}` or `{file}`, and `filled`
+  puts the brief, its file, the tools file (`{mcp}`), the model and the arguments into the command's words
+  (`{model}` without a model is refused; a word that is exactly `{arguments}` becomes the role's words).
+  `tools_file` writes the JSON that points an agent's harness at `hypha mcp`, and `quoted` quotes a text as JSON.
 - `jobs`: what a run yields. `of_task` reads it from the task once the command ended (`Concluded`, `Dropped`,
   `Returned`, or `Nothing` while the worker still holds it), `of_plan` from the count of nodes a planner added
-  (`Planned`, `Unplanned`). `ending` keeps how the command ended, cut at `MOST_ENDING_CHARS` (400). `fruitless` counts
-  the runs that left a task without a result, and `asks` is true at every multiple of `MOST_ATTEMPTS` (2).
+  (`Planned`, `Unplanned`) and `of_review` from the count of findings a reviewer settled (`Reviewed`, `Unreviewed`).
+  `judges` tells the operations (`verify`, `retract`) that settle a finding. `ending` keeps how the command ended,
+  cut at `MOST_ENDING_CHARS` (400). `fruitless` counts the runs that left a task without a result, and `asks` is
+  true at every multiple of `MOST_ATTEMPTS` (2).
 - `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count
-  of ready tasks, whether planning is due, the runs spent) and the `Limits` (workers, runs): `Start` with the free
-  slots of `slots` (`w1`, `w2`, ...) that the work can fill and the runs left allow, `Paused` when work is left and
-  the runs are spent, else `Rest`. `worker` builds the words of `hypha work <name> -- <command>`, and `started`,
-  `unstarted`, `paused` and `failed` are what the server says.
+  of ready tasks, whether planning or a review is due, the runs spent, the jobs so far, the open goals) and the
+  `Limits` (workers, runs): `Start` with the `names` (`a<N>`, counting on from the jobs so far, skipping live ones)
+  that the work can fill and the runs left allow, `Paused` when work is left and the runs are spent, `Still` with the
+  open goals when nothing is due and nothing runs, else `Rest`. `worker` builds the words of `hypha work <name>`, and
+  `started`, `unstarted`, `paused` and `still` are what the server says.
 - `render::jobs`: what `hypha work` says: `assigned`, `idle`, `settled` (concluded, dropped, handed back, or left
-  without a result), `planned`, `unfinished`, the checkpoint note of a run without a result, cut at
-  `MOST_UNFINISHED_CHARS` (400), and for a task that asks the human `stuck_title`, `STUCK` and `waits`.
+  without a result), `planned` (nodes added, statuses changed), `reviewed`, `traced` (where the command's output is
+  kept), `under_review` (the settled task whose findings a reviewer gets), `unfinished`, the checkpoint note of a
+  run without a result, cut at `MOST_UNFINISHED_CHARS` (400), and for a task that asks the human `stuck_title`,
+  `STUCK` and `waits`.
 - `health`: compares SQLite's version with `LEAST_SQLITE` (3.51.3) and the journal mode with `JOURNAL` (`wal`).
 - `answers`: each `Failure` has a `Code` (`exists`, `missing`, `storage`, `protocol`, `argument`, `refused`,
   `conflict`, `similar`), printed after the first line of its message.

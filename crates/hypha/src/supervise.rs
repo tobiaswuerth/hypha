@@ -1,11 +1,11 @@
-use std::io;
-use std::process::{Child, Command};
+use std::process::{Child, Command, Stdio};
 use std::sync::{Condvar, Mutex, PoisonError};
 use std::time::Duration;
 
-use hypha_app::{BEAT_MILLISECONDS, Process};
+use hypha_app::{BEAT_MILLISECONDS, Process, Trace};
 
-use crate::{AGENT, announce, now};
+use crate::launch::told;
+use crate::{AGENT, ROLE, announce, now};
 
 #[derive(Debug, Default)]
 pub struct Os {
@@ -16,12 +16,17 @@ pub struct Os {
 impl Process for Os {
     type Child = Child;
 
-    fn start(&self, name: &str, command: &[String]) -> Result<Child, String> {
+    fn start(&self, name: &str, role: &str, command: &[String], trace: Trace) -> Result<Child, String> {
         let program = command.first().map_or("", String::as_str);
         let arguments = command.get(1..).unwrap_or_default();
+        let errors = trace.twin().map_err(told())?;
         Command::new(program)
             .args(arguments)
             .env(AGENT, name)
+            .env(ROLE, role)
+            .stdin(Stdio::null())
+            .stdout(Stdio::from(trace.file))
+            .stderr(Stdio::from(errors))
             .spawn()
             .map_err(told())
     }
@@ -50,8 +55,4 @@ impl Process for Os {
     fn say(&self, text: &str) {
         announce(text);
     }
-}
-
-fn told() -> impl Fn(io::Error) -> String {
-    |error| error.to_string()
 }

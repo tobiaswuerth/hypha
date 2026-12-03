@@ -1,15 +1,18 @@
-use hypha_domain::answers::Failure;
+use hypha_domain::answers::{Code, Failure};
 use hypha_domain::fields::caller;
+use hypha_domain::profiles::{allows, barred};
 use hypha_domain::render::delta::recent;
 use hypha_store::{Ledger, Site, busy, create, find, write};
 
-use crate::Call;
 use crate::checks::checked;
+use crate::roles::role_of;
 use crate::table::{Context, Opening, Tail, Verb};
 use crate::tail::tail;
+use crate::{Call, Setting};
 
 pub fn perform(verb: &Verb, call: &Call) -> Result<String, Failure> {
     caller(&call.actor)?;
+    admitted(verb, call)?;
     let arguments = checked(verb, &call.arguments)?;
     let call = Call {
         arguments,
@@ -26,6 +29,18 @@ pub fn perform(verb: &Verb, call: &Call) -> Result<String, Failure> {
         }
         done => done,
     }
+}
+
+pub fn admitted(verb: &Verb, call: &Call) -> Result<(), Failure> {
+    let Some(name) = call.setting.role.as_deref() else {
+        return Ok(());
+    };
+    let site = find(&call.setting.directory)?;
+    let role = role_of(&site, name)?;
+    if verb.agents && allows(&role, verb.name) {
+        return Ok(());
+    }
+    Err(barred(&role, verb.name))
 }
 
 fn salvaged(verb: &Verb, ledger: &mut Ledger<'_>, call: &Call, site: &Site) -> Result<Vec<String>, Failure> {
@@ -65,4 +80,15 @@ fn opened(opening: Opening, call: &Call) -> Result<Site, Failure> {
 fn tailed(verb: &Verb, call: &Call) -> bool {
     let heard = call.named || call.session != 0 || !verb.agents;
     verb.tail != Tail::Without && heard
+}
+
+pub fn outside(setting: &Setting, command: &str) -> Result<(), Failure> {
+    let Some(role) = setting.role.as_deref() else {
+        return Ok(());
+    };
+    let message = format!(
+        "this is a run of the {role} role, which cannot call hypha {command}: do what your brief says, and end as it \
+         says"
+    );
+    Err(Failure::new(Code::Refused, message))
 }

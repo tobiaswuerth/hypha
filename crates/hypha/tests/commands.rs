@@ -18,7 +18,7 @@ fn the_version_is_that_of_the_workspace() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-fn init_creates_the_store_and_says_how_to_put_an_agent_to_work() -> Result<(), Box<dyn Error>> {
+fn init_creates_the_store_and_says_how_to_start_the_agents() -> Result<(), Box<dyn Error>> {
     let folder = fresh!("commands")?;
     let (created, told, _) = said(&hypha(&folder, None).arg("init").output()?);
     assert!(created);
@@ -28,8 +28,9 @@ fn init_creates_the_store_and_says_how_to_put_an_agent_to_work() -> Result<(), B
         .strip_prefix("created the project in ")
         .ok_or("init named no folder")?;
     assert_eq!(fs::canonicalize(named)?, fs::canonicalize(&folder)?);
-    assert!(told.contains("\n  hypha work <name> -- "), "{told}");
-    assert!(told.ends_with("and what needs you.\n"), "{told}");
+    assert!(told.contains("\n  hypha serve\n"), "{told}");
+    assert!(told.contains("\n  hypha drive --command \""), "{told}");
+    assert!(told.ends_with("plan, work, review or rethink.\n"), "{told}");
     assert!(!folder.join("AGENTS.md").exists());
     Ok(())
 }

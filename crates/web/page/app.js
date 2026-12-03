@@ -1,62 +1,38 @@
+import {
+  answer,
+  ask,
+  drive,
+  edit,
+  enrol,
+  enroll,
+  follow,
+  perform,
+  plan,
+  pull,
+  retrace,
+  save,
+  step,
+  unask,
+  unedit,
+} from './acts.js';
 import { call, look, Refused } from './api.js';
-import { draw, drawProjects, element, linked } from './draw.js';
+import { draw, drawProjects, element, field, linked, live, say } from './draw.js';
+import { drawMap, placed, tidy, unplace } from './map.js';
 import { clock, pieces, signature } from './model.js';
+import { drawPanels } from './panels.js';
 
 /** @typedef {import('./types.js').Host} Host */
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Hello} Hello */
+/** @typedef {import('./types.js').Opened} Opened */
+/** @typedef {import('./types.js').Listed} Listed */
 /** @typedef {import('./types.js').Told} Told */
 
 const POLL_MS = 2000;
-const PROJECTS = 'hypha.projects';
 const CURRENT = 'hypha.current';
-
-/**
- * @param {Storage} storage
- * @returns {string[]}
- */
-function remembered(storage) {
-  try {
-    const list = JSON.parse(storage.getItem(PROJECTS) ?? '[]');
-    return Array.isArray(list) ? list.filter((one) => typeof one === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-/** @param {View} view */
-function remember(view) {
-  const { host, state } = view;
-  host.localStorage.setItem(PROJECTS, JSON.stringify(state.projects));
-  if (state.current === null) {
-    host.localStorage.removeItem(CURRENT);
-  } else {
-    host.localStorage.setItem(CURRENT, state.current);
-  }
-}
-
-/**
- * @param {View} view
- * @param {string} text
- * @param {boolean} failed
- */
-function say(view, text, failed) {
-  const notice = element(view.document, 'notice');
-  notice.hidden = text === '';
-  notice.textContent = text;
-  notice.classList.toggle('failed', failed);
-}
-
-/**
- * @param {View} view
- * @param {string} text
- * @param {boolean} offline
- */
-function live(view, text, offline) {
-  const shown = element(view.document, 'live');
-  shown.textContent = text;
-  shown.classList.toggle('offline', offline);
-}
+const OVERLAYS = ['detail', 'answering', 'roling'];
+const NO_PROJECT = "No project yet: type a project's folder above and click Open, or Create to start one in it.";
+const QUIT = 'Stop hypha serve? This view closes and no further agent starts; agents that run finish their job.';
 
 /**
  * @param {View} view
@@ -71,14 +47,21 @@ async function copy(view, text) {
   }
 }
 
-/**
- * @param {View} view
- * @param {string} project
- */
-function adopt(view, project) {
-  if (!view.state.projects.includes(project)) {
-    view.state.projects.push(project);
+/** @param {View} view */
+function paint(view) {
+  const seen = view.state.snapshot;
+  if (seen === null) {
+    return;
   }
+  draw(view, seen);
+  drawPanels(view, seen);
+  drawMap(view, seen);
+}
+
+/** @param {View} view */
+function close(view) {
+  view.state.watch = null;
+  element(view.document, 'detail').hidden = true;
 }
 
 /**
@@ -86,10 +69,29 @@ function adopt(view, project) {
  * @param {string} project
  */
 async function choose(view, project) {
-  adopt(view, project);
-  Object.assign(view.state, { current: project, snapshot: null, signature: '', seen: 0, actor: null });
-  remember(view);
+  const { host, document } = view;
+  Object.assign(view.state, {
+    current: project,
+    snapshot: null,
+    signature: '',
+    seen: 0,
+    actor: null,
+    goal: '',
+    filled: false,
+    roles: [],
+    role: '',
+    asking: '',
+    watch: null,
+    places: placed(host.localStorage, project),
+    frame: null,
+    drag: null,
+  });
+  host.localStorage.setItem(CURRENT, project);
+  for (const id of OVERLAYS) {
+    element(document, id).hidden = true;
+  }
   drawProjects(view);
+  await enroll(view);
   await refresh(view);
 }
 
@@ -98,20 +100,35 @@ async function choose(view, project) {
  * @param {string} project
  */
 async function forget(view, project) {
-  const { state } = view;
-  state.projects = state.projects.filter((one) => one !== project);
-  if (state.current === project) {
-    Object.assign(state, { current: state.projects[0] ?? null, snapshot: null, signature: '', seen: 0 });
-    element(view.document, 'view').hidden = true;
+  const { state, host } = view;
+  try {
+    const listed = /** @type {Listed} */ (await call(view, '/api/forget', { folder: project }));
+    unplace(view, project);
+    state.projects = listed.projects;
+    if (state.current === project) {
+      Object.assign(state, { current: null, snapshot: null, signature: '' });
+      host.localStorage.removeItem(CURRENT);
+      element(view.document, 'view').hidden = true;
+    }
+    drawProjects(view);
+    const [next] = state.projects;
+    if (state.current === null && next !== undefined) {
+      await choose(view, next);
+    }
+  } catch (failure) {
+    say(view, String(failure), true);
   }
-  remember(view);
-  drawProjects(view);
-  await refresh(view);
 }
 
-/** @param {View} view */
-function typed(view) {
-  return /** @type {HTMLInputElement} */ (element(view.document, 'folder'));
+/**
+ * @param {View} view
+ * @param {string} folder
+ */
+async function enter(view, folder) {
+  const opened = /** @type {Opened} */ (await call(view, '/api/open', { folder }));
+  field(view.document, 'folder').value = '';
+  view.state.projects = opened.projects;
+  await choose(view, opened.project);
 }
 
 /**
@@ -120,16 +137,14 @@ function typed(view) {
  */
 async function open(view, event) {
   event.preventDefault();
-  const wanted = typed(view).value.trim();
+  const wanted = field(view.document, 'folder').value.trim();
   if (wanted === '') {
     say(view, 'Type a folder first, like C:\\work\\shop or /home/me/shop.', true);
     return;
   }
   try {
-    const seen = await look(view, wanted);
-    typed(view).value = '';
     say(view, '', false);
-    await choose(view, seen.project);
+    await enter(view, wanted);
   } catch (failure) {
     const missing = failure instanceof Refused && failure.code === 'missing';
     const hint = missing ? `\nClick Create to start a project in ${wanted}.` : '';
@@ -139,42 +154,16 @@ async function open(view, event) {
 
 /** @param {View} view */
 async function create(view) {
-  const wanted = typed(view).value.trim();
+  const wanted = field(view.document, 'folder').value.trim();
   if (wanted === '') {
     say(view, 'Type the folder to create the project in first.', true);
     return;
   }
   try {
-    const created = /** @type {Told} */ (await call(view, '/api/init', { folder: wanted }));
-    typed(view).value = '';
+    const body = { folder: wanted, verb: 'init', arguments: {} };
+    const created = /** @type {Told} */ (await call(view, '/api/do', body));
+    await enter(view, wanted);
     say(view, created.text, false);
-    const seen = await look(view, wanted);
-    await choose(view, seen.project);
-  } catch (failure) {
-    say(view, String(failure), true);
-  }
-}
-
-/** @param {View} view */
-function naming(view) {
-  return /** @type {HTMLInputElement} */ (element(view.document, 'agent-name'));
-}
-
-/**
- * @param {View} view
- * @param {Event} event
- */
-async function launch(view, event) {
-  event.preventDefault();
-  const name = naming(view).value.trim();
-  if (name === '') {
-    say(view, 'Type a name for the new agent first, like a or review-bot.', true);
-    return;
-  }
-  try {
-    const started = /** @type {Told} */ (await call(view, '/api/run', { folder: view.state.current, name }));
-    naming(view).value = '';
-    say(view, started.text, false);
   } catch (failure) {
     say(view, String(failure), true);
   }
@@ -185,19 +174,14 @@ async function launch(view, event) {
  * @param {string} name
  */
 async function halt(view, name) {
-  if (!view.host.confirm(`Stop ${name}? Its command ends; its claims stay until their leases run out.`)) {
-    return;
-  }
-  try {
-    const asked = /** @type {Told} */ (await call(view, '/api/stop', { folder: view.state.current, name }));
-    say(view, asked.text, false);
-  } catch (failure) {
-    say(view, String(failure), true);
+  if (view.host.confirm(`Stop ${name}? Its command ends, and its task is handed back with a checkpoint.`)) {
+    await perform(view, 'stop', { name });
   }
 }
+
 /** @param {View} view */
 async function stop(view) {
-  if (!view.host.confirm('Stop hypha web? The agents keep working; only this view closes.')) {
+  if (!view.host.confirm(QUIT)) {
     return;
   }
   try {
@@ -215,32 +199,17 @@ async function stop(view) {
  * @param {string} id
  */
 async function show(view, id) {
+  const { document } = view;
   try {
     const shown = /** @type {Told} */ (await call(view, '/api/show', { folder: view.state.current, id }));
-    element(view.document, 'detail-title').textContent = id;
-    element(view.document, 'detail-text').replaceChildren(...linked(view, pieces(shown.text)));
-    element(view.document, 'detail').hidden = false;
+    view.state.watch = null;
+    element(document, 'detail-title').textContent = id;
+    element(document, 'detail-text').replaceChildren(...linked(view, pieces(shown.text)));
+    element(document, 'rawing').hidden = true;
+    element(document, 'detail').hidden = false;
   } catch (failure) {
     say(view, String(failure), true);
   }
-}
-
-/**
- * @param {View} view
- * @param {string | null} actor
- */
-function filter(view, actor) {
-  view.state.actor = view.state.actor === actor ? null : actor;
-  draw(view);
-}
-
-/**
- * @param {View} view
- * @param {string} kind
- */
-function pick(view, kind) {
-  view.state.kind = kind;
-  draw(view);
 }
 
 /** @param {View} view */
@@ -260,7 +229,7 @@ async function refresh(view) {
     const now = signature(seen);
     if (now !== state.signature) {
       state.signature = now;
-      draw(view);
+      paint(view);
     }
   } catch (failure) {
     if (!state.stopped) {
@@ -273,6 +242,7 @@ async function refresh(view) {
 async function tick(view) {
   if (!view.document.hidden) {
     await refresh(view);
+    await pull(view);
   }
   if (!view.state.stopped) {
     view.host.setTimeout(() => tick(view), POLL_MS);
@@ -282,18 +252,39 @@ async function tick(view) {
 /** @param {View} view */
 function listen(view) {
   const { document } = view;
-  const close = () => {
-    element(document, 'detail').hidden = true;
-  };
-  element(document, 'adding').addEventListener('submit', (event) => open(view, event));
-  element(document, 'create').addEventListener('click', () => create(view));
-  element(document, 'stop').addEventListener('click', () => stop(view));
-  element(document, 'close').addEventListener('click', close);
-  element(document, 'notice').addEventListener('click', () => say(view, '', false));
-  element(document, 'launching').addEventListener('submit', (event) => launch(view, event));
+  /**
+   * @param {string} id
+   * @param {string} kind
+   * @param {(event: globalThis.Event) => unknown} heard
+   */
+  const on = (id, kind, heard) => element(document, id).addEventListener(kind, heard);
+  on('adding', 'submit', (event) => open(view, event));
+  on('create', 'click', () => create(view));
+  on('stop', 'click', () => stop(view));
+  on('close', 'click', () => close(view));
+  on('notice', 'click', () => say(view, '', false));
+  on('driving', 'submit', (event) => {
+    event.preventDefault();
+    return drive(view, {});
+  });
+  on('start', 'click', () => drive(view, { start: true }));
+  on('pause', 'click', () => perform(view, 'drive', { pause: true }));
+  on('fewer', 'click', () => step(view, -1));
+  on('more', 'click', () => step(view, 1));
+  on('goaling', 'submit', (event) => plan(view, event));
+  on('answering', 'submit', (event) => answer(view, event));
+  on('unask', 'click', () => unask(view));
+  on('roling', 'submit', (event) => save(view, event));
+  on('role-reset', 'click', () => enrol(view, { reset: true }));
+  on('role-cancel', 'click', () => unedit(view));
+  on('raw', 'change', () => retrace(view));
+  on('tidy', 'click', () => {
+    tidy(view);
+    paint(view);
+  });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
-      close();
+      close(view);
     }
   });
   document.addEventListener('visibilitychange', () => refresh(view));
@@ -301,25 +292,21 @@ function listen(view) {
 
 /**
  * @param {View} view
- * @param {string} here
+ * @param {Hello} hello
  */
-async function greet(view, here) {
-  try {
-    const seen = await look(view, here);
-    adopt(view, seen.project);
-    view.state.current ??= seen.project;
-  } catch {
-    if (view.state.current === null) {
-      say(
-        view,
-        `No project in ${here} or above it: type a folder above and click Open, or Create to start one.`,
-        false,
-      );
-    }
+async function greet(view, hello) {
+  const { state, host } = view;
+  state.projects = hello.projects;
+  const here = hello.projects.find((project) => hello.folder.startsWith(project));
+  const first = [host.localStorage.getItem(CURRENT), here, ...hello.projects]
+    .filter((one) => typeof one === 'string')
+    .find((one) => hello.projects.includes(one));
+  if (first === undefined) {
+    drawProjects(view);
+    say(view, NO_PROJECT, false);
+    return;
   }
-  remember(view);
-  drawProjects(view);
-  await refresh(view);
+  await choose(view, first);
 }
 
 /** @param {View} view */
@@ -327,12 +314,12 @@ async function begin(view) {
   listen(view);
   drawProjects(view);
   if (view.token === '') {
-    say(view, 'Open the address that hypha web printed, with its #token at the end.', true);
+    say(view, 'Open the address that hypha serve printed, with its #token at the end.', true);
     return;
   }
   try {
     const hello = /** @type {Hello} */ (await call(view, '/api/hello', {}));
-    await greet(view, hello.folder);
+    await greet(view, hello);
   } catch (failure) {
     live(view, `offline: ${String(failure)}`, true);
   }
@@ -347,26 +334,50 @@ function start(host) {
     document: host.document,
     token: host.location.hash.slice(1),
     state: {
-      projects: remembered(host.localStorage),
-      current: host.localStorage.getItem(CURRENT),
+      projects: [],
+      current: null,
       snapshot: null,
       signature: '',
       seen: 0,
       actor: null,
       kind: 'finding',
       stopped: false,
+      goal: '',
+      filled: false,
+      roles: [],
+      role: '',
+      asking: '',
+      watch: null,
+      places: {},
+      frame: null,
+      drag: null,
     },
     acts: {
       show: (id) => show(view, id),
       choose: (project) => choose(view, project),
       forget: (project) => forget(view, project),
-      filter: (actor) => filter(view, actor),
-      pick: (kind) => pick(view, kind),
+      filter: (actor) => {
+        view.state.actor = view.state.actor === actor ? null : actor;
+        paint(view);
+      },
+      pick: (kind) => {
+        view.state.kind = kind;
+        paint(view);
+      },
       copy: (text) => copy(view, text),
       halt: (name) => halt(view, name),
+      refresh: () => refresh(view),
+      paint: () => paint(view),
+      aim: (goal) => {
+        Object.assign(view.state, { goal, frame: null });
+        paint(view);
+      },
+      ask: (question) => ask(view, question),
+      edit: (role) => edit(view, role),
+      follow: (run, title) => follow(view, run, title),
     },
   };
   return begin(view);
 }
 
-export { CURRENT, POLL_MS, PROJECTS, start };
+export { CURRENT, POLL_MS, start };

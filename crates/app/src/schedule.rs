@@ -1,90 +1,132 @@
-use std::path::Path;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
-use hypha_domain::answers::Failure;
-use hypha_domain::schedule::{Limits, Picture, Tick, failed, paused, schedule, slots, started, unstarted, worker};
-use hypha_store::{find, read};
+use hypha_domain::answers::{Code, Failure};
+use hypha_domain::drive::{Drive, SAID, SAID_AT, drive};
+use hypha_domain::kinds::Kind;
+use hypha_domain::schedule::{Limits, Picture, Tick, names, paused, schedule, started, still, unstarted, worker};
+use hypha_domain::statuses::Status;
+use hypha_store::{delist, find, known, read, write};
 
+use crate::graph::of_kind;
 use crate::plan::plannable;
 use crate::ready::candidates;
-use crate::{Arguments, Call, Setting};
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Schedule {
-    pub workers: usize,
-    pub runs: usize,
-    pub since: i64,
-    pub hypha: String,
-    pub command: Vec<String>,
-}
+use crate::review::pending;
+use crate::{Arguments, CLI_LEASE_SECONDS, Call, Setting};
 
 pub trait Starter {
     fn start(&mut self, argv: &[String], folder: &Path) -> Result<(), String>;
     fn reap(&mut self);
 }
 
-pub fn cycle<S: Starter>(
-    setting: &Setting,
-    now: i64,
-    plan: &Schedule,
-    starter: &mut S,
-    last: &mut String,
-) -> Option<String> {
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Rounds {
+    pub hypha: String,
+    pub registry: PathBuf,
+    pub last: BTreeMap<PathBuf, String>,
+}
+
+pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, starter: &mut S) -> Vec<String> {
     starter.reap();
-    let limits = Limits {
-        workers: plan.workers,
-        runs: plan.runs,
+    let projects = match known(&rounds.registry) {
+        Ok(projects) => projects,
+        Err(failure) => return vec![failure.to_string()],
     };
-    match tick(setting, now, plan.since, &limits) {
-        Ok(Tick::Start(names)) => {
-            last.clear();
-            Some(launched(setting, plan, starter, &names))
+    let mut said = Vec::new();
+    for project in projects {
+        let setting = Setting {
+            directory: project.clone(),
+            agent: None,
+            role: None,
+            lease: CLI_LEASE_SECONDS,
+        };
+        let notice = match cycle(&setting, now, &rounds.hypha, starter) {
+            Ok(notice) => notice,
+            Err(failure) if failure.code != Code::Missing => Some(failure.to_string()),
+            Err(failure) => {
+                let gone = delist(&rounds.registry, &project).map_or_else(
+                    |failure| failure.to_string(),
+                    |_| "it is off the list of projects".to_owned(),
+                );
+                Some(format!("{failure}: {gone}"))
+            }
+        };
+        let last = rounds.last.entry(project.clone()).or_default();
+        if let Some(notice) = notice.filter(|notice| notice != last) {
+            last.clone_from(&notice);
+            said.push(format!("{}: {notice}", project.display()));
         }
-        Ok(Tick::Rest) => None,
-        Ok(Tick::Paused) => noticed(last, paused(&limits)),
-        Err(failure) => noticed(last, failed(&failure.to_string())),
     }
+    said
+}
+
+pub fn cycle<S: Starter>(setting: &Setting, now: i64, hypha: &str, starter: &mut S) -> Result<Option<String>, Failure> {
+    let site = find(&setting.directory)?;
+    let driving = read(&site, |ledger| Ok(drive(&ledger.settings()?)))?;
+    if !driving.on {
+        return Ok(None);
+    }
+    let limits = Limits {
+        workers: driving.agents,
+        runs: driving.runs,
+    };
+    let notice = match tick(setting, now, driving.since, &limits)? {
+        Tick::Start(names) => launched(setting, hypha, starter, &names),
+        Tick::Rest => return Ok(None),
+        Tick::Still(open) => still(open),
+        Tick::Paused => paused(&limits),
+    };
+    noted(setting, &driving, now, &notice)?;
+    Ok(Some(notice))
 }
 
 pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits) -> Result<Tick, Failure> {
     let site = find(&setting.directory)?;
     read(&site, |ledger| {
         let live: Vec<String> = ledger.runs(now)?.into_iter().map(|run| run.name).collect();
-        let free = slots(limits.workers).into_iter().find(|name| !live.contains(name));
+        let mut picture = Picture {
+            live,
+            ready: 0,
+            plannable: false,
+            reviewable: pending(ledger)?.is_some(),
+            spent: ledger.jobs_since(since)?,
+            jobs: ledger.newest_job()?,
+            open: ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?.len(),
+        };
         let scout = Setting {
-            agent: free,
+            agent: names(&picture, 1).into_iter().next(),
             ..setting.clone()
         };
         let call = Call::new(scout, now, 0, Arguments::default());
-        let ready = candidates(ledger, &call.actor, now)?.len();
-        let picture = Picture {
-            plannable: plannable(ledger, &call, ready)?,
-            spent: ledger.jobs_since(since)?,
-            ready,
-            live,
-        };
+        picture.ready = candidates(ledger, &call.actor, now)?.len();
+        let busy = picture.ready > 0 || picture.reviewable || !picture.live.is_empty();
+        picture.plannable = plannable(ledger, &call, busy)?;
         Ok(schedule(&picture, limits))
     })
 }
 
-fn launched<S: Starter>(setting: &Setting, plan: &Schedule, starter: &mut S, names: &[String]) -> String {
+fn launched<S: Starter>(setting: &Setting, hypha: &str, starter: &mut S, names: &[String]) -> String {
     let mut begun = Vec::new();
-    let mut said = String::new();
+    let mut said = Vec::new();
     for name in names {
-        match starter.start(&worker(&plan.hypha, name, &plan.command), &setting.directory) {
+        match starter.start(&worker(hypha, name), &setting.directory) {
             Ok(()) => begun.push(name.clone()),
-            Err(error) => said.push_str(&unstarted(name, &error)),
+            Err(error) => said.push(unstarted(name, &error)),
         }
     }
-    if begun.is_empty() {
-        return said;
+    if !begun.is_empty() {
+        said.insert(0, started(&begun));
     }
-    started(&begun) + &said
+    said.join("; ")
 }
 
-fn noticed(last: &mut String, notice: String) -> Option<String> {
-    if notice == *last {
-        return None;
+fn noted(setting: &Setting, driving: &Drive, now: i64, notice: &str) -> Result<(), Failure> {
+    if driving.said == notice {
+        return Ok(());
     }
-    last.clone_from(&notice);
-    Some(notice)
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.set(SAID, notice)?;
+        ledger.set(SAID_AT, &now.to_string())
+    })
 }

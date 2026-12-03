@@ -6,7 +6,7 @@ use hypha_domain::render::found::{Hit, MOST_FOUND, MOST_LIMIT, Matches, NOTHING_
 use hypha_domain::render::orient::MOST_AREAS;
 use hypha_domain::render::outcomes::{
     Outcome, answered, answered_by, claimed, derives, flagged, freed_from, kept, linked, marked, new_area, no_area,
-    outcome, reopened, superseded, takes_place, unanswered, was_retracted, was_superseded,
+    no_goal, outcome, reopened, split, superseded, takes_place, two_tasks, unanswered, was_retracted, was_superseded,
 };
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Claim, Node};
@@ -145,6 +145,23 @@ fn a_new_area_lists_the_others_up_to_the_budget() {
     assert_eq!(
         no_area("f-7aa"),
         "no area: hypha update f-7aa --area <area> puts it on the map"
+    );
+}
+
+#[test]
+fn a_task_is_told_to_split_to_join_a_goal_or_to_be_cut_into_parts() {
+    assert_eq!(
+        split("t-7aa"),
+        "t-7aa waits on its parts now: hypha conclude --release hands it back, then hypha next --claim takes a part"
+    );
+    assert_eq!(
+        no_goal("t-7aa"),
+        "serves no goal: hypha update t-7aa --link part_of:<goal or task> puts it under one"
+    );
+    assert_eq!(
+        two_tasks("t-7aa", "and"),
+        "may hold more than one task (\"and\"): if so, split it into parts with hypha add task \"<part>\" --parent \
+         t-7aa --criterion \"<how to tell>\""
     );
 }
 

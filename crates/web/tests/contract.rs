@@ -7,7 +7,7 @@ use hypha_app::{
     ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, CONCLUDE, Call, HINT, INIT, NEXT, Setting, Verb, perform,
 };
 use hypha_testkit::fresh;
-use hypha_web::{Asked, Door, LOOK, Launcher, respond};
+use hypha_web::{Asked, Door, LOOK, respond};
 use serde_json::{Value, json};
 
 const NOW: i64 = 1_767_225_600;
@@ -20,10 +20,6 @@ fn clock() -> i64 {
     NOW
 }
 
-fn unspawned(_argv: &[String], _folder: &Path) -> Result<(), String> {
-    Err("no terminal in the contract test".to_owned())
-}
-
 fn entropy() -> u64 {
     11
 }
@@ -32,6 +28,7 @@ fn act(verb: &Verb, folder: &Path, agent: Option<&str>, arguments: Arguments) ->
     let setting = Setting {
         directory: folder.to_path_buf(),
         agent: agent.map(str::to_owned),
+        role: None,
         lease: CLI_LEASE_SECONDS,
     };
     Ok(perform(verb, &Call::new(setting, NOW, entropy(), arguments))?)
@@ -156,16 +153,11 @@ fn scenario() -> Result<PathBuf, Box<dyn Error>> {
 fn looked(folder: &Path) -> Result<Value, Box<dyn Error>> {
     let door = Door {
         directory: folder.to_path_buf(),
+        registry: folder.join("projects"),
         port: 4000,
         token: "t".to_owned(),
         clock,
         entropy,
-        launcher: Launcher {
-            terminal: Vec::new(),
-            command: Vec::new(),
-            hypha: String::new(),
-            spawn: unspawned,
-        },
     };
     let asked = Asked {
         host: Some("127.0.0.1:4000".to_owned()),

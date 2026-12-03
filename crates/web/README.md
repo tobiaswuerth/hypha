@@ -5,7 +5,7 @@ projects through `app`.
 
 ## Inputs & outputs
 
-- In: the folder `hypha web` started in, a port (0 picks a free one), a clock and an entropy source as `fn`
+- In: the folder `hypha serve` started in, the registry file that lists projects, a port (0 picks a free one), a clock and an entropy source as `fn`
   pointers; HTTP/1.1 requests on `127.0.0.1`.
 - Out: the page of `page/`, built into the binary, and JSON answers; the failure `protocol` when the port cannot be
   bound.
@@ -23,17 +23,23 @@ projects through `app`.
 - `respond` refuses a `Host` other than `127.0.0.1:<port>` or `localhost:<port>` (403), so that no other site reaches
   the view through DNS rebinding. `GET` serves the files of `PAGES`. `POST` serves the calls of `CALLS` and wants
   `Authorization: Bearer <token>` (401) and a JSON object (400):
-  - `/api/hello`: the folder `hypha web` started in, and the version.
+  - `/api/hello`: the folder `hypha serve` started in, the version and the listed projects.
   - `/api/look` with `folder`: the project in or above that folder as JSON (`pictured`, keys in camelCase): its
-    nodes, links, agents, the last checkpoint of each claimed task, the newest changes first, the ready tasks best
-    first, the blocked tasks with their blockers, what needs the human, who plans, and the live runs.
+    nodes (with body, criterion and refs), links, agents, the last checkpoint of each claimed task, the newest changes
+    first, the ready tasks best first, the blocked tasks with their blockers, what needs the human, who plans, the
+    live runs, the recent jobs and the drive (whether agents are started, how many, with which command, what the
+    scheduler last said).
   - `/api/show` with `folder` and `id`: what `hypha show <id> --provenance` answers.
-  - `/api/init` with `folder`: creates a project there, as `hypha init` does in its folder.
+  - `/api/open` with `folder`: puts the project on the list of projects (the registry file of `Door`); answers the
+    project and the list. `/api/forget` takes it off and answers the list.
+  - `/api/do` with `folder`, `verb` and `arguments`: runs any verb of `VERBS` as the human, through `perform`. An
+    argument is a string, a whole number, true or false, or a list of strings; anything else, and an unknown verb,
+    is refused with a message that names the fix.
+  - `/api/trace` with `folder`, `run` and `from`: the text of `.hypha/runs/<run>.log` from byte `from`, the byte to
+    continue from and whether more follows.
+  - `/api/roles` with `folder`: the four roles of the project. `/api/role` with `folder`, `name` and the fields of a
+    role keeps its file; with `reset: true` it drops the file.
   - `/api/quit`: answers, then the view stops.
-  - `/api/run` with `folder` and `name`: checks the name (domain `agent_name`), that the `Launcher` has a command
-    (domain `agent_command`) and that the name does not run (app `vacant`), fills the `Launcher`'s terminal template
-    (domain `argv`) and has the binary's `spawn` open it in the folder.
-  - `/api/stop` with `folder` and `name`: what `hypha stop <name>` answers in that project.
   A failure answers 422 with its message and code; the folder must be a full path.
 - Every reply closes its connection and forbids caching, sniffing, framing, and scripts or styles from elsewhere.
 - Each connection is a task on one thread; a request that is not whole after `PATIENCE_SECONDS` (10) is refused.

@@ -1,0 +1,118 @@
+use std::error::Error;
+
+use hypha_app::{ADD, Arguments, Call, tick, work};
+use hypha_domain::kinds::Kind;
+use hypha_domain::relations::Relation;
+use hypha_domain::schedule::{Limits, Tick};
+use hypha_domain::statuses::Status;
+use hypha_domain::values::{Link, Node};
+use hypha_store::{find, write};
+
+use super::{Act, order, worker};
+use super::{free, kept, lease};
+use crate::common::{NOW, named, project, seed};
+
+fn goal(setting: &hypha_app::Setting) -> Result<(), Box<dyn Error>> {
+    seed(setting, Node::new("g-0001", Kind::Goal, "Cut the import time"), "human")
+}
+
+fn settled(setting: &hypha_app::Setting) -> Result<(), Box<dyn Error>> {
+    let done = Node {
+        status: Status::Done,
+        ..Node::new("t-0001", Kind::Task, "Parse tables")
+    };
+    seed(setting, done, "human")?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.insert_link(&Link::new("t-0001", Relation::PartOf, "g-0001"))
+    })?;
+    Ok(())
+}
+
+#[test]
+fn with_nothing_ready_the_run_plans_and_says_what_it_added() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-plans")?;
+    goal(&setting)?;
+    let hand = worker(&setting, Act::Plans);
+    assert_eq!(
+        work(&setting, &order("a"), &hand)?,
+        "a ended with exit code 0\na planned: 1 node added, 0 statuses changed\n"
+    );
+    assert_eq!(hand.role.borrow().as_str(), "plan");
+    let said = hand.said.borrow().concat();
+    assert!(said.contains("\na plans what comes next\n"), "{said}");
+    let brief = hand.brief.borrow().clone();
+    assert!(
+        brief.contains("\n\nWHAT TO PLAN\nnothing ready: you plan what comes next, the planning lease is yours"),
+        "{brief}"
+    );
+    assert!(brief.contains("g-0001 \"Cut the import time\""), "{brief}");
+    assert!(brief.contains("HOW TO END\n"), "{brief}");
+    let round = lease(&setting)?.ok_or("the round left no trace")?;
+    assert_eq!(round.owner, "a");
+    assert!(round.until <= NOW, "the lease is still held until {}", round.until);
+    assert_eq!(
+        kept(&setting, "")?,
+        [["a", "plan", "a ended with exit code 0", "planned"].map(str::to_owned)]
+    );
+    free(&setting, &hand)
+}
+
+#[test]
+fn a_round_that_added_nothing_is_not_repeated_until_there_is_news() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-plans-nothing")?;
+    goal(&setting)?;
+    let hand = worker(&setting, Act::Leaves);
+    assert_eq!(
+        work(&setting, &order("a"), &hand)?,
+        "a ended with exit code 1\na added nothing to the plan\n"
+    );
+    let round = lease(&setting)?.ok_or("the round left no trace")?;
+    assert_eq!((round.owner.as_str(), round.until), ("a", NOW));
+    let limits = Limits { workers: 1, runs: 10 };
+    assert_eq!(tick(&setting, NOW + 1, NOW, &limits)?, Tick::Still(1));
+    let question = Arguments::default()
+        .with("kind", "question")
+        .with("title", "Which parser?")
+        .with("to", "human");
+    let asked = Call {
+        arguments: question,
+        ..named(&setting, "b", NOW + 2)
+    };
+    hypha_app::perform(&ADD, &asked)?;
+    assert_eq!(
+        tick(&setting, NOW + 3, NOW, &limits)?,
+        Tick::Start(vec!["a2".to_owned()])
+    );
+    free(&setting, &hand)
+}
+
+#[test]
+fn a_goal_whose_tasks_are_all_settled_is_rethought_and_a_goal_marked_met_counts_as_a_change()
+-> Result<(), Box<dyn Error>> {
+    let setting = project("job-rethinks")?;
+    goal(&setting)?;
+    settled(&setting)?;
+    let hand = worker(&setting, Act::Meets);
+    assert_eq!(
+        work(&setting, &order("a"), &hand)?,
+        "a ended with exit code 0\na planned: 0 nodes added, 1 status changed\n"
+    );
+    assert_eq!(hand.role.borrow().as_str(), "rethink");
+    let said = hand.said.borrow().concat();
+    assert!(
+        said.contains("\na checks the goals and thinks of other ways\n"),
+        "{said}"
+    );
+    let brief = hand.brief.borrow().clone();
+    assert!(brief.contains("\n\nWHERE THE GOALS STAND\n"), "{brief}");
+    assert!(
+        brief.contains("Reached? Mark it: hypha update <goal> --status met."),
+        "{brief}"
+    );
+    assert_eq!(
+        kept(&setting, "")?,
+        [["a", "rethink", "a ended with exit code 0", "planned"].map(str::to_owned)]
+    );
+    free(&setting, &hand)
+}

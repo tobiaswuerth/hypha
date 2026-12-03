@@ -24,21 +24,35 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
 - `keep_brief` writes the brief of a run to `.hypha/briefs/<name>.md`, creating the folder: it writes a sibling
   `<name>.hypha-new` and renames it over the file, so that a reader never sees half of it. `drop_brief` removes the
   file. It belongs to the run of that name: `hypha work` writes it before its command starts and removes it when the
-  job is settled. A run that died leaves it, and the next run of the name replaces it.
+  job is settled. A run that died leaves it, and the next run of the name replaces it. `keep_tools` writes the
+  harness's tools file `<name>.json` beside it, and `drop_brief` removes both.
+- `role_file`, `keep_role` and `drop_role` read, write and remove `.hypha/roles/<name>.md`, the file of a role
+  (`None` while there is none). It belongs to the human or the view that edits the role and is never removed by a run.
+- `open_trace` creates `.hypha/runs/<job>.log`, where the command of a job writes its output (`Trace` holds the path
+  and the file; `twin` clones the handle, so that stdout and stderr share it), and removes the trace of the job
+  `MOST_TRACES` (200) before it. `read_trace` reads a trace from a byte offset in chunks of at most `MOST_TRACE_BYTES`
+  (65,536), cut at the last line end unless the chunk is the last; `Traced` carries the text, the next offset and
+  whether more follows. A job without a trace reads as an empty one.
+- `known`, `enlist` and `delist` read and change a registry: a text file with one project folder per line, written
+  whole through a sibling file. It belongs to the one that serves several projects and holds nothing about their
+  content.
 - Opening sets a busy timeout of `BUSY_MILLISECONDS` (5,000), `synchronous=NORMAL` and `foreign_keys=ON`, reads the
   journal mode without setting it, and reads `PRAGMA user_version`, which counts the steps of `LAYOUT` applied. Only
   when steps are missing does it take `BEGIN IMMEDIATE`, read the count again and apply them, so that opening a
   current store writes nothing. A store with more steps than this binary knows is refused (`upgrade hypha`).
 - `LAYOUT` step 1: the tables `node`, `link`, `change` (with `seq`), `checkpoint`, `agent` and `lease`, and the
   full-text index `node_text` over title and body, kept by triggers.
-- `LAYOUT` step 2: the table `run`, one row per agent that `hypha run` watches: name, command, start, the time its
+- `LAYOUT` step 2: the table `run`, one row per agent that `hypha work` watches: name, command, start, the time its
   record lasts until (`until`) and whether it was asked to stop. `start_run` takes a name that is free or whose record
   ran out, `beat_run` extends a record and answers its stop flag (`None` once it is gone), `stop_run` sets the flag
   of a live run, `end_run` removes it, and `runs` lists the live ones.
 - `LAYOUT` step 3: the table `job`, one row per run of `hypha work`: its number, the worker's name, the profile, the
   task (empty for a planning run), start and end, how the command ended and what the run yielded. `start_job` adds a
   row and returns its number, `end_job` closes a row that is still open, and `jobs_of` lists the rows of one task,
-  oldest first, and `jobs_since` counts the rows started at or after a moment.
+  oldest first, `jobs_since` counts the rows started at or after a moment, `jobs_recent` lists the newest rows first,
+  and `newest_job` gives the highest number (0 before any).
+- `LAYOUT` step 4: the table `setting`, a name and a value. `settings` lists them by name and `set` writes one, in
+  place when the name is there.
 - `write` runs its closure in `BEGIN IMMEDIATE` and commits on `Ok`; an `Err` rolls everything back. `read` runs a
   deferred transaction on a connection that cannot write.
 - `Ledger` reads: a node, nodes by `Filter` (kind, status, area and the areas below it, owner, author, recipient, a

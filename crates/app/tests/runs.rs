@@ -1,14 +1,14 @@
 mod common;
 
-use std::cell::{Cell, RefCell};
 use std::error::Error;
 
 use common::{NOW, claim, named, project, seed};
-use hypha_app::{Arguments, Call, Process, STOP, Setting, beat, begin, finish, perform, snapshot, supervise, vacant};
+use hypha_app::{Arguments, Call, NEXT, STOP, Setting, beat, begin, finish, perform, snapshot};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::Kind;
+use hypha_domain::planning::{PLAN, PLAN_SECONDS};
 use hypha_domain::render::runs::RUN_SECONDS;
-use hypha_domain::values::Node;
+use hypha_domain::values::{Lease, Node};
 use hypha_store::{find, read};
 
 fn stop(setting: &Setting, name: &str, now: i64) -> Result<String, Failure> {
@@ -33,7 +33,7 @@ fn a_run_holds_its_name_until_it_finishes() -> Result<(), Box<dyn Error>> {
     finish(&setting, "a")?;
     let absent = stop(&setting, "a", NOW + 20).err().ok_or("stopped a run that ended")?;
     assert_eq!(absent.code, Code::Missing);
-    assert_eq!(absent.message, "no run of a: hypha run a -- <command> starts one");
+    assert_eq!(absent.message, "no run of a: hypha status lists the agents that run");
     assert!(begin(&setting, "a", "agent", NOW + 30)?.starts_with("running a: agent"));
     Ok(())
 }
@@ -44,7 +44,7 @@ fn stop_asks_a_live_run_to_end_and_its_next_beat_hears_it() -> Result<(), Box<dy
     begin(&setting, "a", "agent", NOW)?;
     assert_eq!(
         stop(&setting, "a", NOW + 5)?,
-        "asked a's run to stop: hypha run ends its command within seconds\n"
+        "asked a's run to stop: its command ends within seconds\n"
     );
     assert!(beat(&setting, "a", NOW + 6)?);
     Ok(())
@@ -89,127 +89,60 @@ fn stopping_a_run_leaves_the_claims_of_its_agent_to_their_leases() -> Result<(),
     let task = read(&site, |ledger| ledger.node("t-0001"))?.ok_or("no task")?;
     assert_eq!(
         task.claim.map(|held| (held.owner, held.lease_until)),
-        Some(("a".to_owned(), NOW + 900))
+        Some(("a".to_owned(), NOW + 6 + setting.lease))
     );
     Ok(())
 }
 
-struct Fake {
-    setting: Setting,
-    lasts: Option<u32>,
-    stops: bool,
-    starts: bool,
-    clock: Cell<i64>,
-    ended: Cell<bool>,
-    said: RefCell<Vec<String>>,
+#[test]
+fn a_beat_renews_the_claims_of_its_run_by_the_lease_of_the_setting() -> Result<(), Box<dyn Error>> {
+    let setting = project("run-renews")?;
+    seed(&setting, Node::new("t-0001", Kind::Task, "Parse tables"), "human")?;
+    claim(&setting, "t-0001", "a", 0, NOW + 900)?;
+    begin(&setting, "a", "agent", NOW)?;
+    assert!(!beat(&setting, "a", NOW + 10)?);
+    let site = find(&setting.directory)?;
+    let task = read(&site, |ledger| ledger.node("t-0001"))?.ok_or("no task")?;
+    assert_eq!(task.claim.map(|held| held.lease_until), Some(NOW + 10 + setting.lease));
+    Ok(())
 }
 
-impl Process for Fake {
-    type Child = u32;
-
-    fn start(&self, name: &str, _command: &[String]) -> Result<u32, String> {
-        if !self.starts {
-            return Err("no such program".to_owned());
-        }
-        if self.stops {
-            stop(&self.setting, name, self.now()).map_err(|failure| failure.message)?;
-        }
-        Ok(0)
-    }
-
-    fn poll(&self, child: &mut u32) -> Result<Option<Option<i32>>, String> {
-        *child += 1;
-        Ok((Some(*child) == self.lasts).then_some(Some(3)))
-    }
-
-    fn end(&self, _child: &mut u32) -> Result<(), String> {
-        self.ended.set(true);
-        Ok(())
-    }
-
-    fn pause(&self) {
-        self.clock.set(self.clock.get() + 1);
-    }
-
-    fn now(&self) -> i64 {
-        self.clock.get()
-    }
-
-    fn say(&self, text: &str) {
-        self.said.borrow_mut().push(text.to_owned());
-    }
+fn planning(setting: &Setting, who: &str, now: i64) -> Result<Option<Lease>, Box<dyn Error>> {
+    let call = Call {
+        arguments: Arguments::default().with("claim", true),
+        ..named(setting, who, now)
+    };
+    perform(&NEXT, &call)?;
+    let site = find(&setting.directory)?;
+    Ok(read(&site, |ledger| ledger.lease(PLAN))?)
 }
 
-fn fake(setting: &Setting, lasts: Option<u32>, stops: bool, starts: bool) -> Fake {
-    Fake {
-        setting: setting.clone(),
-        lasts,
-        stops,
-        starts,
-        clock: Cell::new(NOW),
-        ended: Cell::new(false),
-        said: RefCell::new(Vec::new()),
-    }
-}
-
-fn command() -> Vec<String> {
-    vec!["agent".to_owned(), "--model".to_owned(), "small".to_owned()]
-}
-
-fn freed(setting: &Setting) -> Result<(), Box<dyn Error>> {
-    let absent = stop(setting, "a", NOW + 60)
-        .err()
-        .ok_or("the run outlived its command")?;
-    assert_eq!(absent.code, Code::Missing);
+#[test]
+fn a_beat_extends_the_planning_lease_of_its_run_and_no_other() -> Result<(), Box<dyn Error>> {
+    let setting = project("run-plans")?;
+    seed(
+        &setting,
+        Node::new("g-0001", Kind::Goal, "Cut the import time"),
+        "human",
+    )?;
+    let held = planning(&setting, "a", NOW)?.ok_or("no one plans")?;
+    assert_eq!((held.owner.as_str(), held.until), ("a", NOW + PLAN_SECONDS));
+    begin(&setting, "b", "agent", NOW)?;
+    assert!(!beat(&setting, "b", NOW + 100)?);
+    let site = find(&setting.directory)?;
+    assert_eq!(read(&site, |ledger| ledger.lease(PLAN))?, Some(held.clone()));
+    begin(&setting, "a", "agent", NOW)?;
+    assert!(!beat(&setting, "a", NOW + 100)?);
+    let extended = read(&site, |ledger| ledger.lease(PLAN))?.ok_or("the lease went")?;
+    assert_eq!(
+        (extended.owner, extended.until, extended.seq),
+        ("a".to_owned(), NOW + 100 + PLAN_SECONDS, held.seq)
+    );
     Ok(())
 }
 
 #[test]
-fn supervise_says_how_the_command_ended_and_frees_the_name() -> Result<(), Box<dyn Error>> {
-    let setting = project("supervise-ends")?;
-    let process = fake(&setting, Some(3), false, true);
-    assert_eq!(
-        supervise(&setting, "a", &command(), &process)?,
-        "a ended with exit code 3\n"
-    );
-    assert_eq!(
-        process.said.borrow().as_slice(),
-        ["running a: agent --model small (hypha stop a ends it)\n"]
-    );
-    assert_eq!(process.clock.get(), NOW + 2);
-    assert!(!process.ended.get());
-    freed(&setting)
-}
-
-#[test]
-fn supervise_ends_the_command_when_its_run_is_asked_to_stop() -> Result<(), Box<dyn Error>> {
-    let setting = project("supervise-stops")?;
-    let process = fake(&setting, None, true, true);
-    assert_eq!(
-        supervise(&setting, "a", &command(), &process)?,
-        "stopped a: hypha stop ended its command\n"
-    );
-    assert!(process.ended.get());
-    freed(&setting)
-}
-
-#[test]
-fn supervise_frees_the_name_when_the_command_cannot_start() -> Result<(), Box<dyn Error>> {
-    let setting = project("supervise-missing")?;
-    let process = fake(&setting, None, false, false);
-    let failure = supervise(&setting, "a", &command(), &process)
-        .err()
-        .ok_or("supervised a command that did not start")?;
-    assert_eq!(failure.code, Code::Protocol);
-    assert_eq!(
-        failure.message,
-        "the command did not start or could not be watched: no such program: check that it is installed and on PATH"
-    );
-    freed(&setting)
-}
-
-#[test]
-fn a_snapshot_lists_the_live_runs_and_a_running_name_is_not_vacant() -> Result<(), Box<dyn Error>> {
+fn a_snapshot_lists_the_live_runs_until_they_stop_beating() -> Result<(), Box<dyn Error>> {
     let setting = project("run-snapshot")?;
     begin(&setting, "a", "agent", NOW)?;
     let names: Vec<String> = snapshot(&setting.directory, NOW + 5)?
@@ -218,15 +151,17 @@ fn a_snapshot_lists_the_live_runs_and_a_running_name_is_not_vacant() -> Result<(
         .map(|run| run.name)
         .collect();
     assert_eq!(names, ["a"]);
-    let taken = vacant(&setting.directory, "a", NOW + 5).err().ok_or("a ran twice")?;
-    assert_eq!(taken.code, Code::Exists);
-    assert!(
-        taken.message.starts_with("a runs already: agent, started just now"),
-        "{}",
-        taken.message
-    );
-    vacant(&setting.directory, "b", NOW + 5)?;
     assert_eq!(snapshot(&setting.directory, NOW + RUN_SECONDS)?.runs, []);
-    vacant(&setting.directory, "a", NOW + RUN_SECONDS)?;
+    Ok(())
+}
+
+#[test]
+fn a_beat_of_a_project_whose_store_cannot_be_written_fails_as_storage() -> Result<(), Box<dyn Error>> {
+    let setting = project("run-broken")?;
+    begin(&setting, "a", "agent", NOW)?;
+    let site = find(&setting.directory)?;
+    std::fs::write(&site.store, b"not a database, and no more than a few bytes of it")?;
+    let failure = beat(&setting, "a", NOW + 1).err().ok_or("beat a broken store")?;
+    assert_eq!(failure.code, Code::Storage);
     Ok(())
 }

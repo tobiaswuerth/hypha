@@ -57,3 +57,21 @@ fn a_job_is_kept_from_its_start_and_gains_how_it_ended_once() -> Result<(), Box<
     assert_eq!(counted, [3, 2, 0]);
     Ok(())
 }
+
+#[test]
+fn the_newest_jobs_come_first_and_the_newest_number_is_zero_before_any() -> Result<(), Box<dyn Error>> {
+    let site = site("jobs-recent")?;
+    assert_eq!(read(&site, |ledger| ledger.newest_job())?, 0);
+    assert_eq!(read(&site, |ledger| ledger.jobs_recent(5))?, []);
+    write(&site, |ledger| {
+        ledger.start_job(&job("a", "t-0001", 100))?;
+        ledger.start_job(&job("b", "t-0002", 110))?;
+        ledger.start_job(&job("a", "t-0003", 120))
+    })?;
+    assert_eq!(read(&site, |ledger| ledger.newest_job())?, 3);
+    let recent = read(&site, |ledger| ledger.jobs_recent(2))?;
+    let numbers: Vec<i64> = recent.iter().map(|job| job.n).collect();
+    assert_eq!(numbers, [3, 2]);
+    assert_eq!(read(&site, |ledger| ledger.jobs_recent(10))?.len(), 3);
+    Ok(())
+}

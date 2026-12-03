@@ -1,6 +1,7 @@
 pub mod add;
 pub mod checkpoint;
 pub mod conclude;
+pub mod drive;
 pub mod find;
 pub mod hint;
 pub mod init;

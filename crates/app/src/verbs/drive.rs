@@ -1,0 +1,99 @@
+use hypha_domain::answers::{Code, Failure};
+use hypha_domain::drive::{
+    AGENTS, COMMAND, Drive, MODEL, MOST_AGENTS, MOST_RUNS, NO, ON, RUNS, SINCE, YES, count, drive, startable, words,
+};
+use hypha_domain::planning::PLAN;
+use hypha_domain::profiles::briefed;
+use hypha_domain::render::drive::driven;
+use hypha_store::Ledger;
+
+use crate::roles::fillable;
+use crate::table::{Context, Opening, Parameter, Tail, Verb};
+
+const START: &str = "start";
+const PAUSE: &str = "pause";
+
+const PARAMETERS: [Parameter; 6] = [
+    Parameter::number(AGENTS, "how many agents work at once, 1 unless set"),
+    Parameter::number(
+        RUNS,
+        "how many runs one start may spend before the scheduler pauses, 30 unless set",
+    ),
+    Parameter::text(
+        COMMAND,
+        "the command that starts an agent for one job, with {brief} where its harness takes the prompt or {file} for \
+         the path of a file that holds it; {model}, {arguments} and {mcp} take the role's model, its further \
+         arguments and the path of a file that names the agents' tools",
+    ),
+    Parameter::text(
+        MODEL,
+        "the model for {model} in the command, for a role that names none",
+    ),
+    Parameter::flag(
+        START,
+        "let hypha serve start agents for this project, with a fresh count of runs",
+    ),
+    Parameter::flag(PAUSE, "start no further agent; those that run finish their job"),
+];
+
+pub const DRIVE: Verb = Verb {
+    name: "drive",
+    summary: "Start or pause this project's agents, and set how many work at once and with which command",
+    agents: false,
+    tail: Tail::Without,
+    opening: Opening::Find,
+    parameters: &PARAMETERS,
+    run,
+    salvage: None,
+};
+
+pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Failure> {
+    let call = context.call;
+    let given = &call.arguments;
+    let (start, pause) = (given.flag(START), given.flag(PAUSE));
+    if start && pause {
+        return Err(Failure::new(
+            Code::Argument,
+            "--start and --pause exclude each other: pass one of them",
+        ));
+    }
+    let mut wanted = drive(&ledger.settings()?);
+    if let Some(agents) = given.number(AGENTS) {
+        wanted.agents = count(AGENTS, agents, MOST_AGENTS)?;
+        ledger.set(AGENTS, &wanted.agents.to_string())?;
+    }
+    if let Some(runs) = given.number(RUNS) {
+        wanted.runs = count(RUNS, runs, MOST_RUNS)?;
+        ledger.set(RUNS, &wanted.runs.to_string())?;
+    }
+    if let Some(command) = given.text(COMMAND) {
+        briefed(&words(command))?;
+        command.trim().clone_into(&mut wanted.command);
+        ledger.set(COMMAND, &wanted.command)?;
+    }
+    if let Some(model) = given.text(MODEL) {
+        model.trim().clone_into(&mut wanted.model);
+        ledger.set(MODEL, &wanted.model)?;
+    }
+    if start {
+        started(ledger, context, &mut wanted)?;
+    }
+    if pause {
+        wanted.on = false;
+        ledger.set(ON, NO)?;
+    }
+    let spent = ledger.jobs_since(wanted.since)?;
+    Ok(driven(&wanted, spent))
+}
+
+fn started(ledger: &mut Ledger<'_>, context: &Context<'_>, wanted: &mut Drive) -> Result<(), Failure> {
+    startable(wanted)?;
+    fillable(context.site, wanted)?;
+    if let Some(lapsed) = ledger.lease(PLAN)?.filter(|held| held.until <= context.call.now) {
+        ledger.drop_lease(PLAN, &lapsed.owner)?;
+    }
+    wanted.on = true;
+    wanted.since = context.call.now;
+    ledger.set(ON, YES)?;
+    ledger.set(SINCE, &wanted.since.to_string())
+}

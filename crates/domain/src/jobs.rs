@@ -1,5 +1,5 @@
 use crate::statuses::Status;
-use crate::values::{Job, Node};
+use crate::values::{Job, Node, Operation};
 
 pub const MOST_ATTEMPTS: usize = 2;
 pub const MOST_ENDING_CHARS: usize = 400;
@@ -12,15 +12,19 @@ pub enum Yield {
     Nothing,
     Planned,
     Unplanned,
+    Reviewed,
+    Unreviewed,
 }
 
-pub const YIELDS: [Yield; 6] = [
+pub const YIELDS: [Yield; 8] = [
     Yield::Concluded,
     Yield::Dropped,
     Yield::Returned,
     Yield::Nothing,
     Yield::Planned,
     Yield::Unplanned,
+    Yield::Reviewed,
+    Yield::Unreviewed,
 ];
 
 impl Yield {
@@ -33,6 +37,8 @@ impl Yield {
             Self::Nothing => "nothing",
             Self::Planned => "planned",
             Self::Unplanned => "unplanned",
+            Self::Reviewed => "reviewed",
+            Self::Unreviewed => "unreviewed",
         }
     }
 }
@@ -50,6 +56,20 @@ pub const fn of_task(task: &Node, held: bool) -> Yield {
 #[must_use]
 pub const fn of_plan(added: usize) -> Yield {
     if added == 0 { Yield::Unplanned } else { Yield::Planned }
+}
+
+#[must_use]
+pub const fn of_review(settled: usize) -> Yield {
+    if settled == 0 {
+        Yield::Unreviewed
+    } else {
+        Yield::Reviewed
+    }
+}
+
+#[must_use]
+pub const fn judges(operation: Operation) -> bool {
+    matches!(operation, Operation::Verify | Operation::Retract)
 }
 
 #[must_use]

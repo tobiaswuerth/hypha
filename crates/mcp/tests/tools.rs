@@ -2,7 +2,7 @@ use std::error::Error;
 
 use hypha_app::{Arguments, Given, ORIENT, Parameter, VERBS, Verb};
 use hypha_domain::answers::Code;
-use hypha_mcp::{arguments, tool, tools};
+use hypha_mcp::{arguments, offered, tool, tools};
 use rmcp::model::JsonObject;
 use rmcp::serde_json::{Value, json};
 
@@ -25,11 +25,33 @@ fn object(value: &Value) -> Result<JsonObject, Box<dyn Error>> {
     Ok(value.as_object().ok_or("not an object")?.clone())
 }
 
+fn named(allowed: Option<&[String]>) -> Vec<String> {
+    tools(allowed).into_iter().map(|tool| tool.name.into_owned()).collect()
+}
+
 #[test]
 fn the_tools_are_the_verbs_for_agents() {
-    let names: Vec<String> = tools().into_iter().map(|tool| tool.name.into_owned()).collect();
     let verbs: Vec<&str> = VERBS.iter().filter(|verb| verb.agents).map(|verb| verb.name).collect();
-    assert_eq!(names, verbs);
+    assert_eq!(named(None), verbs);
+    let offers: Vec<&str> = offered(None).into_iter().map(|verb| verb.name).collect();
+    assert_eq!(offers, verbs);
+}
+
+#[test]
+fn a_role_is_offered_only_its_actions_in_the_order_of_the_table() {
+    let allowed = ["show", "find", "add", "conclude"].map(str::to_owned).to_vec();
+    assert_eq!(
+        named(Some(&allowed)),
+        ["show", "find", "add", "conclude"].map(str::to_owned)
+    );
+    let none: Vec<String> = Vec::new();
+    assert_eq!(named(Some(&none)), Vec::<String>::new());
+}
+
+#[test]
+fn an_action_that_is_no_tool_for_agents_is_not_offered_even_when_allowed() {
+    let allowed = ["drive", "stop", "show"].map(str::to_owned).to_vec();
+    assert_eq!(named(Some(&allowed)), ["show"].map(str::to_owned));
 }
 
 #[test]

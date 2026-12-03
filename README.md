@@ -1,86 +1,67 @@
 # Hypha
 
 Hypha runs AI agents on one project as short jobs and keeps what they do in a shared graph of tasks and knowledge.
-Each job goes to a fresh agent process with a brief written from the graph, and Hypha settles the job when the
-process ends, so that no agent has to keep the books. Agents and you reach the graph on the command line, or through
-MCP (Model Context Protocol, the standard by which agent harnesses call tools); every process opens the same SQLite
-file.
+You say where the project stands and what to reach; Hypha's server gives each job to a fresh agent process, in the
+role the graph calls for and with a brief written from the graph, and settles the job when the process ends, so that
+no agent has to keep the books. You follow and steer it in the browser. Agents reach the graph through MCP (Model
+Context Protocol, the standard by which agent harnesses call tools) or on the command line; every process opens the
+same SQLite file.
 
 ## A first look
 
-You set a goal and its tasks, each with how to tell it is reached; an agent claims the best ready task, works, and
-leaves a finding:
+`hypha serve` opens the view. There you say where the project starts and what its target is, set the command that
+starts your agent for one job, and press Start. The same from the command line:
 
 ```
-$ hypha add goal "Cut the import time below 2 s" --criterion "a 10k-row import takes under 2 s" --area import
-added g-hgs7 goal open v1 p2 "Cut the import time below 2 s"
+$ hypha add goal "Cut the import time below 2 s" --criterion "a 10k-row import takes under 2 s" --body "The importer reads 10k rows in 9 s."
+added g-8e13 goal open v1 p2 "Cut the import time below 2 s"
 
-$ hypha add task "Profile the importer" --parent g-hgs7 --criterion "a profile names the slowest step"
-added t-syz3 task open v1 p2 "Profile the importer"
-linked     part_of g-hgs7
+$ hypha drive --command "<your agent's harness> \"Read {file} and do what it says\"" --agents 2 --start
+DRIVE      on: 2 agents at once, 0 of 30 runs spent since the start
+COMMAND    <your agent's harness> "Read {file} and do what it says"
+MODEL      none: a role names its own, or the command needs none
 
-$ HYPHA_AGENT=a hypha next --claim
-claimed t-syz3 with fence 1
-t-syz3 task claimed v2 p2 "Profile the importer"
-area       import
-by         human · just now
-claimed    by a · 1 h left · fence 1
-done when  a profile names the slowest step
-links out  part_of g-hgs7 goal open import "Cut the import time below 2 s"
-SINCE YOUR LAST CALL  first call of a: what others change from now on shows here
-
-$ HYPHA_AGENT=a hypha conclude --finding "Row-by-row inserts take 80% of the import time" --refs bench/import_10k.txt
-concluded t-syz3 task done v3 p2 "Profile the importer"
-findings   f-a95f finding stated import "Row-by-row inserts take 80% of the import time"
-SINCE YOUR LAST CALL  nothing new
+$ hypha serve
+hypha serve: open http://127.0.0.1:53124/#<token> in your browser; stop it there or with Ctrl+C
+hypha serve: /home/me/shop: started a1
+hypha serve: /home/me/shop: started a2, a3
 ```
 
-`hypha status` then lists the finding under `NEEDS YOU`, with the command that verifies it. An agent in a harness
-makes the same calls as MCP tools.
+The goal has no task yet, so the first agent gets the plan role and adds the steps as tasks. Each task that is ready
+then goes to an agent in the work role, each finding a task leaves to one in the review role, and a goal whose tasks
+are all settled to one in the rethink role, which marks it met or finds other ways. When nothing is left to start,
+the server says what waits for you.
 
-`hypha work` does the claiming for the agent. It takes the best ready task, starts the command you give with the
-task as its brief, and settles the task when the command ends:
-
-```
-$ hypha work a -- <your agent's harness> "Read {file} and do what it says"
-running a: <your agent's harness> Read {file} and do what it says (hypha stop a ends it)
-a works on t-syz3 "Profile the importer"
-a ended with exit code 0
-a concluded t-syz3
-```
+The view shows the goal as a map, from the start over its tasks to the target, with what each task left beside it:
+drag a node, pan and zoom, and click a node to read it. It lists what needs you, with a form to answer an agent's
+question, the agents that run, each with Stop and with the trace of what its command writes, every run with how it
+ended, the roles, the knowledge by kind, and every change as it happens.
 
 ## Status
 
-Hypha is ready for a first trial with a few agents on one machine. Nothing is released yet: you build it from
-source, as [Setup](#setup) says. What works:
+Hypha is ready for a first trial on one machine. Nothing is released yet: you build it from source, as
+[Setup](#setup) says. What works:
 
-- Every command of the [table below](#commands), on the command line and, for agents, as MCP tools. `hypha init`
-  creates a project's store and says how to put an agent to work; `hypha orient` briefs an agent on its claims, the
-  goals, what others work on, what is ready and what needs attention.
-- The server: `hypha serve -- <command>` serves the view and starts a fresh agent for each job of the project, up to
-  a number of workers and of runs.
-- Jobs: `hypha work <name> -- <command>` gives a fresh agent process one job as a brief, the best ready task or the
-  planning when nothing is ready, and settles it when the command ends, also when the agent left no result.
-- Work: agents claim with `hypha next --claim`, save where a task stands with `hypha checkpoint` and finish it with
-  `hypha conclude`; claims expire unless renewed. When nothing is ready, or a goal has no open task, one agent at a
-  time plans what comes next, in a few broad steps; a step too big for one claim is split into parts by whoever
-  claims it.
+- Every command of the [table below](#commands), on the command line and, for agents, as MCP tools.
+- The server: `hypha serve` serves the view of every project you opened and starts the agents of each project that
+  is on, a fresh one for each job, up to the project's number of agents at once and of runs for one start.
+- Roles: plan, work, review and rethink, chosen from the state of the graph. A role says what its agent is told,
+  which model it takes and which actions it may call; a project changes a role in the view, or in a file.
+- Jobs: `hypha work <name>` gives a fresh agent process one job as a brief and settles it when the command ends, also
+  when the agent left no result. Every run is kept, with its role, how it ended, what it left and what it wrote.
+- The view: the map of a goal, the scheduler with Start and Pause, the agents and their traces, the roles, what
+  needs you, the knowledge and the changes, for each project.
 - Knowledge: agents and you record and change it with `hypha add` and `hypha update`, read it with `hypha show` and
   `hypha find`, and audit it with `hypha review`.
-- You watch with `hypha status` and steer with `hypha hint`. Every answer to an agent tells what changed since its
-  last call.
-- You follow every project live in the browser with `hypha web`: open or create a project by its folder, and see
-  what needs you, what each agent works on and its last checkpoint, the goals with their tasks by lane, the
-  knowledge by kind, and every change as it happens.
+- An agent that you drive yourself, in a session of its own, still works beside the runs: it claims with
+  `hypha next --claim`, saves where a task stands with `hypha checkpoint` and finishes it with `hypha conclude`.
 - Tests run the built binary: five agents race for thirty tasks, each call a process of its own, and claim each task
-  exactly once; an MCP client drives the server; two agents and the human work through a goal on the command line;
-  a real browser follows a project in the web view while an agent changes it.
+  exactly once; an MCP client drives the server; `hypha serve` takes a goal from the plan to its review with a
+  stand-in agent; a real browser follows a project in the view, drags a node, starts an agent and reads its trace.
 
-Not yet: a check and a review of every result, a folder of its own for each run, the merge, your inbox in the page,
-a text mirror of the graph, export and import, steering from the web view, and keeping a retried call from acting
-twice. Of the [plan](#plan), step 0 and step 1 are done and step 2 has begun: `hypha serve` starts the runs. What
-came before, agents that claim, checkpoint and conclude by themselves, still works, and goes as its replacements
-land.
+Not yet: the project's own check of every result, a folder of its own for each run, the merge, your acceptance of a
+goal, a text mirror of the graph, export and import, and keeping a retried call from acting twice. Of the
+[plan](#plan), steps 0 and 1 are done, and of step 2 the scheduler, the roles, the review and the view.
 
 ## Setup
 
@@ -94,46 +75,64 @@ cd hypha && cargo install --locked --path crates/hypha
 
 Then run `hypha init` in your project's folder. It creates the store, in `.hypha`, and says how to go on. It writes
 nothing else: the instructions your project gives its agents stay yours, and an agent learns what Hypha wants of it
-from the brief of its run. Give the project a goal with `hypha add goal "<what success means>" --criterion "<how to
-tell>"`, and let an agent work on it with `hypha work`, as described below.
+from the brief of its run.
 
-An agent that you drive yourself, in a session of its own, reaches the graph through MCP. Register Hypha as an MCP
-server over stdio in its harness: command `hypha`, arguments `mcp`, and the agent's name in `HYPHA_AGENT`, a name of
-its own for each agent. The server looks for the project in the folder it starts in and the folders above it, as
-every command does: have the harness start it in the project's folder. Not every harness passes its own environment
-on to the servers it starts, so check that `hypha orient` names the agent under `YOU`. Without a name, the server
-acts under a nickname such as `amber-fox-7k2q`, which lasts only as long as the process. When two processes act under
-one name, their answers warn of it.
-On the command line, `HYPHA_AGENT` names the caller as well: an agent that works through a terminal sets it there,
-and you set `HYPHA_AGENT=human` to claim a task yourself.
+Run `hypha serve` and open the address it prints. It lists the project it started in and every project you opened
+before; open another by its folder, or create one there. For each project you set:
 
-`hypha run <name> -- <command>` starts an agent in the terminal you are in: it runs the command that starts your
-agent's harness, with `HYPHA_AGENT` set to the name, keeps a record of the run while it beats, and says how the
-command ended. `hypha stop <name>` ends the command from anywhere: the next beat, within seconds, ends the process,
-since asking a running agent to stop does not reliably stop it. The agent's claims stay until their leases run out,
-so that another agent can take over its tasks. Ctrl+C in that terminal ends `hypha run` together with the command it
-watches.
+- the target, how to tell that it is reached, and the starting point: a goal with its criterion and its body;
+- the command that starts your agent's harness for one job. It gets the brief in place of `{brief}` in its words,
+  or the path of a file that holds it in place of `{file}`; a command with neither is refused. `{model}` takes the
+  model of the run's role, `{arguments}` the role's further arguments, and `{mcp}` the path of a file that names
+  Hypha as the run's MCP server, for a harness that takes such a file;
+- how many agents work at once, 1 unless set, and how many runs one start may spend, 30 unless set, so that a loop
+  cannot spend without end. Several agents share one folder: give them tasks that touch different files until each
+  run gets a folder of its own.
 
-`hypha work <name> -- <command>` runs one job with a fresh agent, and is what a scheduler will call. It picks the job
-from the state of the project: the task you name with `--task`, a claim that an earlier run of the name left, the
-best ready task, or, when nothing is ready or a goal has no open task, the planning. Each kind of job has a profile,
-which says in the brief what the agent is for and how it ends: `work` does one task, `plan` adds the next steps of
-the goals and works on none. The command gets the brief in place of `{brief}` in its words, or the path of a file
-that holds it in place of `{file}`; a command with neither is refused. `hypha work` claims the task before the
-command starts, watches it as `hypha run` does, and settles the job when it ends: a task the agent concluded or
-handed back stays as the agent left it, and one it left without a result goes back open with a checkpoint that says
-how the run ended. When there is nothing to do, no command starts. Hypha keeps every run with how it ended and what
-it left. After every second run that leaves a task without a result, the task waits on a question to you, so that no
-task is tried without end.
+Start lets the server start agents for the project, and Pause stops it from starting more; agents that run finish
+their job. `hypha drive` does the same from the command line.
 
-`hypha serve -- <command>` is the server: it serves the view as `hypha web` does and, given the command that starts
-an agent for one job, runs the scheduler beside it. Every few seconds the scheduler reads the project and starts
-`hypha work` for what is missing: a worker for each ready task that a free slot can take, and one planner when a goal
-has no open task or nothing is ready and there is news to plan from. It keeps no state of its own, so it can stop and
-start at any moment. `--workers` says how many agents work at once, 1 unless given; several workers share one
-folder, so give them tasks that touch different files until each run gets a folder of its own. `--runs` says how many
-runs it starts before it pauses, 30 unless given, so that a loop cannot spend without end; `--every` says how many
-seconds lie between two looks, 5 unless given. Without a command it serves the view alone.
+### Roles
+
+Every few seconds the server reads each project that is on and starts `hypha work` for what is missing. The state of
+the graph says which role a run gets:
+
+| Role | Runs when | May call |
+|---|---|---|
+| plan | a goal has no open task, or nothing is ready and there is news | `show`, `find`, `add`, `update` |
+| work | a task is ready | `show`, `find`, `add`, `conclude` |
+| review | a finding of a settled task is not verified yet | `show`, `find`, `update` |
+| rethink | every task of a goal is settled and the goal is still open | `show`, `find`, `add`, `update` |
+
+A role is what its agent is told, the model it takes, further arguments for its command and the actions it may call.
+The view shows the roles and edits them; an edited role is the file `.hypha/roles/<name>.md` in the project, with
+lines `model:`, `arguments:` and `actions:`, a line `---` and the prompt below it, and Reset removes the file. A run
+may call only its role's actions: its MCP server lists no other tool, and the command line refuses the others, as it
+refuses `hypha serve`, `hypha work` and every command that is yours alone, so that an agent cannot change the
+scheduler it runs under.
+
+`hypha work <name>` runs one job with a fresh agent, and is what the server calls. It picks the job from the state of
+the project: the task you name with `--task`, a claim that an earlier run of the name left, a ready task, findings to
+review, or the planning. It claims the task before the command starts, sets `HYPHA_AGENT` and `HYPHA_ROLE` for it,
+keeps what the command writes in `.hypha/runs/<number>.log`, and settles the job when the command ends: a task the
+agent concluded or handed back stays as the agent left it, and one it left without a result goes back open with a
+checkpoint that says how the run ended. After every second run that leaves a task without a result, the task waits
+on a question to you, so that no task is tried without end. `hypha stop <name>` ends a run's command from anywhere,
+within seconds, as Stop in the view does. Another command than the project's follows `--`.
+
+The server keeps no state of its own, so it can stop and start at any moment. It keeps the list of your projects in
+`~/.config/hypha/projects`, a folder to a line, or in the folder that `HYPHA_HOME` names.
+
+### An agent you drive yourself
+
+An agent in a session of its own reaches the graph through MCP. Register Hypha as an MCP server over stdio in its
+harness: command `hypha`, arguments `mcp`, and the agent's name in `HYPHA_AGENT`, a name of its own for each agent.
+The server looks for the project in the folder it starts in and the folders above it, as every command does: have
+the harness start it in the project's folder. Not every harness passes its own environment on to the servers it
+starts, so check that `hypha orient` names the agent under `YOU`. Without a name, the server acts under a nickname
+such as `amber-fox-7k2q`, which lasts only as long as the process. When two processes act under one name, their
+answers warn of it. On the command line, `HYPHA_AGENT` names the caller as well: an agent that works through a
+terminal sets it there, and you set `HYPHA_AGENT=human` to claim a task yourself.
 
 ## Commands
 
@@ -151,30 +150,22 @@ seconds lie between two looks, 5 unless given. Without a command it serves the v
 | `hypha review` | What in the graph needs checking or fixing? | agents and you |
 | `hypha status` | What are the agents doing, and what needs me? | you |
 | `hypha hint` | Tell one agent or all of them what to look at | you |
-| `hypha stop` | End the command that hypha run started for an agent | you |
+| `hypha drive` | Start or pause this project's agents, and set how many work at once and with which command | you |
+| `hypha stop` | End the command of an agent that hypha work started | you |
+
+`hypha serve` and `hypha work` are described under [Setup](#setup). `hypha serve` prints its address, such as
+`http://127.0.0.1:53124/#<token>`; open it, and stop the server there or with Ctrl+C. It listens on this machine
+only, answers no address but `127.0.0.1` and `localhost`, and wants the token, which changes with every start.
+`--port` picks the port, 0, the default, a free one; `--every` says how many seconds lie between two looks at the
+projects, 3 unless given. Every 2 s the page reads the open project without writing to it, so it moves no agent's
+cursor and takes no claim. An id opens what `hypha show --provenance` answers.
 
 `hypha mcp` serves the agents' commands as tools over stdin and stdout, with a schema built from each command's
 parameters. Every agent's harness starts its own; it renews the agent's claims every 5 minutes while it runs. The
-environment variable `HYPHA_AGENT` names the agent. Without it a command acts as the human, and the server acts under
-a nickname such as `amber-fox-7k2q`; `hypha next --claim`, `hypha checkpoint` and `hypha conclude` on the command
-line need the name, and the human claims as `HYPHA_AGENT=human`. `hypha <command> --help` lists a command's
-parameters.
-
-`hypha web` serves a live view of your projects in the browser and prints its address, such as
-`http://127.0.0.1:53124/#<token>`; open it, and stop the view there or with Ctrl+C. It listens on this machine only,
-answers no address but `127.0.0.1` and `localhost`, and wants the token, which changes with every start. Open a
-project by its folder, or create one there; the page keeps the folders you opened and shows the project `hypha web`
-started in. Every 2 s it reads the project without writing to it, so it moves no agent's cursor and takes no claim:
-what needs you, the agents with their claims and last checkpoints, the goals with their tasks as ready, working,
-blocked and done, the knowledge by kind, and the newest changes first. An id opens what `hypha show --provenance`
-answers. `--port` picks the port, 0, the default, a free one.
-
-New agent, in the agents of a project, opens a terminal that runs `hypha run <name> -- <command>` in the project's
-folder, and each agent that runs shows its command with Stop, which ends it. The command is the one that starts your
-agent's harness, with its flags, given in `HYPHA_COMMAND` when `hypha web` starts; without it, New agent says to set
-it. `HYPHA_TERMINAL` names another terminal, as words with `{hypha}`, `{name}`, `{folder}` and `{command}` in them;
-`{folder}` serves a terminal that does not open in the folder it is started in. Without it, Windows opens a console
-with `start`, macOS a Terminal window and Linux `x-terminal-emulator`. A name takes letters, digits, `-` and `_`.
+environment variable `HYPHA_AGENT` names the agent, and `HYPHA_ROLE`, which `hypha work` sets, limits the tools to
+the role's actions. Without a name a command acts as the human, and the server acts under a nickname such as
+`amber-fox-7k2q`; `hypha next --claim`, `hypha checkpoint` and `hypha conclude` on the command line need the name,
+and the human claims as `HYPHA_AGENT=human`. `hypha <command> --help` lists a command's parameters.
 
 A claim lasts an hour from the command line and 15 minutes through MCP, renewed by every call and the heartbeat, and
 5 minutes of grace follow before another agent may take the task. Each claim and takeover raises the task's fence.
@@ -199,9 +190,9 @@ usage without a code.
 | `exists` | What is to be created exists already, such as a project in the folder or above it, or no free id is left |
 | `missing` | What is asked for does not exist, such as a project in the folder or above it |
 | `storage` | The store cannot be opened, read or written, stayed busy with other calls for 5 s, or a newer Hypha wrote it |
-| `protocol` | The MCP session or the web view could not start or broke off, such as on a port in use |
+| `protocol` | The MCP session, the view or an agent's command could not start or broke off, such as on a port in use |
 | `argument` | A value is malformed or unknown, such as a title of two lines or a status its kind does not have |
-| `refused` | The graph's rules forbid it, such as `init` in a git worktree or a `blocks` link that closes a cycle |
+| `refused` | A rule forbids it, such as `init` in a git worktree, a `blocks` link that closes a cycle, or a verb outside the role of a run |
 | `conflict` | The node changed since it was read, or its version is not the one given, or someone else claimed the task |
 | `similar` | A node of the same kind with the same words exists already |
 
@@ -216,7 +207,7 @@ other agents it cannot ask. Hypha is where the project's state lives instead. Fr
 - what changed since this agent last looked.
 
 It fits any kind of work (building, debugging, research, writing), any harness, and one agent as well as several.
-You watch and steer through the same store.
+You watch and steer through the same store, in the view.
 
 ## Scope
 
@@ -235,16 +226,17 @@ Out of scope at first: agents on several machines and a store on a network share
 
 ## Design
 
-The store is the one place where state lives, and every process opens it directly: each command, each run, the web
-view. Nothing that drives the work keeps state of its own, so it can stop and start at any moment:
+The store is the one place where state lives, and every process opens it directly: each command, each run, the
+server. Nothing that drives the work keeps state of its own, so it can stop and start at any moment:
 
 | What has to hold | How |
 |---|---|
 | The graph stays consistent | The same library in every process, in database transactions |
 | No two agents get the same work | A claim is one atomic write; it expires unless its process renews it |
-| The next job is the right one | An agenda computed from the graph, and you |
+| The next job is the right one | The role and the job are computed from the graph, and you steer |
 | A dead agent blocks nothing | Its claims run out, and its run stops beating |
-| An agent knows what it needs | Its brief is written from the graph when its run starts, and every answer tells what changed since its last call |
+| An agent knows what it needs | Its brief is written from the graph and its role when its run starts, and every answer tells what changed since its last call |
+| An agent stays in its role | A run may call only its role's actions, as tools and on the command line alike |
 
 Two conditions follow: the store lies on a local disk, and all agents run on one machine in the same operating system.
 
@@ -266,8 +258,9 @@ rules:
 - Every answer is small: ids and one line each, detail on request.
 - The database is the one source of truth. Text exports are one-way.
 
-Agents get the verbs that work on the graph as tools; the table of commands marks them "agents and you". The command
-line has the same verbs, and more for you: `hypha init`, `hypha status` and `hypha hint`.
+Agents get the verbs that work on the graph as tools; the table of commands marks them "agents and you". A run gets
+those of them that its role names. The command line has the same verbs, and more for you: `hypha init`,
+`hypha status`, `hypha hint`, `hypha drive` and `hypha stop`.
 
 [research.md](research.md) lists the papers behind these decisions, and what each one decided.
 
@@ -275,10 +268,10 @@ line has the same verbs, and more for you: `hypha init`, `hypha status` and `hyp
 
 | Step | Content | Proves |
 |---|---|---|
-| 0 | The store's tables, the graph's rules, the verbs on the command line, the web view, tests with racing processes | The store is safe and the verbs suffice |
-| 1 | Runs: a fresh agent process for each job, with a brief from the graph and a profile for its kind, settled when it ends | No agent has to keep the books |
-| 2 | The server: a scheduler beside the web view that starts the runs, a worktree for each, the project's own check and a review by a second agent for every result, the merge, your inbox | A goal's tasks get done and verified with nobody typing |
-| 3 | Planning and the check of a goal as jobs, and your acceptance of a goal | A goal goes from one sentence to met |
+| 0 | The store's tables, the graph's rules, the verbs on the command line, the view, tests with racing processes | The store is safe and the verbs suffice |
+| 1 | Runs: a fresh agent process for each job, with a brief from the graph and a role for its kind, settled when it ends | No agent has to keep the books |
+| 2 | The server: a scheduler beside the view that starts the runs in roles, a review by a second agent for every result, a worktree for each run, the project's own check, the merge | A goal's tasks get done and verified with nobody typing |
+| 3 | Your acceptance of a goal, and its check as a job of its own | A goal goes from one sentence to met |
 | 4 | Cycles: a record of every run, digests, new approaches when a goal stalls, tidying, a retrospective | The project learns from its own runs |
 | 5 | Optional: agents on several machines, merging their stores | Several machines |
 
@@ -300,7 +293,8 @@ Details: [crates/domain/README.md](crates/domain/README.md)
 
 Creates, finds and opens the SQLite file `.hypha/store.db` of a project, also from its git worktrees, migrates its
 tables, and reads and writes the graph in one transaction at a time: nodes, links, claims with leases and fences,
-checkpoints, the change log, agents, the planning lease and full-text search.
+checkpoints, the change log, agents, runs and their traces, the project's settings, its role files, the planning
+lease and full-text search, and the list of your projects.
 It is the only shipped crate that touches the disk, and it decides nothing.
 
 Details: [crates/store/README.md](crates/store/README.md)
@@ -330,8 +324,8 @@ Details: [crates/mcp/README.md](crates/mcp/README.md)
 
 ### Module: web
 
-Serves a live view of projects in the browser over HTTP on `127.0.0.1`: the page, and calls that read and create
-projects through `app`, guarded by the address and a token.
+Serves the view of your projects in the browser over HTTP on `127.0.0.1`: the page, and calls that read a project,
+run a verb in it, read a run's trace and read and write its roles through `app`, guarded by the address and a token.
 It is the only crate that opens the network.
 
 Details: [crates/web/README.md](crates/web/README.md)
