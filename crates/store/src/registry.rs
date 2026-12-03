@@ -20,11 +20,16 @@ pub fn known(registry: &Path) -> Result<Vec<PathBuf>, Failure> {
 
 pub fn enlist(registry: &Path, project: &Path) -> Result<Vec<PathBuf>, Failure> {
     let mut projects = known(registry)?;
-    if !projects.iter().any(|listed| listed == project) {
+    if !projects.iter().any(|listed| same(listed, project)) {
         projects.push(project.to_path_buf());
         keep(registry, &projects)?;
     }
     Ok(projects)
+}
+
+fn same(listed: &Path, project: &Path) -> bool {
+    listed == project
+        || fs::canonicalize(listed).is_ok_and(|real| fs::canonicalize(project).is_ok_and(|other| real == other))
 }
 
 pub fn delist(registry: &Path, project: &Path) -> Result<Vec<PathBuf>, Failure> {

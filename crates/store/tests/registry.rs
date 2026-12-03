@@ -29,6 +29,21 @@ fn a_project_is_listed_once_and_in_the_order_it_came() -> Result<(), Box<dyn Err
 }
 
 #[test]
+fn a_folder_spelled_another_way_is_the_project_already_listed() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("registry-spelled")?;
+    let registry = folder.join("projects.txt");
+    let shop = folder.join("shop");
+    fs::create_dir_all(shop.join("src"))?;
+    let detour = shop.join("src").join("..");
+    assert_ne!(detour, shop);
+    let only = core::slice::from_ref(&shop);
+    assert_eq!(enlist(&registry, &shop)?, only);
+    assert_eq!(enlist(&registry, &detour)?, only);
+    assert_eq!(known(&registry)?, only);
+    Ok(())
+}
+
+#[test]
 fn a_project_leaves_the_list_and_one_that_is_not_listed_changes_nothing() -> Result<(), Box<dyn Error>> {
     let registry = fresh!("registry-delist")?.join("projects.txt");
     enlist(&registry, &project("shop"))?;

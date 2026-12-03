@@ -34,7 +34,8 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   (65,536), cut at the last line end unless the chunk is the last; `Traced` carries the text, the next offset and
   whether more follows. A job without a trace reads as an empty one.
 - `known`, `enlist` and `delist` read and change a registry: a text file with one project folder per line, written
-  whole through a sibling file. It belongs to the one that serves several projects and holds nothing about their
+  whole through a sibling file. A folder that resolves to one already listed, spelled another way, is not listed
+  again. It belongs to the one that serves several projects and holds nothing about their
   content.
 - Opening sets a busy timeout of `BUSY_MILLISECONDS` (5,000), `synchronous=NORMAL` and `foreign_keys=ON`, reads the
   journal mode without setting it, and reads `PRAGMA user_version`, which counts the steps of `LAYOUT` applied. Only

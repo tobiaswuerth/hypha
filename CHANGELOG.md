@@ -8,7 +8,7 @@ What changed for users, newest first.
   project that is on, it starts fresh agents named `a1`, `a2` and so on with `hypha work`, up to the project's number
   at once, and pauses after the runs one start may spend. When nothing is left to start it says why: no goal is open,
   or what waits for you. It keeps the list of your projects in `~/.config/hypha/projects`, or in the folder
-  `HYPHA_HOME` names; `--every` sets the seconds between two looks. `hypha web` and `hypha run` are gone.
+  `HYPHA_HOME` names, each once however its folder is spelled; `--every` sets the seconds between two looks. `hypha web` and `hypha run` are gone.
 - `hypha drive` sets for a project the command that starts an agent for one job, the model, how many agents work at
   once and how many runs one start may spend, and starts or pauses its agents. Beside `{brief}` and `{file}`, the
   command takes `{model}`, `{arguments}` and `{mcp}`, the path of a file that names Hypha as the run's MCP server.

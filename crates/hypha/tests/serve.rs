@@ -116,12 +116,20 @@ fn serve_in_a_folder_without_a_project_serves_the_view_and_lists_nothing() -> Re
     Ok(())
 }
 
+fn lists(registry: &Path, folder: &Path) -> Result<bool, Box<dyn Error>> {
+    let listed = fs::read_to_string(registry)?;
+    let lines: Vec<&str> = listed.lines().collect();
+    let [only] = lines.as_slice() else {
+        return Ok(false);
+    };
+    Ok(fs::canonicalize(only)? == fs::canonicalize(folder)?)
+}
+
 #[test]
 fn serve_puts_the_folder_it_starts_in_on_the_list_of_projects() -> Result<(), Box<dyn Error>> {
     let (folder, _) = goal("serve-lists")?;
     quit(serve(&folder)?)?;
-    let listed = fs::read_to_string(home(&folder).join(PROJECTS))?;
-    assert_eq!(listed.lines().collect::<Vec<_>>(), [folder.display().to_string()]);
+    assert!(lists(&home(&folder).join(PROJECTS), &folder)?);
     Ok(())
 }
 
@@ -139,8 +147,7 @@ fn without_hypha_home_the_list_is_in_the_config_folder_of_the_user() -> Result<(
             .spawn()?,
     )?;
     quit(view)?;
-    let listed = fs::read_to_string(user.join(".config").join("hypha").join(PROJECTS))?;
-    assert_eq!(listed.lines().collect::<Vec<_>>(), [folder.display().to_string()]);
+    assert!(lists(&user.join(".config").join("hypha").join(PROJECTS), &folder)?);
     Ok(())
 }
 
@@ -151,7 +158,12 @@ fn serve_starts_a_fresh_agent_for_each_job_and_pauses_when_its_runs_are_spent() 
     driven(&folder, "2")?;
     let mut view = serve(&folder)?;
     let heard = heard_until(&mut view, "a2 settled")?;
-    let notice = |text: &str| format!("hypha serve: {}: {text}", folder.display());
+    let spelled = heard
+        .iter()
+        .find_map(|line| line.strip_prefix("hypha serve: ")?.strip_suffix(": started a1"))
+        .ok_or("the server started no agent")?;
+    assert_eq!(fs::canonicalize(spelled)?, fs::canonicalize(&folder)?);
+    let notice = |text: &str| format!("hypha serve: {spelled}: {text}");
     assert!(heard.contains(&notice("started a1")), "{heard:?}");
     assert!(heard.contains(&notice("started a2")), "{heard:?}");
     assert!(
