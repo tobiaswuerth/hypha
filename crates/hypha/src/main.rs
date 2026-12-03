@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use hypha_app::{CLI_LEASE_SECONDS, Call, MCP_LEASE_SECONDS, Setting, perform, supervise};
-use hypha_cli::{Invocation, Message, answer, parse};
+use hypha_cli::{Exit, Invocation, Message, answer, parse};
 use hypha_mcp::serve;
 use hypha_web::open;
 use launch::launcher;
@@ -72,14 +72,10 @@ fn entropy() -> u64 {
 
 fn say(message: &Message) -> ExitCode {
     let text = message.text.as_bytes();
-    let written = if message.failed {
-        io::stderr().write_all(text)
-    } else {
-        io::stdout().write_all(text)
+    let written = match message.exit {
+        Exit::Answered => io::stdout().write_all(text),
+        Exit::Failed | Exit::Refused => io::stderr().write_all(text),
     };
-    if message.failed || written.is_err() {
-        ExitCode::FAILURE
-    } else {
-        ExitCode::SUCCESS
-    }
+    let exit = if written.is_ok() { message.exit } else { Exit::Failed };
+    ExitCode::from(exit.code())
 }

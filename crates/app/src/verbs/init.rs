@@ -2,10 +2,7 @@ use std::path::Path;
 
 use hypha_domain::answers::Failure;
 use hypha_domain::render::orient::store;
-use hypha_domain::setup::{
-    AGENTS, CLAUDE, CLAUDE_FOLDER, HOOKS_JSON, HOOKS_MARK, MCP, MCP_JSON, MCP_MARK, SETTINGS, Setup, Written, advice,
-    agents_file, linked, report, written,
-};
+use hypha_domain::setup::{AGENTS, Written, agents_file, report};
 use hypha_store::{Ledger, put, text};
 
 use crate::observation;
@@ -14,7 +11,7 @@ use crate::texts::{INSTRUCTIONS, SETUP};
 
 pub const INIT: Verb = Verb {
     name: "init",
-    summary: "Create the project in the current folder and set it up for agents",
+    summary: "Create the project's store in the current folder",
     agents: false,
     tail: Tail::Without,
     opening: Opening::Create,
@@ -25,18 +22,12 @@ pub const INIT: Verb = Verb {
 
 pub fn run(_ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Failure> {
     let folder = &context.site.project;
-    let setup = Setup {
-        agents: agents(&folder.join(AGENTS))?,
-        mcp: unless_there(&folder.join(MCP), MCP_JSON, MCP_MARK)?,
-        hooks: unless_there(&folder.join(CLAUDE_FOLDER).join(SETTINGS), HOOKS_JSON, HOOKS_MARK)?,
-        claude_reads_agents: linked(text(&folder.join(CLAUDE))?.as_deref()),
-    };
+    let agents = agents(&folder.join(AGENTS))?;
     let project = folder.display();
     let store = store(&observation(context.site));
     Ok(format!(
-        "created the project in {project}\n{store}{}\n{SETUP}{}",
-        report(&setup),
-        advice(&setup)
+        "created the project in {project}\n{store}{}\n{SETUP}",
+        report(agents)
     ))
 }
 
@@ -51,12 +42,4 @@ fn agents(path: &Path) -> Result<Written, Failure> {
     } else {
         Written::Created
     })
-}
-
-fn unless_there(path: &Path, content: &str, mark: &str) -> Result<Written, Failure> {
-    let outcome = written(text(path)?.as_deref(), mark);
-    if outcome == Written::Created {
-        put(path, content)?;
-    }
-    Ok(outcome)
 }

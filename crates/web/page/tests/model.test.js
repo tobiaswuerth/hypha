@@ -300,15 +300,15 @@ test('a run shows on its agent, also on one that never called, and keeps its age
   const running = copy();
   running.now = NOW + 2 * 86_400;
   running.runs = [
-    { name: 'b', command: 'claude', startedAt: running.now - 300, stop: false },
-    { name: 'r', command: 'codex --full-auto', startedAt: running.now - 60, stop: true },
+    { name: 'b', command: 'agent', startedAt: running.now - 300, stop: false },
+    { name: 'r', command: 'helper --auto', startedAt: running.now - 60, stop: true },
   ];
   assert.deepEqual(
     workers(running).map((worker) => [worker.name, worker.quiet, worker.run]),
     [
-      ['r', false, { command: 'codex --full-auto', since: 'started 1 min ago', stopping: true }],
+      ['r', false, { command: 'helper --auto', since: 'started 1 min ago', stopping: true }],
       ['a', false, null],
-      ['b', false, { command: 'claude', since: 'started 5 min ago', stopping: false }],
+      ['b', false, { command: 'agent', since: 'started 5 min ago', stopping: false }],
     ],
   );
 });

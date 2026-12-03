@@ -28,6 +28,17 @@ pub fn agent_name(name: &str) -> Result<(), Failure> {
     ))
 }
 
+pub fn agent_command(command: &[String]) -> Result<(), Failure> {
+    if command.is_empty() {
+        return Err(Failure::new(
+            Code::Missing,
+            "no command starts an agent: set HYPHA_COMMAND to the command that starts your agent's harness, then start \
+             hypha web again",
+        ));
+    }
+    Ok(())
+}
+
 #[must_use]
 pub fn argv(template: &[String], command: &[String], values: &Placeholders<'_>) -> Vec<String> {
     let commands: Vec<String> = command.iter().map(|word| filled(word, values, "")).collect();

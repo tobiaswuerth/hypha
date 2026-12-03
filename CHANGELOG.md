@@ -4,21 +4,19 @@ What changed for users, newest first.
 
 ## Unreleased
 
-- `hypha init` sets the project up for agents: it adds a Hypha section to `AGENTS.md` (the steps every agent
-  follows, also what the MCP server tells agents when they connect), keeping what the file holds, and writes a
-  `.mcp.json` for Claude Code unless the project has one. When a `CLAUDE.md` does not name `AGENTS.md`, init says to
-  add the line `@AGENTS.md` to it.
-- `hypha init` also writes Claude Code's hooks to `.claude/settings.json` unless the project has one, and else
-  shows them to add: each session starts with `hypha orient`, also after its context was compacted, and `hypha guard`
-  refuses a named agent's edit while it holds no live claim, and its stop after ten minutes without a checkpoint,
-  each time with the command that clears it. A session without `HYPHA_AGENT` passes.
-- The web view starts and stops agents: New agent opens a terminal that runs `hypha run <name> -- claude` in the
-  project's folder, and each agent that runs shows its command with Stop. `HYPHA_COMMAND` and `HYPHA_TERMINAL` choose
-  another command and another terminal.
+- `hypha init` adds a Hypha section to `AGENTS.md`, the instructions file agents of many harnesses read: the steps
+  every agent follows, also what the MCP server tells agents when they connect, keeping what the file holds.
+- `hypha guard` tells a harness whether a named agent may edit now, and with `--stop` whether it may end its turn: it
+  refuses an edit while the agent holds no live claim, and the end of a turn after ten minutes without a checkpoint,
+  each time with the command that clears it. A refusal exits with 2, and an agent without `HYPHA_AGENT` passes.
+- Every command that one of Hypha's rules refuses now exits with 2, other failures with 1.
 - `hypha run <name> -- <command>` starts an agent in your terminal under that name and watches it; `hypha stop <name>`
   ends its command from anywhere within seconds. A second run of a name is refused, with how to end the first. The
   store gains a table for runs the first time this version opens it; an older version still running then asks to be
   upgraded, so restart the agents after installing.
+- The web view starts and stops agents: New agent opens a terminal that runs `hypha run <name> -- <command>` in the
+  project's folder, with the command that `HYPHA_COMMAND` gives, and each agent that runs shows its command with Stop.
+  `HYPHA_TERMINAL` chooses another terminal.
 - When an agent's MCP session ends, its planning lease ends with it: a round in which it recorded nothing goes to
   the next agent at once, instead of blocking planning for ten minutes.
 - The tools say that a finding given to `conclude` holds at most 120 characters, and that `answers:<question>` links

@@ -6,7 +6,8 @@ MCP server or the web view, writes the answer and sets the exit code.
 ## Inputs & outputs
 
 - In: the arguments; the working folder; `HYPHA_AGENT`; the system clock.
-- Out: the answer on stdout with exit code 0, or the error on stderr with exit code 1.
+- Out: the answer on stdout with exit code 0, or the error on stderr with exit code 2 when one of Hypha's rules
+  refused the command, and 1 otherwise.
 
 ## Core functionality
 
@@ -18,7 +19,7 @@ MCP server or the web view, writes the answer and sets the exit code.
   `hypha web: open <address> in your browser; ...` as soon as it listens, and serves it until the page stops it; the
   view calls `now` for every call and `entropy` for its token and for every project it creates. It reads
   `HYPHA_TERMINAL` and `HYPHA_COMMAND` once into the view's `Launcher` (`launch`): the terminal's words, else
-  `OPENER` for this system, the agent's command, else `claude`, this binary's path, and `spawn`, which starts the
+  `OPENER` for this system, the agent's command, else none, this binary's path, and `spawn`, which starts the
   filled-in words in the project's folder without waiting for them.
 - Supervises `hypha run <name> -- <command>` through app `supervise` with `Os`, the process it starts with
   `std::process`: the command gets `HYPHA_AGENT` set to the name and this terminal, `Os` polls it, ends and reaps

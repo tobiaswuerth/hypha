@@ -6,7 +6,8 @@ Translates a command line into an `Invocation`, and a use case's outcome into a 
 
 - In: the arguments as strings; the `Result` of a use case.
 - Out: an `Invocation` (`Run` a verb with its `Arguments`, `Serve` MCP, serve the `Web` view on a port, `Supervise` a
-  named agent's command, or `Say` a message); a `Message` (its text, and whether it failed).
+  named agent's command, or `Say` a message); a `Message` (its text, and its `Exit`: answered, failed, or refused by
+  one of Hypha's rules, with the exit status 0, 1 or 2).
 
 ## Core functionality
 
@@ -20,7 +21,8 @@ Translates a command line into an `Invocation`, and a use case's outcome into a 
 - `hypha <verb> --help` lists the parameters with their summaries; a `List`'s ends with `; repeat --<name> for more`.
 - Returns help, version and usage errors as a `Message`, where clap would print and exit; fails a command line
   without a subcommand and says the help.
-- Renders a `Failure` as `error: <message> [<code>]`, the code after the message's first line.
+- Renders a `Failure` as `error: <message> [<code>]`, the code after the message's first line. A `refused` failure
+  exits `Refused`, so that a harness tells a rule's refusal apart from a failure to run.
 
 ## Notes
 

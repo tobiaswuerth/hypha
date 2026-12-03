@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use hypha_app::{Arguments, CLI_LEASE_SECONDS, Call, INIT, STOP, Setting, detail, perform, snapshot, vacant};
 use hypha_domain::answers::{Code, Failure};
-use hypha_domain::launch::{Placeholders, agent_name, argv, launched};
+use hypha_domain::launch::{Placeholders, agent_command, agent_name, argv, launched};
 use serde_json::{Value, json};
 
 use crate::http::{Asked, JSON, Reply};
@@ -136,8 +136,9 @@ fn started(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
     let folder = folder(body)?;
     let name = named(body);
     agent_name(name)?;
-    vacant(&folder, name, now)?;
     let launcher = &door.launcher;
+    agent_command(&launcher.command)?;
+    vacant(&folder, name, now)?;
     let place = folder.display().to_string();
     let values = Placeholders {
         name,

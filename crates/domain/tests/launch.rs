@@ -1,5 +1,5 @@
-use hypha_domain::answers::Code;
-use hypha_domain::launch::{MOST_NAME_CHARS, Placeholders, agent_name, argv, launched};
+use hypha_domain::answers::{Code, Failure};
+use hypha_domain::launch::{MOST_NAME_CHARS, Placeholders, agent_command, agent_name, argv, launched};
 
 fn words(text: &str) -> Vec<String> {
     text.split_whitespace().map(str::to_owned).collect()
@@ -42,11 +42,24 @@ fn an_agent_is_named_with_letters_digits_hyphens_and_underscores() {
 }
 
 #[test]
+fn an_agent_starts_only_from_a_command_given_to_the_view() {
+    assert_eq!(agent_command(&words("agent --model small")), Ok(()));
+    assert_eq!(
+        agent_command(&[]),
+        Err(Failure::new(
+            Code::Missing,
+            "no command starts an agent: set HYPHA_COMMAND to the command that starts your agent's harness, then \
+             start hypha web again"
+        ))
+    );
+}
+
+#[test]
 fn the_terminal_template_takes_the_name_the_folder_hypha_and_the_command() {
-    let command = words("claude --append-system-prompt you-are-{name}");
+    let command = words("agent --prompt you-are-{name}");
     assert_eq!(
         argv(&words("{hypha} run {name} -- {command}"), &command, &VALUES),
-        words("/bin/hypha run a -- claude --append-system-prompt you-are-a")
+        words("/bin/hypha run a -- agent --prompt you-are-a")
     );
     let script = vec![
         "osascript".to_owned(),
@@ -54,11 +67,11 @@ fn the_terminal_template_takes_the_name_the_folder_hypha_and_the_command() {
         "do script \"cd '{folder}' && '{hypha}' run {name} -- {command}\"".to_owned(),
     ];
     assert_eq!(
-        argv(&script, &words("claude --model haiku"), &VALUES),
+        argv(&script, &words("agent --model small"), &VALUES),
         [
             "osascript",
             "-e",
-            "do script \"cd '/home/me/shop' && '/bin/hypha' run a -- claude --model haiku\""
+            "do script \"cd '/home/me/shop' && '/bin/hypha' run a -- agent --model small\""
         ]
     );
 }
@@ -66,7 +79,7 @@ fn the_terminal_template_takes_the_name_the_folder_hypha_and_the_command() {
 #[test]
 fn a_launch_says_what_runs_and_how_to_end_it() {
     assert_eq!(
-        launched("a", &words("claude --model haiku")),
-        "started a in a new terminal: it runs claude --model haiku until hypha stop a ends it"
+        launched("a", &words("agent --model small")),
+        "started a in a new terminal: it runs agent --model small until hypha stop a ends it"
     );
 }

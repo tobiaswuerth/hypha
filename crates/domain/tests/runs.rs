@@ -13,16 +13,16 @@ fn a_run_says_how_its_command_ended() {
 fn each_answer_about_a_run_names_the_command_that_goes_on() {
     let run = Run {
         name: "a".to_owned(),
-        command: "claude".to_owned(),
+        command: "agent".to_owned(),
         started_at: 100,
         until: 130,
         stop: false,
     };
     assert_eq!(
         busy(&run, 400),
-        "a runs already: claude, started 5 min ago: hypha stop a ends it, or pick another name"
+        "a runs already: agent, started 5 min ago: hypha stop a ends it, or pick another name"
     );
-    assert_eq!(running("a", "claude"), "running a: claude (hypha stop a ends it)\n");
+    assert_eq!(running("a", "agent"), "running a: agent (hypha stop a ends it)\n");
     assert_eq!(
         asked("a"),
         "asked a's run to stop: hypha run ends its command within seconds\n"

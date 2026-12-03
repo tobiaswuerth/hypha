@@ -6,7 +6,6 @@ use hypha_web::Launcher;
 
 const TERMINAL: &str = "HYPHA_TERMINAL";
 const COMMAND: &str = "HYPHA_COMMAND";
-const AGENT_COMMAND: [&str; 1] = ["claude"];
 
 #[cfg(windows)]
 const OPENER: [&str; 9] = [
@@ -42,7 +41,7 @@ const OPENER: [&str; 7] = [
 pub fn launcher() -> Launcher {
     Launcher {
         terminal: words(TERMINAL, &OPENER),
-        command: words(COMMAND, &AGENT_COMMAND),
+        command: words(COMMAND, &[]),
         hypha: env::current_exe().map_or(String::from("hypha"), |path| path.display().to_string()),
         spawn,
     }

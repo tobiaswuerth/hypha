@@ -27,8 +27,9 @@ projects through `app`.
   - `/api/show` with `folder` and `id`: what `hypha show <id> --provenance` answers.
   - `/api/init` with `folder`: creates a project there, as `hypha init` does in its folder.
   - `/api/quit`: answers, then the view stops.
-  - `/api/run` with `folder` and `name`: checks the name (domain `agent_name`) and that it does not run (app `vacant`),
-    fills the `Launcher`'s terminal template (domain `argv`) and has the binary's `spawn` open it in the folder.
+  - `/api/run` with `folder` and `name`: checks the name (domain `agent_name`), that the `Launcher` has a command
+    (domain `agent_command`) and that the name does not run (app `vacant`), fills the `Launcher`'s terminal template
+    (domain `argv`) and has the binary's `spawn` open it in the folder.
   - `/api/stop` with `folder` and `name`: what `hypha stop <name>` answers in that project.
   A failure answers 422 with its message and code; the folder must be a full path.
 - Every reply closes its connection and forbids caching, sniffing, framing, and scripts or styles from elsewhere.

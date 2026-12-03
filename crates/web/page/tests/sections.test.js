@@ -90,15 +90,15 @@ test('a tab of the knowledge lists its kind, or says there is none yet', async (
 test('a run shows its command with Stop, and a run asked to stop says so', async () => {
   const seen = like({
     runs: [
-      { name: 'a', command: 'claude', startedAt: sample.now - 300, stop: false },
-      { name: 'r', command: 'codex', startedAt: sample.now - 60, stop: true },
+      { name: 'a', command: 'agent', startedAt: sample.now - 300, stop: false },
+      { name: 'r', command: 'helper', startedAt: sample.now - 60, stop: true },
     ],
   });
   const asked = { body: { text: "asked a's run to stop: hypha run ends its command within seconds\n" } };
   const page = await opened({ '/api/look': () => ({ body: seen }), '/api/stop': () => asked });
   assert.deepEqual(all(page.window, '#agents-body .run'), [
-    'runs claude · started 5 min ago Stop',
-    'runs codex · started 1 min ago stopping',
+    'runs agent · started 5 min ago Stop',
+    'runs helper · started 1 min ago stopping',
   ]);
   await click(page.window, '#agents-body .halt');
   const stopping = page.calls.find((one) => one.path === '/api/stop');
