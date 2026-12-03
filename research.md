@@ -179,7 +179,7 @@ instead of a long plan up front.
 
 ### Can large language models really improve by self-critiquing their own plans? (Valmeekam et al., 2023)
 
-Self-critique lowered the quality of GPT-4's plans, and its own verifier passed many wrong ones.
+Self-critique lowered the quality of a language model's plans, and its own verifier passed many wrong ones.
 [doi:10.48550/arXiv.2310.08118](https://doi.org/10.48550/arXiv.2310.08118)
 
 **Hypha:** no rounds of refining a plan in the abstract: a plan is tested by doing its first steps.
