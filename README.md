@@ -81,8 +81,8 @@ The script downloads the build for your system, checks it against the `SHA256SUM
 file: `~/.local/bin/hypha`, or `%LOCALAPPDATA%\Programs\hypha\hypha.exe`, whose folder it adds to your PATH. Run it
 again to update. `HYPHA_VERSION` names another version than the latest, and `HYPHA_INSTALL` another folder. There is
 a build for Windows on x64, for macOS 11 or later on Apple silicon and on Intel, and for Linux on x64 and arm64,
-whatever the distribution. It needs nothing installed, but on Windows the Visual C++ runtime, which most systems
-have: where `VCRUNTIME140.dll` is missing, the script names where to get it.
+whatever the distribution. The binary needs nothing installed: it holds its C runtime on Windows and its C library on
+Linux.
 
 A [release](https://github.com/tobiaswuerth/hypha/releases) also holds the archives themselves, each with the binary,
 the license and the licenses of the crates inside it. GitHub keeps a signed record of the workflow run that built

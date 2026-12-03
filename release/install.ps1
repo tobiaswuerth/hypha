@@ -68,8 +68,8 @@
 
     $answered = & $binary --version
     if ($LASTEXITCODE -ne 0) {
-        throw "install.ps1: $binary does not run. If Windows misses VCRUNTIME140.dll, install the Visual C++ " +
-            'Redistributable from https://aka.ms/vs/17/release/vc_redist.x64.exe, then run this again'
+        throw "install.ps1: $binary does not run: run this again, and if it stays, report what it printed at " +
+            'https://github.com/tobiaswuerth/hypha/issues'
     }
     Write-Output "installed $answered as $binary"
 

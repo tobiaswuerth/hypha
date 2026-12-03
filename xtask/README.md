@@ -24,11 +24,13 @@ Runs the gate: every check a change must pass, in one command, stopping at the f
   workspace sets once: version, edition, lints and the versions of dependencies. No target names its file with
   `path`, no package names a build script, and no member holds `build.rs`, `examples/` or `benches/`.
 - `shape` pins the configuration: the lint table equals its copy in `src/pinned.rs`, the release build checks for
-  overflow and no profile turns the check off, the `xtask` alias builds with `--locked`. It refuses a `clippy.toml`
-  or `.clippy.toml` wherever clippy would read one, a cargo configuration beside `.cargo/config.toml` (`.cargo/config`
-  among them), and `rustflags`, `-A`, `--allow`, `--cap-lints` and `CLIPPY_CONF_DIR` in `.cargo/config.toml`. It
-  refuses a set variable of the environment whose name holds `RUSTFLAGS`, `CLIPPY_CONF_DIR`, `CARGO_ALIAS_` or
-  `OVERFLOW_CHECKS`, since each can steer the build.
+  overflow and no profile turns the check off, the `xtask` alias builds with `--locked`, and `.cargo/config.toml`
+  links the C runtime into `hypha.exe` with the two lines of `LINKS` in `src/pinned.rs`, the flags directly under
+  their header, so that it starts on a Windows without the Visual C++ runtime. It refuses a `clippy.toml` or
+  `.clippy.toml` wherever clippy would read one, a cargo configuration beside `.cargo/config.toml` (`.cargo/config`
+  among them), and every other `rustflags`, `-A`, `--allow`, `--cap-lints` and `CLIPPY_CONF_DIR` in
+  `.cargo/config.toml`. It refuses a set variable of the environment whose name holds `RUSTFLAGS`,
+  `CLIPPY_CONF_DIR`, `CARGO_ALIAS_` or `OVERFLOW_CHECKS`, since each can steer the build.
 - `shape` holds the code: no comments, no `#[allow]`, `#[expect]` or `#[warn]`, no file over 400 lines, no tests and
   no `static` in `src/`, one meaning for each type name. Every file under `src/` and under a folder of `tests/` is
   declared by a `mod` line of its parent; no module names its file with `#[path]`, and no file is pasted in with

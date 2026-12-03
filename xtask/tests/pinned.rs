@@ -1,11 +1,20 @@
 mod common;
 
 use common::{problems, sound};
-use xtask::pinned::{ALIAS, LINTS, environment, steers};
+use xtask::pinned::{ALIAS, LINKS, LINTS, environment, steers};
 use xtask::workspace::Workspace;
 
 const DIFFERS: &str = "Cargo.toml:1: the lint table differs from the one the maintainer approved: undo the change, \
                        or ask the maintainer to change the table and xtask's copy together";
+const UNLINKED: &str = ".cargo/config.toml:1: hypha.exe does not hold its C runtime, so it starts only on a Windows \
+                        that has the Visual C++ runtime: write [target.x86_64-pc-windows-msvc] and under it rustflags \
+                        = [\"-C\", \"target-feature=+crt-static\"]";
+
+fn loosens(line: usize, word: &str) -> String {
+    format!(
+        ".cargo/config.toml:{line}: {word} can loosen the lint table for every build: remove it, or ask the maintainer"
+    )
+}
 
 fn configured(config: &str) -> Vec<String> {
     let workspace = Workspace {
@@ -55,16 +64,49 @@ fn the_xtask_alias_builds_with_a_locked_cargo_lock() {
          Cargo.lock before the gate checks it: write xtask = \"{ALIAS}\" under [alias]"
     )];
     assert_eq!(
-        configured("[alias]\nxtask = \"run --quiet --package xtask --\"\n"),
+        configured(&format!("{LINKS}[alias]\nxtask = \"run --quiet --package xtask --\"\n")),
         expected
     );
-    assert_eq!(configured(""), expected);
-    assert_eq!(configured("[alias\n"), expected);
+    assert_eq!(configured(LINKS), expected);
+    let [alias] = expected;
+    assert_eq!(configured("[alias\n"), [UNLINKED.to_owned(), alias]);
+}
+
+#[test]
+fn the_windows_binary_holds_its_c_runtime() {
+    let alias = format!("[alias]\nxtask = \"{ALIAS}\"\n");
+    assert_eq!(configured(&format!("{alias}{LINKS}")), Vec::<String>::new());
+    assert_eq!(configured(&alias), [UNLINKED]);
+    let elsewhere = LINKS.replace("x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu");
+    assert_ne!(elsewhere, LINKS);
+    assert_eq!(
+        configured(&format!("{alias}{elsewhere}")),
+        [UNLINKED.to_owned(), loosens(4, "rustflags")]
+    );
+}
+
+#[test]
+fn only_the_approved_flags_link_the_windows_binary_and_only_where_they_are_approved() {
+    let alias = format!("[alias]\nxtask = \"{ALIAS}\"\n");
+    let more = LINKS.replace("\"]", "\", \"-Awarnings\"]");
+    assert_ne!(more, LINKS);
+    assert_eq!(
+        configured(&format!("{alias}{more}")),
+        [UNLINKED.to_owned(), loosens(4, "-Awarnings"), loosens(4, "rustflags")]
+    );
+    let flags = LINKS.lines().last().unwrap_or_default();
+    assert_eq!(
+        configured(&format!("{alias}{LINKS}\n[build]\n{flags}\n")),
+        [loosens(7, "rustflags")]
+    );
+    let apart = LINKS.replace("]\nrustflags", "]\n\nrustflags");
+    assert_ne!(apart, LINKS);
+    assert_eq!(configured(&format!("{alias}{apart}")), [loosens(5, "rustflags")]);
 }
 
 #[test]
 fn no_flag_in_the_cargo_configuration_loosens_the_lint_table() {
-    let alias = format!("[alias]\nxtask = \"{ALIAS}\"\n");
+    let alias = format!("{LINKS}[alias]\nxtask = \"{ALIAS}\"\n");
     for (loosening, word) in [
         ("[build]\nrustflags = [\"-Dwarnings\"]", "rustflags"),
         ("build.rustflags = [\"-Dwarnings\"]", "rustflags"),
@@ -77,14 +119,7 @@ fn no_flag_in_the_cargo_configuration_loosens_the_lint_table() {
         ("lax = \"clippy -- --cap-lints=warn\"", "--cap-lints"),
     ] {
         let config = format!("{alias}{loosening}\n");
-        let line = config.lines().count();
-        assert_eq!(
-            configured(&config),
-            [format!(
-                ".cargo/config.toml:{line}: {word} can loosen the lint table for every build: \
-                 remove it, or ask the maintainer"
-            )]
-        );
+        assert_eq!(configured(&config), [loosens(config.lines().count(), word)]);
     }
     let strict = format!("{alias}check-all = \"clippy --all-targets --allow-dirty -- -Dwarnings\"\n");
     assert_eq!(configured(&strict), Vec::<String>::new());
@@ -133,7 +168,7 @@ fn no_profile_turns_overflow_checks_off() {
         let mut workspace = sound(&[], &[]);
         workspace.manifest.push_str(profile);
         assert_eq!(problems(&workspace), [format!("Cargo.toml:1: {}", problem(place))]);
-        let config = format!("[alias]\nxtask = \"{ALIAS}\"\n{profile}");
+        let config = format!("{LINKS}[alias]\nxtask = \"{ALIAS}\"\n{profile}");
         assert_eq!(
             configured(&config),
             [format!(".cargo/config.toml:1: {}", problem(place))]

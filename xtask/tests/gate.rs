@@ -7,7 +7,7 @@ use std::process::Command;
 use hypha_testkit::fresh;
 use xtask::files::UNTRACKED;
 use xtask::gate::{BIOME, GATE, Machine, NPM, SESSIONS, SETUP, SETUP_STEPS, Step, TSC, run, spawn, usage};
-use xtask::pinned::{ALIAS, LINTS, steers};
+use xtask::pinned::{ALIAS, LINKS, LINTS, steers};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
@@ -25,7 +25,7 @@ fn sound(name: &str) -> Result<PathBuf, Box<dyn Error>> {
     fs::write(root.join("Cargo.toml"), manifest)?;
     fs::write(
         root.join(".cargo/config.toml"),
-        format!("[alias]\nxtask = \"{ALIAS}\"\n"),
+        format!("{LINKS}[alias]\nxtask = \"{ALIAS}\"\n"),
     )?;
     fs::write(
         root.join("xtask/Cargo.toml"),
@@ -178,7 +178,7 @@ fn shape_lists_what_it_finds_and_fails() -> Result<(), Box<dyn Error>> {
     )?;
     let (passed, _, told) = ran("shape", &workspace, None);
     assert!(!passed);
-    assert_eq!(told.len(), 12, "{told:?}");
+    assert_eq!(told.len(), 13, "{told:?}");
     assert!(
         told.iter()
             .any(|line| line.starts_with("Cargo.toml:1: xtask is a member or a folder, not both: "))
