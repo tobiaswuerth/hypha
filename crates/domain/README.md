@@ -77,6 +77,10 @@ store's health, and how answers and failures read.
   blocker settled); `rank` (open before lapsed claims, priority, tasks unblocked, other agents in the area, age in
   hours, creation); `reasons` (`p1 · unblocks 3 · b in area · 2 h old`); `live` and `stale` claims.
 - `worktrees`: `main_checkout` reads a worktree's `.git` file and returns the main checkout's folder.
+- `setup`: what `init` writes for agents: `agents_file` adds the Hypha `section` (between `START` and `END`) to an
+  `AGENTS.md`, or makes one, and leaves one that has it; `MCP_JSON`, the `.mcp.json` that starts `hypha mcp` under
+  `${HYPHA_AGENT:-}`; `linked` tells whether Claude Code reads `AGENTS.md` beside a `CLAUDE.md`; `report` says what was
+  `Created`, `Appended` or `Kept`.
 - `render`: `line` (`<id> <kind> <status> <area> "<title>"` and markers such as `[review]` or
   `[claimed by b, 12 min left]`), `header` (with `v<version>` and `p<priority>`), `cut` (`N more: <call>`),
   `section` (a label column of width 9, wider for a longer label), `number` and `tally` (`1 task, 3 findings`),

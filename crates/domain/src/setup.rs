@@ -1,0 +1,56 @@
+pub const AGENTS: &str = "AGENTS.md";
+pub const MCP: &str = ".mcp.json";
+pub const CLAUDE: &str = "CLAUDE.md";
+pub const START: &str = "<!-- hypha:start -->";
+pub const END: &str = "<!-- hypha:end -->";
+pub const MCP_JSON: &str = "{\n  \"mcpServers\": {\n    \"hypha\": {\n      \"command\": \"hypha\",\n      \"args\": \
+                            [\"mcp\"],\n      \"env\": { \"HYPHA_AGENT\": \"${HYPHA_AGENT:-}\" }\n    }\n  }\n}\n";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Written {
+    Created,
+    Appended,
+    Kept,
+}
+
+#[must_use]
+pub fn section(instructions: &str) -> String {
+    format!("{START}\n## Hypha\n\n{instructions}\n{END}\n")
+}
+
+#[must_use]
+pub fn agents_file(existing: Option<&str>, instructions: &str) -> Option<String> {
+    match existing {
+        Some(text) if text.contains(START) => None,
+        Some(text) => {
+            let gap = if text.ends_with('\n') { "\n" } else { "\n\n" };
+            Some(format!("{text}{gap}{}", section(instructions)))
+        }
+        None => Some(section(instructions)),
+    }
+}
+
+#[must_use]
+pub fn linked(claude: Option<&str>) -> bool {
+    claude.is_none_or(|text| text.contains(AGENTS))
+}
+
+#[must_use]
+pub fn report(agents: Written, mcp: Written, claude_reads_agents: bool) -> String {
+    let agents = match agents {
+        Written::Created => "created with the Hypha section every agent reads",
+        Written::Appended => "gained the Hypha section every agent reads; the rest is as it was",
+        Written::Kept => "has the Hypha section already",
+    };
+    let mcp = match mcp {
+        Written::Created | Written::Appended => "created: Claude Code starts hypha mcp from it, after asking you once",
+        Written::Kept => "kept as it was: add Hypha's MCP server to it as below",
+    };
+    let mut lines = vec![format!("{AGENTS}  {agents}"), format!("{MCP}  {mcp}")];
+    if !claude_reads_agents {
+        lines.push(format!(
+            "{CLAUDE}  does not name {AGENTS}, so Claude Code reads {CLAUDE} alone: add the line @{AGENTS} to it"
+        ));
+    }
+    lines.join("\n") + "\n"
+}
