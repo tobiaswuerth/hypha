@@ -119,7 +119,9 @@ the goals and works on none. The command gets the brief in place of `{brief}` in
 that holds it in place of `{file}`; a command with neither is refused. `hypha work` claims the task before the
 command starts, watches it as `hypha run` does, and settles the job when it ends: a task the agent concluded or
 handed back stays as the agent left it, and one it left without a result goes back open with a checkpoint that says
-how the run ended. When there is nothing to do, no command starts.
+how the run ended. When there is nothing to do, no command starts. Hypha keeps every run with how it ended and what
+it left. After every second run that leaves a task without a result, the task waits on a question to you, so that no
+task is tried without end.
 
 ## Commands
 

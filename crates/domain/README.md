@@ -143,9 +143,13 @@ store's health, and how answers and failures read.
   when it holds neither. `brief` writes what the agent starts with: who it is, the matter under the profile's
   heading, how to work and how to end. `briefed` refuses a command without `{brief}` or `{file}`, and `filled` puts
   the brief's text and the path of its file into the command's words.
-- `render::jobs`: what `hypha work` says: `assigned`, `idle`, `settled` (concluded, dropped or handed back), `left`
-  (no result), `planned`, and `unfinished`, the checkpoint note of a run without a result, cut at
-  `MOST_UNFINISHED_CHARS` (400).
+- `jobs`: what a run yields. `of_task` reads it from the task once the command ended (`Concluded`, `Dropped`,
+  `Returned`, or `Nothing` while the worker still holds it), `of_plan` from the count of nodes a planner added
+  (`Planned`, `Unplanned`). `ending` keeps how the command ended, cut at `MOST_ENDING_CHARS` (400). `fruitless` counts
+  the runs that left a task without a result, and `asks` is true at every multiple of `MOST_ATTEMPTS` (2).
+- `render::jobs`: what `hypha work` says: `assigned`, `idle`, `settled` (concluded, dropped, handed back, or left
+  without a result), `planned`, `unfinished`, the checkpoint note of a run without a result, cut at
+  `MOST_UNFINISHED_CHARS` (400), and for a task that asks the human `stuck_title`, `STUCK` and `waits`.
 - `health`: compares SQLite's version with `LEAST_SQLITE` (3.51.3) and the journal mode with `JOURNAL` (`wal`).
 - `answers`: each `Failure` has a `Code` (`exists`, `missing`, `storage`, `protocol`, `argument`, `refused`,
   `conflict`, `similar`), printed after the first line of its message.

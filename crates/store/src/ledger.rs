@@ -6,7 +6,7 @@ use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
-use hypha_domain::values::{Agent, Change, Checkpoint, Claim, Lease, Link, Node, Operation, Run};
+use hypha_domain::values::{Agent, Change, Checkpoint, Claim, Job, Lease, Link, Node, Operation, Run};
 use rusqlite::types::Type;
 use rusqlite::{Connection, ErrorCode, OpenFlags, OptionalExtension, Params, Row, Transaction, TransactionBehavior};
 
@@ -211,5 +211,18 @@ pub fn lease(row: &Row<'_>) -> rusqlite::Result<Lease> {
         owner: row.get("owner")?,
         until: row.get("until")?,
         seq: row.get("seq")?,
+    })
+}
+
+pub fn job(row: &Row<'_>) -> rusqlite::Result<Job> {
+    Ok(Job {
+        n: row.get("n")?,
+        name: row.get("name")?,
+        profile: row.get("profile")?,
+        node: row.get("node")?,
+        started_at: row.get("started_at")?,
+        ended_at: row.get("ended_at")?,
+        ending: row.get("ending")?,
+        result: row.get("result")?,
     })
 }

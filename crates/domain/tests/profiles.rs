@@ -1,8 +1,8 @@
 use hypha_domain::answers::Code;
+use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
 use hypha_domain::profiles::{BRIEF, FILE, PLAN, PROFILES, WORK, brief, briefed, filled, fitting};
-use hypha_domain::render::jobs::{REMAINING, assigned, idle, left, planned, settled, unfinished};
-use hypha_domain::statuses::Status;
+use hypha_domain::render::jobs::{REMAINING, assigned, idle, planned, settled, unfinished};
 use hypha_domain::values::Node;
 
 fn words(line: &[&str]) -> Vec<String> {
@@ -107,19 +107,11 @@ fn the_terminal_hears_what_a_run_is_for_and_how_it_was_settled() {
     );
     assert_eq!(assigned("a", &PLAN, None), "a plans what comes next\n");
     assert_eq!(idle("a", "nothing ready\n"), "nothing for a to do\nnothing ready\n");
-    let done = Node {
-        status: Status::Done,
-        ..task.clone()
-    };
-    let dropped = Node {
-        status: Status::Dropped,
-        ..task.clone()
-    };
-    assert_eq!(settled("a", &done), "a concluded t-0001\n");
-    assert_eq!(settled("a", &dropped), "a dropped t-0001\n");
-    assert_eq!(settled("a", &task), "a handed t-0001 back\n");
+    assert_eq!(settled("a", "t-0001", Yield::Concluded), "a concluded t-0001\n");
+    assert_eq!(settled("a", "t-0001", Yield::Dropped), "a dropped t-0001\n");
+    assert_eq!(settled("a", "t-0001", Yield::Returned), "a handed t-0001 back\n");
     assert_eq!(
-        left("a", "t-0001"),
+        settled("a", "t-0001", Yield::Nothing),
         "a left t-0001 without a result: it is handed back with a checkpoint\n"
     );
     assert_eq!(planned("a", 0), "a added nothing to the plan\n");

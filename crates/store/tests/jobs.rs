@@ -1,0 +1,55 @@
+use std::error::Error;
+
+use hypha_domain::values::Job;
+use hypha_store::{Site, create, read, write};
+use hypha_testkit::fresh;
+
+fn job(name: &str, node: &str, started_at: i64) -> Job {
+    Job {
+        n: 0,
+        name: name.to_owned(),
+        profile: "work".to_owned(),
+        node: node.to_owned(),
+        started_at,
+        ended_at: 0,
+        ending: String::new(),
+        result: String::new(),
+    }
+}
+
+fn site(name: &str) -> Result<Site, Box<dyn Error>> {
+    Ok(create(&fresh!(name)?)?)
+}
+
+#[test]
+fn a_job_is_kept_from_its_start_and_gains_how_it_ended_once() -> Result<(), Box<dyn Error>> {
+    let site = site("jobs")?;
+    let numbers = write(&site, |ledger| {
+        Ok([
+            ledger.start_job(&job("a", "t-0001", 100))?,
+            ledger.start_job(&job("b", "t-0002", 110))?,
+            ledger.start_job(&job("a", "t-0001", 200))?,
+        ])
+    })?;
+    assert_eq!(numbers, [1, 2, 3]);
+    let ended = Job {
+        n: 1,
+        ended_at: 160,
+        ending: "a ended with exit code 1".to_owned(),
+        result: "nothing".to_owned(),
+        ..job("a", "t-0001", 100)
+    };
+    let again = Job {
+        result: "concluded".to_owned(),
+        ..ended.clone()
+    };
+    let closed = write(&site, |ledger| Ok([ledger.end_job(&ended)?, ledger.end_job(&again)?]))?;
+    assert_eq!(closed, [true, false]);
+    let open = Job {
+        n: 3,
+        ..job("a", "t-0001", 200)
+    };
+    assert_eq!(read(&site, |ledger| ledger.jobs_of("t-0001"))?, [ended, open]);
+    assert_eq!(read(&site, |ledger| ledger.jobs_of("t-0009"))?, []);
+    Ok(())
+}

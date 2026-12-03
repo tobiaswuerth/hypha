@@ -1,24 +1,29 @@
 use hypha_domain::answers::Failure;
+use hypha_domain::jobs::{Yield, asks, ending, fruitless, of_plan, of_task};
+use hypha_domain::kinds::Kind;
 use hypha_domain::launch::agent_name;
 use hypha_domain::planning::PLAN;
 use hypha_domain::profiles::{Profile, brief, briefed, filled, fitting};
 use hypha_domain::ranking::live;
-use hypha_domain::render::jobs::{REMAINING, assigned, idle, left, planned, settled, unfinished};
-use hypha_domain::values::{Node, Operation};
+use hypha_domain::relations::{Item, Relation};
+use hypha_domain::render::jobs::{REMAINING, STUCK, assigned, idle, planned, settled, stuck_title, unfinished, waits};
+use hypha_domain::values::{Job, Node, Operation};
 use hypha_store::{Ledger, Site, drop_brief, find, keep_brief, read, write};
 
-use crate::graph::known;
+use crate::graph::{create, known};
+use crate::links::connect;
 use crate::renew::hand_back;
 use crate::runs::{Process, begin, finish, unwatched, watch};
 use crate::table::Context;
 use crate::verbs::conclude::CONCLUDE;
 use crate::verbs::next::NEXT;
-use crate::{Arguments, Call, Setting, perform};
+use crate::{Arguments, Call, HUMAN, Setting, perform};
 
 struct Assignment {
     profile: &'static Profile,
     task: Option<Node>,
     seq: i64,
+    job: Job,
 }
 
 pub fn work<P: Process>(
@@ -107,36 +112,97 @@ fn assign(
     let plans = ledger
         .lease(PLAN)?
         .is_some_and(|held| held.owner == call.actor && held.until > call.now);
-    let assignment = fitting(task.is_some(), plans).map(|profile| Assignment { profile, task, seq });
-    Ok((matter, assignment))
+    let Some(profile) = fitting(task.is_some(), plans) else {
+        return Ok((matter, None));
+    };
+    let mut job = Job {
+        n: 0,
+        name: call.actor.clone(),
+        profile: profile.name.to_owned(),
+        node: task.as_ref().map_or_else(String::new, |task| task.id.clone()),
+        started_at: call.now,
+        ended_at: 0,
+        ending: String::new(),
+        result: String::new(),
+    };
+    job.n = ledger.start_job(&job)?;
+    let assignment = Assignment {
+        profile,
+        task,
+        seq,
+        job,
+    };
+    Ok((matter, Some(assignment)))
 }
 
 fn settle(site: &Site, call: &Call, assignment: &Assignment, how: &str) -> Result<String, Failure> {
+    let (yielded, said) = match &assignment.task {
+        Some(task) => handed(site, call, &task.id, how)?,
+        None => write(site, |ledger| rounded(ledger, call, assignment.seq))?,
+    };
+    let asked = write(site, |ledger| closed(ledger, call, assignment, how, yielded))?;
+    Ok(said + &asked)
+}
+
+fn handed(site: &Site, call: &Call, id: &str, how: &str) -> Result<(Yield, String), Failure> {
     let name = call.actor.as_str();
-    let Some(task) = &assignment.task else {
-        return write(site, |ledger| {
-            let since = ledger.changes(assignment.seq)?;
-            let added = since
-                .iter()
-                .filter(|change| change.actor == name && change.operation == Operation::Add)
-                .count();
-            hand_back(ledger, name, call.now)?;
-            Ok(planned(name, added))
-        });
-    };
-    let now = read(site, |ledger| known(ledger, &task.id))?;
-    if now.claim.as_ref().is_none_or(|claim| claim.owner != name) {
-        return Ok(settled(name, &now));
+    let now = read(site, |ledger| known(ledger, id))?;
+    let held = now.claim.as_ref().is_some_and(|claim| claim.owner == name);
+    if held {
+        let arguments = Arguments::default()
+            .with("task", id)
+            .with("release", true)
+            .with("remaining", REMAINING)
+            .with("uncertain", unfinished(how));
+        let release = Call {
+            arguments,
+            ..call.clone()
+        };
+        perform(&CONCLUDE, &release)?;
     }
-    let arguments = Arguments::default()
-        .with("task", task.id.as_str())
-        .with("release", true)
-        .with("remaining", REMAINING)
-        .with("uncertain", unfinished(how));
-    let release = Call {
-        arguments,
-        ..call.clone()
+    let yielded = of_task(&now, held);
+    Ok((yielded, settled(name, id, yielded)))
+}
+
+fn rounded(ledger: &mut Ledger<'_>, call: &Call, seq: i64) -> Result<(Yield, String), Failure> {
+    let name = call.actor.as_str();
+    let since = ledger.changes(seq)?;
+    let added = since
+        .iter()
+        .filter(|change| change.actor == name && change.operation == Operation::Add)
+        .count();
+    hand_back(ledger, name, call.now)?;
+    Ok((of_plan(added), planned(name, added)))
+}
+
+fn closed(
+    ledger: &mut Ledger<'_>,
+    call: &Call,
+    assignment: &Assignment,
+    how: &str,
+    yielded: Yield,
+) -> Result<String, Failure> {
+    let ended = Job {
+        ended_at: call.now,
+        ending: ending(how),
+        result: yielded.name().to_owned(),
+        ..assignment.job.clone()
     };
-    perform(&CONCLUDE, &release)?;
-    Ok(left(name, &task.id))
+    ledger.end_job(&ended)?;
+    let Some(task) = assignment.task.as_ref().filter(|_| yielded == Yield::Nothing) else {
+        return Ok(String::new());
+    };
+    let runs = fruitless(&ledger.jobs_of(&task.id)?, &task.id);
+    if !asks(runs) {
+        return Ok(String::new());
+    }
+    let draft = Node {
+        recipient: HUMAN.to_owned(),
+        body: STUCK.to_owned(),
+        area: task.area.clone(),
+        ..Node::new("", Kind::Question, &stuck_title(&task.id, runs))
+    };
+    let question = create(ledger, call, &draft, Operation::Add, 0)?;
+    connect(ledger, call, &question, &Item::new(Relation::Blocks, &task.id))?;
+    Ok(waits(&task.id, &question.id))
 }

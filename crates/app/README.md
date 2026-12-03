@@ -47,7 +47,10 @@ from or held to.
   brief filled in, watches it as `supervise` does, and settles the job: a task that its agent ended stays as the
   agent left it; a task still claimed is handed back through `conclude --release` with a checkpoint that says how
   the run ended; a planning round is handed back as `depart` does, with the count of nodes it added. The brief's file
-  goes once the job is settled, also when the command could not start.
+  goes once the job is settled, also when the command could not start. Each job is kept in the store from its
+  assignment (`start_job`) and closed with how the command ended and what the run yielded (`end_job`, domain `jobs`).
+  When domain `asks` says so, after every second run that left the task without a result, it adds a question to the
+  human that blocks the task.
 - `orient` reads the actor's claims with their last checkpoint (late ones aside) and the nodes derived from them
   since the claim, questions to the actor, active hints, open goals with their tasks, live claims of others with
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain
