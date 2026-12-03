@@ -48,7 +48,10 @@ fn ready_tasks_are_listed_best_first_within_an_area_and_a_count() -> Result<(), 
     seed(&setting, task("t-0001", "ingest", 2), "human")?;
     seed(&setting, task("t-0002", "eval", 2), "human")?;
     let call = named(&setting, "a", NOW);
-    let urgent = Arguments::default().with("area", "ingest/pdf").with("priority", 1_i64);
+    let urgent = Arguments::default()
+        .with("area", "ingest/pdf")
+        .with("priority", 1_i64)
+        .with("criterion", "pdf tables parse");
     let pdf = added(&call, "task", "Parse pdf tables", urgent)?;
     let all = act(&NEXT, &call, Arguments::default())?;
     assert!(all.starts_with(&format!(

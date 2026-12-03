@@ -1,10 +1,12 @@
 use std::collections::BTreeSet;
 
 use hypha_domain::answers::Failure;
-use hypha_domain::fields::{DEFAULT_PRIORITY, area, awaited, priority, recipient, refs, tags, title, within};
+use hypha_domain::fields::{
+    DEFAULT_PRIORITY, area, awaited, body, criterion, joined, priority, recipient, refs, tags, title, within,
+};
 use hypha_domain::kinds::{KIND_NAMES, Kind, kind_of};
 use hypha_domain::relations::{Item, Relation, item};
-use hypha_domain::render::outcomes::{Outcome, claimed, linked, new_area, no_area, outcome};
+use hypha_domain::render::outcomes::{Outcome, claimed, linked, new_area, no_area, no_goal, outcome, two_tasks};
 use hypha_domain::render::show::unproven;
 use hypha_domain::rules::alike;
 use hypha_domain::statuses::Status;
@@ -23,14 +25,18 @@ const PARAMETERS: [Parameter; 16] = [
     Parameter::text("title", "one line of at most 120 characters that says what it holds")
         .positional()
         .required(),
-    Parameter::text("body", "the details, as long as they need to be"),
+    Parameter::text(
+        "body",
+        "the details, at most 1200 characters; name a file with --refs for the rest",
+    ),
     Parameter::text(
         "area",
-        "where it belongs, a path like topic/subtopic; the area of your one claimed task unless given",
+        "where it belongs, a path like topic/subtopic; the area of its parent, or of your one claimed task, unless \
+         given",
     ),
     Parameter::text(
         "criterion",
-        "how to tell: when a goal is met, a task is done, a hypothesis holds",
+        "how to tell: when a goal is met, a task is done, a hypothesis holds; goals and tasks need one",
     ),
     Parameter::text("to", "who a question or hint is for: an agent's name, human or all"),
     Parameter::text("parent", "the goal or task it is part of, like g-1a2b"),
@@ -105,7 +111,8 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
             .extend(connect(ledger, call, &blocker, &Item::new(Relation::Blocks, &node.id))?);
         answer.links.push(format!("after {id}"));
     }
-    answer.warnings = warnings(ledger, &node, &others)?;
+    let parented = addition.items.iter().any(|item| item.relation == Relation::PartOf);
+    answer.warnings = warnings(ledger, &node, &others, parented)?;
     answer.node = known(ledger, &node.id)?;
     answer.notes = addition.notes;
     answer.similar = similar;
@@ -116,26 +123,33 @@ fn addition(ledger: &Ledger<'_>, call: &Call) -> Result<Addition, Failure> {
     let given = &call.arguments;
     let kind = kind_of(given.text("kind").unwrap_or_default())?;
     let claims = ledger.claims(&call.actor)?;
+    let deriving = !matches!(kind, Kind::Goal | Kind::Task | Kind::Hint);
     let held = if claims.len() == 1 { claims.first() } else { None };
+    let parent = match given.text("parent") {
+        Some(id) => ledger.node(id)?,
+        None => None,
+    };
+    let inherited = parent.as_ref().is_some_and(|above| !above.area.is_empty());
     let (from, place) = (given.list("from"), given.text("area"));
     let notes = held
-        .and_then(|task| claimed(task, from.is_empty(), place.is_none()))
+        .and_then(|task| claimed(task, deriving && from.is_empty(), place.is_none() && !inherited))
         .into_iter()
         .collect();
     let derived: Vec<String> = match held {
-        Some(task) if from.is_empty() => vec![task.id.clone()],
+        Some(task) if deriving && from.is_empty() => vec![task.id.clone()],
         _ => from.to_vec(),
     };
     let draft = Node {
-        body: given.text("body").unwrap_or_default().trim().to_owned(),
-        area: match (place, held) {
-            (Some(text), _) => area(text)?,
-            (None, Some(task)) => task.area.clone(),
-            (None, None) => String::new(),
+        body: body(given.text("body").unwrap_or_default())?,
+        area: match (place, &parent, held) {
+            (Some(text), _, _) => area(text)?,
+            (None, Some(above), _) if inherited => above.area.clone(),
+            (None, _, Some(task)) => task.area.clone(),
+            (None, _, None) => String::new(),
         },
         tags: tags(given.list("tags"))?,
         refs: refs(given.list("refs"))?,
-        criterion: given.text("criterion").unwrap_or_default().trim().to_owned(),
+        criterion: criterion(kind, given.text("criterion").unwrap_or_default())?,
         recipient: addressed(ledger, kind, given.text("to"))?,
         priority: given
             .number("priority")
@@ -192,11 +206,17 @@ fn others(ledger: &Ledger<'_>, area: &str) -> Result<Vec<String>, Failure> {
     Ok(areas)
 }
 
-fn warnings(ledger: &Ledger<'_>, node: &Node, others: &[String]) -> Result<Vec<String>, Failure> {
+fn warnings(ledger: &Ledger<'_>, node: &Node, others: &[String], parented: bool) -> Result<Vec<String>, Failure> {
     let sources: Vec<Kind> = derived(ledger, &node.id)?.iter().map(|source| source.kind).collect();
     let mut warnings = Vec::new();
     if node.lacks_evidence(&sources) {
         warnings.push(unproven(&node.id));
+    }
+    if node.kind == Kind::Task {
+        if !parented {
+            warnings.push(no_goal(&node.id));
+        }
+        warnings.extend(joined(&node.title).map(|joiner| two_tasks(&node.id, joiner)));
     }
     if !others.is_empty() {
         warnings.push(new_area(&node.id, &node.area, others));

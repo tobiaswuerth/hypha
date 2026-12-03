@@ -4,6 +4,13 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A goal and a task need `--criterion`, how anyone can tell they are reached; `hypha add` refuses them without one,
+  and `hypha update` keeps one from being cleared. A task that serves no goal, or whose title joins steps with "and",
+  "&", "+" or ";", is warned, with the command that fixes it.
+- Entries stay short: a body holds at most 1,200 characters, a criterion 240 and each checkpoint note 500; longer
+  text is refused with where the rest goes (a file named with `--refs`).
+- A task added with `--parent` takes the parent's area unless given one, and a goal, task or hint no longer derives
+  from the task its author holds.
 - `hypha review`, the `ATTENTION` of `hypha orient` and the `NEEDS YOU` of `hypha status` name an open goal whose tasks
   are all settled, to check its criterion and then run `hypha update <goal> --status met`; so does the web view.
 - `hypha <command> --help` says that an option taking several values is repeated, like `--refs a.rs --refs b.rs`.

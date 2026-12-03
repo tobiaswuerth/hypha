@@ -6,6 +6,10 @@ use crate::statuses::Status;
 use crate::values::{EVERYONE, Node};
 
 pub const MOST_TITLE_CHARS: usize = 120;
+pub const MOST_CRITERION_CHARS: usize = 240;
+pub const MOST_BODY_CHARS: usize = 1_200;
+pub const MOST_NOTE_CHARS: usize = 500;
+pub const JOINERS: [&str; 4] = [" and ", " & ", " + ", "; "];
 pub const HIGHEST_PRIORITY: i64 = 1;
 pub const DEFAULT_PRIORITY: i64 = 2;
 pub const LOWEST_PRIORITY: i64 = 3;
@@ -79,15 +83,70 @@ pub fn title(text: &str) -> Result<String, Failure> {
     Ok(title.to_owned())
 }
 
+pub fn body(text: &str) -> Result<String, Failure> {
+    let body = text.trim();
+    let length = body.chars().count();
+    if length > MOST_BODY_CHARS {
+        return Err(argument(format!(
+            "the body has {length} characters, more than {MOST_BODY_CHARS}: keep its gist here and put the rest in a \
+             file you name with --refs"
+        )));
+    }
+    Ok(body.to_owned())
+}
+
+pub fn note(name: &str, text: &str) -> Result<String, Failure> {
+    let note = text.trim();
+    let length = note.chars().count();
+    if length > MOST_NOTE_CHARS {
+        return Err(argument(format!(
+            "--{name} has {length} characters, more than {MOST_NOTE_CHARS}: say it in a few lines, and leave the rest \
+             to a finding or a file"
+        )));
+    }
+    Ok(note.to_owned())
+}
+
+pub fn criterion(kind: Kind, text: &str) -> Result<String, Failure> {
+    let criterion = text.trim();
+    let length = criterion.chars().count();
+    let example = match kind {
+        Kind::Goal => Some(("met", "a 10k-row import takes under 2 s")),
+        Kind::Task => Some(("done", "the import test passes")),
+        _ => None,
+    };
+    if let (0, Some((reached, like))) = (length, example) {
+        return Err(argument(format!(
+            "a {kind} needs --criterion: how anyone can tell it is {reached}, like \"{like}\""
+        )));
+    }
+    if length > MOST_CRITERION_CHARS {
+        return Err(argument(format!(
+            "the criterion has {length} characters, more than {MOST_CRITERION_CHARS}: name the one check that tells, \
+             and put the rest in --body"
+        )));
+    }
+    Ok(criterion.to_owned())
+}
+
+#[must_use]
+pub fn joined(title: &str) -> Option<&'static str> {
+    let lowered = title.to_lowercase();
+    JOINERS
+        .into_iter()
+        .find(|joiner| lowered.contains(joiner))
+        .map(str::trim)
+}
+
 pub fn hint_text(text: &str) -> Result<(String, String), Failure> {
     let text = text.trim();
     let (first, rest) = text.split_once('\n').unwrap_or((text, ""));
     let first = first.trim();
     if first.chars().count() > MOST_TITLE_CHARS {
         let cut: String = first.chars().take(MOST_TITLE_CHARS).collect();
-        return Ok((cut.trim_end().to_owned(), text.to_owned()));
+        return Ok((cut.trim_end().to_owned(), body(text)?));
     }
-    Ok((title(first)?, rest.trim().to_owned()))
+    Ok((title(first)?, body(rest)?))
 }
 
 pub fn recipient(name: &str, known: &[String]) -> Result<String, Failure> {

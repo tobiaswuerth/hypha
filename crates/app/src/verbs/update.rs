@@ -1,6 +1,6 @@
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::fields::{
-    FIELDS, Field, acknowledging, area, awaited, changeable, priority, recipient, refs, tags, title,
+    FIELDS, Field, acknowledging, area, awaited, body, changeable, criterion, priority, recipient, refs, tags, title,
 };
 use hypha_domain::relations::item;
 use hypha_domain::render::delta::freed;
@@ -130,10 +130,12 @@ fn edited(ledger: &Ledger<'_>, node: &Node, call: &Call) -> Result<(Node, Vec<Fi
     if let Some(text) = given.text("title") {
         edited.title = title(text)?;
     }
-    edited.body = given.text("body").map_or(edited.body, |text| text.trim().to_owned());
-    edited.criterion = given
-        .text("criterion")
-        .map_or(edited.criterion, |text| text.trim().to_owned());
+    if let Some(text) = given.text("body") {
+        edited.body = body(text)?;
+    }
+    if let Some(text) = given.text("criterion") {
+        edited.criterion = criterion(node.kind, text)?;
+    }
     if let Some(text) = given.text("area") {
         edited.area = area(text)?;
     }

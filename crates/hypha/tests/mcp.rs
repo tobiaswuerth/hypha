@@ -161,6 +161,7 @@ fn a_tool_takes_each_form_of_argument_and_shows_what_it_wrote() -> Result<(), Bo
     let typed = json!({
         "kind": "task",
         "title": "Parse tables",
+        "criterion": "every sample table parses",
         "area": "ingest",
         "tags": ["pdf", "tables"],
         "priority": 1,
@@ -174,7 +175,10 @@ fn a_tool_takes_each_form_of_argument_and_shows_what_it_wrote() -> Result<(), Bo
         .and_then(|rest| rest.split_whitespace().next())
         .ok_or("no id in the answer")?
         .to_owned();
-    let spelled = json!({"kind": "task", "title": "Parse cells", "priority": "3", "distinct": "true", "tags": "cells"});
+    let spelled = json!({
+        "kind": "task", "title": "Parse cells", "criterion": "cells parse", "priority": "3", "distinct": "true",
+        "tags": "cells",
+    });
     let (failed, again) = call(&mut client, "add", &spelled)?;
     assert!(!failed, "{again}");
     assert!(again.contains(" v1 p3 \"Parse cells\""));
@@ -272,7 +276,8 @@ fn a_claim_made_through_the_server_holds_for_the_lease_of_the_server() -> Result
     assert!(init(&folder)?);
     let mut client = connect(&folder, Some("a"))?;
     greet(&mut client)?;
-    let (failed, added) = call(&mut client, "add", &json!({"kind": "task", "title": "Parse tables"}))?;
+    let parse = json!({"kind": "task", "title": "Parse tables", "criterion": "every sample table parses"});
+    let (failed, added) = call(&mut client, "add", &parse)?;
     assert!(!failed, "{added}");
     let (failed, claimed) = call(&mut client, "next", &json!({"claim": true}))?;
     assert!(!failed, "{claimed}");

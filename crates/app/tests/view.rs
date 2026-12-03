@@ -19,7 +19,13 @@ fn human(setting: &Setting, arguments: Arguments) -> Call {
 }
 
 fn under(goal: &str) -> Arguments {
-    Arguments::default().with("parent", goal)
+    Arguments::default()
+        .with("parent", goal)
+        .with("criterion", "it is done")
+}
+
+fn shipped() -> Arguments {
+    Arguments::default().with("criterion", "the importer ships")
 }
 
 #[test]
@@ -40,7 +46,7 @@ fn a_snapshot_shows_the_graph_the_claims_with_their_last_checkpoint_and_what_nee
 -> Result<(), Box<dyn Error>> {
     let setting = project("panorama")?;
     let you = human(&setting, Arguments::default());
-    let goal = added(&you, "goal", "Ship the importer", Arguments::default())?;
+    let goal = added(&you, "goal", "Ship the importer", shipped())?;
     let last = added(&you, "task", "Load the warehouse", under(&goal))?;
     let first = added(
         &you,
@@ -144,7 +150,7 @@ fn a_snapshot_names_the_agent_who_plans() -> Result<(), Box<dyn Error>> {
         &human(&setting, Arguments::default()),
         "goal",
         "Ship the importer",
-        Arguments::default(),
+        shipped(),
     )?;
     act(
         &NEXT,
@@ -163,7 +169,7 @@ fn a_snapshot_and_a_detail_write_nothing() -> Result<(), Box<dyn Error>> {
         &named(&setting, "a", NOW),
         "task",
         "Parse the tables",
-        Arguments::default(),
+        Arguments::default().with("criterion", "tables parse"),
     )?;
     let site = find(&setting.directory)?;
     let before = read(&site, |ledger| Ok((ledger.newest()?, ledger.agents()?)))?;
@@ -189,7 +195,12 @@ fn a_folder_without_a_project_has_no_snapshot_and_says_how_to_start_one() -> Res
 fn the_detail_of_a_node_is_what_show_answers_with_its_provenance() -> Result<(), Box<dyn Error>> {
     let setting = project("detailed")?;
     let you = human(&setting, Arguments::default());
-    let task = added(&you, "task", "Profile the importer", Arguments::default())?;
+    let task = added(
+        &you,
+        "task",
+        "Profile the importer",
+        Arguments::default().with("criterion", "a profile exists"),
+    )?;
     let finding = added(
         &you,
         "finding",

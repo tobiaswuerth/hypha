@@ -25,10 +25,13 @@ store's health, and how answers and failures read.
   `supersedes` between two current findings, decisions or summaries, naming the successor of one already
   superseded); `acyclic` refuses a `blocks` link that closes a cycle, a self link included, and names it; `detach`
   keeps `supersedes`; `item` reads a link written as `<relation>:<id>` or `relates:<id>:<label>`.
-- `fields`: checks and normalises title (one line, 1 to 120 characters), area (lower-case path), tags, refs and
-  priority (1 to 3, default 2); `changeable` says which field a kind lets change (content of goals, tasks and
-  questions; a hypothesis's criterion once; bookkeeping always; a summary's area never); `hint_text` splits a hint
-  into title (its first line, cut at 120) and body; `recipient` accepts a known name or any one word, and `awaited`
+- `fields`: checks and normalises title (one line, 1 to 120 characters), body (at most `MOST_BODY_CHARS`, 1,200),
+  criterion (at most `MOST_CRITERION_CHARS`, 240, and needed by goals and tasks), a checkpoint note (at most
+  `MOST_NOTE_CHARS`, 500), area (lower-case path), tags, refs and priority (1 to 3, default 2); `joined` names the
+  word (`and`, `&`, `+`, `;`) by which a title joins steps; `changeable` says which field a kind lets change (content
+  of goals, tasks and questions; a hypothesis's criterion once; bookkeeping always; a summary's area never);
+  `hint_text` splits a hint into title (its first line, cut at 120) and body; `recipient` accepts a known name or any
+  one word, and `awaited`
   warns of one that has not called yet; `caller` refuses `all` as the actor; `acknowledging` lets only a hint's
   recipient acknowledge it, and nobody a hint to all.
 - `rules`: `versioned` wants the version read for a change of title, body or criterion and refuses a stale one, or

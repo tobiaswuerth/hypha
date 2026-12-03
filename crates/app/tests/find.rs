@@ -162,7 +162,12 @@ fn the_limit_cuts_the_list_and_says_how_to_see_more() -> Result<(), Box<dyn Erro
     assert!(three.contains("\n22 more: "));
     let most = act(&FIND, &call, by("kind", "task").with("limit", 500_i64))?;
     assert_eq!(ids(&most).len(), 25);
-    let made = added(&call, "task", "Another task", Arguments::default())?;
+    let made = added(
+        &call,
+        "task",
+        "Another task",
+        Arguments::default().with("criterion", "it is found"),
+    )?;
     assert_eq!(found(&setting, by("kind", "task").with("limit", 1_i64))?, [made]);
     Ok(())
 }

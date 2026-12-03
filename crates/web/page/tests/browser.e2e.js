@@ -46,8 +46,17 @@ function hypha(folder, words, agent = '') {
 /** @param {string} folder */
 function project(folder) {
   hypha(folder, ['init']);
-  const [, goal = ''] = hypha(folder, ['add', 'goal', 'Cut the import time below 2 s']).split(' ');
-  hypha(folder, ['add', 'task', 'Profile the importer', '--parent', goal]);
+  const cut = ['add', 'goal', 'Cut the import time below 2 s', '--criterion', 'a 10k-row import takes under 2 s'];
+  const [, goal = ''] = hypha(folder, cut).split(' ');
+  hypha(folder, [
+    'add',
+    'task',
+    'Profile the importer',
+    '--parent',
+    goal,
+    '--criterion',
+    'a profile names the slowest step',
+  ]);
   hypha(folder, ['next', '--claim'], 'a');
   hypha(folder, ['checkpoint', '--done', 'timed the parser'], 'a');
   hypha(folder, ['add', 'finding', 'The parser allocates a buffer per row'], 'a');

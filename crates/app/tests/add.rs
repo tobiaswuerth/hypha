@@ -47,8 +47,9 @@ fn a_node_is_added_with_its_fields_and_answered_with_its_version() -> Result<(),
     assert_eq!(
         answer,
         format!(
-            "added {id} task open v1 p1 \"Parse tables\"\nSINCE YOUR LAST CALL  first call of a: what others change \
-             from now on shows here\n"
+            "added {id} task open v1 p1 \"Parse tables\"\n! serves no goal: hypha update {id} --link part_of:<goal or \
+             task> puts it under one\nSINCE YOUR LAST CALL  first call of a: what others change from now on shows \
+             here\n"
         )
     );
     let task = stored(&setting, &id)?;
@@ -75,7 +76,8 @@ fn a_node_is_added_with_its_fields_and_answered_with_its_version() -> Result<(),
 fn an_unnamed_caller_adds_as_the_human_and_hears_no_news() -> Result<(), Box<dyn Error>> {
     let setting = project("unnamed")?;
     let human = Call::new(setting.clone(), NOW, 5, Arguments::default());
-    let answer = act(&ADD, &human, titled("goal", "Tables reach the warehouse"))?;
+    let goal = titled("goal", "Tables reach the warehouse").with("criterion", "every table loads");
+    let answer = act(&ADD, &human, goal)?;
     let id = mint(Kind::Goal, 5, 0, 0)?;
     assert_eq!(
         answer,
@@ -147,7 +149,11 @@ fn a_strong_similar_node_refuses_unless_distinct_and_weaker_ones_are_listed() ->
     let distinct = titled("finding", "Spans need ruling lines").with("distinct", true);
     let answer = act(&ADD, &call, distinct)?;
     assert!(answer.contains("\nsimilar    f-0001 finding stated ingest \"Spans need ruling lines\"\n"));
-    let weaker = act(&ADD, &call, titled("task", "Ruling lines in cells"))?;
+    let weaker = act(
+        &ADD,
+        &call,
+        titled("task", "Ruling lines in cells").with("criterion", "cells keep their lines"),
+    )?;
     assert!(weaker.contains("\nsimilar    f-0001 finding stated ingest \"Spans need ruling lines\"\n"));
     assert!(!weaker.contains("f-0002"));
     let cells = added(&call, "finding", "Cells need ruling lines", Arguments::default())?;
@@ -236,6 +242,7 @@ fn links_come_from_parent_from_after_blocks_and_link_items() -> Result<(), Box<d
     }
     let call = named(&setting, "a", NOW);
     let more = titled("task", "Merge cells")
+        .with("criterion", "merged cells load")
         .with("parent", "g-0001")
         .with("after", list(&["t-0001"]))
         .with("blocks", list(&["t-0002"]))
@@ -253,6 +260,7 @@ fn links_come_from_parent_from_after_blocks_and_link_items() -> Result<(), Box<d
         .collect();
     assert_eq!(blockers, ["t-0001"]);
     let closing = titled("task", "Close the loop")
+        .with("criterion", "the loop closes")
         .with("blocks", list(&["t-0001"]))
         .with("after", list(&["t-0002"]));
     let refused = act(&ADD, &call, closing).err();
@@ -304,18 +312,35 @@ fn warnings_name_missing_evidence_a_new_area_and_no_area() -> Result<(), Box<dyn
         "\n! no evidence yet: add it with hypha update {id} --refs <file#L10-20>\n! new area eval, beside ingest/pdf: if \
          you meant one of those, hypha update {id} --area <area>\n"
     )));
-    let known = act(&ADD, &call, titled("task", "Parse scans").with("area", "ingest"))?;
-    assert!(!known.contains("! "));
+    let goal = Node {
+        criterion: "every table loads".to_owned(),
+        ..Node::new("g-0001", Kind::Goal, "Tables load")
+    };
+    seed(&setting, goal, "human")?;
+    let known = titled("task", "Parse scans")
+        .with("area", "ingest")
+        .with("parent", "g-0001")
+        .with("criterion", "scans parse");
+    let known = act(&ADD, &call, known)?;
+    assert!(!known.contains("! "), "{known}");
     let task = mint(Kind::Task, 3, 0, 1)?;
-    let unplaced = act(&ADD, &call, titled("task", "Load the warehouse"))?;
+    let unplaced = act(
+        &ADD,
+        &call,
+        titled("task", "Load the warehouse").with("criterion", "rows arrive"),
+    )?;
     assert!(unplaced.contains(&format!(
         "\n! no area: hypha update {task} --area <area> puts it on the map\n"
     )));
     let derived = titled("finding", "Spans break the parser").with("from", list(&["f-0001"]));
     let evident = act(&ADD, &call, derived.with("area", "ingest/pdf"))?;
     assert!(!evident.contains("! "));
-    let goal = act(&ADD, &call, titled("goal", "Tables reach the warehouse"))?;
-    assert!(!goal.contains("! "));
+    let goal = act(
+        &ADD,
+        &call,
+        titled("goal", "Tables reach the warehouse").with("criterion", "rows arrive"),
+    )?;
+    assert!(!goal.contains("! "), "{goal}");
     Ok(())
 }
 
@@ -335,14 +360,21 @@ fn a_taken_id_is_tried_again_until_none_is_left() -> Result<(), Box<dyn Error>> 
         &call,
         "task",
         "Parse tables",
-        Arguments::default().with("distinct", true),
+        Arguments::default()
+            .with("distinct", true)
+            .with("criterion", "tables parse"),
     )?;
     assert_eq!(next, mint(Kind::Task, 11, 0, 1)?);
     for attempt in 2..8 {
         let id = mint(Kind::Task, 11, 0, attempt)?;
         seed(&setting, Node::new(&id, Kind::Task, "Taken"), "b")?;
     }
-    let exhausted = act(&ADD, &call, titled("task", "Parse cells")).err();
+    let exhausted = act(
+        &ADD,
+        &call,
+        titled("task", "Parse cells").with("criterion", "cells parse"),
+    )
+    .err();
     assert_eq!(
         exhausted.map(|failure| (failure.code, failure.message.lines().next().map(str::to_owned))),
         Some((Code::Exists, Some("no free id: run the command again".to_owned())))
