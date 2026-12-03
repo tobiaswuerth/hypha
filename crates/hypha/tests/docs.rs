@@ -23,6 +23,21 @@ const ADDITIONS: [&str; 2] = ["hypha add task \"", "hypha add goal \""];
 const CRITERION: &str = "--criterion";
 const PAGE: &str = "crates/web/page/";
 const SCRIPT: &str = ".js";
+const AGNOSTIC: &str = "crates/hypha/tests/docs.rs";
+const HARNESSES: [&str; 12] = [
+    "anthropic",
+    "chatgpt",
+    "claude",
+    "codex",
+    "copilot",
+    "gemini",
+    "gpt",
+    "haiku",
+    "openai",
+    "opus",
+    "sonnet",
+    "windsurf",
+];
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -148,6 +163,22 @@ fn mentions(text: &str) -> Vec<String> {
         .collect()
 }
 
+fn harnesses(path: &str, text: &str) -> Vec<String> {
+    text.lines()
+        .enumerate()
+        .flat_map(|(number, line)| {
+            line.split(|character: char| !character.is_ascii_alphanumeric())
+                .filter(|word| HARNESSES.contains(&word.to_ascii_lowercase().as_str()))
+                .map(move |word| {
+                    format!(
+                        "{path}:{}: {word} names one agent harness or model: Hypha works with any, so describe the \
+                         contract instead",
+                        number + 1
+                    )
+                })
+        })
+        .collect()
+}
 fn links(text: &str) -> Vec<String> {
     text.split(LINKED)
         .skip(1)
@@ -316,6 +347,34 @@ fn a_link_is_judged_by_where_it_leads() {
                  crates/gone.md"
                     .to_owned()
             ),
+        ]
+    );
+}
+
+#[test]
+fn the_repository_names_no_agent_harness_or_model() -> Result<(), Box<dyn Error>> {
+    let root = root();
+    let mut named = Vec::new();
+    for path in tracked(&root)?.into_iter().filter(|path| path != AGNOSTIC) {
+        if let Ok(text) = fs::read_to_string(root.join(&path)) {
+            named.extend(harnesses(&path, &text));
+        }
+    }
+    assert_eq!(named, Vec::<String>::new());
+    Ok(())
+}
+
+#[test]
+fn a_harness_or_a_model_is_named_wherever_it_stands() {
+    let text = "Start it in Claude Code\nor .claude/settings.json beside CLAUDE.md\nmove the cursor, not GPT-4";
+    let fix = "names one agent harness or model: Hypha works with any, so describe the contract instead";
+    assert_eq!(
+        harnesses("a.md", text),
+        [
+            format!("a.md:1: Claude {fix}"),
+            format!("a.md:2: claude {fix}"),
+            format!("a.md:2: CLAUDE {fix}"),
+            format!("a.md:3: GPT {fix}"),
         ]
     );
 }
