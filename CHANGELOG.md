@@ -4,6 +4,10 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- Hypha installs without a toolchain. A release holds a binary for Windows on x64, for macOS on Apple silicon and on
+  Intel, and for Linux on x64 and arm64, and one command installs or updates it, as the README says under Setup. The
+  binary needs nothing installed, but on Windows the Visual C++ runtime that most systems have. Each release carries
+  its checksums, the licenses of the crates in the binary and a signed record of the workflow run that built it.
 - `hypha serve` is the server: it serves the view of every project you opened and starts their agents. For each
   project that is on, it starts fresh agents named `a1`, `a2` and so on with `hypha work`, up to the project's number
   at once, and pauses after the runs one start may spend. When nothing is left to start it says why: no goal is open,

@@ -596,3 +596,23 @@ Host header. [doi:10.1145/1315245.1315298](https://doi.org/10.1145/1315245.13152
 
 **Hypha:** the server listens on 127.0.0.1, answers only a Host of 127.0.0.1 or localhost with its port, and wants
 the token drawn at its start.
+
+## Releases
+
+### Why software signing (still) matters: trust boundaries in the software supply chain (Kalu and Davis, 2025)
+
+Argues that what a signature guarantees, where a file comes from, that it is unchanged and who answers for it, is lost
+when the file leaves its registry for a mirror, a proxy, another host or an offline transfer, unless the signature
+travels with it. [doi:10.48550/arXiv.2510.04964](https://doi.org/10.48550/arXiv.2510.04964)
+
+**Hypha:** a release carries `SHA256SUMS`, and a signed record of the workflow run that built each file, so that a
+copy from anywhere can be checked against the repository with `gh attestation verify`.
+
+### Do AI coding assistants check before they install? A pre-registered demand-side audit of trust signals in the research software supply chain (Shan, 2026)
+
+In 1,920 trials, coding assistants that installed research software opened a published trust signal in 9 and ran a
+command that verifies one in none, whichever signal was there and whatever the model cost; the check has to be built
+into the program that installs. [doi:10.48550/arXiv.2609.07754](https://doi.org/10.48550/arXiv.2609.07754)
+
+**Hypha:** the install scripts check the download against the checksums of its release themselves and refuse a file
+that differs, since neither a person nor an agent that runs them can be counted on to.

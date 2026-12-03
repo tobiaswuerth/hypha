@@ -8,6 +8,7 @@ use hypha_store::{FILE, FOLDER, LAYOUT, Site, create, find, read};
 use hypha_testkit::fresh;
 use rusqlite::Connection;
 
+const FROZEN: &str = "tests/layouts";
 const TABLES: [&str; 8] = [
     "agent",
     "change",
@@ -123,5 +124,24 @@ fn of_two_concurrent_creations_one_creates_and_the_other_is_told_it_exists() -> 
     assert!(codes.contains(&Some(Code::Exists)));
     let site = find(&project)?;
     assert_eq!(version(&site.store)?, i64::try_from(LAYOUT.len())?);
+    Ok(())
+}
+
+#[test]
+fn every_layout_step_is_its_frozen_copy_byte_for_byte() -> Result<(), Box<dyn Error>> {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(FROZEN);
+    let copies: Vec<String> = (1..=LAYOUT.len())
+        .map(|step| fs::read_to_string(folder.join(format!("{step:04}.sql"))).unwrap_or_default())
+        .collect();
+    assert_eq!(
+        copies, LAYOUT,
+        "a step of LAYOUT differs from its copy in {FROZEN}: a released step is never edited, so undo the change and \
+         add what the store needs as a new step, with its copy as the next file there"
+    );
+    assert_eq!(
+        fs::read_dir(&folder)?.count(),
+        LAYOUT.len(),
+        "{FROZEN} holds a file that is no step of LAYOUT: remove it, or add its step"
+    );
     Ok(())
 }

@@ -1,0 +1,20 @@
+# The licenses a crate inside the released binary may have, and the systems a release is built for. The release
+# workflow writes THIRD-PARTY-NOTICES from it with `cargo about generate`. deny.toml accepts the same licenses for
+# every crate in Cargo.lock.
+
+# Where a crate offers several of them, the notices name the first in this order.
+accepted = ["MIT", "Apache-2.0", "Unicode-3.0", "Zlib"]
+targets = [
+    "aarch64-apple-darwin",
+    "aarch64-unknown-linux-musl",
+    "x86_64-apple-darwin",
+    "x86_64-pc-windows-msvc",
+    "x86_64-unknown-linux-musl",
+]
+
+# Only what ends up in the binary: neither the crates that build it nor the ones that test it.
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+
+# Hypha's own crates carry the LICENSE of the repository, which every archive holds beside the notices.
+private = { ignore = true }

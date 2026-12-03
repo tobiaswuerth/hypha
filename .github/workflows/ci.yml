@@ -1,6 +1,7 @@
 name: CI
 
-# The gate on every system, as `cargo xtask gate` runs it locally, and an audit of the workflows.
+# The gate on every system, as `cargo xtask gate` runs it locally, an audit of the workflows, and the license and the
+# source of every crate.
 on:
   pull_request:
   push:
@@ -69,15 +70,41 @@ jobs:
       - name: zizmor, with the policy of .github/zizmor.yml
         run: pipx run --spec zizmor==1.33.1 zizmor --offline .
 
+  licenses:
+    # Every crate Cargo.lock names comes from crates.io, under a license deny.toml accepts. Dependabot does not move
+    # the version: it is a release at least a week old, moved by hand.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The toolchain rust-toolchain.toml names
+        run: rustup toolchain install
+      - name: cargo-deny, held to its checksum
+        env:
+          VERSION: "0.22.1"
+          SHA256: 13f7e825e9cb811c2f8de63f29b0f45851dfb53004029f0f2501af524728364d
+        run: |
+          name="cargo-deny-$VERSION-x86_64-unknown-linux-musl"
+          tarball="$RUNNER_TEMP/$name.tar.gz"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --output "$tarball" \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/$VERSION/$name.tar.gz"
+          echo "$SHA256  $tarball" | sha256sum --check
+          tar --extract --gzip --file "$tarball" --directory "$RUNNER_TEMP" --strip-components 1 "$name/cargo-deny"
+          "$RUNNER_TEMP/cargo-deny" --locked check licenses sources
+
   gates:
-    # One required check for the whole matrix and the audit of the workflows, so that the matrix may change.
+    # One required check for the whole matrix, the audit of the workflows and the licenses, so that the matrix may
+    # change.
     if: always()
-    needs: [gate, workflows]
+    needs: [gate, workflows, licenses]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: The gate passed on every system, and the workflows passed their audit
+      - name: The gate passed on every system, the workflows passed their audit, and every crate its license check
         env:
           GATE: ${{ needs.gate.result }}
           WORKFLOWS: ${{ needs.workflows.result }}
-        run: test "$GATE" = success && test "$WORKFLOWS" = success
+          LICENSES: ${{ needs.licenses.result }}
+        run: test "$GATE" = success && test "$WORKFLOWS" = success && test "$LICENSES" = success
