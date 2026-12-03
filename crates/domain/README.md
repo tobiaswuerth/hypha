@@ -6,7 +6,7 @@ store's health, and how answers and failures read.
 ## Inputs & outputs
 
 - In: values the other crates observed or were given: `Node`, `Link`, `Claim`, `Checkpoint`, `Change`, `Agent`,
-  `Lease`, the time `now` and an `entropy` value as numbers, an `Observation` of the store, a worktree's `.git` file.
+  `Lease`, `Run`, the time `now` and an `entropy` value as numbers, an `Observation` of the store, a worktree's `.git` file.
 - Out: decisions (`Ok` or a `Failure` whose message names the fix), ids, ranked `Candidate`s, and text: one line per
   node, headers, durations, cut lists, sections, the delta, the orientation, a shown node, found nodes, the outcome of
   a change and the store's concerns.
@@ -138,6 +138,9 @@ store's health, and how answers and failures read.
 - `render::outcomes`: the answer of `add`, `update` and `hint` (`added <header>`, notes, links, effects, similar
   nodes, warnings), and the texts that change rows and answers share: a link, a supersession, review marks with their
   cause (at most `MOST_DELTA` (8) nodes), an answered or reopened question, a freed claim, a new area, no area.
+- `render::runs`: the answers about `hypha run`: `running`, `busy` (a second run of a name, with how to end the first),
+  `asked`, `absent`, `ended` (with the exit code, or by a signal) and `stopped`; a run's record lasts `RUN_SECONDS`
+  (30) past its last beat.
 - `render::hooks`: the JSON Claude Code reads from a hook: `denied` refuses a tool call, `blocked` the end of a turn,
   each with its reason written as a JSON string.
 - `health`: compares SQLite's version with `LEAST_SQLITE` (3.51.3) and the journal mode with `JOURNAL` (`wal`).

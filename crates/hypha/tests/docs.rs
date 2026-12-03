@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::str::Chars;
 
-use hypha_app::{SERVE, VERBS, WEB};
+use hypha_app::{RUN, SERVE, VERBS, WEB};
 
 const MANIFEST: &str = "Cargo.toml";
 const MEMBERS: &str = "members = [";
@@ -216,7 +216,7 @@ fn every_member_of_the_workspace_has_a_tracked_readme() -> Result<(), Box<dyn Er
 #[test]
 fn every_hypha_command_in_the_docs_and_the_messages_is_a_verb() -> Result<(), Box<dyn Error>> {
     let root = root();
-    let known: Vec<&str> = VERBS.iter().map(|verb| verb.name).chain([SERVE, WEB]).collect();
+    let known: Vec<&str> = VERBS.iter().map(|verb| verb.name).chain([SERVE, WEB, RUN]).collect();
     let names = known.join(", ");
     let mut unknown = Vec::new();
     for path in tracked(&root)?.into_iter().filter(|path| prose(path) || shipped(path)) {

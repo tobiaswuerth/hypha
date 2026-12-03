@@ -40,6 +40,10 @@ from or held to.
 - `guard` answers Claude Code's hooks for a named caller: it reads the caller's claims with their last checkpoint and
   answers as domain `guard` decides, a refused edit (`--stop`: a refused end of turn) as the JSON of domain
   `render::hooks`, or nothing to let it pass. An unnamed caller always passes, and the guard writes nothing.
+- `supervise` watches the command of `hypha run`: `begin` records the run under a name an agent may act under, or
+  refuses one that runs, then the binary's `Process` starts the command; each beat polls it, extends the record with
+  `beat` and ends the command when `stop` asked; `finish` removes the record however the command ended. The verb
+  `stop` sets the flag of a live run, so that the next beat ends its command.
 - `orient` reads the actor's claims with their last checkpoint (late ones aside) and the nodes derived from them
   since the claim, questions to the actor, active hints, open goals with their tasks, live claims of others with
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain

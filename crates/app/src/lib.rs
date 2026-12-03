@@ -6,6 +6,7 @@ mod perform;
 mod plan;
 mod ready;
 mod renew;
+mod runs;
 mod survey;
 mod table;
 mod tail;
@@ -22,6 +23,7 @@ use hypha_store::{Site, sqlite};
 pub use given::{Arguments, Given};
 pub use perform::perform;
 pub use renew::{depart, integrity, renew};
+pub use runs::{BEAT_MILLISECONDS, Process, beat, begin, finish, supervise};
 pub use table::{Context, Form, Opening, Parameter, Salvage, Tail, Verb};
 pub use texts::{INSTRUCTIONS, SETUP};
 pub use verbs::add::ADD;
@@ -36,16 +38,18 @@ pub use verbs::orient::ORIENT;
 pub use verbs::review::REVIEW;
 pub use verbs::show::SHOW;
 pub use verbs::status::STATUS;
+pub use verbs::stop::STOP;
 pub use verbs::update::UPDATE;
 pub use view::{MOST_CHANGES, Snapshot, detail, snapshot};
 
 pub const HUMAN: &str = "human";
 pub const SERVE: &str = "mcp";
 pub const WEB: &str = "web";
+pub const RUN: &str = "run";
 pub const CLI_LEASE_SECONDS: i64 = 3_600;
 pub const MCP_LEASE_SECONDS: i64 = 900;
-pub const VERBS: [Verb; 13] = [
-    INIT, ORIENT, NEXT, SHOW, FIND, ADD, UPDATE, CHECKPOINT, CONCLUDE, REVIEW, STATUS, HINT, GUARD,
+pub const VERBS: [Verb; 14] = [
+    INIT, ORIENT, NEXT, SHOW, FIND, ADD, UPDATE, CHECKPOINT, CONCLUDE, REVIEW, STATUS, HINT, GUARD, STOP,
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]

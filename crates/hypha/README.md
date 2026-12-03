@@ -17,12 +17,15 @@ MCP server or the web view, writes the answer and sets the exit code.
 - Opens the web view (`hypha web`) in the working folder on the port given, prints its address with
   `hypha web: open <address> in your browser; ...` as soon as it listens, and serves it until the page stops it; the
   view calls `now` for every call and `entropy` for its token and for every project it creates.
+- Supervises `hypha run <name> -- <command>` through app `supervise` with `Os`, the process it starts with
+  `std::process`: the command gets `HYPHA_AGENT` set to the name and this terminal, `Os` polls it, ends and reaps
+  it when the run is asked to stop, and sleeps `BEAT_MILLISECONDS` between beats.
 - `now` is the unix time in seconds; `entropy` hashes the nanoseconds since the epoch with a fresh `RandomState`.
 - Takes an empty `HYPHA_AGENT` as no name: a command then acts as the human.
 
 ## Notes
 
-- The only shipped crate that may read the environment, a clock or randomness, or set the exit code. It writes a
+- The only shipped crate that may read the environment, a clock or randomness, start a process, or set the exit code. It writes a
   command's answer to stdout or stderr; `mcp` serves MCP over stdin and stdout itself and waits on a tokio timer for
   the heartbeat.
 - Its tests run the built binary, as a command, as an MCP server and as the web view, and hold the docs and messages

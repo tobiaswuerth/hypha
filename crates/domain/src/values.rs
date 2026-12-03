@@ -204,6 +204,15 @@ impl Agent {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Run {
+    pub name: String,
+    pub command: String,
+    pub started_at: i64,
+    pub until: i64,
+    pub stop: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Lease {
     pub name: String,
     pub owner: String,

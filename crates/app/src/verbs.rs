@@ -10,4 +10,5 @@ pub mod orient;
 pub mod review;
 pub mod show;
 pub mod status;
+pub mod stop;
 pub mod update;

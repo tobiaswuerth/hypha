@@ -31,6 +31,10 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   current store writes nothing. A store with more steps than this binary knows is refused (`upgrade hypha`).
 - `LAYOUT` step 1: the tables `node`, `link`, `change` (with `seq`), `checkpoint`, `agent` and `lease`, and the
   full-text index `node_text` over title and body, kept by triggers.
+- `LAYOUT` step 2: the table `run`, one row per agent that `hypha run` watches: name, command, start, the time its
+  record lasts until (`until`) and whether it was asked to stop. `start_run` takes a name that is free or whose record
+  ran out, `beat_run` extends a record and answers its stop flag (`None` once it is gone), `stop_run` sets the flag
+  of a live run, `end_run` removes it, and `runs` lists the live ones.
 - `write` runs its closure in `BEGIN IMMEDIATE` and commits on `Ok`; an `Err` rolls everything back. `read` runs a
   deferred transaction on a connection that cannot write.
 - `Ledger` reads: a node, nodes by `Filter` (kind, status, area and the areas below it, owner, author, recipient, a

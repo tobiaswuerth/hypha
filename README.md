@@ -102,6 +102,12 @@ servers it starts, so check that `hypha orient` names the agent under `YOU`. Wit
 nickname such as `amber-fox-7k2q`, which lasts only as long as the process. When two processes act under one name,
 their answers warn of it.
 
+`hypha run <name> -- <command>` starts an agent in the terminal you are in: it runs the command, such as `claude`,
+with `HYPHA_AGENT` set to the name, keeps a record of the run while it beats, and says how the command ended.
+`hypha stop <name>` ends the command from anywhere: the next beat, within seconds, ends the process, since asking a
+running agent to stop does not reliably stop it. The agent's claims stay until their leases run out, so that another
+agent can take over its tasks. Ctrl+C in that terminal ends `hypha run` together with the command it watches.
+
 On the command line, `HYPHA_AGENT` names the caller as well: an agent that works through a terminal sets it there,
 and you set `HYPHA_AGENT=human` to claim a task yourself.
 
@@ -122,6 +128,7 @@ and you set `HYPHA_AGENT=human` to claim a task yourself.
 | `hypha status` | What are the agents doing, and what needs me? | you |
 | `hypha hint` | Tell one agent or all of them what to look at | you |
 | `hypha guard` | Answer Claude Code's hooks: a named agent edits only under a live claim, and stops only after a checkpoint | you |
+| `hypha stop` | End the command that hypha run started for an agent | you |
 
 `hypha mcp` serves the agents' commands as tools over stdin and stdout, with a schema built from each command's
 parameters. Every agent's harness starts its own; it renews the agent's claims every 5 minutes while it runs. The

@@ -1,13 +1,16 @@
+mod supervise;
+
 use std::env;
 use std::hash::{BuildHasher, RandomState};
 use std::io::{self, Write};
 use std::process::ExitCode;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use hypha_app::{CLI_LEASE_SECONDS, Call, MCP_LEASE_SECONDS, Setting, perform};
+use hypha_app::{CLI_LEASE_SECONDS, Call, MCP_LEASE_SECONDS, Setting, perform, supervise};
 use hypha_cli::{Invocation, Message, answer, parse};
 use hypha_mcp::serve;
 use hypha_web::open;
+use supervise::Os;
 
 const AGENT: &str = "HYPHA_AGENT";
 
@@ -27,6 +30,9 @@ fn main() -> ExitCode {
                 ));
                 web.serve()
             }))
+        }
+        Invocation::Supervise(name, command) => {
+            answer(supervise(&setting(CLI_LEASE_SECONDS), &name, &command, &Os::default()))
         }
         Invocation::Run(verb, given) => {
             let call = Call::new(setting(CLI_LEASE_SECONDS), now(), entropy(), given);

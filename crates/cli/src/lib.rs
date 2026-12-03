@@ -4,16 +4,17 @@ mod reading;
 use core::fmt::Display;
 
 use clap::ArgMatches;
-use hypha_app::{Arguments, VERBS, Verb, WEB};
+use hypha_app::{Arguments, RUN, VERBS, Verb, WEB};
 use hypha_domain::answers::Failure;
 
-pub use command::{PORT, command};
+pub use command::{COMMAND, NAMED, PORT, command};
 pub use reading::arguments;
 
 pub const NAME: &str = "hypha";
 pub const ABOUT: &str = "A shared graph of tasks and knowledge for agents";
 pub const SERVING: &str = "Serve the agents' tools over stdio, as an MCP server";
 pub const VIEWING: &str = "Serve a live view of your projects in the browser, on this machine only";
+pub const RUNNING: &str = "Run a command as a named agent in this terminal, until it ends or hypha stop ends it";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Message {
@@ -26,6 +27,7 @@ pub enum Invocation {
     Run(&'static Verb, Arguments),
     Serve,
     Web(u16),
+    Supervise(String, Vec<String>),
     Say(Message),
 }
 
@@ -53,6 +55,16 @@ pub fn parse_with(verbs: &'static [Verb], line: &[String]) -> Invocation {
 fn invocation(verbs: &'static [Verb], name: &str, chosen: &ArgMatches) -> Invocation {
     if name == WEB {
         return Invocation::Web(chosen.get_one::<u16>(PORT).copied().unwrap_or_default());
+    }
+    if name == RUN {
+        let agent = chosen.get_one::<String>(NAMED).cloned().unwrap_or_default();
+        let command = chosen
+            .get_many::<String>(COMMAND)
+            .into_iter()
+            .flatten()
+            .cloned()
+            .collect();
+        return Invocation::Supervise(agent, command);
     }
     let verb = verbs.iter().find(|verb| verb.name == name);
     verb.map_or(Invocation::Serve, |verb| Invocation::Run(verb, arguments(verb, chosen)))

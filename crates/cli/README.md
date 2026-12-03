@@ -5,13 +5,14 @@ Translates a command line into an `Invocation`, and a use case's outcome into a 
 ## Inputs & outputs
 
 - In: the arguments as strings; the `Result` of a use case.
-- Out: an `Invocation` (`Run` a verb with its `Arguments`, `Serve` MCP, serve the `Web` view on a port, or `Say` a
-  message); a `Message` (its text, and whether it failed).
+- Out: an `Invocation` (`Run` a verb with its `Arguments`, `Serve` MCP, serve the `Web` view on a port, `Supervise` a
+  named agent's command, or `Say` a message); a `Message` (its text, and whether it failed).
 
 ## Core functionality
 
-- Builds the command with clap's builder from `VERBS`: a subcommand per verb with its summary, `mcp`, and `web` with
-  `--port` (a `u16`, 0 unless given, which picks a free port).
+- Builds the command with clap's builder from `VERBS`: a subcommand per verb with its summary, `mcp`, `web` with
+  `--port` (a `u16`, 0 unless given, which picks a free port), and `run <name> <command>...`, whose command takes
+  every word after the name, hyphens included, best after `--`.
 - Each parameter becomes an argument: positional ones in their order, the others as `--<name>`. A `Flag` is a switch,
   a `Number` an `i64` (negative ones pass, for `app` to refuse with the parameter's summary), a `List` an option given
   once per item (no splitting at commas), a `Choice` a value with its possible values.

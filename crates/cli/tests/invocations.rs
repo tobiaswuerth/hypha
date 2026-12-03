@@ -1,5 +1,5 @@
-use hypha_app::{Arguments, Form, Given, ORIENT, Parameter, SERVE, VERBS, Verb, WEB};
-use hypha_cli::{Invocation, Message, NAME, SERVING, VIEWING, answer, parse, parse_with};
+use hypha_app::{Arguments, Form, Given, ORIENT, Parameter, RUN, SERVE, VERBS, Verb, WEB};
+use hypha_cli::{Invocation, Message, NAME, RUNNING, SERVING, VIEWING, answer, parse, parse_with};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::KIND_NAMES;
 
@@ -38,14 +38,18 @@ fn invoked(arguments: &[&str]) -> Invocation {
 fn probed(arguments: &[&str]) -> Option<Arguments> {
     match parse_with(&PROBES, &line(arguments)) {
         Invocation::Run(verb, given) if verb.name == PROBE.name => Some(given),
-        Invocation::Run(..) | Invocation::Serve | Invocation::Web(_) | Invocation::Say(_) => None,
+        Invocation::Run(..)
+        | Invocation::Serve
+        | Invocation::Web(_)
+        | Invocation::Supervise(..)
+        | Invocation::Say(_) => None,
     }
 }
 
 fn said_by(verbs: &'static [Verb], arguments: &[&str]) -> Message {
     match parse_with(verbs, &line(arguments)) {
         Invocation::Say(message) => message,
-        Invocation::Run(..) | Invocation::Serve | Invocation::Web(_) => Message {
+        Invocation::Run(..) | Invocation::Serve | Invocation::Web(_) | Invocation::Supervise(..) => Message {
             text: String::new(),
             failed: false,
         },
@@ -86,6 +90,29 @@ fn web_serves_the_view_on_a_free_port_or_the_one_given() {
     }
     let help = said_by(&VERBS, &[WEB, "--help"]);
     assert!(help.text.contains("--port <port>") && help.text.contains("0 picks a free one"));
+}
+
+#[test]
+fn run_supervises_a_named_command_with_its_own_arguments() {
+    let words = |line: &[&str]| line.iter().map(|&word| word.to_owned()).collect::<Vec<String>>();
+    for given in [
+        [RUN, "a", "--", "claude", "--model", "haiku"].as_slice(),
+        [RUN, "a", "claude", "--model", "haiku"].as_slice(),
+    ] {
+        let expected = words(&["claude", "--model", "haiku"]);
+        assert!(
+            matches!(invoked(given), Invocation::Supervise(name, command) if name == "a" && command == expected),
+            "{given:?}"
+        );
+    }
+    let without = said_by(&VERBS, &[RUN, "a"]);
+    assert!(
+        without.failed && without.text.contains("<command>..."),
+        "{}",
+        without.text
+    );
+    let help = said_by(&VERBS, &[RUN, "--help"]);
+    assert!(help.text.contains(RUNNING), "{}", help.text);
 }
 
 #[test]
