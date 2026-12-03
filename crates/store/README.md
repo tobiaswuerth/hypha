@@ -7,8 +7,9 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
 - In: a project's folder (`create`), any folder in or below a project or its git worktrees (`find`), a `Site` and a
   closure over a `Ledger` (`write`, `read`), and domain values to write: `Node`, `Link`, `Change`, `Checkpoint`,
   `Agent`, `Lease`, a `Grab` for a claim, a `Filter` for a list.
-- Out: the file `.hypha/store.db` and `.hypha/.gitignore`; a `Site` (project folder, store path, journal mode); domain
-  values read back; the failures `exists`, `missing`, `refused` and `storage`.
+- Out: the file `.hypha/store.db` and `.hypha/.gitignore`, and a project's text files written whole; a `Site`
+  (project folder, store path, journal mode); domain values read back; the failures `exists`, `missing`, `refused`
+  and `storage`.
 
 ## Core functionality
 
@@ -20,6 +21,9 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   `.gitignore` or setting `wal` fails, it removes the new store again, so that `init` can run once more.
 - `find` walks up from a folder. At a git worktree it uses the store of the main checkout when that has one (domain
   `main_checkout`); otherwise the first folder that holds `.hypha/store.db` is the project.
+- `text` reads a project file whole (`None` when it does not exist), and `put` replaces one whole: it writes a sibling
+  `<name>.hypha-new` and renames it over the file, so that a reader never sees half of it. `init` uses them for
+  `AGENTS.md`, whose owner is the project: Hypha adds to it and never deletes it.
 - Opening sets a busy timeout of `BUSY_MILLISECONDS` (5,000), `synchronous=NORMAL` and `foreign_keys=ON`, reads the
   journal mode without setting it, and reads `PRAGMA user_version`, which counts the steps of `LAYOUT` applied. Only
   when steps are missing does it take `BEGIN IMMEDIATE`, read the count again and apply them, so that opening a

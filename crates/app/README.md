@@ -32,8 +32,9 @@ from or held to.
   first call; then the changes of others since the cursor (domain `render::delta`).
 - `Call::new` makes a command-line call: the actor is `HYPHA_AGENT`, else `HUMAN`, in session 0. `in_session` makes
   it a served call: the session, and the nickname as actor when unnamed.
-- `init` creates the store and answers with the project, the store and its concerns, the MCP setup for any
-  harness (`SETUP`) and the paragraph for the instructions every agent reads (`INSTRUCTIONS`).
+- `init` creates the store, adds the Hypha section (`INSTRUCTIONS`, also the MCP server's instructions) to the
+  project's `AGENTS.md` as domain `setup` decides, and answers with the project, the store and its concerns, what it
+  wrote or kept, and how to register the server in each agent's harness (`SETUP`).
 - `orient` reads the actor's claims with their last checkpoint (late ones aside) and the nodes derived from them
   since the claim, questions to the actor, active hints, open goals with their tasks, live claims of others with
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain

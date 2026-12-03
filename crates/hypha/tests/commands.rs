@@ -29,7 +29,10 @@ fn init_creates_the_store_and_says_how_to_set_up_the_agents() -> Result<(), Box<
         .ok_or("init named no folder")?;
     assert_eq!(fs::canonicalize(named)?, fs::canonicalize(&folder)?);
     assert!(told.contains("\n  command  hypha\n  args     mcp\n"));
-    assert!(told.ends_with("set HYPHA_AGENT=<your name> first.\n"));
+    assert!(told.contains("\nAGENTS.md  created with the Hypha section every agent reads\n"));
+    assert!(told.ends_with("acts under a nickname such as amber-fox-7k2q.\n"));
+    let agents = fs::read_to_string(folder.join("AGENTS.md"))?;
+    assert!(agents.contains("Work on nothing you have not claimed."));
     Ok(())
 }
 

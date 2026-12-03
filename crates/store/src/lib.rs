@@ -1,5 +1,6 @@
 mod changes;
 mod claims;
+mod files;
 mod layout;
 mod ledger;
 mod links;
@@ -13,6 +14,7 @@ use hypha_domain::answers::{Code, Failure};
 use rusqlite::TransactionBehavior;
 
 pub use claims::Grab;
+pub use files::{put, text};
 pub use layout::LAYOUT;
 pub use ledger::Ledger;
 pub use nodes::Filter;

@@ -10,6 +10,7 @@ pub mod ranking;
 pub mod relations;
 pub mod render;
 pub mod rules;
+pub mod setup;
 pub mod statuses;
 pub mod values;
 pub mod work;

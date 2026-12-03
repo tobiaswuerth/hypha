@@ -318,6 +318,30 @@ The framework behind BM25, which ranks documents by how often and how rarely the
 **Hypha:** `find` and the check for similar nodes rank with SQLite's BM25, and a new node too like an existing one is
 refused unless marked distinct.
 
+## Instructions agents read
+
+### On the impact of AGENTS.md files on the efficiency of AI coding agents (Lulla et al., 2026)
+
+On 124 pull requests, coding agents with an AGENTS.md ran 29% faster and wrote 17% fewer output tokens, at about the
+same completion rate. [doi:10.48550/arXiv.2601.20404](https://doi.org/10.48550/arXiv.2601.20404)
+
+**Hypha:** `hypha init` writes the steps agents follow into the project's `AGENTS.md`, where the harness reads them
+every session.
+
+### Evaluating AGENTS.md: are repository-level context files helpful for coding agents? (Gloaguen et al., 2026)
+
+Context files did not raise task success in general and cost 20% more, but agents followed their instructions well:
+they help with practices the agent cannot guess, not with overviews. [doi:10.48550/arXiv.2602.11988](https://doi.org/10.48550/arXiv.2602.11988)
+
+**Hypha:** the section holds only Hypha's procedure, seven short steps, and no description of the project.
+
+### When instruction files go stale: documentation debt and hidden cost in coding agents (Mehtiyev et al., 2026)
+
+Agents follow a stale instruction when it bears on their task, and none of them repaired the file. [doi:10.48550/arXiv.2611.09802](https://doi.org/10.48550/arXiv.2611.09802)
+
+**Hypha:** the section and the MCP server's instructions are one text, so they cannot drift apart, and markers let a
+later version replace the section.
+
 ## People in the loop
 
 ### Principles of mixed-initiative user interfaces (Horvitz, 1999)

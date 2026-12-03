@@ -4,6 +4,11 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- `hypha init` adds a Hypha section to `AGENTS.md`, the instructions file agents of many harnesses read: the steps
+  every agent follows, also what the MCP server tells agents when they connect, keeping what the file holds.
+- The instructions agents get are a numbered loop: orient, claim before working, plan in broad steps and split what
+  is too big, record as you go, checkpoint, conclude with a finding, read what changed; each step when it happens,
+  never later.
 - A task splits into parts as the work shows it is too big: `hypha add task "<part>" --parent <task>` makes the task
   wait on its open parts, so that nobody claims it meanwhile, and the agent that split it hands it back with `hypha
   conclude --release`, no checkpoint needed. A task with open parts is not concluded, and when its last part settles,
