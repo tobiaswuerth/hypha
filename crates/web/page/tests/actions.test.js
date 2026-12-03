@@ -13,12 +13,14 @@ import {
   press,
   SHOP,
   sample,
+  settle,
   shown,
   submit,
   text,
 } from './fake.js';
 
 /** @typedef {import('./fake.js').Route} Route */
+/** @typedef {import('./fake.js').Reply} Reply */
 
 test('a folder typed in opens its project, and an empty one is asked for', async () => {
   const page = await opened();
@@ -86,6 +88,41 @@ test('stop asks first, then stops the view and its polling', async () => {
   await page.timers[0]?.();
   assert.equal(page.calls.length, before);
   assert.equal(page.timers.length, 1);
+});
+
+/**
+ * @param {boolean} answered
+ * @returns {Promise<string>}
+ */
+async function stoppedWhileLooking(answered) {
+  /** @type {{ resolve: (reply: Reply) => void, reject: (failure: Error) => void }[]} */
+  const held = [];
+  /** @type {Route} */
+  let answering = looking({ [SHOP]: sample });
+  const page = await opened({
+    '/api/look': (body) => answering(body),
+    '/api/quit': () => ({ body: { text: 'stopped: run hypha web to start the view again' } }),
+  });
+  answering = () =>
+    new Promise((resolve, reject) => {
+      held.push({ resolve, reject });
+    });
+  const ticking = page.timers[0]?.();
+  await settle();
+  await click(page.window, '#stop');
+  const [look] = held;
+  if (answered) {
+    look?.resolve({ body: sample });
+  } else {
+    look?.reject(new TypeError('Failed to fetch'));
+  }
+  await ticking;
+  return text(page.window, '#live');
+}
+
+test('a look still on its way when the view stops leaves the view stopped', async () => {
+  assert.equal(await stoppedWhileLooking(true), 'stopped');
+  assert.equal(await stoppedWhileLooking(false), 'stopped');
 });
 
 test('an id shows its node in the side panel, whose ids lead on, and the panel closes', async () => {
