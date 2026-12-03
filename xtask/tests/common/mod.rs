@@ -1,4 +1,4 @@
-use xtask::pinned::{ALIAS, LINTS};
+use xtask::pinned::{ALIAS, LINKS, LINTS};
 use xtask::shape::violations;
 use xtask::workspace::{Member, Source, Workspace};
 
@@ -40,7 +40,7 @@ pub fn sound(app: &[(&str, &str)], store: &[(&str, &str)]) -> Workspace {
     );
     Workspace {
         manifest: format!("{MEMBERS}\n{LINTS}\n{RELEASE}\n{LAYERS}"),
-        config: format!("[alias]\nxtask = \"{ALIAS}\"\n"),
+        config: format!("{LINKS}[alias]\nxtask = \"{ALIAS}\"\n"),
         clippy_files: Vec::new(),
         cargo_files: Vec::new(),
         members: vec![app, store],

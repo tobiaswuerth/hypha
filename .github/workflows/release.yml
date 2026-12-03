@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/release.yml
+      - .cargo/config.toml
       - release/**
       - about.toml
       - Cargo.lock
@@ -142,7 +143,8 @@ jobs:
       TARGET: ${{ matrix.target }}
       VERSION: ${{ needs.plan.outputs.version }}
       # How each target links, so that the binary runs where nothing is installed for it: musl in place of the
-      # system's C library on Linux, and macOS from version 11 on. On Windows it asks for the Visual C++ runtime.
+      # system's C library on Linux, and macOS from version 11 on. On Windows, .cargo/config.toml links the C runtime
+      # in.
       CC_x86_64_unknown_linux_musl: musl-gcc
       CC_aarch64_unknown_linux_musl: musl-gcc
       MACOSX_DEPLOYMENT_TARGET: "11.0"
@@ -164,11 +166,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends musl-tools
       - run: cargo build --release --locked --package hypha --target "$TARGET"
-      - name: The binary needs nothing installed, on Linux and macOS
-        if: runner.os != 'Windows'
+      - name: The binary needs nothing installed
         run: |
           binary="target/$TARGET/release/hypha"
           case "$RUNNER_OS" in
+            Windows)
+              imports="$("$(rustc --print target-libdir)/../bin/llvm-readobj" --coff-imports "$binary.exe")"
+              grep 'Name: ' <<< "$imports" | sort --unique
+              if grep --quiet --ignore-case --extended-regexp 'Name: (vcruntime|msvcp|ucrtbase|api-ms-win-crt)' \
+                <<< "$imports"; then
+                echo "::error::hypha.exe needs the Visual C++ runtime: link the C runtime in, as .cargo/config.toml" \
+                  "does for this target"
+                exit 1
+              fi
+              ;;
             Linux)
               kind="$(file "$binary")"
               echo "$kind"

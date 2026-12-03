@@ -34,6 +34,8 @@ pub const PROFILES: &str = "profile";
 pub const OVERFLOW: &str = "overflow-checks";
 pub const ALIASED: [&str; 2] = ["alias", "xtask"];
 pub const ALIAS: &str = "run --quiet --locked --package xtask --";
+pub const LINKED: [&str; 3] = ["target", "x86_64-pc-windows-msvc", "rustflags"];
+pub const LINKS: &str = "[target.x86_64-pc-windows-msvc]\nrustflags = [\"-C\", \"target-feature=+crt-static\"]\n";
 pub const LOOSENING: [&str; 2] = ["rustflags", "clippy_conf_dir"];
 pub const ALLOWING: &str = "-A";
 pub const FLAGS: [&str; 2] = ["--allow", "--cap-lints"];
@@ -75,15 +77,29 @@ pub fn check(root: &Table, workspace: &Workspace) -> Vec<Violation> {
             ),
         ));
     }
-    let flags = numbered(&workspace.config).flat_map(|(number, line)| {
-        line.split(|character: char| character.is_whitespace() || SEPARATORS.contains(character))
-            .filter(|word| loosens(word))
-            .map(move |word| {
-                let problem =
-                    format!("{word} can loosen the lint table for every build: remove it, or ask the maintainer");
-                violation(CONFIG, number, problem)
-            })
-    });
+    if at(&config, &LINKED) != at(&LINKS.parse::<Table>().unwrap_or_default(), &LINKED) {
+        found.push(violation(
+            CONFIG,
+            1,
+            format!(
+                "hypha.exe does not hold its C runtime, so it starts only on a Windows that has the Visual C++ \
+                 runtime: write {}",
+                LINKS.trim_end().replace('\n', " and under it ")
+            ),
+        ));
+    }
+    let linked = linked(&workspace.config);
+    let flags = numbered(&workspace.config)
+        .filter(|(number, _)| Some(*number) != linked)
+        .flat_map(|(number, line)| {
+            line.split(|character: char| character.is_whitespace() || SEPARATORS.contains(character))
+                .filter(|word| loosens(word))
+                .map(move |word| {
+                    let problem =
+                        format!("{word} can loosen the lint table for every build: remove it, or ask the maintainer");
+                    violation(CONFIG, number, problem)
+                })
+        });
     found.extend(flags);
     found.extend(workspace.clippy_files.iter().map(|path| {
         violation(
@@ -150,6 +166,13 @@ fn unchecked(table: &Table, place: &str) -> Vec<String> {
         }
     }
     found
+}
+
+fn linked(config: &str) -> Option<usize> {
+    let written: Vec<&str> = config.lines().map(str::trim).collect();
+    let approved: Vec<&str> = LINKS.lines().collect();
+    let first = written.windows(approved.len()).position(|window| window == approved)?;
+    Some(first + approved.len())
 }
 
 fn loosens(word: &str) -> bool {

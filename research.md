@@ -616,3 +616,13 @@ into the program that installs. [doi:10.48550/arXiv.2609.07754](https://doi.org/
 
 **Hypha:** the install scripts check the download against the checksums of its release themselves and refuse a file
 that differs, since neither a person nor an agent that runs them can be counted on to.
+
+### Slinky: static linking reloaded (Collberg et al., 2005)
+
+Argues that a statically linked executable is self-contained, so that its user runs the image its developer tested
+whatever libraries the system holds, and measures what that costs against dynamic linking: a fifth more storage.
+(no DOI) [USENIX ATC 2005](https://www.usenix.org/conference/2005-usenix-annual-technical-conference/slinky-static-linking-reloaded)
+
+**Hypha:** every released binary holds its C library, on Windows through the one entry of `.cargo/config.toml` that
+passes flags to the compiler, so that `hypha.exe` starts without the Visual C++ runtime and the gate tests the
+linking a release ships.

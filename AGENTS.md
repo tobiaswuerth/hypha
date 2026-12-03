@@ -106,7 +106,8 @@ runs one.
 
 Each finding says what to change: change the code. The lint table and `[workspace.metadata.layers]` in `Cargo.toml`,
 and the rules in `xtask`, change only with the maintainer's approval; the lint table together with its copy in
-`xtask/src/pinned.rs`. When you think a check is wrong, stop and ask.
+`xtask/src/pinned.rs`. So does the one entry of `.cargo/config.toml` that passes flags to the compiler, the one that
+links the C runtime into `hypha.exe`, together with its copy there. When you think a check is wrong, stop and ask.
 
 What the checks do not say for themselves:
 
@@ -158,8 +159,11 @@ The maintainer starts a release. You prepare its pull request and start nothing.
 What a release is made of:
 
 - `.github/workflows/release.yml` builds, checks, packs and publishes; `release/` holds the two install scripts and
-  the template of the notices. A pull request that changes one of them, `about.toml`, `Cargo.lock` or
-  `rust-toolchain.toml` runs the workflow as a trial that publishes nothing: read its result before you merge.
+  the template of the notices. A pull request that changes one of them, `.cargo/config.toml`, `about.toml`,
+  `Cargo.lock` or `rust-toolchain.toml` runs the workflow as a trial that publishes nothing: read its result before
+  you merge.
+- The binary needs nothing installed, and the workflow holds each build to it: musl on Linux, macOS from version 11
+  on, and on Windows the C runtime linked in by `.cargo/config.toml`, so that no build imports a Visual C++ DLL.
 - `deny.toml` and `about.toml` name the licenses a crate may have. They change only with the maintainer's approval,
   both together.
 - A released step of `LAYOUT` is never edited: a test holds each step to its copy in `crates/store/tests/layouts`,
@@ -167,9 +171,6 @@ What a release is made of:
 
 ## Before the first release
 
-- A static C runtime on Windows: `hypha.exe` still asks for the Visual C++ runtime. Linking it in takes
-  `-C target-feature=+crt-static`, a rustflag, which the pinned configuration and the test of the workflows refuse:
-  it needs the maintainer's approval.
 - With the sessions that need them: a contract snapshot of every verb, and property tests with a fixed seed.
 
 ## Setup
