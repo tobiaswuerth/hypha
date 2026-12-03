@@ -318,7 +318,8 @@ On GitHub:
   `package-lock.json`, against the known advisories. A finding fails the run, which GitHub mails; it holds up no pull
   request.
 - Dependabot opens a pull request once a month for the minor and patch updates of the crates, one for the page's
-  tools and one for the actions, each a release at least 7 days old.
+  tools and one for the actions, each a release at least 7 days old, and one for each major update but that of
+  `@types/node`, which moves by hand with Node.js.
 
 [AGENTS.md](AGENTS.md) holds the rules for changes, for agents and people alike.
 
