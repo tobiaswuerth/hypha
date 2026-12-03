@@ -240,3 +240,15 @@ impl Display for Marker {
         }
     }
 }
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Job {
+    pub n: i64,
+    pub name: String,
+    pub profile: String,
+    pub node: String,
+    pub started_at: i64,
+    pub ended_at: i64,
+    pub ending: String,
+    pub result: String,
+}

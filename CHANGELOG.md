@@ -11,6 +11,10 @@ What changed for users, newest first.
 - `hypha init` creates the store and says how to put an agent to work. It leaves the project's `AGENTS.md` alone: an
   agent learns what Hypha wants of it from the brief of its run, and the MCP server sends an agent that has a brief
   to it.
+- Every run of `hypha work` is kept in the store, with its profile, how its command ended and what it left. After
+  every second run that leaves a task without a result, the task waits on a question to you, which `hypha status`
+  lists: answer it, split the task or drop it. The store gains a table for these records the first time this version
+  opens it; an older version still running then asks to be upgraded.
 - Every command that one of Hypha's rules refuses now exits with 2, other failures with 1.
 - `hypha run <name> -- <command>` starts an agent in your terminal under that name and watches it; `hypha stop <name>`
   ends its command from anywhere within seconds. A second run of a name is refused, with how to end the first. The

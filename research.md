@@ -427,6 +427,22 @@ from 34% to 7%. [doi:10.48550/arXiv.2610.31895](https://doi.org/10.48550/arXiv.2
 
 **Hypha:** every brief names "not finished" as a normal ending, with what is done, what remains and what blocks.
 
+### Token budgets: an empirical catalog of 63 LLM-agent budget-overrun incidents, with an affine-typed Rust mitigation as a case study (Khan, 2026)
+
+A catalog of 63 confirmed production incidents in 21 orchestration frameworks, where a single retry loop could spend
+thousands of dollars before anyone noticed. [doi:10.48550/arXiv.2606.04056](https://doi.org/10.48550/arXiv.2606.04056)
+
+**Hypha:** no task is retried without end: every run is kept with what it left, and after every second run without a
+result the task stops being ready.
+
+### Oversight has a capacity: calibrating agent guards to a subjective, fatiguing human (Turan, 2026)
+
+Models a human reviewer who tires as escalations grow: past a point, more escalation makes a system less safe.
+[doi:10.48550/arXiv.2606.08919](https://doi.org/10.48550/arXiv.2606.08919)
+
+**Hypha:** a stuck task asks the human once for every two runs without a result, in one question that says what
+happened and what the choices are.
+
 ## People in the loop
 
 ### Principles of mixed-initiative user interfaces (Horvitz, 1999)

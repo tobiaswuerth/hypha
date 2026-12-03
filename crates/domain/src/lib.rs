@@ -4,6 +4,7 @@ pub mod audit;
 pub mod fields;
 pub mod health;
 pub mod ids;
+pub mod jobs;
 pub mod kinds;
 pub mod launch;
 pub mod planning;

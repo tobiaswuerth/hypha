@@ -1,0 +1,40 @@
+use hypha_domain::answers::Failure;
+use hypha_domain::values::Job;
+use rusqlite::named_params;
+
+use crate::ledger::{Ledger, job};
+
+const START: &str = "INSERT INTO job (name, profile, node, started_at)
+  VALUES (:name, :profile, :node, :started_at) RETURNING n";
+
+const END: &str = "UPDATE job SET ended_at = :ended_at, ending = :ending, result = :result
+  WHERE n = :n AND ended_at = 0";
+
+const OF: &str = "SELECT * FROM job WHERE node = ?1 ORDER BY n";
+
+impl Ledger<'_> {
+    pub fn start_job(&mut self, job: &Job) -> Result<i64, Failure> {
+        let parameters = named_params! {
+            ":name": job.name,
+            ":profile": job.profile,
+            ":node": job.node,
+            ":started_at": job.started_at,
+        };
+        let n = self.one(START, parameters, |row| row.get(0))?;
+        Ok(n.unwrap_or_default())
+    }
+
+    pub fn end_job(&mut self, job: &Job) -> Result<bool, Failure> {
+        let parameters = named_params! {
+            ":n": job.n,
+            ":ended_at": job.ended_at,
+            ":ending": job.ending,
+            ":result": job.result,
+        };
+        Ok(self.run(END, parameters)? > 0)
+    }
+
+    pub fn jobs_of(&self, node: &str) -> Result<Vec<Job>, Failure> {
+        self.all(OF, [node], job)
+    }
+}

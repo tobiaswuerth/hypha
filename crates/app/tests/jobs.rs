@@ -1,11 +1,11 @@
 mod common;
+mod workers;
 
-use std::cell::{Cell, RefCell};
 use std::error::Error;
 use std::path::Path;
 
-use common::{NOW, claim, named, project, seed};
-use hypha_app::{ADD, Arguments, CONCLUDE, Call, Process, STOP, Setting, Verb, begin, perform, work};
+use common::{NOW, claim, project, seed};
+use hypha_app::{Arguments, Call, STOP, Setting, begin, perform, work};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::PLAN;
@@ -13,112 +13,7 @@ use hypha_domain::render::jobs::REMAINING;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Checkpoint, Lease, Node};
 use hypha_store::{find, read};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Act {
-    Concludes,
-    Releases,
-    Plans,
-    Leaves,
-    Waits,
-    Absent,
-}
-
-struct Worker {
-    setting: Setting,
-    act: Act,
-    clock: Cell<i64>,
-    ended: Cell<bool>,
-    argv: RefCell<Vec<String>>,
-    brief: RefCell<String>,
-    said: RefCell<Vec<String>>,
-}
-
-impl Worker {
-    fn does(&self, name: &str, verb: &Verb, arguments: Arguments) -> Result<u32, String> {
-        let call = Call {
-            arguments,
-            ..named(&self.setting, name, self.now())
-        };
-        perform(verb, &call).map(|_| 0).map_err(|failure| failure.message)
-    }
-}
-
-impl Process for Worker {
-    type Child = u32;
-
-    fn start(&self, name: &str, command: &[String]) -> Result<u32, String> {
-        self.argv.replace(command.to_vec());
-        let file = command.last().cloned().unwrap_or_default();
-        self.brief
-            .replace(std::fs::read_to_string(file).map_err(|error| error.to_string())?);
-        let given = Arguments::default();
-        match self.act {
-            Act::Absent => Err("no such program".to_owned()),
-            Act::Leaves => Ok(0),
-            Act::Waits => self.does(name, &STOP, given.with("name", name)),
-            Act::Releases => self.does(
-                name,
-                &CONCLUDE,
-                given.with("release", true).with("remaining", "the header row"),
-            ),
-            Act::Concludes => self.does(
-                name,
-                &CONCLUDE,
-                given
-                    .with("finding", vec!["Tables parse".to_owned()])
-                    .with("refs", vec!["src/tables.rs".to_owned()]),
-            ),
-            Act::Plans => self.does(
-                name,
-                &ADD,
-                given
-                    .with("kind", "task")
-                    .with("title", "Profile the importer")
-                    .with("parent", "g-0001")
-                    .with("criterion", "a profile names the slowest step"),
-            ),
-        }
-    }
-
-    fn poll(&self, _child: &mut u32) -> Result<Option<Option<i32>>, String> {
-        let code = i32::from(self.act == Act::Leaves);
-        Ok((self.act != Act::Waits).then_some(Some(code)))
-    }
-
-    fn end(&self, _child: &mut u32) -> Result<(), String> {
-        self.ended.set(true);
-        Ok(())
-    }
-
-    fn pause(&self) {
-        self.clock.set(self.clock.get() + 1);
-    }
-
-    fn now(&self) -> i64 {
-        self.clock.get()
-    }
-
-    fn say(&self, text: &str) {
-        self.said.borrow_mut().push(text.to_owned());
-    }
-}
-
-fn worker(setting: &Setting, act: Act) -> Worker {
-    Worker {
-        setting: setting.clone(),
-        act,
-        clock: Cell::new(NOW),
-        ended: Cell::new(false),
-        argv: RefCell::new(Vec::new()),
-        brief: RefCell::new(String::new()),
-        said: RefCell::new(Vec::new()),
-    }
-}
-
-fn command() -> Vec<String> {
-    ["agent", "--prompt", "{brief}", "{file}"].map(str::to_owned).to_vec()
-}
+use workers::{Act, Worker, command, worker};
 
 fn tables(setting: &Setting) -> Result<(), Box<dyn Error>> {
     seed(setting, Node::new("t-0001", Kind::Task, "Parse tables"), "human")
@@ -390,4 +285,66 @@ fn a_task_that_cannot_be_claimed_fails_the_run_and_frees_its_name() -> Result<()
         .ok_or("worked on a task that does not exist")?;
     assert_eq!(failure.code, Code::Missing);
     free(&setting, &hand)
+}
+
+fn kept(setting: &Setting, node: &str) -> Result<Vec<[String; 4]>, Failure> {
+    let site = find(&setting.directory)?;
+    let jobs = read(&site, |ledger| ledger.jobs_of(node))?;
+    Ok(jobs
+        .into_iter()
+        .map(|job| [job.name, job.profile, job.ending, job.result])
+        .collect())
+}
+
+#[test]
+fn every_run_is_kept_with_its_profile_how_it_ended_and_what_it_yielded() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-ledger")?;
+    tables(&setting)?;
+    work(&setting, "a", None, &command(), &worker(&setting, Act::Leaves), 7)?;
+    work(&setting, "b", None, &command(), &worker(&setting, Act::Concludes), 8)?;
+    assert_eq!(
+        kept(&setting, "t-0001")?,
+        [
+            ["a", "work", "a ended with exit code 1", "nothing"].map(str::to_owned),
+            ["b", "work", "b ended with exit code 0", "concluded"].map(str::to_owned),
+        ]
+    );
+    seed(
+        &setting,
+        Node::new("g-0001", Kind::Goal, "Cut the import time"),
+        "human",
+    )?;
+    work(&setting, "a", None, &command(), &worker(&setting, Act::Plans), 9)?;
+    assert_eq!(
+        kept(&setting, "")?,
+        [["a", "plan", "a ended with exit code 0", "planned"].map(str::to_owned)]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_task_left_without_a_result_twice_waits_on_a_question_to_the_human() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-stuck")?;
+    tables(&setting)?;
+    let first = work(&setting, "a", None, &command(), &worker(&setting, Act::Leaves), 7)?;
+    assert!(!first.contains("waits on"), "{first}");
+    let second = work(&setting, "a", None, &command(), &worker(&setting, Act::Leaves), 8)?;
+    let (_, asked) = second
+        .split_once("\nt-0001 now waits on ")
+        .ok_or("the second run without a result asked nothing")?;
+    let (id, rest) = asked.split_once(',').ok_or("the answer names no question")?;
+    assert_eq!(rest, " which asks you what should change\n");
+    let question = task(&setting, id)?;
+    assert_eq!(
+        (question.kind, question.recipient.as_str(), question.title.as_str()),
+        (
+            Kind::Question,
+            "human",
+            "t-0001 has no result after 2 runs: what should change?"
+        )
+    );
+    let third = work(&setting, "a", None, &command(), &worker(&setting, Act::Concludes), 9)?;
+    assert!(third.starts_with("nothing for a to do\n"), "{third}");
+    assert_eq!(task(&setting, "t-0001")?.status, Status::Open);
+    Ok(())
 }

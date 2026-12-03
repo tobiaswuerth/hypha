@@ -1,0 +1,70 @@
+use crate::statuses::Status;
+use crate::values::{Job, Node};
+
+pub const MOST_ATTEMPTS: usize = 2;
+pub const MOST_ENDING_CHARS: usize = 400;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Yield {
+    Concluded,
+    Dropped,
+    Returned,
+    Nothing,
+    Planned,
+    Unplanned,
+}
+
+pub const YIELDS: [Yield; 6] = [
+    Yield::Concluded,
+    Yield::Dropped,
+    Yield::Returned,
+    Yield::Nothing,
+    Yield::Planned,
+    Yield::Unplanned,
+];
+
+impl Yield {
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Concluded => "concluded",
+            Self::Dropped => "dropped",
+            Self::Returned => "returned",
+            Self::Nothing => "nothing",
+            Self::Planned => "planned",
+            Self::Unplanned => "unplanned",
+        }
+    }
+}
+
+#[must_use]
+pub const fn of_task(task: &Node, held: bool) -> Yield {
+    match (held, task.status) {
+        (true, _) => Yield::Nothing,
+        (false, Status::Done) => Yield::Concluded,
+        (false, Status::Dropped) => Yield::Dropped,
+        (false, _) => Yield::Returned,
+    }
+}
+
+#[must_use]
+pub const fn of_plan(added: usize) -> Yield {
+    if added == 0 { Yield::Unplanned } else { Yield::Planned }
+}
+
+#[must_use]
+pub fn ending(how: &str) -> String {
+    how.trim().chars().take(MOST_ENDING_CHARS).collect()
+}
+
+#[must_use]
+pub fn fruitless(jobs: &[Job], task: &str) -> usize {
+    jobs.iter()
+        .filter(|job| job.node == task && job.result == Yield::Nothing.name())
+        .count()
+}
+
+#[must_use]
+pub const fn asks(fruitless: usize) -> bool {
+    fruitless > 0 && fruitless.is_multiple_of(MOST_ATTEMPTS)
+}
