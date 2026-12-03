@@ -87,6 +87,14 @@ process. When two processes act under one name, their answers warn of it.
 On the command line, `HYPHA_AGENT` names the caller as well: an agent that works through a terminal sets it there,
 and you set `HYPHA_AGENT=human` to claim a task yourself.
 
+A harness that runs commands at set moments of an agent's work can hold its agents to Hypha's steps, so that they
+keep the project current without relying on memory. Have it run `hypha orient` whenever a session starts or its
+context was summarised, so that the agent sees again what it holds; `hypha guard` before each edit of a file, which
+refuses a named agent that holds no live claim; and `hypha guard --stop` before an agent ends its turn, which refuses
+one whose claim has gone ten minutes without a checkpoint. A refusal exits with 2 and says on stderr which command
+clears it, 0 lets the action go ahead, and any other code means the guard could not decide, so that a broken store
+never stops the work. An agent without `HYPHA_AGENT`, a person at work, always passes.
+
 ## Commands
 
 | Command | Answers | For |
@@ -103,6 +111,7 @@ and you set `HYPHA_AGENT=human` to claim a task yourself.
 | `hypha review` | What in the graph needs checking or fixing? | agents and you |
 | `hypha status` | What are the agents doing, and what needs me? | you |
 | `hypha hint` | Tell one agent or all of them what to look at | you |
+| `hypha guard` | May a named agent edit now, or with --stop end its turn? A refusal exits with 2 | you |
 
 `hypha mcp` serves the agents' commands as tools over stdin and stdout, with a schema built from each command's
 parameters. Every agent's harness starts its own; it renews the agent's claims every 5 minutes while it runs. The

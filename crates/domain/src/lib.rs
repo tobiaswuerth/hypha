@@ -2,6 +2,7 @@ pub mod ago;
 pub mod answers;
 pub mod audit;
 pub mod fields;
+pub mod guard;
 pub mod health;
 pub mod ids;
 pub mod kinds;

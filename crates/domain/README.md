@@ -80,6 +80,9 @@ store's health, and how answers and failures read.
 - `setup`: what `init` writes for agents: `agents_file` adds the Hypha `section` (between `START` and `END`) to an
   `AGENTS.md`, or makes one, and leaves one that has it; `report` says whether the file was `Created`, `Appended` or
   `Kept`.
+- `guard`: the rules of `hypha guard`. `edit` refuses an edit while the agent holds no live claim, naming `hypha next
+  --claim`, or the checkpoint that renews a claim whose lease ran out; `stop` refuses the end of a turn while a claim
+  has gone `QUIET_SECONDS` (600) without a checkpoint since it was taken, naming the checkpoint or the conclusion.
 - `render`: `line` (`<id> <kind> <status> <area> "<title>"` and markers such as `[review]` or
   `[claimed by b, 12 min left]`), `header` (with `v<version>` and `p<priority>`), `cut` (`N more: <call>`),
   `section` (a label column of width 9, wider for a longer label), `number` and `tally` (`1 task, 3 findings`),

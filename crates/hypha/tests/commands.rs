@@ -37,6 +37,29 @@ fn init_creates_the_store_and_says_how_to_set_up_the_agents() -> Result<(), Box<
 }
 
 #[test]
+fn the_guard_refuses_with_exit_code_two_and_lets_an_unnamed_caller_pass() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("guard")?;
+    assert!(hypha(&folder, None).arg("init").output()?.status.success());
+    let refused = hypha(&folder, Some("a")).arg("guard").output()?;
+    assert_eq!(refused.status.code(), Some(2));
+    assert_eq!(
+        said(&refused),
+        (
+            false,
+            String::new(),
+            "error: a holds no claimed task: take one with hypha next --claim before you edit [refused]\n".to_owned()
+        )
+    );
+    let passed = (true, String::new(), String::new());
+    assert_eq!(said(&hypha(&folder, None).arg("guard").output()?), passed);
+    assert_eq!(
+        said(&hypha(&folder, Some("a")).args(["guard", "--stop"]).output()?),
+        passed
+    );
+    Ok(())
+}
+
+#[test]
 fn orient_acts_as_the_human_without_a_name_and_tells_an_agent_the_news() -> Result<(), Box<dyn Error>> {
     let folder = fresh!("orient")?;
     assert!(hypha(&folder, None).arg("init").output()?.status.success());
@@ -102,7 +125,9 @@ fn the_human_adds_and_hints_and_an_agent_finds_and_hears_it() -> Result<(), Box<
 #[test]
 fn a_failure_goes_to_the_error_stream_and_fails_the_command() -> Result<(), Box<dyn Error>> {
     let folder = fresh!("failure")?;
-    let (oriented, told, complained) = said(&hypha(&folder, None).arg("orient").output()?);
+    let output = hypha(&folder, None).arg("orient").output()?;
+    assert_eq!(output.status.code(), Some(1));
+    let (oriented, told, complained) = said(&output);
     assert!(!oriented);
     assert_eq!(told, "");
     assert!(complained.starts_with("error: no project in "));

@@ -2,8 +2,8 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use hypha_app::{
-    ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, CONCLUDE, Call, FIND, Form, Given, HINT, HUMAN, INIT, NEXT, ORIENT,
-    Opening, Parameter, REVIEW, SERVE, SHOW, STATUS, Setting, Tail, UPDATE, VERBS,
+    ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, CONCLUDE, Call, FIND, Form, GUARD, Given, HINT, HUMAN, INIT, NEXT,
+    ORIENT, Opening, Parameter, REVIEW, SERVE, SHOW, STATUS, Setting, Tail, UPDATE, VERBS,
 };
 use hypha_domain::ids::ID_CHARS;
 use hypha_domain::kinds::KINDS;
@@ -41,10 +41,14 @@ fn the_table_lists_each_verb_once_with_how_it_opens_and_tails() {
         (STATUS.opening, STATUS.tail, STATUS.agents),
         (Opening::Find, Tail::Inline, false)
     );
-    assert_eq!(
-        (HINT.opening, HINT.tail, HINT.agents),
-        (Opening::Find, Tail::Without, false)
-    );
+    for verb in [HINT, GUARD] {
+        assert_eq!(
+            (verb.opening, verb.tail, verb.agents),
+            (Opening::Find, Tail::Without, false),
+            "{}",
+            verb.name
+        );
+    }
 }
 
 #[test]

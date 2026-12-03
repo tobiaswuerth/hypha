@@ -5,7 +5,7 @@ use core::fmt::Display;
 
 use clap::ArgMatches;
 use hypha_app::{Arguments, VERBS, Verb, WEB};
-use hypha_domain::answers::Failure;
+use hypha_domain::answers::{Code, Failure};
 
 pub use command::{PORT, command};
 pub use reading::arguments;
@@ -15,10 +15,28 @@ pub const ABOUT: &str = "A shared graph of tasks and knowledge for agents";
 pub const SERVING: &str = "Serve the agents' tools over stdio, as an MCP server";
 pub const VIEWING: &str = "Serve a live view of your projects in the browser, on this machine only";
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Exit {
+    Answered,
+    Failed,
+    Refused,
+}
+
+impl Exit {
+    #[must_use]
+    pub const fn code(self) -> u8 {
+        match self {
+            Self::Answered => 0,
+            Self::Failed => 1,
+            Self::Refused => 2,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Message {
     pub text: String,
-    pub failed: bool,
+    pub exit: Exit,
 }
 
 #[derive(Debug, Clone)]
@@ -45,7 +63,11 @@ pub fn parse_with(verbs: &'static [Verb], line: &[String]) -> Invocation {
         }
         Err(error) => Invocation::Say(Message {
             text: error.to_string(),
-            failed: error.use_stderr(),
+            exit: if error.use_stderr() {
+                Exit::Failed
+            } else {
+                Exit::Answered
+            },
         }),
     }
 }
@@ -63,11 +85,15 @@ pub fn answer<Answer: Display>(outcome: Result<Answer, Failure>) -> Message {
     match outcome {
         Ok(answer) => Message {
             text: answer.to_string(),
-            failed: false,
+            exit: Exit::Answered,
         },
         Err(failure) => Message {
             text: format!("error: {failure}\n"),
-            failed: true,
+            exit: if failure.code == Code::Refused {
+                Exit::Refused
+            } else {
+                Exit::Failed
+            },
         },
     }
 }

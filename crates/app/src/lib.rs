@@ -28,6 +28,7 @@ pub use verbs::add::ADD;
 pub use verbs::checkpoint::CHECKPOINT;
 pub use verbs::conclude::CONCLUDE;
 pub use verbs::find::FIND;
+pub use verbs::guard::GUARD;
 pub use verbs::hint::HINT;
 pub use verbs::init::INIT;
 pub use verbs::next::NEXT;
@@ -43,8 +44,8 @@ pub const SERVE: &str = "mcp";
 pub const WEB: &str = "web";
 pub const CLI_LEASE_SECONDS: i64 = 3_600;
 pub const MCP_LEASE_SECONDS: i64 = 900;
-pub const VERBS: [Verb; 12] = [
-    INIT, ORIENT, NEXT, SHOW, FIND, ADD, UPDATE, CHECKPOINT, CONCLUDE, REVIEW, STATUS, HINT,
+pub const VERBS: [Verb; 13] = [
+    INIT, ORIENT, NEXT, SHOW, FIND, ADD, UPDATE, CHECKPOINT, CONCLUDE, REVIEW, STATUS, HINT, GUARD,
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -35,6 +35,9 @@ from or held to.
 - `init` creates the store, adds the Hypha section (`INSTRUCTIONS`, also the MCP server's instructions) to the
   project's `AGENTS.md` as domain `setup` decides, and answers with the project, the store and its concerns, what it
   wrote or kept, and how to register the server in each agent's harness (`SETUP`).
+- `guard` decides for a named caller whether it may edit now, or with `--stop` end its turn: it reads the caller's
+  claims with their last checkpoint and answers as domain `guard` decides, nothing to let it pass, or a `refused`
+  failure with the command that clears it. An unnamed caller always passes, and the guard writes nothing.
 - `orient` reads the actor's claims with their last checkpoint (late ones aside) and the nodes derived from them
   since the claim, questions to the actor, active hints, open goals with their tasks, live claims of others with
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain
