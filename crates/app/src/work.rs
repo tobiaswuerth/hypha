@@ -1,4 +1,5 @@
 use hypha_domain::answers::Failure;
+use hypha_domain::fields::note as checked;
 use hypha_domain::render::delta::LATE;
 use hypha_domain::values::{Checkpoint, Node, Operation};
 use hypha_domain::work::{NOTES, chosen, forfeited, hold, lost, noted};
@@ -53,6 +54,9 @@ pub fn note(ledger: &mut Ledger<'_>, call: &Call, task: &str, late: bool) -> Res
     if !noted(&[done, remaining, decisions, uncertain]) {
         return Ok(None);
     }
+    let [done_name, remaining_name, decisions_name, uncertain_name] = NOTES;
+    let (done, remaining) = (checked(done_name, done)?, checked(remaining_name, remaining)?);
+    let (decisions, uncertain) = (checked(decisions_name, decisions)?, checked(uncertain_name, uncertain)?);
     let detail = if late { LATE.to_owned() } else { String::new() };
     let seq = log(ledger, call, task, Operation::Checkpoint, detail)?;
     let checkpoint = Checkpoint {
@@ -60,10 +64,10 @@ pub fn note(ledger: &mut Ledger<'_>, call: &Call, task: &str, late: bool) -> Res
         seq,
         at: call.now,
         agent: call.actor.clone(),
-        done: done.to_owned(),
-        remaining: remaining.to_owned(),
-        decisions: decisions.to_owned(),
-        uncertain: uncertain.to_owned(),
+        done,
+        remaining,
+        decisions,
+        uncertain,
         late,
     };
     ledger.insert_checkpoint(&checkpoint)?;

@@ -213,7 +213,8 @@ fn hints_read_newest_first_and_goals_by_priority() {
         text.contains("HINTS      h-new from human: \"Look\" | h-old from human: \"Look\"\n"),
         "{text}"
     );
-    let goals = "GOAL       g-2 open \"Ship\" · no tasks yet: hypha add task \"<title>\" --parent g-2\n           \
+    let goals = "GOAL       g-2 open \"Ship\" · no tasks yet: hypha add task \"<title>\" --parent g-2 --criterion \
+                 \"<how to tell>\"\n           \
                  g-1 open \"Tables reach the warehouse\" · when: all tables load · 1 of 2 tasks settled\n";
     assert!(text.contains(goals), "{text}");
 }

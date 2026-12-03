@@ -84,7 +84,17 @@ fn prepare(folder: &Path) -> Result<(), Failed> {
     let goal = first_id(&added, "added ")?;
     for number in 1..=TASKS {
         let title = format!("Race task {number}");
-        ask(folder, None, &["add", "task", &title, "--parent", &goal, "--distinct"])?;
+        let added = [
+            "add",
+            "task",
+            &title,
+            "--parent",
+            &goal,
+            "--criterion",
+            "it is done",
+            "--distinct",
+        ];
+        ask(folder, None, &added)?;
     }
     Ok(())
 }

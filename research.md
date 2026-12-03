@@ -128,6 +128,37 @@ LLM agents validate a free-form hypothesis by designing experiments that could f
 **Hypha:** a hypothesis carries a criterion that says how to test it, a task `tests` it, and `review` lists those with
 neither.
 
+## Goals and tasks that can be checked
+
+### Goal setting and task performance: 1969–1980 (Locke et al., 1981)
+
+A review of laboratory and field studies: specific, challenging goals with feedback led to better performance than
+easy or "do your best" goals in 90% of them. [doi:10.1037/0033-2909.90.1.125](https://doi.org/10.1037/0033-2909.90.1.125)
+
+**Hypha:** a goal and a task need a criterion that says how anyone can tell they are reached.
+
+### Verification-aware planning for multi-agent systems (Xu et al., 2026)
+
+A planner that writes passing criteria for every subtask, checked as the work is handed on, makes multi-agent
+execution more reliable. [doi:10.18653/v1/2026.eacl-long.353](https://doi.org/10.18653/v1/2026.eacl-long.353)
+
+**Hypha:** the criterion is set when a task is added, so whoever checks the work knows what to check.
+
+### Improving agile requirements: the Quality User Story framework and tool (Lucassen et al., 2016)
+
+Thirteen quality criteria for user stories, among them that a story is atomic, and a tool that flags defects such as
+a story joining several needs with "and". [doi:10.1007/s00766-016-0250-x](https://doi.org/10.1007/s00766-016-0250-x)
+
+**Hypha:** a task whose title joins steps with "and", "&", "+" or ";" is warned that it may hold more than one task.
+
+### Agentic context engineering: evolving contexts for self-improving language models (Zhang et al., 2025)
+
+Contexts kept as itemised entries and updated incrementally beat concise rewrites, which drop detail (brevity bias)
+or erode it over time (context collapse). [doi:10.48550/arXiv.2510.04618](https://doi.org/10.48550/arXiv.2510.04618)
+
+**Hypha:** entries are small but many: a body holds at most 1,200 characters, and new knowledge is a new linked node
+rather than a longer one.
+
 ## Done is not verified
 
 ### Why do multi-agent LLM systems fail? (Cemri et al., 2025)

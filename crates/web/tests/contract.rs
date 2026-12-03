@@ -45,21 +45,23 @@ fn added(
     Ok(id.to_owned())
 }
 
+fn goals(folder: &Path) -> Result<String, Box<dyn Error>> {
+    let fast = Arguments::default().with("criterion", "a 10k-row import takes under 2 s");
+    let goal = added(folder, None, "goal", "Cut the import time below 2 s", fast)?;
+    let documented = Arguments::default().with("criterion", "the README explains the import");
+    added(folder, None, "goal", "Document the importer", documented)?;
+    Ok(goal)
+}
+
 fn scenario() -> Result<PathBuf, Box<dyn Error>> {
     let folder = fresh!("fixture")?;
     act(&INIT, &folder, None, Arguments::default())?;
-    let goal = added(
-        &folder,
-        None,
-        "goal",
-        "Cut the import time below 2 s",
-        Arguments::default(),
-    )?;
-    added(&folder, None, "goal", "Document the importer", Arguments::default())?;
+    let goal = goals(&folder)?;
     let under = || {
         Arguments::default()
             .with("parent", goal.as_str())
             .with("area", "import")
+            .with("criterion", "the import benchmark passes")
     };
     let batch = added(&folder, None, "task", "Batch the inserts", under())?;
     let profile = added(
@@ -81,7 +83,9 @@ fn scenario() -> Result<PathBuf, Box<dyn Error>> {
         None,
         "task",
         "Tidy the logs",
-        Arguments::default().with("area", "ops"),
+        Arguments::default()
+            .with("area", "ops")
+            .with("criterion", "no log line repeats"),
     )?;
     act(
         &NEXT,

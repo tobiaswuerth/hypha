@@ -182,20 +182,19 @@ fn a_folder_that_is_relative_or_holds_no_project_is_refused_with_the_fix() -> Re
 #[test]
 fn a_look_shows_the_whole_project_as_json() -> Result<(), Box<dyn Error>> {
     let folder = project("overview")?;
-    let goal = added(&folder, "goal", "Ship the importer", Arguments::default())?;
-    let last = added(
-        &folder,
-        "task",
-        "Load the warehouse",
-        Arguments::default().with("parent", goal.as_str()),
-    )?;
+    let shipped = Arguments::default().with("criterion", "the importer ships");
+    let goal = added(&folder, "goal", "Ship the importer", shipped)?;
+    let under = || {
+        Arguments::default()
+            .with("parent", goal.as_str())
+            .with("criterion", "it is done")
+    };
+    let last = added(&folder, "task", "Load the warehouse", under())?;
     let first = added(
         &folder,
         "task",
         "Parse the tables",
-        Arguments::default()
-            .with("parent", goal.as_str())
-            .with("blocks", vec![last.clone()]),
+        under().with("blocks", vec![last.clone()]),
     )?;
     act(
         &NEXT,
@@ -251,7 +250,8 @@ fn a_look_shows_the_whole_project_as_json() -> Result<(), Box<dyn Error>> {
 fn a_node_is_shown_by_its_id() -> Result<(), Box<dyn Error>> {
     let folder = project("shown")?;
     let door = door(&folder);
-    let task = added(&folder, "task", "Parse the tables", Arguments::default())?;
+    let parsed = Arguments::default().with("criterion", "the tables parse");
+    let task = added(&folder, "task", "Parse the tables", parsed)?;
     let shown = respond(&post(SHOW, &json!({ "folder": folder, "id": task })), &door);
     assert!(text(&answer(&shown)?, "/text").starts_with(&task));
     let unknown = respond(&post(SHOW, &json!({ "folder": folder, "id": "t-zzzz" })), &door);

@@ -248,7 +248,10 @@ function boarded(view, board, seen) {
  */
 function drawGoals(view, seen) {
   const shown = boards(seen).map((board) => boarded(view, board, seen));
-  const none = empty(view, 'No goals or tasks yet: add a goal with hypha add goal "<what to reach>".');
+  const none = empty(
+    view,
+    'No goals or tasks yet: add a goal with hypha add goal "<what to reach>" --criterion "<how to tell>".',
+  );
   fill(view, 'goals', shown.length > 0 ? shown : [none]);
 }
 

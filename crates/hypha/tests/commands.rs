@@ -57,6 +57,8 @@ fn the_human_adds_and_hints_and_an_agent_finds_and_hears_it() -> Result<(), Box<
         "add",
         "task",
         "Parse tables",
+        "--criterion",
+        "every sample table parses",
         "--tags",
         "pdf",
         "--tags",

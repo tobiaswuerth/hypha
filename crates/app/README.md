@@ -58,12 +58,14 @@ from or held to.
   last checkpoints, which domain `audit` turns into concerns; `status` adds the agents with their live claims (the
   caller only with its own), the planning lease, ready and blocked tasks, questions to the caller and the delivery of
   the caller's hints.
-- `add` checks the fields, takes `from` and the area from the actor's one claimed task when not given, checks the
+- `add` checks the fields (a goal and a task need a criterion), takes the area from the parent, else from the actor's
+  one claimed task, when not given, and `from` from that claim for knowledge (not for a goal, task or hint), checks the
   recipient, refuses a strong similar node (domain `alike`), mints an id (the next attempt while one is taken), writes
   the node with its `add` change, and makes its links: `parent`, `from`, `blocks`, `supersedes`, `link` items, every
   current summary of a new summary's area, and `after` into it. It answers with the node, the links, their effects,
   similar nodes other than those it links to, and warnings, among them a recipient that has not called yet (domain
-  `awaited`), as do `hint` and `update --to`.
+  `awaited`), as do `hint` and `update --to`, a task that serves no goal, and a task whose title joins steps (domain
+  `joined`).
 - A link is checked by domain `admit` (and `acyclic` for `blocks`), written with a `link` change, and has its
   effects, each with a change row of the node it touches: `supersedes` supersedes the target and marks what derives
   from it for review; `answers` answers an open question; `derived_from` into a superseded or retracted node marks the

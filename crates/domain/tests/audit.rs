@@ -1,8 +1,7 @@
 use std::collections::BTreeMap;
-use std::error::Error;
 
 use hypha_domain::ago::{HOUR, MINUTE};
-use hypha_domain::audit::{BEHIND_NODES, Concern, IDLE_SECONDS, Survey, TROUBLES, Trouble, audit, lag};
+use hypha_domain::audit::{Concern, IDLE_SECONDS, Survey, TROUBLES, Trouble, audit};
 use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
@@ -196,7 +195,7 @@ fn an_open_hypothesis_without_a_criterion_or_a_test_is_untested() {
         found(&survey(nodes, links), Trouble::Untested),
         [pair(
             "hy-1 hypothesis open \"Step\"",
-            "hypha add task \"<how to test it>\" --link tests:hy-1"
+            "hypha add task \"<how to test it>\" --criterion \"<what result settles it>\" --link tests:hy-1"
         )]
     );
 }
@@ -254,78 +253,6 @@ fn an_open_goal_whose_tasks_are_all_settled_waits_for_its_criterion() {
             "hypha update g-1 --status met"
         )]
     );
-}
-
-#[test]
-fn the_lag_of_an_area_counts_the_nodes_within_it_since_its_newest_current_summary() {
-    let mut nodes: Vec<Node> = (3..6)
-        .map(|seq| Node {
-            area: "ingest/pdf".to_owned(),
-            created_seq: seq,
-            ..node(&format!("t-{seq}"), Kind::Task, Status::Open)
-        })
-        .collect();
-    let summary = Node {
-        area: "ingest".to_owned(),
-        created_seq: 4,
-        ..node("s-1", Kind::Summary, Status::Current)
-    };
-    nodes.push(summary.clone());
-    assert_eq!(lag(&nodes, "ingest"), (Some(&summary), 1));
-    assert_eq!(lag(&nodes, "ingest/pdf"), (None, 3));
-    assert_eq!(lag(&nodes, "eval"), (None, 0));
-}
-
-#[test]
-fn an_area_with_ten_nodes_past_its_summary_or_without_one_needs_a_summary_unless_one_is_planned()
--> Result<(), Box<dyn Error>> {
-    let mut nodes = Vec::new();
-    for (area, count) in [
-        ("eval", BEHIND_NODES),
-        ("ingest", BEHIND_NODES),
-        ("ops", BEHIND_NODES),
-        ("misc", 3),
-    ] {
-        for place in 0..count {
-            let seq = i64::try_from(place)?;
-            nodes.push(Node {
-                area: format!("{area}/x"),
-                created_seq: seq + 2,
-                ..node(&format!("t-{area}{place}"), Kind::Task, Status::Done)
-            });
-        }
-    }
-    let summary = |id: &str, area: &str| Node {
-        area: area.to_owned(),
-        created_seq: 1,
-        ..node(id, Kind::Summary, Status::Current)
-    };
-    nodes.push(summary("s-1", "ingest"));
-    nodes.push(summary("s-2", "eval/x"));
-    nodes.push(Node {
-        area: "ops/x".to_owned(),
-        title: "Summarise ops/x".to_owned(),
-        ..node("t-sum", Kind::Task, Status::Open)
-    });
-    let concerns = found(&survey(nodes, Vec::new()), Trouble::Behind);
-    assert_eq!(
-        concerns,
-        [
-            pair(
-                "eval/x: 10 nodes newer than s-2",
-                "hypha add task \"Summarise eval/x\" --area eval/x --priority 3"
-            ),
-            pair(
-                "ingest: 10 nodes newer than s-1",
-                "hypha add task \"Summarise ingest\" --area ingest --priority 3"
-            ),
-            pair(
-                "ingest/x: 10 nodes and no summary",
-                "hypha add task \"Summarise ingest/x\" --area ingest/x --priority 3"
-            ),
-        ]
-    );
-    Ok(())
 }
 
 #[test]

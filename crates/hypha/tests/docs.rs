@@ -19,6 +19,10 @@ const CALLED: &str = "hypha ";
 const JOINED: &str = "_-./\\";
 const LINKED: &str = "](";
 const SCHEMES: [&str; 3] = ["http://", "https://", "mailto:"];
+const ADDITIONS: [&str; 2] = ["hypha add task \"", "hypha add goal \""];
+const CRITERION: &str = "--criterion";
+const PAGE: &str = "crates/web/page/";
+const SCRIPT: &str = ".js";
 const AGNOSTIC: &str = "crates/hypha/tests/docs.rs";
 const HARNESSES: [&str; 12] = [
     "anthropic",
@@ -76,6 +80,23 @@ fn shipped(path: &str) -> bool {
 
 fn prose(path: &str) -> bool {
     path.ends_with(MARKDOWN) && path != CHANGELOG
+}
+
+fn page(path: &str) -> bool {
+    path.starts_with(PAGE) && path.ends_with(SCRIPT) && !path.contains("/tests/")
+}
+
+fn uncriterioned(path: &str, text: &str) -> Vec<String> {
+    ADDITIONS
+        .iter()
+        .flat_map(|addition| text.match_indices(addition))
+        .filter_map(|(at, _)| text.get(at..))
+        .filter_map(|rest| rest.lines().next())
+        .filter(|command| !command.contains(CRITERION))
+        .map(|command| {
+            format!("{path}: {command}: add {CRITERION} \"<how to tell>\", since hypha add refuses a goal or task without one")
+        })
+        .collect()
 }
 
 fn literals(code: &str) -> Vec<String> {
@@ -241,6 +262,38 @@ fn every_hypha_command_in_the_docs_and_the_messages_is_a_verb() -> Result<(), Bo
     }
     assert_eq!(unknown, Vec::<String>::new());
     Ok(())
+}
+
+#[test]
+fn every_goal_or_task_the_docs_and_the_messages_suggest_names_its_criterion() -> Result<(), Box<dyn Error>> {
+    let root = root();
+    let mut lacking = Vec::new();
+    for path in tracked(&root)?
+        .into_iter()
+        .filter(|path| prose(path) || shipped(path) || page(path))
+    {
+        let text = fs::read_to_string(root.join(&path))?;
+        let texts = if shipped(&path) { literals(&text) } else { vec![text] };
+        lacking.extend(texts.iter().flat_map(|text| uncriterioned(&path, text)));
+    }
+    assert_eq!(lacking, Vec::<String>::new());
+    Ok(())
+}
+
+#[test]
+fn a_suggested_goal_or_task_without_a_criterion_is_named() {
+    let text = "run hypha add task \"Parse\" --parent g-1\nor hypha add goal \"Ship\" --criterion \"it ships\"\nhypha add \
+                goal or question";
+    assert_eq!(
+        uncriterioned("a.md", text),
+        [
+            "a.md: hypha add task \"Parse\" --parent g-1: add --criterion \"<how to tell>\", since hypha add refuses a goal \
+             or task without one"
+        ]
+    );
+    assert!(
+        page("crates/web/page/draw.js") && !page("crates/web/page/tests/fake.js") && !page("crates/web/page/style.css")
+    );
 }
 
 #[test]

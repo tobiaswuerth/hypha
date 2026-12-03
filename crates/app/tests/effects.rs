@@ -208,7 +208,10 @@ fn deriving_from_a_withdrawn_node_marks_the_new_one_and_names_the_successor() ->
     let answer = act(
         &ADD,
         &call,
-        from("f-0001").with("kind", "task").with("title", "Parse spans"),
+        from("f-0001")
+            .with("kind", "task")
+            .with("title", "Parse spans")
+            .with("criterion", "spans parse"),
     )?;
     let task = mint(Kind::Task, 3, 0, 0)?;
     assert!(answer.contains(&format!(

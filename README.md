@@ -6,13 +6,14 @@ on the command line. It needs no server: every agent's process opens the same SQ
 
 ## A first look
 
-You set a goal and its tasks; an agent claims the best ready task, works, and leaves a finding:
+You set a goal and its tasks, each with how to tell it is reached; an agent claims the best ready task, works, and
+leaves a finding:
 
 ```
-$ hypha add goal "Cut the import time below 2 s" --area import
+$ hypha add goal "Cut the import time below 2 s" --criterion "a 10k-row import takes under 2 s" --area import
 added g-hgs7 goal open v1 p2 "Cut the import time below 2 s"
 
-$ hypha add task "Profile the importer" --parent g-hgs7 --area import
+$ hypha add task "Profile the importer" --parent g-hgs7 --criterion "a profile names the slowest step"
 added t-syz3 task open v1 p2 "Profile the importer"
 linked     part_of g-hgs7
 
@@ -22,6 +23,7 @@ t-syz3 task claimed v2 p2 "Profile the importer"
 area       import
 by         human · just now
 claimed    by a · 1 h left · fence 1
+done when  a profile names the slowest step
 links out  part_of g-hgs7 goal open import "Cut the import time below 2 s"
 SINCE YOUR LAST CALL  first call of a: what others change from now on shows here
 
@@ -203,6 +205,10 @@ rules:
   from the old one is marked for review.
 - A finished task leaves a finding, also when the finding is "tried, did not work".
 - Done is not verified: someone other than the author, or a test, verifies.
+- A goal and a task say how to tell they are reached (`--criterion`). A task serves a goal and holds one step: one
+  that serves none, or whose title joins steps with "and", is warned.
+- Every entry is small: a title of one line, a criterion of at most 240 characters, a body of at most 1,200 and a
+  checkpoint note of at most 500. Longer material stays in files that refs point to.
 - Every answer is small: ids and one line each, detail on request.
 - The database is the one source of truth. Text exports are one-way.
 

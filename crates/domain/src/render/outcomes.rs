@@ -163,6 +163,19 @@ pub fn no_area(id: &str) -> String {
 }
 
 #[must_use]
+pub fn no_goal(id: &str) -> String {
+    format!("serves no goal: hypha update {id} --link part_of:<goal or task> puts it under one")
+}
+
+#[must_use]
+pub fn two_tasks(id: &str, joiner: &str) -> String {
+    format!(
+        "may hold more than one task (\"{joiner}\"): if so, split it into parts with hypha add task \"<part>\" \
+         --parent {id} --criterion \"<how to tell>\""
+    )
+}
+
+#[must_use]
 pub fn new_area(id: &str, area: &str, others: &[String]) -> String {
     let mut shown: Vec<String> = others.iter().take(MOST_AREAS).cloned().collect();
     let hidden = others.len().saturating_sub(MOST_AREAS);

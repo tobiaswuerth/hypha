@@ -1,7 +1,8 @@
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::fields::{
-    DEFAULT_PRIORITY, FIELDS, Field, HIGHEST_PRIORITY, LOWEST_PRIORITY, MOST_TITLE_CHARS, acknowledging, area, awaited,
-    caller, changeable, hint_text, priority, recipient, refs, tags, title, within,
+    DEFAULT_PRIORITY, FIELDS, Field, HIGHEST_PRIORITY, LOWEST_PRIORITY, MOST_BODY_CHARS, MOST_CRITERION_CHARS,
+    MOST_NOTE_CHARS, MOST_TITLE_CHARS, acknowledging, area, awaited, body, caller, changeable, criterion, hint_text,
+    joined, note, priority, recipient, refs, tags, title, within,
 };
 use hypha_domain::kinds::{KINDS, Kind};
 use hypha_domain::statuses::Status;
@@ -45,6 +46,79 @@ fn a_title_that_is_empty_long_or_split_is_refused_with_the_fix() {
             "the title has 130 characters, more than 120: shorten it and put the rest in --body".to_owned()
         ))
     );
+}
+
+#[test]
+fn a_body_and_a_note_are_trimmed_and_kept_short() {
+    assert_eq!(
+        body("  Start with the header. \n"),
+        Ok("Start with the header.".to_owned())
+    );
+    let longest = "é".repeat(MOST_BODY_CHARS);
+    assert_eq!(body(&longest), Ok(longest.clone()));
+    assert_eq!(
+        message(body(&"x".repeat(MOST_BODY_CHARS + 1))),
+        Some((
+            Code::Argument,
+            "the body has 1201 characters, more than 1200: keep its gist here and put the rest in a file you name \
+             with --refs"
+                .to_owned()
+        ))
+    );
+    assert_eq!(note("done", " parsed the header "), Ok("parsed the header".to_owned()));
+    assert_eq!(
+        message(note("remaining", &"x".repeat(MOST_NOTE_CHARS + 1))),
+        Some((
+            Code::Argument,
+            "--remaining has 501 characters, more than 500: say it in a few lines, and leave the rest to a finding or \
+             a file"
+                .to_owned()
+        ))
+    );
+}
+
+#[test]
+fn a_goal_and_a_task_need_a_short_criterion() {
+    assert_eq!(
+        criterion(Kind::Task, " the parser test passes "),
+        Ok("the parser test passes".to_owned())
+    );
+    assert_eq!(criterion(Kind::Hypothesis, " "), Ok(String::new()));
+    assert_eq!(
+        message(criterion(Kind::Goal, " ")),
+        Some((
+            Code::Argument,
+            "a goal needs --criterion: how anyone can tell it is met, like \"a 10k-row import takes under 2 s\""
+                .to_owned()
+        ))
+    );
+    assert_eq!(
+        message(criterion(Kind::Task, "")),
+        Some((
+            Code::Argument,
+            "a task needs --criterion: how anyone can tell it is done, like \"the import test passes\"".to_owned()
+        ))
+    );
+    assert_eq!(
+        message(criterion(Kind::Hypothesis, &"x".repeat(MOST_CRITERION_CHARS + 1))),
+        Some((
+            Code::Argument,
+            "the criterion has 241 characters, more than 240: name the one check that tells, and put the rest in \
+             --body"
+                .to_owned()
+        ))
+    );
+}
+
+#[test]
+fn a_title_that_joins_steps_is_told_apart() {
+    assert_eq!(joined("Parse tables and load the warehouse"), Some("and"));
+    assert_eq!(joined("Parse tables AND fonts"), Some("and"));
+    assert_eq!(joined("Parse tables & fonts"), Some("&"));
+    assert_eq!(joined("Parse tables + fonts"), Some("+"));
+    assert_eq!(joined("Parse tables; load them"), Some(";"));
+    assert_eq!(joined("Handle the Android build"), None);
+    assert_eq!(joined("Parse the tables of a scan"), None);
 }
 
 #[test]

@@ -108,7 +108,7 @@ fn review_lists_every_kind_of_trouble_with_a_command_to_settle_it() -> Result<()
             .to_owned(),
         "UNTESTED   1 hypothesis nothing tests\n".to_owned(),
         "SUMMARY    1 area behind its summary\n           eval: 10 nodes and no summary: hypha add task \"Summarise \
-         eval\" --area eval --priority 3\n"
+         eval\" --criterion \"a current summary covers eval\" --area eval --priority 3\n"
             .to_owned(),
         "IDLE       1 ready task nobody took for a day\n           t-0001 task open \"Merge spans\" · untouched for \
          1 d: hypha next --task t-0001\n"
@@ -121,7 +121,10 @@ fn review_lists_every_kind_of_trouble_with_a_command_to_settle_it() -> Result<()
         answer.starts_with("review: 10 things to look at, most urgent first\n"),
         "{answer}"
     );
-    let summarising = Arguments::default().with("area", "eval").with("priority", 3_i64);
+    let summarising = Arguments::default()
+        .with("area", "eval")
+        .with("priority", 3_i64)
+        .with("criterion", "the eval summary is current");
     added(&named(&setting, "a", LATER), "task", "Summarise eval", summarising)?;
     let hidden = act(&REVIEW, &named(&setting, "a", LATER), Arguments::default())?;
     assert!(!hidden.contains("SUMMARY"), "{hidden}");

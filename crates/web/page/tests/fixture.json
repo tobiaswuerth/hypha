@@ -218,7 +218,7 @@
       "trouble": "VERIFY"
     },
     {
-      "command": "hypha add task \"<how to test it>\" --link tests:hy-z88t",
+      "command": "hypha add task \"<how to test it>\" --criterion \"<what result settles it>\" --link tests:hy-z88t",
       "subject": "hy-z88t hypothesis open \"Batching halves the import time\"",
       "trouble": "UNTESTED"
     }
