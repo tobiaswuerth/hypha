@@ -212,7 +212,7 @@ async function refresh(view) {
   }
   try {
     const seen = await look(view, project);
-    if (project !== state.current) {
+    if (project !== state.current || state.stopped) {
       return;
     }
     live(view, `live · change ${seen.seq} · ${clock(seen.now)}`, false);
@@ -223,7 +223,9 @@ async function refresh(view) {
       draw(view);
     }
   } catch (failure) {
-    live(view, `offline: ${String(failure)}`, true);
+    if (!state.stopped) {
+      live(view, `offline: ${String(failure)}`, true);
+    }
   }
 }
 
