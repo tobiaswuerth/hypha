@@ -6,6 +6,7 @@ import {
   click,
   create,
   hello,
+  launch,
   like,
   looking,
   MISSING,
@@ -161,4 +162,31 @@ test('a command copies to the clipboard, and says when it cannot', async () => {
   const denied = await opened({}, { copying: false });
   await click(denied.window, '#needs-body .command');
   assert.equal(text(denied.window, '#live'), 'could not copy: select the command and copy it by hand');
+});
+
+test('a new agent needs a name, starts through the view, and says when it cannot', async () => {
+  /** @type {Route} */
+  const started = (body) => ({
+    body: { text: `started ${String(body.name)} in a new terminal: it runs agent until hypha stop a ends it` },
+  });
+  const page = await opened({ '/api/run': started });
+  await launch(page.window, '   ');
+  assert.equal(text(page.window, '#notice'), 'Type a name for the new agent first, like a or review-bot.');
+  await launch(page.window, ' a ');
+  assert.equal(text(page.window, '#notice'), 'started a in a new terminal: it runs agent until hypha stop a ends it');
+  assert.deepEqual(page.calls.find((one) => one.path === '/api/run')?.body, { folder: SHOP, name: 'a' });
+  assert.equal(/** @type {HTMLInputElement | null} */ (page.window.document.querySelector('#agent-name'))?.value, '');
+  const failing = await opened();
+  await launch(failing.window, 'a');
+  assert.equal(text(failing.window, '#notice'), 'TypeError: Failed to fetch');
+});
+
+test('stopping an agent asks first, and says when it cannot', async () => {
+  const running = like({ runs: [{ name: 'a', command: 'agent', startedAt: sample.now, stop: false }] });
+  const declined = await opened({ '/api/look': () => ({ body: running }) }, { confirmed: false });
+  await click(declined.window, '#agents-body .halt');
+  assert.ok(!declined.calls.some((one) => one.path === '/api/stop'));
+  const failing = await opened({ '/api/look': () => ({ body: running }) });
+  await click(failing.window, '#agents-body .halt');
+  assert.equal(text(failing.window, '#notice'), 'TypeError: Failed to fetch');
 });

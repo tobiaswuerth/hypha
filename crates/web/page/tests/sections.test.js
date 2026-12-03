@@ -5,6 +5,8 @@ import { all, click, like, opened, sample, text } from './fake.js';
 
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 
+const ASKED = /^asked a's run to stop/u;
+
 /** @param {Snapshot} seen */
 function showing(seen) {
   return opened({ '/api/look': () => ({ body: seen }) });
@@ -83,4 +85,23 @@ test('a tab of the knowledge lists its kind, or says there is none yet', async (
   assert.deepEqual(all(page.window, '#knowledge-body li .tag'), ['open', 'untested']);
   await click(page.window, '#knowledge-body .tabs button:nth-child(5)');
   assert.equal(text(page.window, '#knowledge-body .empty'), 'No summaries yet.');
+});
+
+test('a run shows its command with Stop, and a run asked to stop says so', async () => {
+  const seen = like({
+    runs: [
+      { name: 'a', command: 'agent', startedAt: sample.now - 300, stop: false },
+      { name: 'r', command: 'helper', startedAt: sample.now - 60, stop: true },
+    ],
+  });
+  const asked = { body: { text: "asked a's run to stop: hypha run ends its command within seconds\n" } };
+  const page = await opened({ '/api/look': () => ({ body: seen }), '/api/stop': () => asked });
+  assert.deepEqual(all(page.window, '#agents-body .run'), [
+    'runs agent · started 5 min ago Stop',
+    'runs helper · started 1 min ago stopping',
+  ]);
+  await click(page.window, '#agents-body .halt');
+  const stopping = page.calls.find((one) => one.path === '/api/stop');
+  assert.equal(stopping?.body.name, 'a');
+  assert.match(text(page.window, '#notice'), ASKED);
 });

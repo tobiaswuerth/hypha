@@ -156,6 +156,46 @@ async function create(view) {
 }
 
 /** @param {View} view */
+function naming(view) {
+  return /** @type {HTMLInputElement} */ (element(view.document, 'agent-name'));
+}
+
+/**
+ * @param {View} view
+ * @param {Event} event
+ */
+async function launch(view, event) {
+  event.preventDefault();
+  const name = naming(view).value.trim();
+  if (name === '') {
+    say(view, 'Type a name for the new agent first, like a or review-bot.', true);
+    return;
+  }
+  try {
+    const started = /** @type {Told} */ (await call(view, '/api/run', { folder: view.state.current, name }));
+    naming(view).value = '';
+    say(view, started.text, false);
+  } catch (failure) {
+    say(view, String(failure), true);
+  }
+}
+
+/**
+ * @param {View} view
+ * @param {string} name
+ */
+async function halt(view, name) {
+  if (!view.host.confirm(`Stop ${name}? Its command ends; its claims stay until their leases run out.`)) {
+    return;
+  }
+  try {
+    const asked = /** @type {Told} */ (await call(view, '/api/stop', { folder: view.state.current, name }));
+    say(view, asked.text, false);
+  } catch (failure) {
+    say(view, String(failure), true);
+  }
+}
+/** @param {View} view */
 async function stop(view) {
   if (!view.host.confirm('Stop hypha web? The agents keep working; only this view closes.')) {
     return;
@@ -250,6 +290,7 @@ function listen(view) {
   element(document, 'stop').addEventListener('click', () => stop(view));
   element(document, 'close').addEventListener('click', close);
   element(document, 'notice').addEventListener('click', () => say(view, '', false));
+  element(document, 'launching').addEventListener('submit', (event) => launch(view, event));
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       close();
@@ -322,6 +363,7 @@ function start(host) {
       filter: (actor) => filter(view, actor),
       pick: (kind) => pick(view, kind),
       copy: (text) => copy(view, text),
+      halt: (name) => halt(view, name),
     },
   };
   return begin(view);

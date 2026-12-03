@@ -67,6 +67,13 @@ export interface Planner {
   until: number;
 }
 
+export interface Run {
+  name: string;
+  command: string;
+  startedAt: number;
+  stop: boolean;
+}
+
 export interface Snapshot {
   project: string;
   store: string;
@@ -81,6 +88,7 @@ export interface Snapshot {
   blocked: Blocked[];
   concerns: Concern[];
   planner: Planner | null;
+  runs: Run[];
 }
 
 export interface Hello {
@@ -132,6 +140,7 @@ export interface Acts {
   filter: (actor: string | null) => void;
   pick: (kind: string) => void;
   copy: (text: string) => Promise<void>;
+  halt: (name: string) => Promise<void>;
 }
 
 export interface View {

@@ -7,7 +7,7 @@ use hypha_domain::planning::PLAN;
 use hypha_domain::relations::RELATIONS;
 use hypha_domain::render::agenda::Blocked;
 use hypha_domain::statuses::Status;
-use hypha_domain::values::{Agent, Change, Checkpoint, Lease, Link, Node};
+use hypha_domain::values::{Agent, Change, Checkpoint, Lease, Link, Node, Run};
 use hypha_domain::work::last_checkpoint;
 use hypha_store::{Filter, Ledger, find, read};
 
@@ -35,6 +35,7 @@ pub struct Snapshot {
     pub blocked: Vec<Blocked>,
     pub concerns: Vec<Concern>,
     pub planner: Option<Lease>,
+    pub runs: Vec<Run>,
 }
 
 pub fn snapshot(directory: &Path, now: i64) -> Result<Snapshot, Failure> {
@@ -58,6 +59,7 @@ pub fn snapshot(directory: &Path, now: i64) -> Result<Snapshot, Failure> {
             blocked: blocked(ledger)?,
             concerns: concerns(ledger, HUMAN, now)?,
             planner: ledger.lease(PLAN)?,
+            runs: ledger.runs(now)?,
         })
     })
 }

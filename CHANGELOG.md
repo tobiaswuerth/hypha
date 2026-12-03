@@ -14,6 +14,9 @@ What changed for users, newest first.
   ends its command from anywhere within seconds. A second run of a name is refused, with how to end the first. The
   store gains a table for runs the first time this version opens it; an older version still running then asks to be
   upgraded, so restart the agents after installing.
+- The web view starts and stops agents: New agent opens a terminal that runs `hypha run <name> -- <command>` in the
+  project's folder, with the command that `HYPHA_COMMAND` gives, and each agent that runs shows its command with Stop.
+  `HYPHA_TERMINAL` chooses another terminal.
 - When an agent's MCP session ends, its planning lease ends with it: a round in which it recorded nothing goes to
   the next agent at once, instead of blocking planning for ten minutes.
 - The tools say that a finding given to `conclude` holds at most 120 characters, and that `answers:<question>` links

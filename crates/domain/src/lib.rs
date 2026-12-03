@@ -6,6 +6,7 @@ pub mod guard;
 pub mod health;
 pub mod ids;
 pub mod kinds;
+pub mod launch;
 pub mod planning;
 pub mod ranking;
 pub mod relations;

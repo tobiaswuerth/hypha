@@ -24,20 +24,8 @@ const CRITERION: &str = "--criterion";
 const PAGE: &str = "crates/web/page/";
 const SCRIPT: &str = ".js";
 const AGNOSTIC: &str = "crates/hypha/tests/docs.rs";
-const HARNESSES: [&str; 12] = [
-    "anthropic",
-    "chatgpt",
-    "claude",
-    "codex",
-    "copilot",
-    "gemini",
-    "gpt",
-    "haiku",
-    "openai",
-    "opus",
-    "sonnet",
-    "windsurf",
-];
+const HARNESSES: &str = "anthropic chatgpt claude codex copilot gemini gpt haiku openai opus sonnet windsurf";
+const ESCAPES: [&str; 3] = ["\\n", "\\r", "\\t"];
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -163,21 +151,36 @@ fn mentions(text: &str) -> Vec<String> {
         .collect()
 }
 
+fn harness(word: &str) -> bool {
+    let mut humps = String::new();
+    let mut characters = word.chars().peekable();
+    while let Some(character) = characters.next() {
+        if character.is_ascii_uppercase() && characters.peek().is_some_and(char::is_ascii_lowercase) {
+            humps.push(' ');
+        }
+        humps.push(character.to_ascii_lowercase());
+    }
+    let names: Vec<&str> = HARNESSES.split(' ').collect();
+    names.contains(&word.to_ascii_lowercase().as_str()) || humps.split(' ').any(|hump| names.contains(&hump))
+}
+
 fn harnesses(path: &str, text: &str) -> Vec<String> {
-    text.lines()
-        .enumerate()
-        .flat_map(|(number, line)| {
-            line.split(|character: char| !character.is_ascii_alphanumeric())
-                .filter(|word| HARNESSES.contains(&word.to_ascii_lowercase().as_str()))
-                .map(move |word| {
-                    format!(
-                        "{path}:{}: {word} names one agent harness or model: Hypha works with any, so describe the \
-                         contract instead",
-                        number + 1
-                    )
-                })
-        })
-        .collect()
+    let mut named = Vec::new();
+    for (number, line) in text.lines().enumerate() {
+        let plain = ESCAPES
+            .iter()
+            .fold(line.to_owned(), |plain, escape| plain.replace(escape, " "));
+        for word in plain.split(|character: char| !character.is_ascii_alphanumeric()) {
+            if harness(word) {
+                named.push(format!(
+                    "{path}:{}: {word} names one agent harness or model: Hypha works with any, so describe the \
+                     contract instead",
+                    number + 1
+                ));
+            }
+        }
+    }
+    named
 }
 fn links(text: &str) -> Vec<String> {
     text.split(LINKED)
@@ -366,7 +369,8 @@ fn the_repository_names_no_agent_harness_or_model() -> Result<(), Box<dyn Error>
 
 #[test]
 fn a_harness_or_a_model_is_named_wherever_it_stands() {
-    let text = "Start it in Claude Code\nor .claude/settings.json beside CLAUDE.md\nmove the cursor, not GPT-4";
+    let text = "Start it in Claude Code\nor .claude/settings.json beside CLAUDE.md\nmove the cursor, not GPT-4\n\
+                run\\nclaude, \\tCodex, runClaude or OpenAI, not an octopus or MemGPT";
     let fix = "names one agent harness or model: Hypha works with any, so describe the contract instead";
     assert_eq!(
         harnesses("a.md", text),
@@ -375,6 +379,10 @@ fn a_harness_or_a_model_is_named_wherever_it_stands() {
             format!("a.md:2: claude {fix}"),
             format!("a.md:2: CLAUDE {fix}"),
             format!("a.md:3: GPT {fix}"),
+            format!("a.md:4: claude {fix}"),
+            format!("a.md:4: Codex {fix}"),
+            format!("a.md:4: runClaude {fix}"),
+            format!("a.md:4: OpenAI {fix}"),
         ]
     );
 }

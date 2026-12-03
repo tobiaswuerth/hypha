@@ -7,7 +7,7 @@ use hypha_app::{
     ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, CONCLUDE, Call, HINT, INIT, NEXT, Setting, Verb, perform,
 };
 use hypha_testkit::fresh;
-use hypha_web::{Asked, Door, LOOK, respond};
+use hypha_web::{Asked, Door, LOOK, Launcher, respond};
 use serde_json::{Value, json};
 
 const NOW: i64 = 1_767_225_600;
@@ -18,6 +18,10 @@ const STORE: &str = "/home/me/shop/.hypha/store.db";
 
 fn clock() -> i64 {
     NOW
+}
+
+fn unspawned(_argv: &[String], _folder: &Path) -> Result<(), String> {
+    Err("no terminal in the contract test".to_owned())
 }
 
 fn entropy() -> u64 {
@@ -156,6 +160,12 @@ fn looked(folder: &Path) -> Result<Value, Box<dyn Error>> {
         token: "t".to_owned(),
         clock,
         entropy,
+        launcher: Launcher {
+            terminal: Vec::new(),
+            command: Vec::new(),
+            hypha: String::new(),
+            spawn: unspawned,
+        },
     };
     let asked = Asked {
         host: Some("127.0.0.1:4000".to_owned()),

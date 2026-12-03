@@ -2,7 +2,9 @@ use hypha_domain::answers::{Code, Failure};
 use hypha_domain::fields::caller;
 use hypha_domain::render::runs::{RUN_SECONDS, busy, ended, running, stopped};
 use hypha_domain::values::Run;
-use hypha_store::{find, write};
+use std::path::Path;
+
+use hypha_store::{Ledger, find, read, write};
 
 use crate::Setting;
 
@@ -45,12 +47,15 @@ pub fn begin(setting: &Setting, name: &str, command: &str, now: i64) -> Result<S
         stop: false,
     };
     write(&site, |ledger| {
-        if let Some(held) = ledger.runs(now)?.iter().find(|other| other.name == name) {
-            return Err(Failure::new(Code::Exists, busy(held, now)));
-        }
+        free(ledger, name, now)?;
         ledger.start_run(&run, now)?;
         Ok(running(name, command))
     })
+}
+
+pub fn vacant(directory: &Path, name: &str, now: i64) -> Result<(), Failure> {
+    let site = find(directory)?;
+    read(&site, |ledger| free(ledger, name, now))
 }
 
 pub fn beat(setting: &Setting, name: &str, now: i64) -> Result<bool, Failure> {
@@ -63,6 +68,13 @@ pub fn finish(setting: &Setting, name: &str) -> Result<(), Failure> {
     let site = find(&setting.directory)?;
     write(&site, |ledger| ledger.end_run(name))?;
     Ok(())
+}
+
+fn free(ledger: &Ledger<'_>, name: &str, now: i64) -> Result<(), Failure> {
+    match ledger.runs(now)?.iter().find(|run| run.name == name) {
+        Some(held) => Err(Failure::new(Code::Exists, busy(held, now))),
+        None => Ok(()),
+    }
 }
 
 fn watch<P: Process>(setting: &Setting, name: &str, child: &mut P::Child, process: &P) -> Result<String, Failure> {

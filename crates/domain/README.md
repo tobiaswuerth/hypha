@@ -81,6 +81,11 @@ store's health, and how answers and failures read.
 - `setup`: what `init` writes for agents: `agents_file` adds the Hypha `section` (between `START` and `END`) to an
   `AGENTS.md`, or makes one, and leaves one that has it; `report` says whether the file was `Created`, `Appended` or
   `Kept`.
+- `launch`: starting an agent from the web view. `agent_name` takes 1 to `MOST_NAME_CHARS` (32) letters, digits, `-`
+  and `_`, and not `all`, so that a name reaches no shell unquoted; `agent_command` refuses an empty command, naming
+  `HYPHA_COMMAND`; `argv` fills a terminal template with `Placeholders`: `{name}`, `{folder}`, `{hypha}`, and
+  `{command}`, which as a word of its own becomes the command's words and inside a word their text joined by spaces;
+  `launched` says what runs and how to end it.
 - `guard`: the rules of `hypha guard`. `edit` refuses an edit while the agent holds no live claim, naming `hypha next
   --claim`, or the checkpoint that renews a claim whose lease ran out; `stop` refuses the end of a turn while a claim
   has gone `QUIET_SECONDS` (600) without a checkpoint since it was taken, naming the checkpoint or the conclusion.

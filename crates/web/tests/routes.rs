@@ -1,32 +1,13 @@
+mod common;
+
 use std::error::Error;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use hypha_app::{ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, Call, INIT, NEXT, Setting, Verb, perform};
+use common::{NOW, PORT, act, answer, door, post, project, text};
+use hypha_app::{ADD, Arguments, CHECKPOINT, NEXT};
 use hypha_testkit::fresh;
-use hypha_web::{Asked, CALLS, CREATE, Door, HELLO, LOOK, PAGES, QUIT, Reply, SHOW, respond};
+use hypha_web::{Asked, CALLS, CREATE, HELLO, LAUNCH, LOOK, PAGES, QUIT, SHOW, STOPPING, respond};
 use serde_json::{Value, json};
-
-const PORT: u16 = 4000;
-const TOKEN: &str = "0123456789abcdef0123456789abcdef";
-const NOW: i64 = 100_000;
-
-fn clock() -> i64 {
-    NOW
-}
-
-fn entropy() -> u64 {
-    7
-}
-
-fn door(directory: &Path) -> Door {
-    Door {
-        directory: directory.to_path_buf(),
-        port: PORT,
-        token: TOKEN.to_owned(),
-        clock,
-        entropy,
-    }
-}
 
 fn get(path: &str) -> Asked {
     Asked {
@@ -35,42 +16,10 @@ fn get(path: &str) -> Asked {
     }
 }
 
-fn post(path: &str, body: &Value) -> Asked {
-    Asked {
-        host: Some(format!("localhost:{PORT}")),
-        token: Some(format!("Bearer {TOKEN}")),
-        body: Some(body.clone()),
-        ..Asked::new("POST", path)
-    }
-}
-
-fn answer(reply: &Reply) -> Result<Value, Box<dyn Error>> {
-    Ok(serde_json::from_str(&reply.body)?)
-}
-
-fn text<'value>(value: &'value Value, pointer: &str) -> &'value str {
-    value.pointer(pointer).and_then(Value::as_str).unwrap_or_default()
-}
-
-fn act(verb: &Verb, folder: &Path, agent: Option<&str>, arguments: Arguments) -> Result<String, Box<dyn Error>> {
-    let setting = Setting {
-        directory: folder.to_path_buf(),
-        agent: agent.map(str::to_owned),
-        lease: CLI_LEASE_SECONDS,
-    };
-    Ok(perform(verb, &Call::new(setting, NOW, 11, arguments))?)
-}
-
 fn added(folder: &Path, kind: &str, title: &str, more: Arguments) -> Result<String, Box<dyn Error>> {
     let added = act(&ADD, folder, None, more.with("kind", kind).with("title", title))?;
     let id = added.split_whitespace().nth(1).ok_or("no id in the answer")?;
     Ok(id.to_owned())
-}
-
-fn project(name: &str) -> Result<PathBuf, Box<dyn Error>> {
-    let folder = fresh!(name)?;
-    act(&INIT, &folder, None, Arguments::default())?;
-    Ok(folder)
 }
 
 #[test]
@@ -271,6 +220,6 @@ fn quit_answers_and_stops_the_view() -> Result<(), Box<dyn Error>> {
         text(&answer(&reply)?, "/text"),
         "stopped: run hypha web to start the view again"
     );
-    assert_eq!(CALLS, [HELLO, LOOK, SHOW, CREATE, QUIT]);
+    assert_eq!(CALLS, [HELLO, LOOK, SHOW, CREATE, QUIT, LAUNCH, STOPPING]);
     Ok(())
 }

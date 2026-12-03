@@ -29,6 +29,8 @@ const ONE_LINE = 1.5;
 const VISIBLE = { state: 'visible', timeout: PATIENCE_MS };
 /** @type {{ state: 'hidden', timeout: number }} */
 const HIDDEN = { state: 'hidden', timeout: PATIENCE_MS };
+const PASSING = '{hypha} run {name} -- {command}';
+const STANDING = '{hypha} web --port 0';
 
 /**
  * @param {string} folder
@@ -67,7 +69,8 @@ function project(folder) {
  * @returns {Promise<{ child: ChildProcess, address: string, ended: Promise<number | null> }>}
  */
 function serve(folder) {
-  const child = spawn(BINARY, ['web', '--port', '0'], { cwd: folder, stdio: ['ignore', 'pipe', 'pipe'] });
+  const env = { ...process.env, HYPHA_TERMINAL: PASSING, HYPHA_COMMAND: STANDING };
+  const child = spawn(BINARY, ['web', '--port', '0'], { cwd: folder, stdio: ['ignore', 'pipe', 'pipe'], env });
   /** @type {Promise<number | null>} */
   const ended = new Promise((resolve) => {
     child.on('exit', resolve);
@@ -199,12 +202,22 @@ async function created(page, other) {
 }
 
 /** @param {Page} page */
+async function supervised(page) {
+  await page.locator('#agent-name').fill('runner');
+  await page.locator('#launching button').click();
+  await page.locator('#notice', { hasText: 'started runner in a new terminal' }).waitFor(VISIBLE);
+  await page.locator('#agents-body .run').waitFor(VISIBLE);
+  await page.locator('#agents-body .halt').click();
+  await page.locator('#notice', { hasText: "asked runner's run to stop" }).waitFor(VISIBLE);
+  await page.locator('#agents-body .run').waitFor(HIDDEN);
+}
+/** @param {Page} page */
 async function stopped(page) {
   await page.locator('#stop').click();
   await page.locator('#live', { hasText: 'stopped' }).waitFor(VISIBLE);
 }
 
-test('the web view follows a project live in a real browser, creates another and stops', {
+test('the web view follows a project live in a real browser, creates another, runs an agent and stops', {
   timeout: WHOLE_MS,
 }, async () => {
   const folder = mkdtempSync(join(tmpdir(), 'hypha-e2e-'));
@@ -225,6 +238,7 @@ test('the web view follows a project live in a real browser, creates another and
     assert.deepEqual(await spilled(page), []);
     assert.match(await detailed(page), PROFILED);
     assert.equal(await created(page, other), 2);
+    await supervised(page);
     await stopped(page);
     assert.equal(await ended, 0);
     assert.deepEqual(errors, []);

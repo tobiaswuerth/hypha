@@ -85,3 +85,89 @@ fn hypha_web_on_a_port_in_use_fails_and_says_how_to_choose_another() -> Result<(
     drop(taken);
     Ok(())
 }
+
+struct View {
+    server: std::process::Child,
+    told: BufReader<std::process::ChildStdout>,
+    port: u16,
+    token: String,
+}
+
+fn view(folder: &std::path::Path, terminal: &str) -> Result<View, Box<dyn Error>> {
+    let mut server = hypha(folder, None)
+        .arg("web")
+        .env("HYPHA_TERMINAL", terminal)
+        .env("HYPHA_COMMAND", "{hypha} web --port 0")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let mut told = BufReader::new(server.stdout.take().ok_or("the view has no output")?);
+    let mut line = String::new();
+    told.read_line(&mut line)?;
+    let address = line
+        .split_whitespace()
+        .find(|word| word.starts_with("http://"))
+        .ok_or(format!("no address in {line:?}"))?;
+    let (origin, token) = address.split_once("/#").ok_or("no token in the address")?;
+    let port = origin.rsplit_once(':').ok_or("no port")?.1.parse()?;
+    Ok(View {
+        server,
+        told,
+        port,
+        token: token.to_owned(),
+    })
+}
+
+fn heard(told: &mut BufReader<std::process::ChildStdout>, wanted: &str) -> Result<(), Box<dyn Error>> {
+    let mut line = String::new();
+    while !line.starts_with(wanted) {
+        line.clear();
+        if told.read_line(&mut line)? == 0 {
+            return Err(format!("the output ended before {wanted:?}").into());
+        }
+    }
+    Ok(())
+}
+
+fn quit(mut view: View) -> Result<(), Box<dyn Error>> {
+    let (status, _) = call(view.port, &view.token, "/api/quit", &json!({}))?;
+    assert_eq!(status, 200);
+    let mut rest = String::new();
+    view.told.read_to_string(&mut rest)?;
+    assert!(view.server.wait()?.success());
+    Ok(())
+}
+
+#[test]
+fn hypha_web_starts_an_agent_in_a_terminal_and_stops_it() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("web-agents")?;
+    assert!(hypha(&folder, None).arg("init").output()?.status.success());
+    let mut view = view(&folder, "{hypha} run {name} -- {command}")?;
+    let body = json!({ "folder": folder, "name": "a" });
+    let (status, started) = call(view.port, &view.token, "/api/run", &body)?;
+    assert_eq!(status, 200, "{started}");
+    let text = started.get("text").and_then(Value::as_str).unwrap_or_default();
+    assert!(text.starts_with("started a in a new terminal: it runs "), "{text}");
+    heard(&mut view.told, "running a: ")?;
+    let (status, asked) = call(view.port, &view.token, "/api/stop", &body)?;
+    assert_eq!(status, 200, "{asked}");
+    heard(&mut view.told, "stopped a: hypha stop ended its command")?;
+    quit(view)
+}
+
+#[test]
+fn hypha_web_says_how_to_choose_a_terminal_when_none_opens() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("web-no-terminal")?;
+    assert!(hypha(&folder, None).arg("init").output()?.status.success());
+    let view = view(&folder, "hypha-no-such-terminal {name}")?;
+    let (status, refused) = call(
+        view.port,
+        &view.token,
+        "/api/run",
+        &json!({ "folder": folder, "name": "a" }),
+    )?;
+    assert_eq!(status, 422);
+    let error = refused.get("error").and_then(Value::as_str).unwrap_or_default();
+    assert!(error.starts_with("the terminal did not open: "), "{error}");
+    quit(view)
+}

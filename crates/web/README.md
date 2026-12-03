@@ -23,10 +23,14 @@ projects through `app`.
   - `/api/hello`: the folder `hypha web` started in, and the version.
   - `/api/look` with `folder`: the project in or above that folder as JSON (`pictured`, keys in camelCase): its
     nodes, links, agents, the last checkpoint of each claimed task, the newest changes first, the ready tasks best
-    first, the blocked tasks with their blockers, what needs the human, and who plans.
+    first, the blocked tasks with their blockers, what needs the human, who plans, and the live runs.
   - `/api/show` with `folder` and `id`: what `hypha show <id> --provenance` answers.
   - `/api/init` with `folder`: creates a project there, as `hypha init` does in its folder.
   - `/api/quit`: answers, then the view stops.
+  - `/api/run` with `folder` and `name`: checks the name (domain `agent_name`), that the `Launcher` has a command
+    (domain `agent_command`) and that the name does not run (app `vacant`), fills the `Launcher`'s terminal template
+    (domain `argv`) and has the binary's `spawn` open it in the folder.
+  - `/api/stop` with `folder` and `name`: what `hypha stop <name>` answers in that project.
   A failure answers 422 with its message and code; the folder must be a full path.
 - Every reply closes its connection and forbids caching, sniffing, framing, and scripts or styles from elsewhere.
 - Each connection is a task on one thread; a request that is not whole after `PATIENCE_SECONDS` (10) is refused.

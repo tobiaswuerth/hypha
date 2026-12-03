@@ -137,6 +137,13 @@ what needs you, the agents with their claims and last checkpoints, the goals wit
 blocked and done, the knowledge by kind, and the newest changes first. An id opens what `hypha show --provenance`
 answers. `--port` picks the port, 0, the default, a free one.
 
+New agent, in the agents of a project, opens a terminal that runs `hypha run <name> -- <command>` in the project's
+folder, and each agent that runs shows its command with Stop, which ends it. The command is the one that starts your
+agent's harness, with its flags, given in `HYPHA_COMMAND` when `hypha web` starts; without it, New agent says to set
+it. `HYPHA_TERMINAL` names another terminal, as words with `{hypha}`, `{name}`, `{folder}` and `{command}` in them;
+`{folder}` serves a terminal that does not open in the folder it is started in. Without it, Windows opens a console
+with `start`, macOS a Terminal window and Linux `x-terminal-emulator`. A name takes letters, digits, `-` and `_`.
+
 A claim lasts an hour from the command line and 15 minutes through MCP, renewed by every call and the heartbeat, and
 5 minutes of grace follow before another agent may take the task. Each claim and takeover raises the task's fence.
 The human takes over any claim; an agent takes over one that went an hour without a checkpoint. A refused write of an
