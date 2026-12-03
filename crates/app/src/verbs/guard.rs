@@ -1,6 +1,5 @@
-use hypha_domain::answers::Failure;
+use hypha_domain::answers::{Code, Failure};
 use hypha_domain::guard::{Held, edit, stop};
-use hypha_domain::render::hooks::{blocked, denied};
 use hypha_domain::work::last_checkpoint;
 use hypha_store::Ledger;
 
@@ -10,7 +9,7 @@ const STOP: Parameter = Parameter::flag("stop", "judge the end of a turn instead
 
 pub const GUARD: Verb = Verb {
     name: "guard",
-    summary: "Answer Claude Code's hooks: a named agent edits only under a live claim, and stops only after a checkpoint",
+    summary: "May a named agent edit now, or with --stop end its turn? A refusal exits with 2",
     agents: false,
     tail: Tail::Without,
     opening: Opening::Find,
@@ -29,10 +28,10 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         let saved = last_checkpoint(&ledger.checkpoints(&task.id)?).map(|checkpoint| checkpoint.at);
         held.push(Held { task, saved });
     }
-    let answer = if call.arguments.flag(STOP.name) {
-        stop(&call.actor, &held, call.now).as_deref().map(blocked)
+    let refusal = if call.arguments.flag(STOP.name) {
+        stop(&call.actor, &held, call.now)
     } else {
-        edit(&call.actor, &held, call.now).as_deref().map(denied)
+        edit(&call.actor, &held, call.now)
     };
-    Ok(answer.unwrap_or_default())
+    refusal.map_or_else(|| Ok(String::new()), |reason| Err(Failure::new(Code::Refused, reason)))
 }

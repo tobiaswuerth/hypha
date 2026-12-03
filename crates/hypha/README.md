@@ -6,7 +6,8 @@ MCP server or the web view, writes the answer and sets the exit code.
 ## Inputs & outputs
 
 - In: the arguments; the working folder; `HYPHA_AGENT`; the system clock.
-- Out: the answer on stdout with exit code 0, or the error on stderr with exit code 1.
+- Out: the answer on stdout with exit code 0, or the error on stderr with exit code 2 when one of Hypha's rules
+  refused the command, and 1 otherwise.
 
 ## Core functionality
 

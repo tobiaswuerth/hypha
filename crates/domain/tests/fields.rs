@@ -163,8 +163,8 @@ fn a_tag_with_a_space_is_refused_with_a_joined_word() {
 
 #[test]
 fn refs_are_trimmed_lines_without_repeats() {
-    let given = strings(&[" src/a.rs#L10-20 ", "", "sift:specs/pdf.md#L40", "src/a.rs#L10-20"]);
-    assert_eq!(refs(&given), Ok(strings(&["src/a.rs#L10-20", "sift:specs/pdf.md#L40"])));
+    let given = strings(&[" src/a.rs#L10-20 ", "", "docs:specs/pdf.md#L40", "src/a.rs#L10-20"]);
+    assert_eq!(refs(&given), Ok(strings(&["src/a.rs#L10-20", "docs:specs/pdf.md#L40"])));
     assert_eq!(
         message(refs(&strings(&["a\nb"]))),
         Some((

@@ -15,15 +15,16 @@ pub const INSTRUCTIONS: &str =
 
 On the command line, set HYPHA_AGENT=<your name> first.";
 
-pub const SETUP: &str = "Start each agent in this folder with a name of its own in HYPHA_AGENT, like HYPHA_AGENT=a \
-                         claude. Another harness registers Hypha as an MCP server over stdio:
+pub const SETUP: &str = "Next, register Hypha as an MCP server over stdio in each agent's harness:
 
   command  hypha
   args     mcp
   env      HYPHA_AGENT=<the agent's name>
 
 The server looks for the project in the folder it starts in and the folders above it: have the harness start it in
-this folder, and set the working folder (often cwd) where the configuration takes one. Not every harness passes its
-own environment on to the servers it starts: check that orient names the agent under YOU. Without a name, the server
-acts under a nickname such as amber-fox-7k2q.
+this folder, and set the working folder (often cwd) where the configuration takes one.
+
+Give each agent a name of its own, in the server's env. Not every harness passes its own environment on to the
+servers it starts: when the name is set only in the terminal, check that orient names the agent under YOU. Without
+a name, the server acts under a nickname such as amber-fox-7k2q.
 ";

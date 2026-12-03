@@ -179,7 +179,7 @@ instead of a long plan up front.
 
 ### Can large language models really improve by self-critiquing their own plans? (Valmeekam et al., 2023)
 
-Self-critique lowered the quality of GPT-4's plans, and its own verifier passed many wrong ones.
+Self-critique lowered the quality of a language model's plans, and its own verifier passed many wrong ones.
 [doi:10.48550/arXiv.2310.08118](https://doi.org/10.48550/arXiv.2310.08118)
 
 **Hypha:** no rounds of refining a plan in the abstract: a plan is tested by doing its first steps.
@@ -349,9 +349,9 @@ later version replace the section.
 Agents drift from a procedure stated once at the start, and restating it only moves the drift; a state machine kept
 outside the model and enforced at tool calls and at the end of each turn held even a small model to it. [doi:10.48550/arXiv.2611.10884](https://doi.org/10.48550/arXiv.2611.10884)
 
-**Hypha:** the claim lives in the store, not in the agent's context, and Claude Code's hooks check it at those two
-points: `hypha guard` refuses a named agent's edit while it holds no live claim, and its stop after ten minutes
-without a checkpoint.
+**Hypha:** the claim lives in the store, not in the agent's context, and a harness that runs commands at those two
+points checks it there: `hypha guard` refuses a named agent's edit while it holds no live claim, and its stop after
+ten minutes without a checkpoint.
 
 ### MENTOR: procedural shielding of tool-using LLM agents (Anand et al., 2026)
 
@@ -366,17 +366,17 @@ and its last checkpoint, never from the file or the words of the edit; an unname
 Rules that agents obey while they are in context get lost when the context is compacted: violations rose from 0% to
 30%, and keeping the rules out of the summary brought them back to 0%. [doi:10.48550/arXiv.2606.22528](https://doi.org/10.48550/arXiv.2606.22528)
 
-**Hypha:** a hook runs `hypha orient` whenever a session starts, also after compaction, so the agent learns again
-what it holds; the procedure stays in `AGENTS.md` and the server's instructions, which Claude Code gives again after
-compaction instead of summarising them.
+**Hypha:** the harness runs `hypha orient` whenever a session starts, also after compaction, so the agent learns
+again what it holds; the procedure stays in `AGENTS.md` and the server's instructions, outside the summary.
 
 ### AgentSpec: customizable runtime enforcement for safe and reliable LLM agents (Wang et al., 2026)
 
 Rules made of a trigger, a predicate and an enforcement, checked at run time without a language model, kept agents
 within bounds at an overhead of milliseconds. [doi:10.1145/3744916.3764546](https://doi.org/10.1145/3744916.3764546)
 
-**Hypha:** a hook is the trigger, the agent's claim the predicate and the refusal the enforcement; the guard decides
-from the store alone, and an error lets the action go ahead, so that a broken store never stops the work.
+**Hypha:** the harness's moment is the trigger, the agent's claim the predicate and the refusal, exit status 2, the
+enforcement; the guard decides from the store alone, and any other status lets the action go ahead, so that a broken
+store never stops the work.
 
 ## People in the loop
 

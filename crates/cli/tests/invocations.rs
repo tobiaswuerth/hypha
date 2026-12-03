@@ -1,5 +1,5 @@
 use hypha_app::{Arguments, Form, Given, ORIENT, Parameter, SERVE, VERBS, Verb, WEB};
-use hypha_cli::{Invocation, Message, NAME, SERVING, VIEWING, answer, parse, parse_with};
+use hypha_cli::{Exit, Invocation, Message, NAME, SERVING, VIEWING, answer, parse, parse_with};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::KIND_NAMES;
 
@@ -47,7 +47,7 @@ fn said_by(verbs: &'static [Verb], arguments: &[&str]) -> Message {
         Invocation::Say(message) => message,
         Invocation::Run(..) | Invocation::Serve | Invocation::Web(_) => Message {
             text: String::new(),
-            failed: false,
+            exit: Exit::Answered,
         },
     }
 }
@@ -81,7 +81,7 @@ fn web_serves_the_view_on_a_free_port_or_the_one_given() {
     assert!(matches!(parse_with(&PROBES, &line(&[WEB])), Invocation::Web(0)));
     for port in ["65536", "-1", "eighty"] {
         let refused = said_by(&VERBS, &[WEB, "--port", port]);
-        assert!(refused.failed, "{port}");
+        assert_eq!(refused.exit, Exit::Failed, "{port}");
         assert!(refused.text.contains(port), "{}", refused.text);
     }
     let help = said_by(&VERBS, &[WEB, "--help"]);
@@ -114,23 +114,23 @@ fn parameters_left_out_are_not_given() {
 #[test]
 fn a_choice_outside_its_list_is_refused_naming_the_choices() {
     let refused = said_by(&PROBES, &["probe", "gizmo"]);
-    assert!(refused.failed);
+    assert_eq!(refused.exit, Exit::Failed);
     assert!(refused.text.contains("gizmo"));
     assert!(refused.text.contains("goal, task, question"));
 }
 
 #[test]
 fn a_missing_positional_or_a_wrong_number_is_refused() {
-    assert!(said_by(&PROBES, &["probe"]).failed);
+    assert_eq!(said_by(&PROBES, &["probe"]).exit, Exit::Failed);
     let refused = said_by(&PROBES, &["probe", "task", "--count", "many"]);
-    assert!(refused.failed);
+    assert_eq!(refused.exit, Exit::Failed);
     assert!(refused.text.contains("many"));
 }
 
 #[test]
 fn help_of_a_verb_lists_its_parameters_with_their_summaries() {
     let help = said_by(&PROBES, &["probe", "--help"]);
-    assert!(!help.failed);
+    assert_eq!(help.exit, Exit::Answered);
     for parameter in &PARAMETERS {
         assert!(
             help.text.contains(parameter.summary),
@@ -155,7 +155,7 @@ fn help_of_a_list_says_to_repeat_its_option_for_more() {
 fn the_version_is_said_without_failing() {
     let expected = Message {
         text: format!("{NAME} {}\n", env!("CARGO_PKG_VERSION")),
-        failed: false,
+        exit: Exit::Answered,
     };
     assert_eq!(said_by(&VERBS, &["--version"]), expected);
 }
@@ -163,7 +163,7 @@ fn the_version_is_said_without_failing() {
 #[test]
 fn help_lists_every_command_with_its_summary() {
     let help = said_by(&VERBS, &["--help"]);
-    assert!(!help.failed);
+    assert_eq!(help.exit, Exit::Answered);
     assert!(help.text.contains(SERVING) && help.text.contains(VIEWING));
     assert!(VERBS.iter().all(|verb| help.text.contains(verb.summary)));
 }
@@ -171,14 +171,14 @@ fn help_lists_every_command_with_its_summary() {
 #[test]
 fn an_unknown_command_fails_and_names_it() {
     let refused = said_by(&VERBS, &["wander"]);
-    assert!(refused.failed);
+    assert_eq!(refused.exit, Exit::Failed);
     assert!(refused.text.contains("wander"));
 }
 
 #[test]
 fn no_command_fails_with_the_help() {
     let refused = said_by(&VERBS, &[]);
-    assert!(refused.failed);
+    assert_eq!(refused.exit, Exit::Failed);
     assert!(refused.text.contains(SERVING));
 }
 
@@ -188,7 +188,7 @@ fn an_answer_is_said_as_it_reads() {
         answer(Ok("done\n")),
         Message {
             text: "done\n".to_owned(),
-            failed: false
+            exit: Exit::Answered
         }
     );
 }
@@ -201,7 +201,23 @@ fn a_failure_is_said_as_an_error() {
     };
     let expected = Message {
         text: "error: no project [missing]\n".to_owned(),
-        failed: true,
+        exit: Exit::Failed,
     };
     assert_eq!(answer::<&str>(Err(failure)), expected);
+}
+
+#[test]
+fn a_refusal_by_one_of_the_rules_ends_apart_from_other_failures() {
+    let failure = Failure::new(Code::Refused, "t-0001 is held by b");
+    let expected = Message {
+        text: "error: t-0001 is held by b [refused]\n".to_owned(),
+        exit: Exit::Refused,
+    };
+    assert_eq!(answer::<&str>(Err(failure)), expected);
+}
+
+#[test]
+fn an_exit_is_the_status_a_harness_reads() {
+    let statuses = [Exit::Answered, Exit::Failed, Exit::Refused].map(Exit::code);
+    assert_eq!(statuses, [0, 1, 2]);
 }
