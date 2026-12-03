@@ -1,7 +1,7 @@
 # hypha
 
-The binary and the edge: reads the arguments and the environment, owns the clock and the randomness, runs a verb or
-the MCP server, writes the answer and sets the exit code.
+The binary and the edge: reads the arguments and the environment, owns the clock and the randomness, runs a verb, the
+MCP server or the web view, writes the answer and sets the exit code.
 
 ## Inputs & outputs
 
@@ -14,6 +14,9 @@ the MCP server, writes the answer and sets the exit code.
   `CLI_LEASE_SECONDS` for a command, `MCP_LEASE_SECONDS` for the server.
 - Runs a verb through `perform` with a `Call` of the time and one entropy value, or serves MCP (`hypha mcp`) with the
   two functions `now` and `entropy`: the server calls both for every tool call, and `now` for every heartbeat.
+- Opens the web view (`hypha web`) in the working folder on the port given, prints its address with
+  `hypha web: open <address> in your browser; ...` as soon as it listens, and serves it until the page stops it; the
+  view calls `now` for every call and `entropy` for its token and for every project it creates.
 - `now` is the unix time in seconds; `entropy` hashes the nanoseconds since the epoch with a fresh `RandomState`.
 - Takes an empty `HYPHA_AGENT` as no name: a command then acts as the human.
 
@@ -22,7 +25,8 @@ the MCP server, writes the answer and sets the exit code.
 - The only shipped crate that may read the environment, a clock or randomness, or set the exit code. It writes a
   command's answer to stdout or stderr; `mcp` serves MCP over stdin and stdout itself and waits on a tokio timer for
   the heartbeat.
-- Its tests run the built binary, as a command and as an MCP server, and hold the docs and messages to `VERBS`. Five
+- Its tests run the built binary, as a command, as an MCP server and as the web view, and hold the docs and messages
+  to `VERBS`. Five
   agents race for thirty tasks, each call a process of its own, released together by a barrier: every task is
   claimed once with fence 1, and SQLite's integrity check passes. Two agents and the human work through a goal on the
   command line.

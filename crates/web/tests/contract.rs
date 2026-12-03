@@ -1,0 +1,186 @@
+use std::env;
+use std::error::Error;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use hypha_app::{
+    ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, CONCLUDE, Call, HINT, INIT, NEXT, Setting, Verb, perform,
+};
+use hypha_testkit::fresh;
+use hypha_web::{Asked, Door, LOOK, respond};
+use serde_json::{Value, json};
+
+const NOW: i64 = 1_767_225_600;
+const FIXTURE: &str = "page/tests/fixture.json";
+const ACCEPT: &str = "HYPHA_ACCEPT";
+const PROJECT: &str = "/home/me/shop";
+const STORE: &str = "/home/me/shop/.hypha/store.db";
+
+fn clock() -> i64 {
+    NOW
+}
+
+fn entropy() -> u64 {
+    11
+}
+
+fn act(verb: &Verb, folder: &Path, agent: Option<&str>, arguments: Arguments) -> Result<String, Box<dyn Error>> {
+    let setting = Setting {
+        directory: folder.to_path_buf(),
+        agent: agent.map(str::to_owned),
+        lease: CLI_LEASE_SECONDS,
+    };
+    Ok(perform(verb, &Call::new(setting, NOW, entropy(), arguments))?)
+}
+
+fn added(
+    folder: &Path,
+    agent: Option<&str>,
+    kind: &str,
+    title: &str,
+    more: Arguments,
+) -> Result<String, Box<dyn Error>> {
+    let added = act(&ADD, folder, agent, more.with("kind", kind).with("title", title))?;
+    let id = added.split_whitespace().nth(1).ok_or("no id in the answer")?;
+    Ok(id.to_owned())
+}
+
+fn scenario() -> Result<PathBuf, Box<dyn Error>> {
+    let folder = fresh!("fixture")?;
+    act(&INIT, &folder, None, Arguments::default())?;
+    let goal = added(
+        &folder,
+        None,
+        "goal",
+        "Cut the import time below 2 s",
+        Arguments::default(),
+    )?;
+    added(&folder, None, "goal", "Document the importer", Arguments::default())?;
+    let under = || {
+        Arguments::default()
+            .with("parent", goal.as_str())
+            .with("area", "import")
+    };
+    let batch = added(&folder, None, "task", "Batch the inserts", under())?;
+    let profile = added(
+        &folder,
+        None,
+        "task",
+        "Profile the importer",
+        under().with("blocks", vec![batch]),
+    )?;
+    let bench = added(
+        &folder,
+        None,
+        "task",
+        "Write the benchmark",
+        under().with("priority", 1_i64),
+    )?;
+    added(
+        &folder,
+        None,
+        "task",
+        "Tidy the logs",
+        Arguments::default().with("area", "ops"),
+    )?;
+    act(
+        &NEXT,
+        &folder,
+        Some("a"),
+        Arguments::default().with("task", profile.as_str()),
+    )?;
+    let notes = Arguments::default()
+        .with("done", "timed the parser and the inserts")
+        .with("remaining", "profile the index rebuild");
+    act(&CHECKPOINT, &folder, Some("a"), notes)?;
+    act(
+        &NEXT,
+        &folder,
+        Some("b"),
+        Arguments::default().with("task", bench.as_str()),
+    )?;
+    let concluded = Arguments::default()
+        .with(
+            "finding",
+            vec!["Row-by-row inserts take 80% of the import time".to_owned()],
+        )
+        .with("refs", vec!["bench/import_10k.txt".to_owned()]);
+    act(&CONCLUDE, &folder, Some("b"), concluded)?;
+    added(
+        &folder,
+        None,
+        "finding",
+        "The parser allocates per cell",
+        Arguments::default(),
+    )?;
+    added(
+        &folder,
+        None,
+        "hypothesis",
+        "Batching halves the import time",
+        Arguments::default(),
+    )?;
+    added(
+        &folder,
+        None,
+        "decision",
+        "Keep SQLite for the cache",
+        Arguments::default(),
+    )?;
+    added(
+        &folder,
+        Some("a"),
+        "question",
+        "Which database do we target first?",
+        Arguments::default().with("to", "human"),
+    )?;
+    act(
+        &HINT,
+        &folder,
+        None,
+        Arguments::default()
+            .with("text", "Look at the parser first")
+            .with("to", "a"),
+    )?;
+    Ok(folder)
+}
+
+fn looked(folder: &Path) -> Result<Value, Box<dyn Error>> {
+    let door = Door {
+        directory: folder.to_path_buf(),
+        port: 4000,
+        token: "t".to_owned(),
+        clock,
+        entropy,
+    };
+    let asked = Asked {
+        host: Some("127.0.0.1:4000".to_owned()),
+        token: Some("Bearer t".to_owned()),
+        body: Some(json!({ "folder": folder })),
+        ..Asked::new("POST", LOOK)
+    };
+    let mut seen: Value = serde_json::from_str(&respond(&asked, &door).body)?;
+    let fields = seen.as_object_mut().ok_or("the look answered no object")?;
+    fields.insert("project".to_owned(), json!(PROJECT));
+    fields.insert("store".to_owned(), json!(STORE));
+    Ok(seen)
+}
+
+#[test]
+fn the_page_fixture_is_what_a_look_at_the_sample_project_answers() -> Result<(), Box<dyn Error>> {
+    let seen = looked(&scenario()?)?;
+    assert_eq!(seen.get("now"), Some(&json!(NOW)));
+    let written = format!("{}\n", serde_json::to_string_pretty(&seen)?);
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(FIXTURE);
+    if env::var_os(ACCEPT).is_some() {
+        fs::write(&path, &written)?;
+    }
+    let kept = fs::read_to_string(&path).unwrap_or_default();
+    assert!(
+        kept == written,
+        "{} is not what a look at the sample project answers now: check the change, then accept it with \
+         {ACCEPT}=1 cargo test -p hypha-web --test contract\n{written}",
+        path.display()
+    );
+    Ok(())
+}

@@ -1,7 +1,8 @@
 name: Audit
 
-# Once a week, the crates Cargo.lock names against the advisories known for them, since an advisory arrives while
-# nobody changes the repository. A finding fails this run, which GitHub mails; it holds up no pull request.
+# Once a week, the crates Cargo.lock names and the page's tools package-lock.json names against the advisories known
+# for them, since an advisory arrives while nobody changes the repository. A finding fails this run, which GitHub
+# mails; it holds up no pull request.
 on:
   schedule:
     - cron: "17 5 * * 1"  # Mondays, 05:17 UTC
@@ -25,3 +26,16 @@ jobs:
       # Dependabot moves no version that a command names: a release at least a week old, moved by hand.
       - run: cargo install --locked cargo-audit@0.23.0
       - run: cargo audit --file Cargo.lock --deny warnings
+
+  page:
+    # The page's tools that package-lock.json names, against the advisories npm knows.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: "24"
+      - run: npm audit --audit-level=low

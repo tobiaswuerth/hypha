@@ -1,0 +1,290 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  activity,
+  ago,
+  basename,
+  boards,
+  clock,
+  facts,
+  goalOf,
+  HOUR,
+  held,
+  lane,
+  lease,
+  needs,
+  noted,
+  pieces,
+  planning,
+  plural,
+  ranked,
+  shelf,
+  signature,
+  tone,
+  workers,
+} from '../model.js';
+import fixture from './fixture.json' with { type: 'json' };
+
+/** @typedef {import('../types.js').Snapshot} Snapshot */
+/** @typedef {import('../types.js').GraphNode} GraphNode */
+
+/** @type {Snapshot} */
+const sample = fixture;
+const NOW = sample.now;
+const DECIDED = /decided: keep the parser\nunsure: the index$/u;
+
+/** @returns {Snapshot} */
+function copy() {
+  return structuredClone(sample);
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @param {string} id
+ */
+function node(snapshot, id) {
+  const found = snapshot.nodes.find((one) => one.id === id);
+  if (found === undefined) {
+    throw new Error(`no node ${id} in the snapshot`);
+  }
+  return found;
+}
+
+test('a span reads in the largest whole unit and never below zero', () => {
+  const spans = [-5, 0, 59, 60, 3599, 3600, 86_399, 86_400, 200_000].map(ago);
+  assert.deepEqual(spans, [
+    'under 1 min',
+    'under 1 min',
+    'under 1 min',
+    '1 min',
+    '59 min',
+    '1 h',
+    '23 h',
+    '1 d',
+    '2 d',
+  ]);
+});
+
+test('a lease reads as the time left, or how long ago it ran out', () => {
+  assert.equal(lease(2 * HOUR), '2 h left');
+  assert.equal(lease(0), 'lease ran out under 1 min ago');
+  assert.equal(lease(-HOUR), 'lease ran out 1 h ago');
+});
+
+test('a time of day reads as the local clock', () => {
+  assert.equal(clock(NOW), new Date(NOW * 1000).toLocaleTimeString([], { hour12: false }));
+});
+
+test('a kind reads in its plural', () => {
+  assert.deepEqual(['finding', 'hypothesis', 'summary'].map(plural), ['findings', 'hypotheses', 'summaries']);
+});
+
+test('a status reads as settled, holding or in work', () => {
+  assert.deepEqual(['done', 'verified', 'open'].map(tone), ['settled', 'ready', 'working']);
+});
+
+test('a folder is named by its last part', () => {
+  assert.deepEqual(['C:\\work\\shop', '/home/me/shop/', '/'].map(basename), ['shop', 'shop', '/']);
+});
+
+test('a text splits into its words and the ids in it', () => {
+  assert.deepEqual(pieces('t-wy7d blocks t-z88t'), [{ id: 't-wy7d' }, ' blocks ', { id: 't-z88t' }]);
+  assert.deepEqual(pieces('see hy-z88t.'), ['see ', { id: 'hy-z88t' }, '.']);
+  assert.deepEqual(pieces('nothing to link in x-1234 or t-12345'), ['nothing to link in x-1234 or t-12345']);
+  assert.deepEqual(pieces(''), []);
+});
+
+test('the human is asked the open questions to them and the concerns', () => {
+  const asked = copy();
+  const settled = { ...node(asked, 'q-z88t'), id: 'q-0001', status: 'answered' };
+  const elsewhere = { ...node(asked, 'q-z88t'), id: 'q-0002', recipient: 'b' };
+  asked.nodes.push(settled, elsewhere);
+  const told = needs(asked);
+  assert.deepEqual(
+    told.map((need) => need.label),
+    ['QUESTION', 'EVIDENCE', 'VERIFY', 'UNTESTED'],
+  );
+  assert.deepEqual(told[0], {
+    label: 'QUESTION',
+    subject: [{ id: 'q-z88t' }, ' "Which database do we target first?" asked by a'],
+    command: 'hypha add decision "<answer>" --link answers:q-z88t',
+  });
+  assert.equal(told[1]?.command, 'hypha update f-wy7d --refs <file#L10-20>');
+});
+
+test('a task is held while it is claimed by someone', () => {
+  const claimed = node(sample, 't-wy7d');
+  assert.equal(held(claimed), true);
+  assert.equal(held({ ...claimed, claim: null }), false);
+  assert.equal(held(node(sample, 't-z88t')), false);
+});
+
+test('a checkpoint reads as its age and the notes it has', () => {
+  const [checkpoint] = sample.checkpoints;
+  assert.equal(noted(undefined, NOW), 'no checkpoint yet');
+  assert.equal(
+    noted(checkpoint, NOW + 120),
+    'checkpoint 2 min ago\ndone: timed the parser and the inserts\nremaining: profile the index rebuild',
+  );
+  assert.ok(checkpoint);
+  const full = { ...checkpoint, decisions: 'keep the parser', uncertain: 'the index' };
+  assert.match(noted(full, NOW), DECIDED);
+});
+
+test('the agents read newest first, with their work, and an owner who never called still shows', () => {
+  const crowd = copy();
+  crowd.now = NOW + 2 * 86_400;
+  crowd.agents.push({ name: 'c', lastAt: NOW - 86_400 });
+  const tidy = node(crowd, 't-tdsh');
+  tidy.status = 'claimed';
+  tidy.claim = { owner: 'human', leaseUntil: NOW + 60, takenAt: NOW + 30 };
+  const seen = workers(crowd);
+  assert.deepEqual(
+    seen.map((worker) => [worker.name, worker.quiet, worker.work.length]),
+    [
+      ['human', false, 1],
+      ['a', false, 1],
+      ['b', true, 0],
+      ['c', true, 0],
+    ],
+  );
+  const [work] = seen[1]?.work ?? [];
+  assert.equal(work?.lease, 'lease ran out 1 d ago');
+  assert.equal(work?.lapsed, true);
+  assert.equal(seen[0]?.seen, 'last call 1 d ago');
+  const fresh = workers(sample);
+  assert.equal(fresh[0]?.work[0]?.lease, '1 h left');
+  assert.equal(fresh[0]?.work[0]?.lapsed, false);
+});
+
+test('who plans reads while the planning lease lasts', () => {
+  const planned = copy();
+  assert.equal(planning(planned), '');
+  planned.planner = { owner: 'p', until: NOW + 600 };
+  assert.equal(planning(planned), 'p plans what comes next, 10 min left');
+  planned.planner.until = NOW;
+  assert.equal(planning(planned), '');
+});
+
+test('a task belongs to the goal above it, however deep, and to none past a loop', () => {
+  /** @type {Map<string, GraphNode>} */
+  const nodes = new Map(sample.nodes.map((one) => [one.id, one]));
+  const parents = new Map([
+    ['t-0001', 't-0002'],
+    ['t-0002', 'g-z88t'],
+    ['t-0003', 't-0004'],
+    ['t-0004', 't-0003'],
+    ['t-0005', 'g-gone'],
+  ]);
+  assert.deepEqual(
+    ['t-0001', 't-0003', 't-0005', 't-0006'].map((id) => goalOf(id, parents, nodes)),
+    ['g-z88t', '', '', ''],
+  );
+});
+
+test('a task stands in the lane its status and blockers give', () => {
+  const blocked = new Set(['t-z88t']);
+  const lanes = ['t-cvzs', 't-wy7d', 't-z88t', 't-tdsh'].map((id) => lane(node(sample, id), blocked));
+  assert.deepEqual(lanes, ['settled', 'working', 'blocked', 'ready']);
+});
+
+test('tasks are ranked as next would take them, then by priority and age', () => {
+  const tied = copy();
+  tied.nodes.push({ ...node(tied, 't-z88t'), id: 't-0001', priority: 1, createdSeq: 30 });
+  tied.nodes.push({ ...node(tied, 't-z88t'), id: 't-0002', priority: 1, createdSeq: 25 });
+  assert.deepEqual(
+    ranked(tied).map((task) => task.id),
+    ['t-tdsh', 't-cvzs', 't-0002', 't-0001', 't-z88t', 't-wy7d'],
+  );
+});
+
+test('the boards put open goals first, each with its lanes, and the tasks without a goal last', () => {
+  const drawn = boards(sample);
+  assert.deepEqual(
+    drawn.map((board) => [board.goal?.id ?? null, board.settled, board.total]),
+    [
+      ['g-z88t', 1, 3],
+      ['g-wy7d', 0, 0],
+      [null, 0, 1],
+    ],
+  );
+  const lanes = drawn[0]?.lanes.map((one) => [one.name, one.tasks.map((task) => task.id)]);
+  assert.deepEqual(lanes, [
+    ['ready', []],
+    ['working', ['t-wy7d']],
+    ['blocked', ['t-z88t']],
+    ['settled', ['t-cvzs']],
+  ]);
+  const closed = copy();
+  node(closed, 'g-z88t').status = 'met';
+  closed.nodes = closed.nodes.filter((one) => one.id !== 't-tdsh');
+  assert.deepEqual(
+    boards(closed).map((board) => board.goal?.id),
+    ['g-wy7d', 'g-z88t'],
+  );
+});
+
+test('a card says who holds the task, what it waits on, its priority and its area', () => {
+  assert.equal(facts(node(sample, 't-wy7d'), sample), 'a, 1 h left · import');
+  assert.equal(facts(node(sample, 't-z88t'), sample), 'after t-wy7d · import');
+  assert.equal(facts(node(sample, 't-cvzs'), sample), 'p1 · import');
+  assert.equal(facts({ ...node(sample, 't-tdsh'), area: '' }, sample), '');
+});
+
+test('the shelf lists a kind newest first with its marks and counts every kind', () => {
+  const marked = copy();
+  node(marked, 'f-wy7d').review = true;
+  marked.concerns.push({ trouble: 'SUMMARY', subject: 'area import', command: 'hypha add summary' });
+  const { tabs, rows, noun } = shelf(marked, 'finding');
+  assert.deepEqual(
+    tabs.map((tab) => [tab.label, tab.on]),
+    [
+      ['findings 2', true],
+      ['hypotheses 1', false],
+      ['decisions 1', false],
+      ['questions 1', false],
+      ['summaries 0', false],
+      ['hints 1', false],
+    ],
+  );
+  assert.equal(noun, 'findings');
+  assert.deepEqual(
+    rows.map((row) => [row.node.id, row.flags]),
+    [
+      ['f-wy7d', ['review', 'evidence']],
+      ['f-z88t', ['verify']],
+    ],
+  );
+  const decided = shelf(marked, 'decision');
+  assert.deepEqual(
+    decided.rows.map((row) => [row.node.id, row.flags]),
+    [['d-z88t', []]],
+  );
+  assert.equal(decided.noun, 'decisions');
+});
+
+test('the activity is every change, or those of one actor, each with the title of its node', () => {
+  const all = activity(sample, null);
+  assert.equal(all.length, sample.changes.length);
+  assert.deepEqual(all[0], { change: sample.changes[0], title: 'Look at the parser first' });
+  const gone = copy();
+  gone.changes.push({ seq: 23, at: NOW, actor: 'b', entity: 't-gone', operation: 'edit', detail: '' });
+  const of = activity(gone, 'b');
+  assert.deepEqual(
+    of.map((event) => [event.change.seq, event.title]),
+    [
+      [16, 'Write the benchmark'],
+      [15, 'Row-by-row inserts take 80% of the import time'],
+      [14, 'Row-by-row inserts take 80% of the import time'],
+      [13, 'Write the benchmark'],
+      [23, ''],
+    ],
+  );
+});
+
+test('the signature changes with the content and each minute, not with each second', () => {
+  const later = { ...sample, now: sample.now + 30 };
+  assert.equal(signature(later), signature(sample));
+  assert.notEqual(signature({ ...sample, now: sample.now + 60 }), signature(sample));
+  assert.notEqual(signature({ ...sample, seq: 23 }), signature(sample));
+});

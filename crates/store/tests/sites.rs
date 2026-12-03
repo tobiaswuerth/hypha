@@ -63,8 +63,25 @@ fn a_folder_left_without_its_store_gets_one() -> Result<(), Box<dyn Error>> {
 fn a_store_is_not_created_in_a_folder_that_does_not_exist() -> Result<(), Box<dyn Error>> {
     let absent = fresh!("absent")?.join("nowhere");
     let failure = create(&absent).err().ok_or("a store was created in no folder")?;
+    assert_eq!(failure.code, Code::Missing);
+    assert_eq!(
+        failure.message,
+        format!("no folder {}: create it, or check the path", absent.display())
+    );
+    assert!(!absent.exists());
+    Ok(())
+}
+
+#[test]
+fn a_file_in_the_place_of_the_store_folder_is_refused_with_its_path() -> Result<(), Box<dyn Error>> {
+    let project = fresh!("filed")?;
+    let folder = project.join(FOLDER);
+    fs::write(&folder, "no folder")?;
+    let failure = create(&project)
+        .err()
+        .ok_or("a store was created beside a file named .hypha")?;
     assert_eq!(failure.code, Code::Storage);
-    assert!(failure.message.starts_with(&absent.join(FOLDER).display().to_string()));
+    assert!(failure.message.starts_with(&folder.display().to_string()));
     Ok(())
 }
 

@@ -15,9 +15,11 @@ Runs the gate: every check a change must pass, in one command, stopping at the f
 - The gate runs the fast sessions first: `files`, `fmt`, `shape`, `lint`, `test`.
 - `files` refuses a file git neither tracks nor ignores: `git add -N` it, or name it in `.gitignore`. It refuses an
   ignored file the build reads: a `.rs` or `.toml` file, `Cargo.lock`, or a folder in `crates/` or `xtask/`. In
-  tracked text it refuses a byte order mark, a merge conflict marker, a missing final newline and the home folder of
-  the machine running the gate. It refuses a tracked file over 512 KiB, `Cargo.lock` aside.
-- `fmt` runs `cargo fmt --all --check`.
+  tracked text it refuses a byte order mark, a merge conflict marker, a missing final newline, the home folder of
+  the machine running the gate, and UTF-8 that was read in another encoding and saved again: U+00C2 or U+00C3 before
+  a character of U+0080 to U+00BF or of Windows-1252's punctuation, or U+00E2 before U+20AC, as a middle dot `·`
+  becomes U+00C2 U+00B7. It refuses a tracked file over 512 KiB, `Cargo.lock` aside.
+- `fmt` runs `cargo fmt --all --check`, then Biome's format check over the page and its configuration.
 - `shape` holds each manifest to its row in `[workspace.metadata.layers]`, for every platform, and to what the
   workspace sets once: version, edition, lints and the versions of dependencies. No target names its file with
   `path`, no package names a build script, and no member holds `build.rs`, `examples/` or `benches/`.
@@ -32,13 +34,18 @@ Runs the gate: every check a change must pass, in one command, stopping at the f
   declared by a `mod` line of its parent; no module names its file with `#[path]`, and no file is pasted in with
   `include!`.
 - `shape` keeps each effect in its home crate: environment, process, clock (`std::time`, any `Instant`), random
-  values (`RandomState`) and streams in `hypha`; tokio's timers in `hypha` and `mcp`, for the heartbeat; the disk
-  and `std::os` in `store`; network, threads and tokio's `fs`, `net`, `process` and `signal` nowhere.
+  values (`RandomState`) and streams in `hypha`; tokio's timers in `hypha`, `mcp` and `web`, for the heartbeat and
+  for slow requests; the disk and `std::os` in `store`; the network (`std::net`, `tokio::net`) in `web`; threads and
+  tokio's `fs`, `process` and `signal` nowhere.
 - `shape` holds lessons, one row of `LESSONS` each: no clock and no sleep in `tests/`, no `HashMap` or `HashSet` in
   `src/` or `tests/`.
-- `lint` runs `cargo clippy --workspace --all-targets --locked` against the lint table of `Cargo.toml`.
-- `test` runs every test under `cargo llvm-cov` and fails unless the tests run every line and every function.
-- `setup` installs the pinned `cargo-llvm-cov`.
+- `lint` runs `cargo clippy --workspace --all-targets --locked` against the lint table of `Cargo.toml`, then over the
+  page Biome's lints of `biome.jsonc` with warnings as errors and the TypeScript compiler of `tsconfig.json`.
+- `test` runs every test under `cargo llvm-cov` and fails unless the tests run every line and every function. Then
+  `node --test` runs the page's tests and fails unless they run every line, branch and function of
+  `crates/web/page/*.js`; then it builds the binary and drives it in a browser with `tests/browser.e2e.js`.
+- `setup` installs the pinned `cargo-llvm-cov`, and the page's tools of `package-lock.json` with `npm ci`, running
+  none of their install scripts; `npm` is `npm.cmd` on Windows.
 
 ## Notes
 

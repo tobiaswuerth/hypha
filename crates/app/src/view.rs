@@ -1,0 +1,96 @@
+use std::path::{Path, PathBuf};
+
+use hypha_domain::answers::Failure;
+use hypha_domain::audit::Concern;
+use hypha_domain::kinds::Kind;
+use hypha_domain::planning::PLAN;
+use hypha_domain::relations::RELATIONS;
+use hypha_domain::render::agenda::Blocked;
+use hypha_domain::statuses::Status;
+use hypha_domain::values::{Agent, Change, Checkpoint, Lease, Link, Node};
+use hypha_domain::work::last_checkpoint;
+use hypha_store::{Filter, Ledger, find, read};
+
+use crate::graph::of_kind;
+use crate::ready::{blocked, candidates};
+use crate::survey::concerns;
+use crate::table::Context;
+use crate::verbs::show::SHOW;
+use crate::{Arguments, CLI_LEASE_SECONDS, Call, HUMAN, Setting};
+
+pub const MOST_CHANGES: i64 = 200;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Snapshot {
+    pub project: PathBuf,
+    pub store: PathBuf,
+    pub now: i64,
+    pub seq: i64,
+    pub nodes: Vec<Node>,
+    pub links: Vec<Link>,
+    pub agents: Vec<Agent>,
+    pub checkpoints: Vec<Checkpoint>,
+    pub changes: Vec<Change>,
+    pub ready: Vec<String>,
+    pub blocked: Vec<Blocked>,
+    pub concerns: Vec<Concern>,
+    pub planner: Option<Lease>,
+}
+
+pub fn snapshot(directory: &Path, now: i64) -> Result<Snapshot, Failure> {
+    let site = find(directory)?;
+    read(&site, |ledger| {
+        let seq = ledger.newest()?;
+        let mut changes = ledger.changes(seq.saturating_sub(MOST_CHANGES))?;
+        changes.reverse();
+        let ready = candidates(ledger, HUMAN, now)?;
+        Ok(Snapshot {
+            project: site.project.clone(),
+            store: site.store.clone(),
+            now,
+            seq,
+            nodes: ledger.nodes(&Filter::default())?,
+            links: links(ledger)?,
+            agents: ledger.agents()?,
+            checkpoints: checkpoints(ledger)?,
+            changes,
+            ready: ready.into_iter().map(|candidate| candidate.task.id).collect(),
+            blocked: blocked(ledger)?,
+            concerns: concerns(ledger, HUMAN, now)?,
+            planner: ledger.lease(PLAN)?,
+        })
+    })
+}
+
+pub fn detail(directory: &Path, id: &str, now: i64) -> Result<String, Failure> {
+    let site = find(directory)?;
+    let setting = Setting {
+        directory: directory.to_path_buf(),
+        agent: None,
+        lease: CLI_LEASE_SECONDS,
+    };
+    let asked = Arguments::default().with("id", id).with("provenance", true);
+    let call = Call::new(setting, now, 0, asked);
+    let context = Context {
+        call: &call,
+        site: &site,
+        delta: None,
+    };
+    read(&site, |ledger| (SHOW.run)(ledger, &context))
+}
+
+fn links(ledger: &Ledger<'_>) -> Result<Vec<Link>, Failure> {
+    let mut links = Vec::new();
+    for relation in RELATIONS {
+        links.extend(ledger.links_by(relation)?);
+    }
+    Ok(links)
+}
+
+fn checkpoints(ledger: &Ledger<'_>) -> Result<Vec<Checkpoint>, Failure> {
+    let mut last = Vec::new();
+    for task in ledger.nodes(&of_kind(Kind::Task, Some(Status::Claimed)))? {
+        last.extend(last_checkpoint(&ledger.checkpoints(&task.id)?).cloned());
+    }
+    Ok(last)
+}

@@ -40,6 +40,14 @@ pub const UNKNOWN: char = '\u{fffd}';
 pub const SHORT: usize = 8;
 pub const KEPT: usize = 6;
 pub const NAMED: [char; 2] = ['_', '-'];
+pub const LEADS: [char; 2] = ['\u{c2}', '\u{c3}'];
+pub const WIDE_LEAD: (char, char) = ('\u{e2}', '\u{20ac}');
+pub const CONTINUED: RangeInclusive<char> = '\u{80}'..='\u{bf}';
+pub const WINDOWS: [char; 27] = [
+    '\u{20ac}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}', '\u{2021}', '\u{2c6}', '\u{2030}',
+    '\u{160}', '\u{2039}', '\u{152}', '\u{17d}', '\u{2018}', '\u{2019}', '\u{201c}', '\u{201d}', '\u{2022}',
+    '\u{2013}', '\u{2014}', '\u{2dc}', '\u{2122}', '\u{161}', '\u{203a}', '\u{153}', '\u{17e}', '\u{178}',
+];
 
 pub fn check(
     root: &Path,
@@ -208,9 +216,25 @@ fn text(path: &str, text: &str, homes: &[String]) -> Vec<Violation> {
                 "names this machine's home folder: write a path relative to the project".to_owned(),
             )
         });
-        conflicted.into_iter().chain(leaked)
+        let garbled = garbled(line).then(|| {
+            violation(
+                path,
+                number,
+                "holds UTF-8 that was read in another encoding and saved again, like \u{c2}\u{b7} for \u{b7}: \
+                 restore the characters, and edit with a tool that reads and writes UTF-8"
+                    .to_owned(),
+            )
+        });
+        conflicted.into_iter().chain(leaked).chain(garbled)
     });
     marked.into_iter().chain(open).chain(lines).collect()
+}
+
+fn garbled(line: &str) -> bool {
+    line.chars().zip(line.chars().skip(1)).any(|(lead, next)| {
+        let continued = CONTINUED.contains(&next) || WINDOWS.contains(&next);
+        (LEADS.contains(&lead) && continued) || (lead, next) == WIDE_LEAD
+    })
 }
 
 fn violation(path: &str, line: usize, problem: String) -> Violation {

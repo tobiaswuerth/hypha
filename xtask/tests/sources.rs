@@ -108,7 +108,9 @@ fn an_effect_away_from_its_home_is_named_with_the_home() {
             "src/lib.rs",
             "pub fn open() {\n    std::net::TcpListener::bind(\"[::1]:0\").ok();\n}\n"
         ),
-        ["crates/app/src/lib.rs:2: std::net opens the network, which no crate may do: take the value as a parameter"]
+        [
+            "crates/app/src/lib.rs:2: std::net opens the network, which only crates/web/ may do: take the value as a parameter"
+        ]
     );
     assert_eq!(
         problems(&sound(&[], &[("src/lib.rs", "use std::fs;\n")])),

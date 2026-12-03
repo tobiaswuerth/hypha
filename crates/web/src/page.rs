@@ -1,0 +1,10 @@
+pub const INDEX: &str = include_str!("../page/index.html");
+pub const MAIN: &str = include_str!("../page/main.js");
+pub const APP: &str = include_str!("../page/app.js");
+pub const API: &str = include_str!("../page/api.js");
+pub const DRAW: &str = include_str!("../page/draw.js");
+pub const MODEL: &str = include_str!("../page/model.js");
+pub const STYLE: &str = include_str!("../page/style.css");
+pub const BOARD: &str = include_str!("../page/board.css");
+pub const ICON: &str = include_str!("../page/icon.svg");
+pub const SCRIPTS: [&str; 5] = [MAIN, APP, API, DRAW, MODEL];

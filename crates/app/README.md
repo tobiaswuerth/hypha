@@ -79,6 +79,11 @@ from or held to.
 - `renew` extends the claims of one actor and session by the setting's lease, for the MCP heartbeat. `depart`
   clears the actor's recorded session when a server ends, so that its next server is not warned of a second
   process. `integrity` runs SQLite's integrity check.
+- For the web view, `snapshot` reads a project as a `Snapshot` in one read-only transaction: the project and store,
+  the time, the newest seq, every node and link, the agents, the last checkpoint of each claimed task, the newest
+  `MOST_CHANGES` (200) changes newest first, the ready tasks as the human would get them, the blocked tasks with
+  their blockers, the human's concerns of the audit and the planning lease. `detail` answers for a node what `show`
+  answers with `provenance`, also without writing. Neither registers a caller nor moves a cursor.
 
 ## Notes
 
@@ -87,4 +92,4 @@ from or held to.
   tail is not `Without`, such as `status`, which shows the human's. It may not claim, checkpoint or conclude: the
   human claims with `HYPHA_AGENT=human`.
 - `CLI_LEASE_SECONDS` (3,600) and `MCP_LEASE_SECONDS` (900) are the claim lengths the binary puts in the `Setting`;
-  `SERVE` is the command that serves MCP.
+  `SERVE` is the command that serves MCP, `WEB` the one that serves the web view.

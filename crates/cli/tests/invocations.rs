@@ -1,5 +1,5 @@
-use hypha_app::{Arguments, Form, Given, ORIENT, Parameter, SERVE, VERBS, Verb};
-use hypha_cli::{Invocation, Message, NAME, SERVING, answer, parse, parse_with};
+use hypha_app::{Arguments, Form, Given, ORIENT, Parameter, SERVE, VERBS, Verb, WEB};
+use hypha_cli::{Invocation, Message, NAME, SERVING, VIEWING, answer, parse, parse_with};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::KIND_NAMES;
 
@@ -38,14 +38,14 @@ fn invoked(arguments: &[&str]) -> Invocation {
 fn probed(arguments: &[&str]) -> Option<Arguments> {
     match parse_with(&PROBES, &line(arguments)) {
         Invocation::Run(verb, given) if verb.name == PROBE.name => Some(given),
-        Invocation::Run(..) | Invocation::Serve | Invocation::Say(_) => None,
+        Invocation::Run(..) | Invocation::Serve | Invocation::Web(_) | Invocation::Say(_) => None,
     }
 }
 
 fn said_by(verbs: &'static [Verb], arguments: &[&str]) -> Message {
     match parse_with(verbs, &line(arguments)) {
         Invocation::Say(message) => message,
-        Invocation::Run(..) | Invocation::Serve => Message {
+        Invocation::Run(..) | Invocation::Serve | Invocation::Web(_) => Message {
             text: String::new(),
             failed: false,
         },
@@ -72,6 +72,20 @@ fn every_verb_of_the_table_is_a_command() {
 fn mcp_serves() {
     assert!(matches!(invoked(&[SERVE]), Invocation::Serve));
     assert!(matches!(parse_with(&PROBES, &line(&[SERVE])), Invocation::Serve));
+}
+
+#[test]
+fn web_serves_the_view_on_a_free_port_or_the_one_given() {
+    assert!(matches!(invoked(&[WEB]), Invocation::Web(0)));
+    assert!(matches!(invoked(&[WEB, "--port", "8080"]), Invocation::Web(8080)));
+    assert!(matches!(parse_with(&PROBES, &line(&[WEB])), Invocation::Web(0)));
+    for port in ["65536", "-1", "eighty"] {
+        let refused = said_by(&VERBS, &[WEB, "--port", port]);
+        assert!(refused.failed, "{port}");
+        assert!(refused.text.contains(port), "{}", refused.text);
+    }
+    let help = said_by(&VERBS, &[WEB, "--help"]);
+    assert!(help.text.contains("--port <port>") && help.text.contains("0 picks a free one"));
 }
 
 #[test]
@@ -142,7 +156,7 @@ fn the_version_is_said_without_failing() {
 fn help_lists_every_command_with_its_summary() {
     let help = said_by(&VERBS, &["--help"]);
     assert!(!help.failed);
-    assert!(help.text.contains(SERVING));
+    assert!(help.text.contains(SERVING) && help.text.contains(VIEWING));
     assert!(VERBS.iter().all(|verb| help.text.contains(verb.summary)));
 }
 

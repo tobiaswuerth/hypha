@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hypha</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="board.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<header>
+  <strong class="brand">hypha</strong>
+  <nav id="projects" aria-label="Projects"></nav>
+  <form id="adding" autocomplete="off">
+    <input id="folder" name="folder" spellcheck="false" aria-label="Project folder"
+           placeholder="a project's folder, like C:\work\shop or /home/me/shop">
+    <button type="submit">Open</button>
+    <button type="button" id="create">Create</button>
+  </form>
+  <span id="live" role="status"></span>
+  <button type="button" id="stop" title="Stop hypha web">Stop</button>
+</header>
+<p id="notice" hidden></p>
+<main id="view" hidden>
+  <div class="wide">
+    <section id="goals"><h2>Goals and tasks</h2><div class="body" id="goals-body"></div></section>
+    <section id="knowledge"><h2>Knowledge</h2><div class="body" id="knowledge-body"></div></section>
+  </div>
+  <div class="side">
+    <section id="needs"><h2>Needs you</h2><div class="body" id="needs-body"></div></section>
+    <section id="agents"><h2>Agents</h2><div class="body" id="agents-body"></div></section>
+    <section id="activity"><h2>Activity</h2><div class="body" id="activity-body"></div></section>
+  </div>
+</main>
+<aside id="detail" hidden>
+  <div class="bar"><strong id="detail-title"></strong><button type="button" id="close" aria-label="Close">×</button></div>
+  <pre id="detail-text"></pre>
+</aside>
+</body>
+</html>

@@ -3,15 +3,17 @@ mod reading;
 
 use core::fmt::Display;
 
-use hypha_app::{Arguments, VERBS, Verb};
+use clap::ArgMatches;
+use hypha_app::{Arguments, VERBS, Verb, WEB};
 use hypha_domain::answers::Failure;
 
-pub use command::command;
+pub use command::{PORT, command};
 pub use reading::arguments;
 
 pub const NAME: &str = "hypha";
 pub const ABOUT: &str = "A shared graph of tasks and knowledge for agents";
 pub const SERVING: &str = "Serve the agents' tools over stdio, as an MCP server";
+pub const VIEWING: &str = "Serve a live view of your projects in the browser, on this machine only";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Message {
@@ -23,6 +25,7 @@ pub struct Message {
 pub enum Invocation {
     Run(&'static Verb, Arguments),
     Serve,
+    Web(u16),
     Say(Message),
 }
 
@@ -35,10 +38,9 @@ pub fn parse(arguments: &[String]) -> Invocation {
 pub fn parse_with(verbs: &'static [Verb], line: &[String]) -> Invocation {
     match command(verbs).try_get_matches_from(line) {
         Ok(matches) => {
-            let chosen = matches.subcommand().and_then(|(name, chosen)| {
-                let verb = verbs.iter().find(|verb| verb.name == name)?;
-                Some(Invocation::Run(verb, arguments(verb, chosen)))
-            });
+            let chosen = matches
+                .subcommand()
+                .map(|(name, chosen)| invocation(verbs, name, chosen));
             chosen.unwrap_or(Invocation::Serve)
         }
         Err(error) => Invocation::Say(Message {
@@ -46,6 +48,14 @@ pub fn parse_with(verbs: &'static [Verb], line: &[String]) -> Invocation {
             failed: error.use_stderr(),
         }),
     }
+}
+
+fn invocation(verbs: &'static [Verb], name: &str, chosen: &ArgMatches) -> Invocation {
+    if name == WEB {
+        return Invocation::Web(chosen.get_one::<u16>(PORT).copied().unwrap_or_default());
+    }
+    let verb = verbs.iter().find(|verb| verb.name == name);
+    verb.map_or(Invocation::Serve, |verb| Invocation::Run(verb, arguments(verb, chosen)))
 }
 
 #[must_use]

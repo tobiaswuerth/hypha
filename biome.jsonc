@@ -1,0 +1,96 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "crates/web/page/**",
+      "!crates/web/page/tests/fixture.json",
+      "package.json",
+      "biome.jsonc",
+      "tsconfig.json"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "trailingCommas": "all",
+      "semicolons": "always",
+      "arrowParentheses": "always"
+    }
+  },
+  "css": {
+    "formatter": {
+      "enabled": true
+    },
+    "linter": {
+      "enabled": true
+    }
+  },
+  "linter": {
+    "enabled": true,
+    // The page uses no framework, so no framework's rules apply to it.
+    "domains": {
+      "astro": "none",
+      "convex": "none",
+      "drizzle": "none",
+      "next": "none",
+      "qwik": "none",
+      "react": "none",
+      "reactNative": "none",
+      "solid": "none",
+      "svelte": "none",
+      "tailwind": "none",
+      "vue": "none"
+    },
+    "rules": {
+      "preset": "all",
+      "style": {
+        // A conditional expression is the plain way to choose between two values; noNestedTernary still holds.
+        "noTernary": "off",
+        // The palette names its colours in hex, light and dark side by side.
+        "noHexColors": "off",
+        "useConsistentTestIt": {
+          "level": "error",
+          "options": {
+            "function": "test"
+          }
+        }
+      }
+    }
+  },
+  "overrides": [
+    {
+      // The tests run in Node, not in the browser: they use its modules and environment, and the numbers they
+      // compare with are the expectations themselves.
+      "includes": ["crates/web/page/tests/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noNodejsModules": "off"
+          },
+          "style": {
+            "noMagicNumbers": "off",
+            "noProcessEnv": "off"
+          }
+        }
+      }
+    }
+  ],
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  }
+}
