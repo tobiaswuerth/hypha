@@ -1,3 +1,4 @@
+mod launch;
 mod supervise;
 
 use std::env;
@@ -10,6 +11,7 @@ use hypha_app::{CLI_LEASE_SECONDS, Call, MCP_LEASE_SECONDS, Setting, perform, su
 use hypha_cli::{Invocation, Message, answer, parse};
 use hypha_mcp::serve;
 use hypha_web::open;
+use launch::launcher;
 use supervise::Os;
 
 const AGENT: &str = "HYPHA_AGENT";
@@ -22,7 +24,7 @@ fn main() -> ExitCode {
         Invocation::Say(message) => message,
         Invocation::Serve => answer(serve(setting(MCP_LEASE_SECONDS), now, entropy).map(|()| "")),
         Invocation::Web(port) => {
-            let opened = open(setting(CLI_LEASE_SECONDS).directory, port, now, entropy);
+            let opened = open(setting(CLI_LEASE_SECONDS).directory, port, now, entropy, launcher());
             answer(opened.and_then(|web| {
                 announce(&format!(
                     "hypha web: open {} in your browser; stop it there or with Ctrl+C\n",

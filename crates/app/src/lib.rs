@@ -23,7 +23,7 @@ use hypha_store::{Site, sqlite};
 pub use given::{Arguments, Given};
 pub use perform::perform;
 pub use renew::{depart, integrity, renew};
-pub use runs::{BEAT_MILLISECONDS, Process, beat, begin, finish, supervise};
+pub use runs::{BEAT_MILLISECONDS, Process, beat, begin, finish, supervise, vacant};
 pub use table::{Context, Form, Opening, Parameter, Salvage, Tail, Verb};
 pub use texts::{INSTRUCTIONS, SETUP};
 pub use verbs::add::ADD;

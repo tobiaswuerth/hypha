@@ -1,7 +1,8 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use hypha_app::{Arguments, CLI_LEASE_SECONDS, Call, INIT, Setting, detail, perform, snapshot};
+use hypha_app::{Arguments, CLI_LEASE_SECONDS, Call, INIT, STOP, Setting, detail, perform, snapshot, vacant};
 use hypha_domain::answers::{Code, Failure};
+use hypha_domain::launch::{Placeholders, agent_name, argv, launched};
 use serde_json::{Value, json};
 
 use crate::http::{Asked, JSON, Reply};
@@ -14,7 +15,9 @@ pub const LOOK: &str = "/api/look";
 pub const SHOW: &str = "/api/show";
 pub const CREATE: &str = "/api/init";
 pub const QUIT: &str = "/api/quit";
-pub const CALLS: [&str; 5] = [HELLO, LOOK, SHOW, CREATE, QUIT];
+pub const LAUNCH: &str = "/api/run";
+pub const STOPPING: &str = "/api/stop";
+pub const CALLS: [&str; 7] = [HELLO, LOOK, SHOW, CREATE, QUIT, LAUNCH, STOPPING];
 pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
@@ -32,12 +35,21 @@ pub const PAGES: [(&str, &str, &str); 9] = [
 ];
 
 #[derive(Debug, Clone)]
+pub struct Launcher {
+    pub terminal: Vec<String>,
+    pub command: Vec<String>,
+    pub hypha: String,
+    pub spawn: fn(&[String], &Path) -> Result<(), String>,
+}
+
+#[derive(Debug, Clone)]
 pub struct Door {
     pub directory: PathBuf,
     pub port: u16,
     pub token: String,
     pub clock: fn() -> i64,
     pub entropy: fn() -> u64,
+    pub launcher: Launcher,
 }
 
 #[must_use]
@@ -82,6 +94,8 @@ fn called(path: &str, asked: &Asked, door: &Door) -> Reply {
             .map(|seen| pictured(&seen)),
         SHOW => shown(body, now),
         CREATE => created(body, door, now),
+        LAUNCH => started(body, door, now),
+        STOPPING => stopped(body, door, now),
         QUIT => {
             let message = json!({ "text": "stopped: run hypha web to start the view again" });
             return Reply {
@@ -118,6 +132,43 @@ fn created(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
     Ok(json!({ "text": text }))
 }
 
+fn started(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
+    let folder = folder(body)?;
+    let name = named(body);
+    agent_name(name)?;
+    vacant(&folder, name, now)?;
+    let launcher = &door.launcher;
+    let place = folder.display().to_string();
+    let values = Placeholders {
+        name,
+        folder: &place,
+        hypha: &launcher.hypha,
+    };
+    let words = argv(&launcher.terminal, &launcher.command, &values);
+    (launcher.spawn)(&words, &folder).map_err(unopened)?;
+    Ok(json!({ "text": launched(name, &launcher.command) }))
+}
+
+fn stopped(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
+    let setting = Setting {
+        directory: folder(body)?,
+        agent: None,
+        lease: CLI_LEASE_SECONDS,
+    };
+    let asked = Arguments::default().with("name", named(body));
+    let text = perform(&STOP, &Call::new(setting, now, (door.entropy)(), asked))?;
+    Ok(json!({ "text": text }))
+}
+
+fn named(body: &Value) -> &str {
+    body.get("name").and_then(Value::as_str).unwrap_or_default()
+}
+
+fn unopened(mut error: String) -> Failure {
+    error.insert_str(0, "the terminal did not open: ");
+    error.push_str(": set HYPHA_TERMINAL to a command that opens one, with {hypha} run {name} -- {command} in it");
+    Failure::new(Code::Protocol, error)
+}
 fn folder(body: &Value) -> Result<PathBuf, Failure> {
     let given = body.get("folder").and_then(Value::as_str).unwrap_or_default();
     let folder = PathBuf::from(given.trim());

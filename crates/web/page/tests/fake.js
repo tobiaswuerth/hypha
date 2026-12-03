@@ -7,7 +7,7 @@ import fixture from './fixture.json' with { type: 'json' };
 /** @typedef {import('../types.js').Host} Host */
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 /** @typedef {{ status?: number, body?: unknown, broken?: boolean }} Reply */
-/** @typedef {{ folder?: unknown, id?: unknown }} Sent */
+/** @typedef {{ folder?: unknown, id?: unknown, name?: unknown }} Sent */
 /** @typedef {(body: Sent) => Reply} Route */
 /** @typedef {{ path: string, body: Sent, headers: unknown }} Called */
 /**
@@ -190,6 +190,17 @@ async function submit(window, folder) {
 
 /**
  * @param {Window} window
+ * @param {string} name
+ */
+async function launch(window, name) {
+  const input = /** @type {import('happy-dom').HTMLInputElement} */ (needed(window, '#agent-name'));
+  input.value = name;
+  needed(window, '#launching').dispatchEvent(new window.Event('submit', { cancelable: true }));
+  await settle();
+}
+
+/**
+ * @param {Window} window
  * @param {string} folder
  */
 async function create(window, folder) {
@@ -233,6 +244,7 @@ export {
   HERE,
   hello,
   hide,
+  launch,
   like,
   looking,
   MISSING,

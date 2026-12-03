@@ -7,7 +7,8 @@
 /** @typedef {string | { id: string }} Piece */
 /** @typedef {{ label: string, subject: Piece[], command: string }} Need */
 /** @typedef {{ task: Held, lease: string, lapsed: boolean, note: string }} Work */
-/** @typedef {{ name: string, seen: string, quiet: boolean, work: Work[] }} Worker */
+/** @typedef {{ command: string, since: string, stopping: boolean }} Running */
+/** @typedef {{ name: string, seen: string, quiet: boolean, work: Work[], run: Running | null }} Worker */
 /** @typedef {{ name: string, label: string, tasks: GraphNode[] }} Lane */
 /** @typedef {{ goal: GraphNode | null, settled: number, total: number, lanes: Lane[] }} Board */
 /** @typedef {{ kind: string, label: string, on: boolean }} Tab */
@@ -168,6 +169,12 @@ export function workers(snapshot) {
       last.set(task.claim.owner, task.claim.takenAt);
     }
   }
+  const runs = new Map(snapshot.runs.map((run) => [run.name, run]));
+  for (const run of snapshot.runs) {
+    if (!last.has(run.name)) {
+      last.set(run.name, run.startedAt);
+    }
+  }
   return [...last]
     .sort(([, one], [, other]) => other - one)
     .map(([name, when]) => {
@@ -179,8 +186,13 @@ export function workers(snapshot) {
           lapsed: task.claim.leaseUntil <= now,
           note: noted(notes.get(task.id), now),
         }));
-      const quiet = now - when > DAY && work.length === 0;
-      return { name, seen: `last call ${ago(now - when)} ago`, quiet, work };
+      const run = runs.get(name);
+      const running =
+        run === undefined
+          ? null
+          : { command: run.command, since: `started ${ago(now - run.startedAt)} ago`, stopping: run.stop };
+      const quiet = now - when > DAY && work.length === 0 && running === null;
+      return { name, seen: `last call ${ago(now - when)} ago`, quiet, work, run: running };
     })
     .filter((worker) => worker.name !== HUMAN || worker.work.length > 0);
 }

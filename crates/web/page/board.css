@@ -142,6 +142,15 @@ ol.rows {
 .agent .claim {
   margin: 4px 0 0 12px;
 }
+.launch {
+  margin: 0 0 8px;
+}
+.agent .run {
+  margin: 4px 0 0 12px;
+}
+.agent .run button {
+  margin-left: 4px;
+}
 .agent .note {
   margin: 2px 0 0 12px;
   white-space: pre-wrap;

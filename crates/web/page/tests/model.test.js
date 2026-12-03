@@ -295,3 +295,20 @@ test('the signature changes with the content and each minute, not with each seco
   assert.notEqual(signature({ ...sample, now: sample.now + 60 }), signature(sample));
   assert.notEqual(signature({ ...sample, seq: 23 }), signature(sample));
 });
+
+test('a run shows on its agent, also on one that never called, and keeps its agent from reading as quiet', () => {
+  const running = copy();
+  running.now = NOW + 2 * 86_400;
+  running.runs = [
+    { name: 'b', command: 'claude', startedAt: running.now - 300, stop: false },
+    { name: 'r', command: 'codex --full-auto', startedAt: running.now - 60, stop: true },
+  ];
+  assert.deepEqual(
+    workers(running).map((worker) => [worker.name, worker.quiet, worker.run]),
+    [
+      ['r', false, { command: 'codex --full-auto', since: 'started 1 min ago', stopping: true }],
+      ['a', false, null],
+      ['b', false, { command: 'claude', since: 'started 5 min ago', stopping: false }],
+    ],
+  );
+});

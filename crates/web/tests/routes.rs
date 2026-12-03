@@ -1,9 +1,12 @@
 use std::error::Error;
+use std::fs;
 use std::path::{Path, PathBuf};
 
-use hypha_app::{ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, Call, INIT, NEXT, Setting, Verb, perform};
+use hypha_app::{ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, Call, INIT, NEXT, Setting, Verb, begin, perform};
 use hypha_testkit::fresh;
-use hypha_web::{Asked, CALLS, CREATE, Door, HELLO, LOOK, PAGES, QUIT, Reply, SHOW, respond};
+use hypha_web::{
+    Asked, CALLS, CREATE, Door, HELLO, LAUNCH, LOOK, Launcher, PAGES, QUIT, Reply, SHOW, STOPPING, respond,
+};
 use serde_json::{Value, json};
 
 const PORT: u16 = 4000;
@@ -18,6 +21,22 @@ fn entropy() -> u64 {
     7
 }
 
+fn spawned(argv: &[String], folder: &Path) -> Result<(), String> {
+    if argv.first().is_some_and(|program| program == "missing") {
+        return Err("program not found".to_owned());
+    }
+    fs::write(folder.join("launched.txt"), argv.join("\n")).map_err(|error| error.to_string())
+}
+
+fn launcher(terminal: &str) -> Launcher {
+    Launcher {
+        terminal: terminal.split_whitespace().map(str::to_owned).collect(),
+        command: vec!["claude".to_owned()],
+        hypha: "/bin/hypha".to_owned(),
+        spawn: spawned,
+    }
+}
+
 fn door(directory: &Path) -> Door {
     Door {
         directory: directory.to_path_buf(),
@@ -25,6 +44,7 @@ fn door(directory: &Path) -> Door {
         token: TOKEN.to_owned(),
         clock,
         entropy,
+        launcher: launcher("term {hypha} run {name} -- {command}"),
     }
 }
 
@@ -271,6 +291,104 @@ fn quit_answers_and_stops_the_view() -> Result<(), Box<dyn Error>> {
         text(&answer(&reply)?, "/text"),
         "stopped: run hypha web to start the view again"
     );
-    assert_eq!(CALLS, [HELLO, LOOK, SHOW, CREATE, QUIT]);
+    assert_eq!(CALLS, [HELLO, LOOK, SHOW, CREATE, QUIT, LAUNCH, STOPPING]);
+    Ok(())
+}
+
+#[test]
+fn launch_opens_a_terminal_that_runs_the_agent_in_the_project() -> Result<(), Box<dyn Error>> {
+    let folder = project("launched")?;
+    let door = door(&folder);
+    let reply = respond(&post(LAUNCH, &json!({ "folder": folder, "name": "a" })), &door);
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    assert_eq!(
+        text(&answer(&reply)?, "/text"),
+        "started a in a new terminal: it runs claude until hypha stop a ends it"
+    );
+    assert_eq!(
+        fs::read_to_string(folder.join("launched.txt"))?,
+        "term\n/bin/hypha\nrun\na\n--\nclaude"
+    );
+    Ok(())
+}
+
+#[test]
+fn launch_refuses_a_name_that_cannot_name_an_agent_or_runs_already() -> Result<(), Box<dyn Error>> {
+    let folder = project("launch-refused")?;
+    let door = door(&folder);
+    let unnamed = respond(&post(LAUNCH, &json!({ "folder": folder, "name": "a b" })), &door);
+    assert_eq!(
+        (unnamed.status, text(&answer(&unnamed)?, "/code").to_owned()),
+        (422, "argument".to_owned())
+    );
+    let setting = Setting {
+        directory: folder.clone(),
+        agent: None,
+        lease: CLI_LEASE_SECONDS,
+    };
+    begin(&setting, "a", "claude", NOW)?;
+    let twice = respond(&post(LAUNCH, &json!({ "folder": folder, "name": "a" })), &door);
+    assert_eq!(
+        (twice.status, text(&answer(&twice)?, "/code").to_owned()),
+        (422, "exists".to_owned())
+    );
+    assert!(!folder.join("launched.txt").exists());
+    Ok(())
+}
+
+#[test]
+fn launch_says_how_to_choose_a_terminal_when_none_opens() -> Result<(), Box<dyn Error>> {
+    let folder = project("launch-missing")?;
+    let door = Door {
+        launcher: launcher("missing {hypha} run {name} -- {command}"),
+        ..door(&folder)
+    };
+    let reply = respond(&post(LAUNCH, &json!({ "folder": folder, "name": "a" })), &door);
+    let refused = answer(&reply)?;
+    assert_eq!((reply.status, text(&refused, "/code")), (422, "protocol"));
+    assert_eq!(
+        text(&refused, "/error"),
+        "the terminal did not open: program not found: set HYPHA_TERMINAL to a command that opens one, with {hypha} \
+         run {name} -- {command} in it"
+    );
+    Ok(())
+}
+
+#[test]
+fn stopping_asks_a_run_to_end_and_says_when_there_is_none() -> Result<(), Box<dyn Error>> {
+    let folder = project("stopping")?;
+    let door = door(&folder);
+    let setting = Setting {
+        directory: folder.clone(),
+        agent: None,
+        lease: CLI_LEASE_SECONDS,
+    };
+    begin(&setting, "a", "claude", NOW)?;
+    let asked = respond(&post(STOPPING, &json!({ "folder": folder, "name": "a" })), &door);
+    assert_eq!(asked.status, 200, "{}", asked.body);
+    assert!(text(&answer(&asked)?, "/text").starts_with("asked a's run to stop"));
+    let none = respond(&post(STOPPING, &json!({ "folder": folder, "name": "b" })), &door);
+    assert_eq!(
+        (none.status, text(&answer(&none)?, "/code").to_owned()),
+        (422, "missing".to_owned())
+    );
+    Ok(())
+}
+
+#[test]
+fn a_look_lists_the_agents_that_run() -> Result<(), Box<dyn Error>> {
+    let folder = project("running")?;
+    let setting = Setting {
+        directory: folder.clone(),
+        agent: None,
+        lease: CLI_LEASE_SECONDS,
+    };
+    begin(&setting, "a", "claude --model haiku", NOW)?;
+    let reply = respond(&post(LOOK, &json!({ "folder": folder })), &door(&folder));
+    let seen = answer(&reply)?;
+    assert_eq!(
+        seen.get("runs"),
+        Some(&json!([{ "name": "a", "command": "claude --model haiku", "startedAt": NOW, "stop": false }]))
+    );
     Ok(())
 }

@@ -1,16 +1,30 @@
 use std::error::Error;
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpStream};
+use std::path::Path;
 use std::thread;
 
 use hypha_domain::answers::Code;
 use hypha_testkit::fresh;
-use hypha_web::{LOOPBACK, open};
+use hypha_web::{LOOPBACK, Launcher, open};
 
 type Answered = Result<(u16, String), String>;
 
 fn clock() -> i64 {
     100_000
+}
+
+fn unspawned(_argv: &[String], _folder: &Path) -> Result<(), String> {
+    Err("no terminal in this test".to_owned())
+}
+
+fn launcher() -> Launcher {
+    Launcher {
+        terminal: Vec::new(),
+        command: Vec::new(),
+        hypha: String::new(),
+        spawn: unspawned,
+    }
 }
 
 fn entropy() -> u64 {
@@ -63,7 +77,7 @@ fn client(port: u16, token: &str) -> Vec<Answered> {
 #[test]
 fn the_view_answers_on_the_loopback_until_it_is_stopped() -> Result<(), Box<dyn Error>> {
     let folder = fresh!("served")?;
-    let web = open(folder, 0, clock, entropy)?;
+    let web = open(folder, 0, clock, entropy, launcher())?;
     let address = web.address();
     let port = port_of(&address)?;
     let token = address.split_once("/#").ok_or("no token in the address")?.1.to_owned();
@@ -86,9 +100,9 @@ fn the_view_answers_on_the_loopback_until_it_is_stopped() -> Result<(), Box<dyn 
 #[test]
 fn a_port_in_use_is_refused_with_how_to_choose_another() -> Result<(), Box<dyn Error>> {
     let folder = fresh!("taken")?;
-    let first = open(folder.clone(), 0, clock, entropy)?;
+    let first = open(folder.clone(), 0, clock, entropy, launcher())?;
     let port = port_of(&first.address())?;
-    let failure = open(folder, port, clock, entropy)
+    let failure = open(folder, port, clock, entropy, launcher())
         .err()
         .ok_or("two views listen on one port")?;
     assert_eq!(failure.code, Code::Protocol);

@@ -30,7 +30,13 @@
   </div>
   <div class="side">
     <section id="needs"><h2>Needs you</h2><div class="body" id="needs-body"></div></section>
-    <section id="agents"><h2>Agents</h2><div class="body" id="agents-body"></div></section>
+    <section id="agents"><h2>Agents</h2>
+      <form id="launching" class="launch" autocomplete="off">
+        <input id="agent-name" name="agent" spellcheck="false" maxlength="32" aria-label="New agent's name"
+               placeholder="a name, like a or review-bot">
+        <button type="submit">New agent</button>
+      </form>
+      <div class="body" id="agents-body"></div></section>
     <section id="activity"><h2>Activity</h2><div class="body" id="activity-body"></div></section>
   </div>
 </main>

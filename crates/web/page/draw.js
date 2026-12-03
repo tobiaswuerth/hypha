@@ -5,6 +5,7 @@ import { activity, basename, boards, clock, facts, needs, pieces, planning, shel
 /** @typedef {import('./types.js').GraphNode} GraphNode */
 /** @typedef {import('./model.js').Piece} Piece */
 /** @typedef {import('./model.js').Work} Work */
+/** @typedef {import('./model.js').Running} Running */
 /** @typedef {import('./model.js').Board} Board */
 /** @typedef {import('./model.js').Event} Event */
 /** @typedef {Node | string | null} Child */
@@ -165,6 +166,31 @@ function working(view, work) {
 
 /**
  * @param {View} view
+ * @param {string} name
+ * @param {Running} run
+ */
+function ran(view, name, run) {
+  const { document } = view;
+  const end = run.stopping
+    ? el(document, 'span', { class: 'muted' }, 'stopping')
+    : el(
+        document,
+        'button',
+        { type: 'button', class: 'halt', title: `End ${name}'s command`, onclick: () => view.acts.halt(name) },
+        'Stop',
+      );
+  return el(
+    document,
+    'div',
+    { class: 'run small' },
+    'runs ',
+    el(document, 'code', {}, run.command),
+    ` · ${run.since} `,
+    end,
+  );
+}
+/**
+ * @param {View} view
  * @param {Snapshot} seen
  */
 function drawAgents(view, seen) {
@@ -181,7 +207,8 @@ function drawAgents(view, seen) {
         ? worker.work.flatMap((work) => working(view, work))
         : el(document, 'div', { class: 'claim muted small' }, 'holds no task');
     const heading = el(document, 'div', {}, named, ' ', el(document, 'span', { class: 'muted small' }, worker.seen));
-    return el(document, 'div', { class: worker.quiet ? 'agent quiet' : 'agent' }, heading, held);
+    const running = worker.run === null ? null : ran(view, worker.name, worker.run);
+    return el(document, 'div', { class: worker.quiet ? 'agent quiet' : 'agent' }, heading, running, held);
   });
   const planner = planning(seen);
   const plan = planner === '' ? null : el(document, 'p', { class: 'small' }, planner);

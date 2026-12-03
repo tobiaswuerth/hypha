@@ -84,6 +84,10 @@ store's health, and how answers and failures read.
   and `hypha guard` before each edit and stop; `written` finds a file `Created` (missing), `Kept` (it holds Hypha's
   mark) or `Lacking`; `linked` tells whether Claude Code reads `AGENTS.md` beside a `CLAUDE.md`; `report` says what
   was `Created`, `Appended`, `Kept` or found `Lacking`, and `advice` shows the hooks to add to settings that lack them.
+- `launch`: starting an agent from the web view. `agent_name` takes 1 to `MOST_NAME_CHARS` (32) letters, digits, `-` and
+  `_`, and not `all`, so that a name reaches no shell unquoted; `argv` fills a terminal template with `Placeholders`:
+  `{name}`, `{folder}`, `{hypha}`, and `{command}`, which as a word of its own becomes the command's words and inside a word
+  their text joined by spaces; `launched` says what runs and how to end it.
 - `guard`: the rules of `hypha guard`. `edit` refuses an edit while the agent holds no live claim, naming `hypha next
   --claim`, or the checkpoint that renews a claim whose lease ran out; `stop` refuses the end of a turn while a claim
   has gone `QUIET_SECONDS` (600) without a checkpoint since it was taken, naming the checkpoint or the conclusion.

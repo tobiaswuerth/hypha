@@ -1,7 +1,7 @@
 use hypha_app::Snapshot;
 use hypha_domain::audit::Concern;
 use hypha_domain::render::agenda::Blocked;
-use hypha_domain::values::{Agent, Change, Checkpoint, Claim, Lease, Link, Node};
+use hypha_domain::values::{Agent, Change, Checkpoint, Claim, Lease, Link, Node, Run};
 use serde_json::{Value, json};
 
 #[must_use]
@@ -20,6 +20,7 @@ pub fn pictured(snapshot: &Snapshot) -> Value {
         "blocked": snapshot.blocked.iter().map(blocked).collect::<Vec<Value>>(),
         "concerns": snapshot.concerns.iter().map(concern).collect::<Vec<Value>>(),
         "planner": snapshot.planner.as_ref().map(lease),
+        "runs": snapshot.runs.iter().map(run).collect::<Vec<Value>>(),
     })
 }
 
@@ -52,6 +53,10 @@ fn link(link: &Link) -> Value {
         "target": link.target,
         "label": link.label,
     })
+}
+
+fn run(run: &Run) -> Value {
+    json!({ "name": run.name, "command": run.command, "startedAt": run.started_at, "stop": run.stop })
 }
 
 fn agent(agent: &Agent) -> Value {

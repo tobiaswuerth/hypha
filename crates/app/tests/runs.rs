@@ -4,7 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::error::Error;
 
 use common::{NOW, claim, named, project, seed};
-use hypha_app::{Arguments, Call, Process, STOP, Setting, beat, begin, finish, perform, supervise};
+use hypha_app::{Arguments, Call, Process, STOP, Setting, beat, begin, finish, perform, snapshot, supervise, vacant};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::Kind;
 use hypha_domain::render::runs::RUN_SECONDS;
@@ -206,4 +206,27 @@ fn supervise_frees_the_name_when_the_command_cannot_start() -> Result<(), Box<dy
         "the command did not start or could not be watched: no such program: check that it is installed and on PATH"
     );
     freed(&setting)
+}
+
+#[test]
+fn a_snapshot_lists_the_live_runs_and_a_running_name_is_not_vacant() -> Result<(), Box<dyn Error>> {
+    let setting = project("run-snapshot")?;
+    begin(&setting, "a", "claude", NOW)?;
+    let names: Vec<String> = snapshot(&setting.directory, NOW + 5)?
+        .runs
+        .into_iter()
+        .map(|run| run.name)
+        .collect();
+    assert_eq!(names, ["a"]);
+    let taken = vacant(&setting.directory, "a", NOW + 5).err().ok_or("a ran twice")?;
+    assert_eq!(taken.code, Code::Exists);
+    assert!(
+        taken.message.starts_with("a runs already: claude, started just now"),
+        "{}",
+        taken.message
+    );
+    vacant(&setting.directory, "b", NOW + 5)?;
+    assert_eq!(snapshot(&setting.directory, NOW + RUN_SECONDS)?.runs, []);
+    vacant(&setting.directory, "a", NOW + RUN_SECONDS)?;
+    Ok(())
 }

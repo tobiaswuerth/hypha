@@ -390,6 +390,14 @@ steer. [doi:10.1145/302979.303030](https://doi.org/10.1145/302979.303030)
 **Hypha:** agents ask the human with questions, the human steers with hints that reach agents in their next answer,
 and `status` lists what needs the human.
 
+### ParallelPilot: supporting coordination and monitoring in parallel AI coding (Long et al., 2026)
+
+Developers who supervise several coding agents at once plan, isolate, log, observe and triage them; a planning view,
+a run log and an ambient dashboard raised their throughput by 63% and let them watch one agent more. [doi:10.48550/arXiv.2609.33113](https://doi.org/10.48550/arXiv.2609.33113)
+
+**Hypha:** the web view is that dashboard for agents that share a project: New agent and Stop sit beside each agent's
+claims and last checkpoint, and every agent runs in a terminal of its own that the person can step into.
+
 ### Will the agent recuse, and will it stop? Measuring LLM-agent compliance with in-band governance signals (Munirathinam, 2026)
 
 Agents asked over their own channels to withdraw complied unevenly, and a halt sent to a running agent stopped as few
