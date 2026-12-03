@@ -99,12 +99,13 @@ What the checks do not say for themselves:
 
 ## Pins moved by hand
 
-Dependabot moves the crates and the actions once a month. Move these by hand, each to a release at least 7 days old:
+Dependabot moves the crates, the page's tools and the actions once a month. Move these by hand, each to a release at
+least 7 days old:
 
 | Pin | Where |
 |---|---|
 | Rust toolchain | `rust-toolchain.toml` |
-| Node.js | `engines` in `package.json`, `node-version` in `.github/workflows/ci.yml` and `audit.yml` |
+| Node.js | `engines` and the major of `@types/node` in `package.json`, `node-version` in `.github/workflows/ci.yml` and `audit.yml` |
 | cargo-llvm-cov | `SETUP` in `xtask/src/gate.rs` |
 | actionlint, with its sha256 | job `workflows` in `.github/workflows/ci.yml` |
 | zizmor | job `workflows` in `.github/workflows/ci.yml` |

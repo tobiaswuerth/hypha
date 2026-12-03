@@ -19,6 +19,9 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:  # the major of @types/node names the Node.js the gate runs on, which moves by hand
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
