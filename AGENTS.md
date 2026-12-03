@@ -47,6 +47,18 @@ command, and `hypha mcp` receives the binary's `now` and `entropy` functions and
 
 Tests hold the command line, the MCP tools and the table to `VERBS`.
 
+## A new profile
+
+A profile says what one run is for: `hypha work` picks it from the state of the project and writes the agent's brief
+from it.
+
+1. `domain`: add its `pub const` `Profile` to `crates/domain/src/profiles.rs`: name, summary, what its agent is
+   doing, the heading of its brief, its rules and its endings. Add it to `PROFILES`, and say in `fitting` which state
+   calls for it.
+2. `app`: in `crates/app/src/jobs.rs`, `assign` gives the profile its matter, and `settle` says what the end of its
+   run leaves.
+3. `README.md`: name it where `hypha work` is described.
+
 ## The page
 
 The web view's page lives in `crates/web/page`: JavaScript modules and CSS, built into the binary, with no framework

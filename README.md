@@ -1,8 +1,10 @@
 # Hypha
 
-Hypha is a shared graph of tasks and knowledge for AI agents that work in parallel on one project. Each agent uses it
-as one tool among others, through MCP (Model Context Protocol, the standard by which agent harnesses call tools) or
-on the command line. It needs no server: every agent's process opens the same SQLite file.
+Hypha runs AI agents on one project as short jobs and keeps what they do in a shared graph of tasks and knowledge.
+Each job goes to a fresh agent process with a brief written from the graph, and Hypha settles the job when the
+process ends, so that no agent has to keep the books. Agents and you reach the graph on the command line, or through
+MCP (Model Context Protocol, the standard by which agent harnesses call tools); every process opens the same SQLite
+file.
 
 ## A first look
 
@@ -36,6 +38,17 @@ SINCE YOUR LAST CALL  nothing new
 `hypha status` then lists the finding under `NEEDS YOU`, with the command that verifies it. An agent in a harness
 makes the same calls as MCP tools.
 
+`hypha work` does the claiming for the agent. It takes the best ready task, starts the command you give with the
+task as its brief, and settles the task when the command ends:
+
+```
+$ hypha work a -- <your agent's harness> "Read {file} and do what it says"
+running a: <your agent's harness> Read {file} and do what it says (hypha stop a ends it)
+a works on t-syz3 "Profile the importer"
+a ended with exit code 0
+a concluded t-syz3
+```
+
 ## Status
 
 Hypha is ready for a first trial with a few agents on one machine. Nothing is released yet: you build it from
@@ -44,6 +57,8 @@ source, as [Setup](#setup) says. What works:
 - Every command of the [table below](#commands), on the command line and, for agents, as MCP tools. `hypha init`
   creates a project's store and says how to set up the agents; `hypha orient` briefs an agent on its claims, the
   goals, what others work on, what is ready and what needs attention.
+- Jobs: `hypha work <name> -- <command>` gives a fresh agent process one job as a brief, the best ready task or the
+  planning when nothing is ready, and settles it when the command ends, also when the agent left no result.
 - Work: agents claim with `hypha next --claim`, save where a task stands with `hypha checkpoint` and finish it with
   `hypha conclude`; claims expire unless renewed. When nothing is ready, or a goal has no open task, one agent at a
   time plans what comes next, in a few broad steps; a step too big for one claim is split into parts by whoever
@@ -59,9 +74,10 @@ source, as [Setup](#setup) says. What works:
   exactly once; an MCP client drives the server; two agents and the human work through a goal on the command line;
   a real browser follows a project in the web view while an agent changes it.
 
-Not yet: a text mirror of the graph, export and import, steering from the web view, and keeping a retried call from
-acting twice. Of the [plan](#plan), steps 0 and 1 are done, with the web view as the live status, step 2 except the
-text mirror, and of step 3 the web view.
+Not yet: a scheduler that starts the jobs, a check and a review of every result, a worktree for each run, a text
+mirror of the graph, export and import, steering from the web view, and keeping a retried call from acting twice. Of
+the [plan](#plan), step 0 is done and step 1 has begun: `hypha work` runs one job. What came before it, agents that
+claim, checkpoint and conclude by themselves, still works, and goes as its replacements land.
 
 ## Setup
 
@@ -101,6 +117,16 @@ command ended. `hypha stop <name>` ends the command from anywhere: the next beat
 since asking a running agent to stop does not reliably stop it. The agent's claims stay until their leases run out,
 so that another agent can take over its tasks. Ctrl+C in that terminal ends `hypha run` together with the command it
 watches.
+
+`hypha work <name> -- <command>` runs one job with a fresh agent, and is what a scheduler will call. It picks the job
+from the state of the project: the task you name with `--task`, a claim that an earlier run of the name left, the
+best ready task, or, when nothing is ready or a goal has no open task, the planning. Each kind of job has a profile,
+which says in the brief what the agent is for and how it ends: `work` does one task, `plan` adds the next steps of
+the goals and works on none. The command gets the brief in place of `{brief}` in its words, or the path of a file
+that holds it in place of `{file}`; a command with neither is refused. `hypha work` claims the task before the
+command starts, watches it as `hypha run` does, and settles the job when it ends: a task the agent concluded or
+handed back stays as the agent left it, and one it left without a result goes back open with a checkpoint that says
+how the run ended. When there is nothing to do, no command starts.
 
 ## Commands
 
@@ -188,29 +214,31 @@ You watch and steer through the same store.
 
 ## Scope
 
-Hypha holds state and structure. It does no reasoning and calls no model.
+Hypha holds state and structure, and it runs the agents. It does no reasoning and calls no model: it starts your
+agent's harness as a command. Whatever happens inside one run is the harness's business; whatever connects runs is
+Hypha's.
 
 | Hypha holds | Something else holds |
 |---|---|
 | Tasks, claims, findings, hypotheses, decisions and summaries, with their links and their history | Code, raw output and long documents: git and files |
 | Conclusions, with pointers to the evidence | The evidence itself, and search in it: files and a search tool |
 | What a project knows, shared by its agents | What one agent knows about you: the harness's own memory |
-| Who works on what | Starting, stopping and showing agents: the harness and your terminals |
+| Which job runs next, who works on what, and how each run ended | The run itself, its context, tools and model: the agent's harness |
 
-Out of scope at first: agents on several machines, a store on a network share, and runs that nobody attends. These
-need a server or a dispatcher, which can be added over the same core.
+Out of scope at first: agents on several machines and a store on a network share.
 
 ## Design
 
-No server is needed, because its jobs move elsewhere:
+The store is the one place where state lives, and every process opens it directly: each command, each run, the web
+view. Nothing that drives the work keeps state of its own, so it can stop and start at any moment:
 
-| A server's job | Where it goes |
+| What has to hold | How |
 |---|---|
-| Keep the graph consistent | The same library in every process, in database transactions |
-| Hand out work without collisions | A claim is one atomic write; it expires unless its process renews it |
-| Decide what comes next | An agenda computed from the graph, and you |
-| Notice dead agents | Their claims run out |
-| Tell agents the news | Every answer tells what changed since that agent's last call |
+| The graph stays consistent | The same library in every process, in database transactions |
+| No two agents get the same work | A claim is one atomic write; it expires unless its process renews it |
+| The next job is the right one | An agenda computed from the graph, and you |
+| A dead agent blocks nothing | Its claims run out, and its run stops beating |
+| An agent knows what it needs | Its brief is written from the graph when its run starts, and every answer tells what changed since its last call |
 
 Two conditions follow: the store lies on a local disk, and all agents run on one machine in the same operating system.
 
@@ -241,11 +269,12 @@ line has the same verbs, and more for you: `hypha init`, `hypha status` and `hyp
 
 | Step | Content | Proves |
 |---|---|---|
-| 0 | The store's tables, the graph's rules, the verbs on the command line, tests with racing processes | The store is safe and the verbs suffice |
-| 1 | The verbs as MCP tools, claims that renew themselves, what changed in every answer, hints, a live status | Three agents work in parallel without collisions |
-| 2 | Text mirror, pointers to evidence, provenance, retraction, verification, summaries, `review` | Knowledge stays findable and correct as it grows |
-| 3 | Web view, helpers for ideas, hooks for harnesses | You stay oriented, and ideas stay diverse |
-| 4 | Optional: a server over HTTP, a dispatcher that starts agents, merging stores of several machines | Runs that nobody attends, and several machines |
+| 0 | The store's tables, the graph's rules, the verbs on the command line, the web view, tests with racing processes | The store is safe and the verbs suffice |
+| 1 | Runs: a fresh agent process for each job, with a brief from the graph and a profile for its kind, settled when it ends | No agent has to keep the books |
+| 2 | The server: a scheduler beside the web view that starts the runs, a worktree for each, the project's own check and a review by a second agent for every result, the merge, your inbox | A goal's tasks get done and verified with nobody typing |
+| 3 | Planning and the check of a goal as jobs, and your acceptance of a goal | A goal goes from one sentence to met |
+| 4 | Cycles: a record of every run, digests, new approaches when a goal stalls, tidying, a retrospective | The project learns from its own runs |
+| 5 | Optional: agents on several machines, merging their stores | Several machines |
 
 ## Modules
 

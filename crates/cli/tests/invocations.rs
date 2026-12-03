@@ -1,5 +1,5 @@
-use hypha_app::{Arguments, Form, Given, ORIENT, Parameter, RUN, SERVE, VERBS, Verb, WEB};
-use hypha_cli::{Exit, Invocation, Message, NAME, RUNNING, SERVING, VIEWING, answer, parse, parse_with};
+use hypha_app::{Arguments, Form, Given, ORIENT, Parameter, RUN, SERVE, VERBS, Verb, WEB, WORK};
+use hypha_cli::{Exit, Invocation, Message, NAME, RUNNING, SERVING, VIEWING, WORKING, answer, parse, parse_with};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::KIND_NAMES;
 
@@ -42,6 +42,7 @@ fn probed(arguments: &[&str]) -> Option<Arguments> {
         | Invocation::Serve
         | Invocation::Web(_)
         | Invocation::Supervise(..)
+        | Invocation::Work(..)
         | Invocation::Say(_) => None,
     }
 }
@@ -49,7 +50,11 @@ fn probed(arguments: &[&str]) -> Option<Arguments> {
 fn said_by(verbs: &'static [Verb], arguments: &[&str]) -> Message {
     match parse_with(verbs, &line(arguments)) {
         Invocation::Say(message) => message,
-        Invocation::Run(..) | Invocation::Serve | Invocation::Web(_) | Invocation::Supervise(..) => Message {
+        Invocation::Run(..)
+        | Invocation::Serve
+        | Invocation::Web(_)
+        | Invocation::Supervise(..)
+        | Invocation::Work(..) => Message {
             text: String::new(),
             exit: Exit::Answered,
         },
@@ -113,6 +118,31 @@ fn run_supervises_a_named_command_with_its_own_arguments() {
     );
     let help = said_by(&VERBS, &[RUN, "--help"]);
     assert!(help.text.contains(RUNNING), "{}", help.text);
+}
+
+#[test]
+fn work_takes_a_name_a_command_with_its_own_arguments_and_at_most_one_task() {
+    let expected: Vec<String> = ["agent", "--prompt", "{brief}"].map(str::to_owned).to_vec();
+    assert!(matches!(
+        invoked(&[WORK, "a", "--", "agent", "--prompt", "{brief}"]),
+        Invocation::Work(name, None, command) if name == "a" && command == expected
+    ));
+    assert!(matches!(
+        invoked(&[WORK, "a", "--task", "t-9k2q", "--", "agent", "--prompt", "{brief}"]),
+        Invocation::Work(name, Some(task), command) if name == "a" && task == "t-9k2q" && command == expected
+    ));
+    let without = said_by(&VERBS, &[WORK, "a"]);
+    assert!(
+        without.exit == Exit::Failed && without.text.contains("<command>..."),
+        "{}",
+        without.text
+    );
+    let help = said_by(&VERBS, &[WORK, "--help"]);
+    assert!(
+        help.text.contains(WORKING) && help.text.contains("{brief}") && help.text.contains("--task <task>"),
+        "{}",
+        help.text
+    );
 }
 
 #[test]

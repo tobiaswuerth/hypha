@@ -77,7 +77,7 @@ fn free(ledger: &Ledger<'_>, name: &str, now: i64) -> Result<(), Failure> {
     }
 }
 
-fn watch<P: Process>(setting: &Setting, name: &str, child: &mut P::Child, process: &P) -> Result<String, Failure> {
+pub fn watch<P: Process>(setting: &Setting, name: &str, child: &mut P::Child, process: &P) -> Result<String, Failure> {
     loop {
         if let Some(code) = process.poll(child).map_err(unwatched)? {
             return Ok(ended(name, code));
@@ -90,7 +90,7 @@ fn watch<P: Process>(setting: &Setting, name: &str, child: &mut P::Child, proces
     }
 }
 
-fn unwatched(mut error: String) -> Failure {
+pub fn unwatched(mut error: String) -> Failure {
     error.insert_str(0, "the command did not start or could not be watched: ");
     error.push_str(": check that it is installed and on PATH");
     Failure::new(Code::Protocol, error)

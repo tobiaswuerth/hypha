@@ -24,6 +24,8 @@ MCP server or the web view, writes the answer and sets the exit code.
 - Supervises `hypha run <name> -- <command>` through app `supervise` with `Os`, the process it starts with
   `std::process`: the command gets `HYPHA_AGENT` set to the name and this terminal, `Os` polls it, ends and reaps
   it when the run is asked to stop, and sleeps `BEAT_MILLISECONDS` between beats.
+- Works one job with `hypha work <name> [--task <id>] -- <command>` through app `work`, with the same `Os` and one
+  entropy value.
 - `now` is the unix time in seconds; `entropy` hashes the nanoseconds since the epoch with a fresh `RandomState`.
 - Takes an empty `HYPHA_AGENT` as no name: a command then acts as the human.
 

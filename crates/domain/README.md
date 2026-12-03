@@ -143,6 +143,15 @@ store's health, and how answers and failures read.
 - `render::runs`: the answers about `hypha run`: `running`, `busy` (a second run of a name, with how to end the first),
   `asked`, `absent`, `ended` (with the exit code, or by a signal) and `stopped`; a run's record lasts `RUN_SECONDS`
   (30) past its last beat.
+- `profiles`: what a run is for. A `Profile` has a name, a summary, the words for what its agent is doing, the
+  heading of its brief, its rules and its endings; `PROFILES` holds `WORK` (one ready task) and `PLAN` (the next
+  steps of the goals). `fitting` picks the profile from what the agent holds, a task or the planning lease, and none
+  when it holds neither. `brief` writes what the agent starts with: who it is, the matter under the profile's
+  heading, how to work and how to end. `briefed` refuses a command without `{brief}` or `{file}`, and `filled` puts
+  the brief's text and the path of its file into the command's words.
+- `render::jobs`: what `hypha work` says: `assigned`, `idle`, `settled` (concluded, dropped or handed back), `left`
+  (no result), `planned`, and `unfinished`, the checkpoint note of a run without a result, cut at
+  `MOST_UNFINISHED_CHARS` (400).
 - `health`: compares SQLite's version with `LEAST_SQLITE` (3.51.3) and the journal mode with `JOURNAL` (`wal`).
 - `answers`: each `Failure` has a `Code` (`exists`, `missing`, `storage`, `protocol`, `argument`, `refused`,
   `conflict`, `similar`), printed after the first line of its message.

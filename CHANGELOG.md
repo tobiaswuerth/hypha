@@ -4,6 +4,10 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- `hypha work <name> -- <command>` gives a fresh agent one job and settles it when the command ends: the best ready
+  task, the task named with `--task`, or the planning when nothing is ready. The command gets the job as a brief, in
+  place of `{brief}`, or as the path of a file that holds it, in place of `{file}`. A task its agent concluded stays
+  concluded; a run that ends without a result hands its task back with a checkpoint that says how it ended.
 - `hypha init` adds a Hypha section to `AGENTS.md`, the instructions file agents of many harnesses read: the steps
   every agent follows, also what the MCP server tells agents when they connect, keeping what the file holds.
 - `hypha guard` tells a harness whether a named agent may edit now, and with `--stop` whether it may end its turn: it
