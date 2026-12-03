@@ -33,7 +33,6 @@ fn init_creates_the_store_and_says_how_to_set_up_the_agents() -> Result<(), Box<
     assert!(told.ends_with("acts under a nickname such as amber-fox-7k2q.\n"));
     let agents = fs::read_to_string(folder.join("AGENTS.md"))?;
     assert!(agents.contains("Work on nothing you have not claimed."));
-    assert!(fs::read_to_string(folder.join(".mcp.json"))?.contains("\"args\": [\"mcp\"]"));
     Ok(())
 }
 

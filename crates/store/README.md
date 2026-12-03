@@ -23,7 +23,7 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   `main_checkout`); otherwise the first folder that holds `.hypha/store.db` is the project.
 - `text` reads a project file whole (`None` when it does not exist), and `put` replaces one whole: it writes a sibling
   `<name>.hypha-new` and renames it over the file, so that a reader never sees half of it. `init` uses them for
-  `AGENTS.md`, `.mcp.json` and `CLAUDE.md`, whose owner is the project: Hypha adds to them and never deletes them.
+  `AGENTS.md`, whose owner is the project: Hypha adds to it and never deletes it.
 - Opening sets a busy timeout of `BUSY_MILLISECONDS` (5,000), `synchronous=NORMAL` and `foreign_keys=ON`, reads the
   journal mode without setting it, and reads `PRAGMA user_version`, which counts the steps of `LAYOUT` applied. Only
   when steps are missing does it take `BEGIN IMMEDIATE`, read the count again and apply them, so that opening a

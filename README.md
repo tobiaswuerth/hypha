@@ -73,27 +73,17 @@ git clone https://github.com/tobiaswuerth/hypha
 cd hypha && cargo install --locked --path crates/hypha
 ```
 
-Then run `hypha init` in your project's folder. It creates the store and sets the project up for agents:
+Then run `hypha init` in your project's folder. It creates the store and adds a Hypha section to `AGENTS.md`, the
+instructions file that agents of many harnesses read: the steps every agent follows, between `<!-- hypha:start -->`
+and `<!-- hypha:end -->`. Text already in the file stays as it is, and the MCP server gives agents the same steps when
+they connect.
 
-- `AGENTS.md` gains a Hypha section, the steps every agent follows, between `<!-- hypha:start -->` and
-  `<!-- hypha:end -->`; text already in the file stays as it is. The MCP server gives agents the same steps when they
-  connect. When the project has a `CLAUDE.md` that does not name `AGENTS.md`, init says to add the line `@AGENTS.md`
-  to it, since Claude Code then reads `CLAUDE.md` alone.
-- `.mcp.json`, unless the project has one, registers Hypha's MCP server for Claude Code, which asks once before it
-  starts it:
-
-  ```json
-  { "mcpServers": { "hypha": { "command": "hypha", "args": ["mcp"], "env": { "HYPHA_AGENT": "${HYPHA_AGENT:-}" } } } }
-  ```
-
-Start each agent in the project's folder with a name of its own in `HYPHA_AGENT`, such as `HYPHA_AGENT=a claude`.
-Another harness registers the server itself: command `hypha`, arguments `mcp`, and the agent's name in
-`HYPHA_AGENT`. The server looks for the project in the folder it starts in and the folders above it, as every command
-does: have the harness start it in the project's folder. Not every harness passes its own environment on to the
-servers it starts, so check that `hypha orient` names the agent under `YOU`. Without a name, the server acts under a
-nickname such as `amber-fox-7k2q`, which lasts only as long as the process. When two processes act under one name,
-their answers warn of it.
-
+Register Hypha as an MCP server over stdio in each agent's harness: command `hypha`, arguments `mcp`, and the agent's
+name in `HYPHA_AGENT`, a name of its own for each agent. The server looks for the project in the folder it starts in
+and the folders above it, as every command does: have the harness start it in the project's folder. Not every
+harness passes its own environment on to the servers it starts, so check that `hypha orient` names the agent under
+`YOU`. Without a name, the server acts under a nickname such as `amber-fox-7k2q`, which lasts only as long as the
+process. When two processes act under one name, their answers warn of it.
 On the command line, `HYPHA_AGENT` names the caller as well: an agent that works through a terminal sets it there,
 and you set `HYPHA_AGENT=human` to claim a task yourself.
 
