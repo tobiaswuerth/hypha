@@ -32,6 +32,8 @@ What changed for users, newest first.
   text is refused with where the rest goes (a file named with `--refs`).
 - A task added with `--parent` takes the parent's area unless given one, and a goal, task or hint no longer derives
   from the task its author holds.
+- The web view stays "stopped" after you stop it: a refresh still on its way no longer turns it to "offline" or
+  back to "live".
 - `hypha review`, the `ATTENTION` of `hypha orient` and the `NEEDS YOU` of `hypha status` name an open goal whose tasks
   are all settled, to check its criterion and then run `hypha update <goal> --status met`; so does the web view.
 - `hypha <command> --help` says that an option taking several values is repeated, like `--refs a.rs --refs b.rs`.
