@@ -1,21 +1,30 @@
 use crate::answers::{Code, Failure};
+use crate::drive::words;
 
 pub const BRIEF: &str = "{brief}";
 pub const FILE: &str = "{file}";
+pub const TOOLS: &str = "{mcp}";
+pub const MODEL: &str = "{model}";
+pub const ARGUMENTS: &str = "{arguments}";
+pub const RULE: &str = "---";
+pub const SETTINGS: [&str; 3] = ["model", "arguments", "actions"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Profile {
     pub name: &'static str,
     pub summary: &'static str,
+    pub when: &'static str,
     pub doing: &'static str,
     pub heading: &'static str,
     pub rules: &'static [&'static str],
     pub endings: &'static [&'static str],
+    pub actions: &'static [&'static str],
 }
 
 pub const WORK: Profile = Profile {
     name: "work",
     summary: "Does one ready task and leaves its result",
+    when: "a task is ready",
     doing: "works on",
     heading: "YOUR TASK",
     rules: &[
@@ -32,15 +41,18 @@ pub const WORK: Profile = Profile {
         "not finished: hypha conclude --release --done \"<what is done>\" --remaining \"<what remains>\" --uncertain \
          \"<what blocks you>\"",
     ],
+    actions: &["show", "find", "add", "conclude"],
 };
 
 pub const PLAN: Profile = Profile {
     name: "plan",
     summary: "Adds the next steps of the goals as tasks and works on none of them",
+    when: "a goal has no open task, or nothing is ready and there is news",
     doing: "plans what comes next",
     heading: "WHAT TO PLAN",
     rules: &[
         "Plan only: add the next steps as tasks, a few broad ones for each goal, each with a criterion.",
+        "A small goal takes one task. Say with --after which task waits for which.",
         "Read before you plan: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
          project knows.",
         "Claim no task, and do none of the work yourself: Hypha hands the tasks to workers.",
@@ -49,51 +61,268 @@ pub const PLAN: Profile = Profile {
         "planned: stop once the steps are added",
         "cannot plan: hypha add question \"<what only the human can tell>\" --to human",
     ],
+    actions: &["show", "find", "add", "update"],
 };
 
-pub const PROFILES: [Profile; 2] = [WORK, PLAN];
+pub const RETHINK: Profile = Profile {
+    name: "rethink",
+    summary: "Checks a goal whose tasks are all settled, and finds other ways when it is not reached",
+    when: "every task of a goal is settled and the goal is still open",
+    doing: "checks the goals and thinks of other ways",
+    heading: "WHERE THE GOALS STAND",
+    rules: &[
+        "Check each goal against its criterion with your own eyes: read the findings, open the files, run what shows \
+         it.",
+        "Reached? Mark it: hypha update <goal> --status met.",
+        "Not reached? Say what is missing, name at least three different ways to get there that the settled tasks \
+         did not try, and add the most promising ones as tasks, each with a criterion.",
+        "Read before you decide: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
+         project knows.",
+        "Claim no task, and do none of the work yourself: Hypha hands the tasks to workers.",
+    ],
+    endings: &[
+        "reached: stop once the goal is marked met",
+        "not reached: stop once the new tasks are added",
+        "cannot tell: hypha add question \"<what only the human can tell>\" --to human",
+    ],
+    actions: &["show", "find", "add", "update"],
+};
 
-#[must_use]
-pub const fn fitting(holds: bool, plans: bool) -> Option<&'static Profile> {
-    match (holds, plans) {
-        (true, _) => Some(&WORK),
-        (false, true) => Some(&PLAN),
-        (false, false) => None,
-    }
+pub const REVIEW: Profile = Profile {
+    name: "review",
+    summary: "Checks the findings of other runs against their evidence",
+    when: "a finding of a settled task is not verified yet",
+    doing: "reviews findings",
+    heading: "WHAT TO REVIEW",
+    rules: &[
+        "Check each finding yourself: open its refs, read the files, run the test or command that shows it. Its \
+         author's word is no evidence.",
+        "It holds: hypha update <finding> --status verified.",
+        "It does not hold: hypha update <finding> --status retracted --reason \"<what you saw instead>\".",
+        "Change no file of the project, and do none of the work yourself: a planner reads what you retract.",
+    ],
+    endings: &["reviewed: stop once every finding above is verified or retracted"],
+    actions: &["show", "find", "update"],
+};
+
+pub const PROFILES: [Profile; 4] = [PLAN, WORK, REVIEW, RETHINK];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Occasion {
+    Task,
+    Review,
+    Plan,
+    Rethink,
 }
 
 #[must_use]
-pub fn brief(profile: &Profile, name: &str, matter: &str) -> String {
+pub const fn fitting(occasion: Occasion) -> &'static Profile {
+    match occasion {
+        Occasion::Task => &WORK,
+        Occasion::Review => &REVIEW,
+        Occasion::Plan => &PLAN,
+        Occasion::Rethink => &RETHINK,
+    }
+}
+
+pub fn profile(name: &str) -> Result<&'static Profile, Failure> {
+    PROFILES.iter().find(|profile| profile.name == name).ok_or_else(|| {
+        let names: Vec<&str> = PROFILES.iter().map(|profile| profile.name).collect();
+        Failure::new(
+            Code::Argument,
+            format!("no role {name}: use one of {}", names.join(", ")),
+        )
+    })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Role {
+    pub profile: &'static Profile,
+    pub model: String,
+    pub arguments: String,
+    pub actions: Vec<String>,
+    pub prompt: String,
+    pub edited: bool,
+}
+
+#[must_use]
+pub fn usual(profile: &'static Profile) -> Role {
+    Role {
+        profile,
+        model: String::new(),
+        arguments: String::new(),
+        actions: profile.actions.iter().map(|action| (*action).to_owned()).collect(),
+        prompt: format!(
+            "HOW TO WORK\n{}\nHOW TO END\nEnd in one of these ways, then stop:\n{}",
+            listed(profile.rules),
+            listed(profile.endings)
+        ),
+        edited: false,
+    }
+}
+
+pub fn role(profile: &'static Profile, file: Option<&str>) -> Result<Role, Failure> {
+    let Some(text) = file else {
+        return Ok(usual(profile));
+    };
+    let mut made = Role {
+        edited: true,
+        ..usual(profile)
+    };
+    let lines: Vec<&str> = text.lines().collect();
+    let Some(rule) = lines.iter().position(|line| line.trim() == RULE) else {
+        made.prompt = text.trim().to_owned() + "\n";
+        return Ok(made);
+    };
+    for line in lines.iter().take(rule).filter(|line| !line.trim().is_empty()) {
+        let (name, value) = line.split_once(':').unwrap_or((line, ""));
+        let value = value.trim();
+        match name.trim() {
+            "model" => value.clone_into(&mut made.model),
+            "arguments" => value.clone_into(&mut made.arguments),
+            "actions" => made.actions = named(value),
+            _ => return Err(unknown(profile, line)),
+        }
+    }
+    let prompt: Vec<&str> = lines.iter().skip(rule + 1).copied().collect();
+    made.prompt = prompt.join("\n").trim().to_owned() + "\n";
+    Ok(made)
+}
+
+#[must_use]
+pub fn named(list: &str) -> Vec<String> {
+    list.split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+#[must_use]
+pub fn written(role: &Role) -> String {
+    format!(
+        "model: {}\narguments: {}\nactions: {}\n{RULE}\n{}\n",
+        role.model.trim(),
+        role.arguments.trim(),
+        role.actions.join(", "),
+        role.prompt.trim()
+    )
+}
+
+#[must_use]
+pub fn allows(role: &Role, verb: &str) -> bool {
+    role.actions.iter().any(|action| action == verb)
+}
+
+#[must_use]
+pub fn barred(role: &Role, verb: &str) -> Failure {
+    let message = format!(
+        "the {} role cannot call hypha {verb}: this run may call {}",
+        role.profile.name,
+        role.actions.join(", ")
+    );
+    Failure::new(Code::Refused, message)
+}
+
+#[must_use]
+pub fn brief(role: &Role, name: &str, matter: &str) -> String {
     format!(
         "You are {name}. Hypha started you for one job on this project, and this brief is all you start with: nothing \
-         from earlier runs carries over. What you record in Hypha is your result; nobody reads your chat.\n\n{}\n{}\n\n\
-         HOW TO WORK\n{}\nHOW TO END\nEnd in one of these ways, then stop:\n{}",
-        profile.heading,
+         from earlier runs carries over. What you record in Hypha is your result; nobody reads your chat. Your actions \
+         in Hypha are {}: call each as the tool of that name where your harness lists Hypha's tools, and as the \
+         command written below where it does not.\n\n{}\n{}\n\n{}",
+        role.actions.join(", "),
+        role.profile.heading,
         matter.trim_end(),
-        listed(profile.rules),
-        listed(profile.endings)
+        role.prompt
     )
 }
 
 pub fn briefed(command: &[String]) -> Result<(), Failure> {
-    if command.iter().any(|word| word.contains(BRIEF) || word.contains(FILE)) {
+    let takes = command.iter().any(|word| word.contains(BRIEF) || word.contains(FILE));
+    if takes {
         return Ok(());
     }
     Err(Failure::new(
         Code::Argument,
         format!(
-            "the command takes no brief: put {BRIEF} where your agent's harness takes its prompt, or {FILE} for the \
-             path of a file that holds it, as in hypha work a -- <harness> \"Read {FILE} and do what it says\""
+            "the command has no place for the brief: write {BRIEF} where the agent's harness takes its prompt, or \
+             {FILE} for the path of a file that holds it"
         ),
     ))
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Filling<'a> {
+    pub brief: &'a str,
+    pub file: &'a str,
+    pub tools: &'a str,
+    pub model: &'a str,
+    pub arguments: &'a str,
+}
+
+pub fn filled(command: &[String], filling: &Filling<'_>) -> Result<Vec<String>, Failure> {
+    let models = command.iter().any(|word| word.contains(MODEL));
+    if models && filling.model.trim().is_empty() {
+        return Err(Failure::new(
+            Code::Missing,
+            format!(
+                "the command names {MODEL}, and neither the role nor the project says which model: set the role's \
+                 model, or the project's with hypha drive --model <name>"
+            ),
+        ));
+    }
+    let mut argv = Vec::new();
+    for word in command {
+        if word == ARGUMENTS {
+            argv.extend(words(filling.arguments));
+        } else {
+            let placed = word
+                .replace(FILE, filling.file)
+                .replace(TOOLS, filling.tools)
+                .replace(MODEL, filling.model.trim())
+                .replace(BRIEF, filling.brief);
+            argv.push(placed);
+        }
+    }
+    Ok(argv)
+}
+
 #[must_use]
-pub fn filled(command: &[String], brief: &str, file: &str) -> Vec<String> {
-    command
-        .iter()
-        .map(|word| word.replace(FILE, file).replace(BRIEF, brief))
-        .collect()
+pub fn tools_file(hypha: &str, name: &str, role: &str) -> String {
+    format!(
+        "{{\"mcpServers\":{{\"hypha\":{{\"command\":{},\"args\":[\"mcp\"],\"env\":{{\"HYPHA_AGENT\":{},\"HYPHA_ROLE\":{}}}}}}}}}\n",
+        quoted(hypha),
+        quoted(name),
+        quoted(role)
+    )
+}
+
+#[must_use]
+pub fn quoted(text: &str) -> String {
+    let mut quoted = String::from("\"");
+    for character in text.chars() {
+        match character {
+            '"' => quoted.push_str("\\\""),
+            '\\' => quoted.push_str("\\\\"),
+            '\n' => quoted.push_str("\\n"),
+            '\t' => quoted.push_str("\\t"),
+            '\r' => quoted.push_str("\\r"),
+            other if other.is_control() => quoted.extend(format!("\\u{:04x}", u32::from(other)).chars()),
+            other => quoted.push(other),
+        }
+    }
+    quoted.push('"');
+    quoted
+}
+
+fn unknown(profile: &Profile, line: &str) -> Failure {
+    let message = format!(
+        "the file of the {} role has the line {line:?} above its {RULE} line, which is no setting: write model:, \
+         arguments: or actions: there, then a line {RULE} and the prompt",
+        profile.name
+    );
+    Failure::new(Code::Argument, message)
 }
 
 fn listed(lines: &[&str]) -> String {

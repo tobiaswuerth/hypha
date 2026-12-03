@@ -1,15 +1,16 @@
-import { activity, basename, boards, clock, facts, needs, pieces, planning, shelf, tone, workers } from './model.js';
+import { activity, basename, clock, needs, pieces, planning, shelf, tone, workers } from './model.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
-/** @typedef {import('./types.js').GraphNode} GraphNode */
 /** @typedef {import('./model.js').Piece} Piece */
+/** @typedef {import('./model.js').Need} Need */
 /** @typedef {import('./model.js').Work} Work */
 /** @typedef {import('./model.js').Running} Running */
-/** @typedef {import('./model.js').Board} Board */
 /** @typedef {import('./model.js').Event} Event */
 /** @typedef {Node | string | null} Child */
 /** @typedef {Record<string, string | ((event: globalThis.Event) => unknown)>} Props */
+
+const LISTENS = 'on';
 
 /**
  * @param {Document} document
@@ -18,9 +19,35 @@ import { activity, basename, boards, clock, facts, needs, pieces, planning, shel
 function element(document, id) {
   const found = /** @type {HTMLElement | null} */ (document.querySelector(`#${id}`));
   if (found === null) {
-    throw new Error(`the page has no element #${id}: reload it from the address hypha web printed`);
+    throw new Error(`the page has no element #${id}: reload it from the address hypha serve printed`);
   }
   return found;
+}
+
+/**
+ * @param {Document} document
+ * @param {string} id
+ */
+function field(document, id) {
+  return /** @type {HTMLInputElement} */ (element(document, id));
+}
+
+/**
+ * @template {Element} Made
+ * @param {Made} made
+ * @param {Props} props
+ * @param {(Child | Child[])[]} children
+ */
+function dress(made, props, children) {
+  for (const [key, value] of Object.entries(props)) {
+    if (typeof value === 'function') {
+      made.addEventListener(key.slice(LISTENS.length), value);
+    } else {
+      made.setAttribute(key, value);
+    }
+  }
+  made.append(...children.flat().filter((child) => child !== null));
+  return made;
 }
 
 /**
@@ -30,16 +57,30 @@ function element(document, id) {
  * @param {...(Child | Child[])} children
  */
 function el(document, tag, props, ...children) {
-  const made = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (typeof value === 'function') {
-      made.addEventListener(key.slice(2), value);
-    } else {
-      made.setAttribute(key, value);
-    }
-  }
-  made.append(...children.flat().filter((child) => child !== null));
-  return made;
+  return dress(document.createElement(tag), props, children);
+}
+
+/**
+ * @param {View} view
+ * @param {string} text
+ * @param {boolean} failed
+ */
+function say(view, text, failed) {
+  const notice = element(view.document, 'notice');
+  notice.hidden = text === '';
+  notice.textContent = text;
+  notice.classList.toggle('failed', failed);
+}
+
+/**
+ * @param {View} view
+ * @param {string} text
+ * @param {boolean} offline
+ */
+function live(view, text, offline) {
+  const shown = element(view.document, 'live');
+  shown.textContent = text;
+  shown.classList.toggle('offline', offline);
 }
 
 /**
@@ -57,6 +98,15 @@ function fill(view, section, children) {
  */
 function empty(view, text) {
   return el(view.document, 'p', { class: 'empty' }, text);
+}
+
+/**
+ * @param {View} view
+ * @param {string} label
+ * @param {() => unknown} pressed
+ */
+function button(view, label, pressed) {
+  return el(view.document, 'button', { type: 'button', onclick: pressed }, label);
 }
 
 /**
@@ -110,17 +160,15 @@ function drawProjects(view) {
   element(document, 'projects').replaceChildren(...tabs);
 }
 
-/** @param {View} view */
-function draw(view) {
-  const seen = view.state.snapshot;
-  if (seen === null) {
-    return;
-  }
+/**
+ * @param {View} view
+ * @param {Snapshot} seen
+ */
+function draw(view, seen) {
   element(view.document, 'view').hidden = false;
   view.document.title = `hypha · ${basename(seen.project)}`;
   drawNeeds(view, seen);
   drawAgents(view, seen);
-  drawGoals(view, seen);
   drawKnowledge(view, seen);
   drawActivity(view, seen);
   view.state.seen = Math.max(view.state.seen, seen.seq);
@@ -128,20 +176,29 @@ function draw(view) {
 
 /**
  * @param {View} view
+ * @param {Need} need
+ */
+function wanted(view, need) {
+  const { document } = view;
+  const way =
+    need.question === '' ? command(view, need.command) : button(view, 'Answer', () => view.acts.ask(need.question));
+  return el(
+    document,
+    'li',
+    {},
+    el(document, 'span', { class: 'tag trouble' }, need.label),
+    el(document, 'span', {}, linked(view, need.subject), ' ', way),
+  );
+}
+
+/**
+ * @param {View} view
  * @param {Snapshot} seen
  */
 function drawNeeds(view, seen) {
-  const { document } = view;
-  const rows = needs(seen).map((need) =>
-    el(
-      document,
-      'li',
-      {},
-      el(document, 'span', { class: 'tag trouble' }, need.label),
-      el(document, 'span', {}, linked(view, need.subject), ' ', command(view, need.command)),
-    ),
-  );
-  const listed = rows.length > 0 ? el(document, 'ul', { class: 'rows' }, rows) : empty(view, 'Nothing needs you now.');
+  const rows = needs(seen).map((need) => wanted(view, need));
+  const listed =
+    rows.length > 0 ? el(view.document, 'ul', { class: 'rows' }, rows) : empty(view, 'Nothing needs you now.');
   fill(view, 'needs', [listed]);
 }
 
@@ -179,16 +236,10 @@ function ran(view, name, run) {
         { type: 'button', class: 'halt', title: `End ${name}'s command`, onclick: () => view.acts.halt(name) },
         'Stop',
       );
-  return el(
-    document,
-    'div',
-    { class: 'run small' },
-    'runs ',
-    el(document, 'code', {}, run.command),
-    ` · ${run.since} `,
-    end,
-  );
+  const trace = run.job === 0 ? null : button(view, 'Trace', () => view.acts.follow(run.job, `${name} · ${run.doing}`));
+  return el(document, 'div', { class: 'run small' }, linked(view, pieces(run.doing)), ` · ${run.since} `, trace, end);
 }
+
 /**
  * @param {View} view
  * @param {Snapshot} seen
@@ -212,74 +263,7 @@ function drawAgents(view, seen) {
   });
   const planner = planning(seen);
   const plan = planner === '' ? null : el(document, 'p', { class: 'small' }, planner);
-  fill(view, 'agents', [plan, ...(rows.length > 0 ? rows : [empty(view, 'No agent has called yet.')])]);
-}
-
-/**
- * @param {View} view
- * @param {GraphNode} task
- * @param {string} lane
- * @param {Snapshot} seen
- */
-function card(view, task, lane, seen) {
-  const { document } = view;
-  const said = facts(task, seen);
-  const title = el(
-    document,
-    'div',
-    {},
-    idButton(view, task.id),
-    ' ',
-    el(document, 'span', { class: 'title' }, task.title),
-  );
-  const more = said === '' ? null : el(document, 'div', { class: 'small muted' }, linked(view, pieces(said)));
-  return el(document, 'div', { class: `card ${lane} ${task.status}` }, title, more);
-}
-
-/**
- * @param {View} view
- * @param {Board} board
- * @param {Snapshot} seen
- */
-function boarded(view, board, seen) {
-  const { document } = view;
-  const { goal } = board;
-  const title =
-    goal === null
-      ? el(document, 'header', {}, el(document, 'h3', { class: 'muted' }, 'Tasks without a goal'))
-      : el(
-          document,
-          'header',
-          {},
-          idButton(view, goal.id),
-          el(document, 'h3', {}, goal.title),
-          el(document, 'span', { class: `tag ${tone(goal.status)}` }, goal.status),
-          el(document, 'span', { class: 'muted small' }, `${board.settled} of ${board.total} tasks settled`),
-        );
-  const lanes = board.lanes.map((lane) =>
-    el(
-      document,
-      'div',
-      { class: 'lane' },
-      el(document, 'h4', { class: lane.name }, `${lane.label} ${lane.tasks.length}`),
-      lane.tasks.map((task) => card(view, task, lane.name, seen)),
-    ),
-  );
-  const body = board.total > 0 ? el(document, 'div', { class: 'lanes' }, lanes) : empty(view, 'No tasks yet.');
-  return el(document, 'div', { class: 'goal' }, title, body);
-}
-
-/**
- * @param {View} view
- * @param {Snapshot} seen
- */
-function drawGoals(view, seen) {
-  const shown = boards(seen).map((board) => boarded(view, board, seen));
-  const none = empty(
-    view,
-    'No goals or tasks yet: add a goal with hypha add goal "<what to reach>" --criterion "<how to tell>".',
-  );
-  fill(view, 'goals', shown.length > 0 ? shown : [none]);
+  fill(view, 'agents', [plan, ...(rows.length > 0 ? rows : [empty(view, 'No agent is at work.')])]);
 }
 
 /**
@@ -351,7 +335,7 @@ function happened(view, event) {
 function drawActivity(view, seen) {
   const { document, state } = view;
   const rows = activity(seen, state.actor).map((event) => happened(view, event));
-  const everyone = el(document, 'button', { type: 'button', onclick: () => view.acts.filter(null) }, 'Show everyone');
+  const everyone = button(view, 'Show everyone', () => view.acts.filter(null));
   const only =
     state.actor === null ? null : el(document, 'p', { class: 'small' }, `Only what ${state.actor} did. `, everyone);
   fill(view, 'activity', [
@@ -360,4 +344,4 @@ function drawActivity(view, seen) {
   ]);
 }
 
-export { draw, drawProjects, el, element, idButton, linked };
+export { button, draw, drawProjects, dress, el, element, empty, field, fill, idButton, linked, live, say };

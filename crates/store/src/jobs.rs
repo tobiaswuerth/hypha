@@ -13,6 +13,11 @@ const END: &str = "UPDATE job SET ended_at = :ended_at, ending = :ending, result
 const OF: &str = "SELECT * FROM job WHERE node = ?1 ORDER BY n";
 
 const SINCE: &str = "SELECT count(*) FROM job WHERE started_at >= ?1";
+
+const RECENT: &str = "SELECT * FROM job ORDER BY n DESC LIMIT ?1";
+
+const NEWEST: &str = "SELECT coalesce(max(n), 0) FROM job";
+
 impl Ledger<'_> {
     pub fn start_job(&mut self, job: &Job) -> Result<i64, Failure> {
         let parameters = named_params! {
@@ -42,5 +47,14 @@ impl Ledger<'_> {
     pub fn jobs_since(&self, at: i64) -> Result<usize, Failure> {
         let count: Option<i64> = self.one(SINCE, [at], |row| row.get(0))?;
         Ok(usize::try_from(count.unwrap_or_default()).unwrap_or_default())
+    }
+
+    pub fn jobs_recent(&self, most: i64) -> Result<Vec<Job>, Failure> {
+        self.all(RECENT, [most], job)
+    }
+
+    pub fn newest_job(&self) -> Result<usize, Failure> {
+        let newest: Option<i64> = self.one(NEWEST, [], |row| row.get(0))?;
+        Ok(usize::try_from(newest.unwrap_or_default()).unwrap_or_default())
     }
 }

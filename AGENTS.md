@@ -15,8 +15,9 @@ Decide in `domain`, act at the edge.
 - `store` observes and writes the disk. It decides nothing.
 - `app` runs a use case: observe with `store`, decide with `domain`, answer.
 - `cli`, `mcp` and `web` translate between the outside and `app`. `mcp` serves stdin and stdout itself and waits on a
-  timer for the heartbeat. `web` alone opens the network, on `127.0.0.1`, and waits on a timer for slow requests.
-- `hypha`, the binary, reads the arguments and the environment and writes the streams.
+  timer for the heartbeat. `web` alone opens the network, on `127.0.0.1`, and waits on a timer for slow requests and
+  for the beat of the scheduler.
+- `hypha`, the binary, reads the arguments and the environment, writes the streams and starts the agents' commands.
 
 A function that needs the time, a random value or a setting takes it as a parameter. The binary reads the settings
 once and passes them down in `Setting`, and the time and an entropy value in each `Call`.
@@ -47,33 +48,43 @@ command, and `hypha mcp` receives the binary's `now` and `entropy` functions and
 
 Tests hold the command line, the MCP tools and the table to `VERBS`.
 
-## A new profile
+## A new role
 
-A profile says what one run is for: `hypha work` picks it from the state of the project and writes the agent's brief
-from it.
+A role says what one run is for: `hypha work` picks it from the state of the project and writes the agent's brief
+from it. A project changes a role's prompt, model, arguments and actions in `.hypha/roles/<name>.md`; the code holds
+what the role is unless such a file says otherwise.
 
-1. `domain`: add its `pub const` `Profile` to `crates/domain/src/profiles.rs`: name, summary, what its agent is
-   doing, the heading of its brief, its rules and its endings. Add it to `PROFILES`, and say in `fitting` which state
-   calls for it.
-2. `app`: in `crates/app/src/jobs.rs`, `assign` gives the profile its matter, and `settle` says what the end of its
-   run leaves.
-3. `README.md`: name it where `hypha work` is described.
+1. `domain`: add its `pub const` `Profile` to `crates/domain/src/profiles.rs`: name, summary, when it runs, what its
+   agent is doing, the heading of its brief, its rules, its endings and the actions it may call. Add it to
+   `PROFILES`, give it its `Occasion`, and say in `fitting` which occasion calls for it.
+2. `app`: in `crates/app/src/jobs.rs`, `assign` says which state of the graph is its occasion and gives the role
+   its matter, and `settle` says what the end of its run leaves. In `crates/app/src/schedule.rs`, the picture of a
+   project counts the runs it calls for.
+3. `README.md`: add its row to the table of roles.
+
+A run may call only the actions of its role: `perform` refuses the others, and the MCP server lists none of them.
+A verb that changes what the scheduler does is not for agents (`agents: false`), so that no role can name it.
 
 ## The page
 
-The web view's page lives in `crates/web/page`: JavaScript modules and CSS, built into the binary, with no framework
+The view's page lives in `crates/web/page`: JavaScript modules and CSS, built into the binary, with no framework
 and no build step.
 
-- `model.js` decides from a snapshot and knows no DOM; `draw.js` builds the elements; `app.js` holds the state and the
-  actions; `api.js` calls the view; `main.js` starts the page on its window.
+- `model.js`, `graph.js` and `digest.js` decide from values and know no DOM: what the sections show, where the
+  nodes of the map stand, and what a trace says in short. `draw.js` builds the elements and the lists, `map.js` the
+  map, `panels.js` the scheduler, the goals, the runs and the roles. `api.js` calls the server, `acts.js` holds the
+  actions that change a project, `app.js` the state and the start, and `main.js` starts the page on its window.
+- A module imports only modules named before it in that list, which `tests/order.test.js` holds; what it needs of
+  `app.js` it calls through `view.acts`.
 - Every element is built from text with `el(...)`, never from markup, so that nothing an agent writes runs in the
   browser.
 - Types are JSDoc and `types.d.ts`, checked strictly by `tsc`. `types.d.ts` declares the JSON the view answers, and
   `tests/fixture.json` is what `/api/look` answers for the sample project of `crates/web/tests/contract.rs`. When that
   answer changes on purpose, run `HYPHA_ACCEPT=1 cargo test -p hypha-web --test contract`, read the fixture's diff,
   and change the types and the page to it.
-- A test of the page goes in `crates/web/page/tests/`, a file per subject, through `start(host)` with the fake host
-  of `tests/fake.js`, or through `model.js`.
+- A test of the page goes in `crates/web/page/tests/`, a file per subject, through `opened(routes)` with the fake
+  host of `tests/fake.js`, or through a module that knows no DOM.
+- No `<label>` wraps a button: a click on its words would press the button. A label names its field with `for`.
 - The browser test, `tests/browser.e2e.js`, drives the built binary in Chrome or Edge; `HYPHA_BROWSER` names another
   Chromium-based browser.
 - Every file of `page/` but `types.d.ts` is served: add it to `PAGES` in `crates/web/src/routes.rs`.

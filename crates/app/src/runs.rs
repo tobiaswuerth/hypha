@@ -1,10 +1,9 @@
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::fields::caller;
+use hypha_domain::planning::{PLAN, extended};
 use hypha_domain::render::runs::{RUN_SECONDS, busy, ended, running, stopped};
 use hypha_domain::values::Run;
-use std::path::Path;
-
-use hypha_store::{Ledger, find, read, write};
+use hypha_store::{Ledger, Trace, find, write};
 
 use crate::Setting;
 
@@ -13,27 +12,12 @@ pub const BEAT_MILLISECONDS: u64 = 1_000;
 pub trait Process {
     type Child;
 
-    fn start(&self, name: &str, command: &[String]) -> Result<Self::Child, String>;
+    fn start(&self, name: &str, role: &str, command: &[String], trace: Trace) -> Result<Self::Child, String>;
     fn poll(&self, child: &mut Self::Child) -> Result<Option<Option<i32>>, String>;
     fn end(&self, child: &mut Self::Child) -> Result<(), String>;
     fn pause(&self);
     fn now(&self) -> i64;
     fn say(&self, text: &str);
-}
-
-pub fn supervise<P: Process>(
-    setting: &Setting,
-    name: &str,
-    command: &[String],
-    process: &P,
-) -> Result<String, Failure> {
-    process.say(&begin(setting, name, &command.join(" "), process.now())?);
-    let outcome = process
-        .start(name, command)
-        .map_err(unwatched)
-        .and_then(|mut child| watch(setting, name, &mut child, process));
-    finish(setting, name)?;
-    outcome
 }
 
 pub fn begin(setting: &Setting, name: &str, command: &str, now: i64) -> Result<String, Failure> {
@@ -53,14 +37,15 @@ pub fn begin(setting: &Setting, name: &str, command: &str, now: i64) -> Result<S
     })
 }
 
-pub fn vacant(directory: &Path, name: &str, now: i64) -> Result<(), Failure> {
-    let site = find(directory)?;
-    read(&site, |ledger| free(ledger, name, now))
-}
-
 pub fn beat(setting: &Setting, name: &str, now: i64) -> Result<bool, Failure> {
     let site = find(&setting.directory)?;
-    let stop = write(&site, |ledger| ledger.beat_run(name, now.saturating_add(RUN_SECONDS)))?;
+    let stop = write(&site, |ledger| {
+        ledger.renew(name, 0, now.saturating_add(setting.lease))?;
+        if let Some(held) = ledger.lease(PLAN)?.filter(|held| held.owner == name) {
+            ledger.take_lease(&extended(&held, now), now)?;
+        }
+        ledger.beat_run(name, now.saturating_add(RUN_SECONDS))
+    })?;
     Ok(stop.unwrap_or(true))
 }
 

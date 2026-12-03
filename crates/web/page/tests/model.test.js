@@ -4,7 +4,6 @@ import {
   activity,
   ago,
   basename,
-  boards,
   clock,
   facts,
   goalOf,
@@ -18,7 +17,6 @@ import {
   pieces,
   planning,
   plural,
-  ranked,
   shelf,
   signature,
   tone,
@@ -109,7 +107,9 @@ test('the human is asked the open questions to them and the concerns', () => {
     label: 'QUESTION',
     subject: [{ id: 'q-z88t' }, ' "Which database do we target first?" asked by a'],
     command: 'hypha add decision "<answer>" --link answers:q-z88t',
+    question: 'q-z88t',
   });
+  assert.equal(told[1]?.question, '');
   assert.equal(told[1]?.command, 'hypha update f-wy7d --refs <file#L10-20>');
 });
 
@@ -195,42 +195,6 @@ test('a task stands in the lane its status and blockers give', () => {
   assert.deepEqual(lanes, ['settled', 'working', 'blocked', 'ready']);
 });
 
-test('tasks are ranked as next would take them, then by priority and age', () => {
-  const tied = copy();
-  tied.nodes.push({ ...node(tied, 't-z88t'), id: 't-0001', priority: 1, createdSeq: 30 });
-  tied.nodes.push({ ...node(tied, 't-z88t'), id: 't-0002', priority: 1, createdSeq: 25 });
-  assert.deepEqual(
-    ranked(tied).map((task) => task.id),
-    ['t-tdsh', 't-cvzs', 't-0002', 't-0001', 't-z88t', 't-wy7d'],
-  );
-});
-
-test('the boards put open goals first, each with its lanes, and the tasks without a goal last', () => {
-  const drawn = boards(sample);
-  assert.deepEqual(
-    drawn.map((board) => [board.goal?.id ?? null, board.settled, board.total]),
-    [
-      ['g-z88t', 1, 3],
-      ['g-wy7d', 0, 0],
-      [null, 0, 1],
-    ],
-  );
-  const lanes = drawn[0]?.lanes.map((one) => [one.name, one.tasks.map((task) => task.id)]);
-  assert.deepEqual(lanes, [
-    ['ready', []],
-    ['working', ['t-wy7d']],
-    ['blocked', ['t-z88t']],
-    ['settled', ['t-cvzs']],
-  ]);
-  const closed = copy();
-  node(closed, 'g-z88t').status = 'met';
-  closed.nodes = closed.nodes.filter((one) => one.id !== 't-tdsh');
-  assert.deepEqual(
-    boards(closed).map((board) => board.goal?.id),
-    ['g-wy7d', 'g-z88t'],
-  );
-});
-
 test('a card says who holds the task, what it waits on, its priority and its area', () => {
   assert.equal(facts(node(sample, 't-wy7d'), sample), 'a, 1 h left · import');
   assert.equal(facts(node(sample, 't-z88t'), sample), 'after t-wy7d · import');
@@ -296,19 +260,26 @@ test('the signature changes with the content and each minute, not with each seco
   assert.notEqual(signature({ ...sample, seq: 23 }), signature(sample));
 });
 
-test('a run shows on its agent, also on one that never called, and keeps its agent from reading as quiet', () => {
+test('a run shows on its agent with its job, and an agent whose run ended leaves the list', () => {
   const running = copy();
   running.now = NOW + 2 * 86_400;
   running.runs = [
     { name: 'b', command: 'agent', startedAt: running.now - 300, stop: false },
     { name: 'r', command: 'helper --auto', startedAt: running.now - 60, stop: true },
   ];
+  const job = { n: 4, name: 'b', role: 'work', node: 't-tdsh', startedAt: running.now - 300, endedAt: 0 };
+  const ended = { n: 3, name: 'c', role: 'plan', node: '', startedAt: NOW, endedAt: NOW + 60 };
+  running.jobs = [
+    { ...job, ending: '', result: '' },
+    { ...ended, ending: 'c ended with exit code 0', result: 'planned' },
+  ];
+  running.agents.push({ name: 'c', lastAt: NOW + 60 });
   assert.deepEqual(
     workers(running).map((worker) => [worker.name, worker.quiet, worker.run]),
     [
-      ['r', false, { command: 'helper --auto', since: 'started 1 min ago', stopping: true }],
+      ['r', false, { doing: 'starts', job: 0, since: 'started 1 min ago', stopping: true }],
       ['a', false, null],
-      ['b', false, { command: 'agent', since: 'started 5 min ago', stopping: false }],
+      ['b', false, { doing: 'work t-tdsh', job: 4, since: 'started 5 min ago', stopping: false }],
     ],
   );
 });

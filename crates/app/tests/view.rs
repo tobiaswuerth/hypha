@@ -5,14 +5,17 @@ use std::error::Error;
 
 use acts::{act, added, stored};
 use common::{NOW, claim, named, project, seed};
-use hypha_app::{Arguments, CHECKPOINT, Call, MOST_CHANGES, NEXT, SHOW, Setting, detail, perform, snapshot};
+use hypha_app::{
+    Arguments, CHECKPOINT, Call, DRIVE, MOST_CHANGES, MOST_JOBS, NEXT, SHOW, Setting, detail, perform, snapshot, trace,
+};
 use hypha_domain::answers::Code;
 use hypha_domain::audit::Trouble;
 use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
-use hypha_domain::values::{Change, Node, Operation};
-use hypha_store::{find, read, write};
+use hypha_domain::values::{Change, Job, Node, Operation};
+use hypha_store::{Traced, find, open_trace, read, write};
 use hypha_testkit::fresh;
+use std::io::Write;
 
 fn human(setting: &Setting, arguments: Arguments) -> Call {
     Call::new(setting.clone(), NOW, 7, arguments)
@@ -226,5 +229,94 @@ fn the_detail_of_an_unknown_node_says_how_to_find_one() -> Result<(), Box<dyn Er
         (failure.code, failure.message.as_str()),
         (Code::Missing, "no node t-zzzz: find its id with hypha find")
     );
+    Ok(())
+}
+
+fn job(started_at: i64) -> Job {
+    Job {
+        n: 0,
+        name: "a1".to_owned(),
+        profile: "work".to_owned(),
+        node: "t-0001".to_owned(),
+        started_at,
+        ended_at: 0,
+        ending: String::new(),
+        result: String::new(),
+    }
+}
+
+#[test]
+fn a_snapshot_holds_the_drive_the_recent_jobs_and_the_runs_spent_since_the_start() -> Result<(), Box<dyn Error>> {
+    let setting = project("driven")?;
+    let fresh_drive = snapshot(&setting.directory, NOW)?;
+    assert_eq!((fresh_drive.drive.on, fresh_drive.spent), (false, 0));
+    assert_eq!(fresh_drive.jobs, Vec::<Job>::new());
+    let started = Arguments::default()
+        .with("command", "agent {brief}")
+        .with("start", true);
+    perform(&DRIVE, &human(&setting, started))?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.start_job(&job(NOW - 5))?;
+        ledger.start_job(&job(NOW + 1))
+    })?;
+    let pictured = snapshot(&setting.directory, NOW + 2)?;
+    assert_eq!(
+        (pictured.drive.on, pictured.drive.command.as_str(), pictured.spent),
+        (true, "agent {brief}", 1)
+    );
+    assert_eq!(pictured.jobs.len(), 2);
+    assert_eq!(pictured.jobs.first().map(|job| job.n), Some(2));
+    Ok(())
+}
+
+#[test]
+fn a_snapshot_keeps_the_newest_jobs_only() -> Result<(), Box<dyn Error>> {
+    let setting = project("crowded")?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        for _ in 0..=MOST_JOBS {
+            ledger.start_job(&job(NOW))?;
+        }
+        Ok(())
+    })?;
+    let pictured = snapshot(&setting.directory, NOW)?;
+    assert_eq!(i64::try_from(pictured.jobs.len())?, MOST_JOBS);
+    assert_eq!(pictured.jobs.first().map(|job| job.n), Some(MOST_JOBS + 1));
+    Ok(())
+}
+
+#[test]
+fn the_trace_of_a_job_is_read_from_where_the_last_read_ended() -> Result<(), Box<dyn Error>> {
+    let setting = project("traced")?;
+    let site = find(&setting.directory)?;
+    let kept = open_trace(&site, 1)?;
+    (&kept.file).write_all(b"first line\nsecond line\n")?;
+    let whole = trace(&setting.directory, 1, 0)?;
+    assert_eq!(
+        whole,
+        Traced {
+            text: "first line\nsecond line\n".to_owned(),
+            next: 23,
+            more: false
+        }
+    );
+    (&kept.file).write_all(b"third line\n")?;
+    let rest = trace(&setting.directory, 1, whole.next)?;
+    assert_eq!((rest.text.as_str(), rest.next), ("third line\n", 34));
+    let empty = Traced {
+        text: String::new(),
+        next: 0,
+        more: false,
+    };
+    assert_eq!(trace(&setting.directory, 2, 0)?, empty);
+    Ok(())
+}
+
+#[test]
+fn the_trace_of_a_folder_without_a_project_is_missing() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("untraced")?;
+    let failure = trace(&folder, 1, 0).err().ok_or("traced no project")?;
+    assert_eq!(failure.code, Code::Missing);
     Ok(())
 }

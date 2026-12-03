@@ -22,6 +22,8 @@ pub fn fresh(target: &str, package: &str, name: &str) -> io::Result<PathBuf> {
     fs::create_dir_all(&folder)?;
     fs::remove_dir_all(&folder)?;
     fs::create_dir_all(&folder)?;
+    #[cfg(unix)]
+    let folder = fs::canonicalize(folder)?;
     Ok(folder)
 }
 

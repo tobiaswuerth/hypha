@@ -1,15 +1,13 @@
 use clap::builder::PossibleValuesParser;
 use clap::{Arg, ArgAction, Command, value_parser};
-use hypha_app::{Form, MCP, Parameter, RUN, SERVE, Verb, WEB, WORK};
+use hypha_app::{Form, MCP, Parameter, SERVE, Verb, WORK};
 
-use crate::{ABOUT, HOSTING, NAME, RUNNING, SERVING, VIEWING, WORKING};
+use crate::{ABOUT, HOSTING, NAME, SERVING, WORKING};
 
 pub const PORT: &str = "port";
 pub const NAMED: &str = "name";
 pub const COMMAND: &str = "command";
 pub const TASK: &str = "task";
-pub const WORKERS: &str = "workers";
-pub const RUNS: &str = "runs";
 pub const EVERY: &str = "every";
 
 #[must_use]
@@ -22,74 +20,40 @@ pub fn command(verbs: &'static [Verb]) -> Command {
         .arg_required_else_help(true)
         .subcommands(verbs.iter().map(subcommand))
         .subcommand(Command::new(MCP).about(SERVING))
-        .subcommand(Command::new(WEB).about(VIEWING).arg(port()))
         .subcommand(hosting())
-        .subcommand(supervising(
-            RUN,
-            RUNNING,
-            "the command and its arguments, best after --",
-        ))
         .subcommand(working())
 }
 
-fn port() -> Arg {
-    Arg::new(PORT)
+fn hosting() -> Command {
+    let port = Arg::new(PORT)
         .long(PORT)
         .help("the port to listen on, on 127.0.0.1; 0 picks a free one")
         .value_parser(value_parser!(u16))
-        .default_value("0")
+        .default_value("0");
+    let every = Arg::new(EVERY)
+        .long(EVERY)
+        .help("how many seconds lie between two looks at the projects")
+        .value_parser(value_parser!(u64).range(1..))
+        .default_value("3");
+    Command::new(SERVE).about(HOSTING).arg(port).arg(every)
 }
 
-fn hosting() -> Command {
+fn working() -> Command {
+    let named = Arg::new(NAMED)
+        .required(true)
+        .help("the agent's name, which the command gets in HYPHA_AGENT");
+    let task = Arg::new(TASK)
+        .long(TASK)
+        .help("give the agent this task, like t-9k2q, instead of what the project needs next");
     let command = Arg::new(COMMAND)
         .num_args(1..)
         .trailing_var_arg(true)
         .allow_hyphen_values(true)
         .help(
-            "the command that starts an agent for one job, after --, with {brief} or {file} as hypha work takes it; \
-             without a command only the view is served",
+            "another command than the project's, after --, with {brief} where the agent's harness takes its prompt, or \
+             {file} for the path of a file that holds it",
         );
-    Command::new(SERVE)
-        .about(HOSTING)
-        .arg(port())
-        .arg(count(WORKERS, "how many agents work at once", "1"))
-        .arg(count(RUNS, "how many runs to start before the scheduler pauses", "30"))
-        .arg(count(
-            EVERY,
-            "how many seconds lie between two looks at the project",
-            "5",
-        ))
-        .arg(command)
-}
-
-fn count(name: &'static str, help: &'static str, default: &'static str) -> Arg {
-    Arg::new(name)
-        .long(name)
-        .help(help)
-        .value_parser(value_parser!(u64).range(1..))
-        .default_value(default)
-}
-
-fn working() -> Command {
-    let task = Arg::new(TASK)
-        .long(TASK)
-        .help("give the agent this task, like t-9k2q, instead of the best ready one");
-    let worded = "the command and its arguments after --, with {brief} where the agent's harness takes its prompt, or \
-                  {file} for the path of a file that holds it";
-    supervising(WORK, WORKING, worded).arg(task)
-}
-
-fn supervising(name: &'static str, about: &'static str, worded: &'static str) -> Command {
-    let named = Arg::new(NAMED)
-        .required(true)
-        .help("the agent's name, which the command gets in HYPHA_AGENT");
-    let command = Arg::new(COMMAND)
-        .required(true)
-        .num_args(1..)
-        .trailing_var_arg(true)
-        .allow_hyphen_values(true)
-        .help(worded);
-    Command::new(name).about(about).arg(named).arg(command)
+    Command::new(WORK).about(WORKING).arg(named).arg(task).arg(command)
 }
 
 fn subcommand(verb: &'static Verb) -> Command {

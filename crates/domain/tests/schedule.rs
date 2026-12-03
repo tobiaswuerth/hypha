@@ -1,84 +1,97 @@
-use hypha_domain::schedule::{Limits, Picture, Tick, failed, paused, schedule, slots, started, worker};
+use hypha_domain::schedule::{Limits, Picture, Tick, names, paused, schedule, started, still, unstarted, worker};
 
-fn names(list: &[&str]) -> Vec<String> {
-    list.iter().map(|name| (*name).to_owned()).collect()
+fn list(items: &[&str]) -> Vec<String> {
+    items.iter().map(|name| (*name).to_owned()).collect()
 }
 
 fn picture(live: &[&str], ready: usize, plannable: bool, spent: usize) -> Picture {
     Picture {
-        live: names(live),
+        live: list(live),
         ready,
         plannable,
+        reviewable: false,
         spent,
+        jobs: 0,
+        open: 1,
     }
 }
 
 const TWO: Limits = Limits { workers: 2, runs: 10 };
 
 #[test]
-fn every_worker_has_a_slot_with_a_name_of_its_own() {
-    assert_eq!(slots(3), ["w1", "w2", "w3"]);
-    assert_eq!(slots(0), Vec::<String>::new());
+fn agent_names_count_on_from_the_jobs_so_far_and_skip_the_live_ones() {
+    let mut seen = picture(&["a3"], 0, false, 0);
+    seen.jobs = 2;
+    assert_eq!(names(&seen, 3), ["a4", "a5", "a6"]);
+    seen.live = list(&["a4"]);
+    assert_eq!(names(&seen, 2), ["a3", "a5"]);
+    assert_eq!(names(&seen, 0), Vec::<String>::new());
 }
 
 #[test]
 fn a_free_slot_starts_for_each_ready_task_and_for_a_plan_that_is_due() {
     assert_eq!(
         schedule(&picture(&[], 5, false, 0), &TWO),
-        Tick::Start(names(&["w1", "w2"]))
+        Tick::Start(list(&["a1", "a2"]))
     );
     assert_eq!(
-        schedule(&picture(&["w1"], 5, false, 0), &TWO),
-        Tick::Start(names(&["w2"]))
+        schedule(&picture(&["a1"], 5, false, 0), &TWO),
+        Tick::Start(list(&["a2"]))
     );
-    assert_eq!(schedule(&picture(&[], 1, false, 0), &TWO), Tick::Start(names(&["w1"])));
-    assert_eq!(
-        schedule(&picture(&["b", "w2"], 0, true, 0), &TWO),
-        Tick::Start(names(&["w1"]))
-    );
+    assert_eq!(schedule(&picture(&[], 1, false, 0), &TWO), Tick::Start(list(&["a1"])));
+    assert_eq!(schedule(&picture(&["b"], 0, true, 0), &TWO), Tick::Start(list(&["a1"])));
     assert_eq!(
         schedule(&picture(&[], 1, true, 0), &TWO),
-        Tick::Start(names(&["w1", "w2"]))
+        Tick::Start(list(&["a1", "a2"]))
     );
 }
 
 #[test]
-fn the_scheduler_rests_without_work_or_without_a_free_slot() {
-    assert_eq!(schedule(&picture(&[], 0, false, 0), &TWO), Tick::Rest);
-    assert_eq!(schedule(&picture(&["w1", "w2"], 3, true, 0), &TWO), Tick::Rest);
+fn a_review_that_is_due_counts_as_demand() {
+    let mut seen = picture(&[], 0, false, 0);
+    seen.reviewable = true;
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
+}
+
+#[test]
+fn the_scheduler_rests_without_a_free_slot_and_stays_still_without_demand() {
+    assert_eq!(schedule(&picture(&["a1", "a2"], 3, true, 0), &TWO), Tick::Rest);
     assert_eq!(
         schedule(&picture(&[], 3, false, 0), &Limits { workers: 0, runs: 10 }),
         Tick::Rest
     );
+    assert_eq!(schedule(&picture(&["a1"], 0, false, 0), &TWO), Tick::Rest);
+    assert_eq!(schedule(&picture(&[], 0, false, 0), &TWO), Tick::Still(1));
 }
 
 #[test]
 fn the_runs_of_one_start_are_counted_and_the_scheduler_pauses_when_they_are_spent() {
-    assert_eq!(schedule(&picture(&[], 5, false, 9), &TWO), Tick::Start(names(&["w1"])));
+    assert_eq!(schedule(&picture(&[], 5, false, 9), &TWO), Tick::Start(list(&["a1"])));
     assert_eq!(schedule(&picture(&[], 5, false, 10), &TWO), Tick::Paused);
-    assert_eq!(schedule(&picture(&["w1"], 0, true, 12), &TWO), Tick::Paused);
-    assert_eq!(schedule(&picture(&[], 0, false, 10), &TWO), Tick::Rest);
+    assert_eq!(schedule(&picture(&["a1"], 0, true, 12), &TWO), Tick::Paused);
+    assert_eq!(schedule(&picture(&[], 0, false, 10), &TWO), Tick::Still(1));
 }
 
 #[test]
-fn a_worker_is_started_as_hypha_work_with_the_command_behind_it() {
-    let command = names(&["agent", "--prompt", "{brief}"]);
-    assert_eq!(
-        worker("/bin/hypha", "w1", &command),
-        ["/bin/hypha", "work", "w1", "--", "agent", "--prompt", "{brief}"]
-    );
+fn a_worker_is_started_as_hypha_work_with_its_name() {
+    assert_eq!(worker("/bin/hypha", "a1"), ["/bin/hypha", "work", "a1"]);
 }
 
 #[test]
-fn the_terminal_hears_what_the_scheduler_started_and_why_it_stopped_starting() {
-    assert_eq!(started(&names(&["w1", "w2"])), "hypha serve: started w1, w2\n");
+fn the_view_hears_what_the_scheduler_started_and_why_it_stopped_starting() {
+    assert_eq!(started(&list(&["a1", "a2"])), "started a1, a2");
     assert_eq!(
         paused(&TWO),
-        "hypha serve: paused after 10 runs, with work left: stop it and start hypha serve again to go on, with --runs \
-         for more\n"
+        "paused after 10 runs, with work left: press Start in the view, or run hypha drive --start, for 10 more"
     );
+    assert_eq!(unstarted("a1", "no such file"), "a1 did not start: no such file");
+}
+
+#[test]
+fn a_scheduler_that_waits_says_what_it_waits_for() {
     assert_eq!(
-        failed("no project in /p or above it"),
-        "hypha serve: no project in /p or above it\n"
+        still(0),
+        "no goal is open: add the next one in the view, or with hypha add goal"
     );
+    assert!(still(2).starts_with("waits for you: no task is ready"), "{}", still(2));
 }

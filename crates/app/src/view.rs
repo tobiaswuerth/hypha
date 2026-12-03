@@ -2,14 +2,15 @@ use std::path::{Path, PathBuf};
 
 use hypha_domain::answers::Failure;
 use hypha_domain::audit::Concern;
+use hypha_domain::drive::{Drive, drive};
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::PLAN;
 use hypha_domain::relations::RELATIONS;
 use hypha_domain::render::agenda::Blocked;
 use hypha_domain::statuses::Status;
-use hypha_domain::values::{Agent, Change, Checkpoint, Lease, Link, Node, Run};
+use hypha_domain::values::{Agent, Change, Checkpoint, Job, Lease, Link, Node, Run};
 use hypha_domain::work::last_checkpoint;
-use hypha_store::{Filter, Ledger, find, read};
+use hypha_store::{Filter, Ledger, Traced, find, read, read_trace};
 
 use crate::graph::of_kind;
 use crate::ready::{blocked, candidates};
@@ -19,6 +20,7 @@ use crate::verbs::show::SHOW;
 use crate::{Arguments, CLI_LEASE_SECONDS, Call, HUMAN, Setting};
 
 pub const MOST_CHANGES: i64 = 200;
+pub const MOST_JOBS: i64 = 100;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Snapshot {
@@ -36,6 +38,9 @@ pub struct Snapshot {
     pub concerns: Vec<Concern>,
     pub planner: Option<Lease>,
     pub runs: Vec<Run>,
+    pub jobs: Vec<Job>,
+    pub drive: Drive,
+    pub spent: usize,
 }
 
 pub fn snapshot(directory: &Path, now: i64) -> Result<Snapshot, Failure> {
@@ -45,6 +50,7 @@ pub fn snapshot(directory: &Path, now: i64) -> Result<Snapshot, Failure> {
         let mut changes = ledger.changes(seq.saturating_sub(MOST_CHANGES))?;
         changes.reverse();
         let ready = candidates(ledger, HUMAN, now)?;
+        let driving = drive(&ledger.settings()?);
         Ok(Snapshot {
             project: site.project.clone(),
             store: site.store.clone(),
@@ -60,6 +66,9 @@ pub fn snapshot(directory: &Path, now: i64) -> Result<Snapshot, Failure> {
             concerns: concerns(ledger, HUMAN, now)?,
             planner: ledger.lease(PLAN)?,
             runs: ledger.runs(now)?,
+            jobs: ledger.jobs_recent(MOST_JOBS)?,
+            spent: ledger.jobs_since(driving.since)?,
+            drive: driving,
         })
     })
 }
@@ -69,6 +78,7 @@ pub fn detail(directory: &Path, id: &str, now: i64) -> Result<String, Failure> {
     let setting = Setting {
         directory: directory.to_path_buf(),
         agent: None,
+        role: None,
         lease: CLI_LEASE_SECONDS,
     };
     let asked = Arguments::default().with("id", id).with("provenance", true);
@@ -95,4 +105,8 @@ fn checkpoints(ledger: &Ledger<'_>) -> Result<Vec<Checkpoint>, Failure> {
         last.extend(last_checkpoint(&ledger.checkpoints(&task.id)?).cloned());
     }
     Ok(last)
+}
+
+pub fn trace(directory: &Path, job: i64, from: u64) -> Result<Traced, Failure> {
+    read_trace(&find(directory)?, job, from)
 }

@@ -61,6 +61,7 @@ header {
 }
 
 input,
+textarea,
 button {
   font: inherit;
   color: inherit;
@@ -156,6 +157,67 @@ main {
 
 main[hidden] {
   display: none;
+}
+
+#drive {
+  grid-column: 1 / -1;
+}
+
+form.stacked {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+
+form.stacked[hidden] {
+  display: none;
+}
+
+form.stacked label,
+form.stacked .labelled {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+form.stacked .grow {
+  flex: 1 1 100%;
+}
+
+form.stacked input,
+form.stacked textarea {
+  font-size: 14px;
+  color: var(--text);
+}
+
+form.stacked textarea {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.stepper {
+  display: flex;
+  gap: 4px;
+}
+
+form.stacked .stepper input {
+  width: 64px;
+  flex: none;
+  min-width: 0;
+}
+
+.buttons {
+  display: flex;
+  gap: 6px;
+}
+
+button.go {
+  border-color: var(--ready);
+  color: var(--ready);
+  font-weight: 600;
 }
 
 .wide,

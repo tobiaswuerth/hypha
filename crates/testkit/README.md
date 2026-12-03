@@ -12,7 +12,8 @@ Holds what the tests of several crates share: today an empty folder for each tes
 
 - Creates the folder with its parents.
 - Removes what an earlier run left in it.
-- Creates it again, empty, and returns its path.
+- Creates it again, empty, and returns its path. On Unix the path is the one the system resolves it to, which is
+  how a command started in the folder names it: on macOS the temporary folder lies behind a link.
 - Leaves the folder in place after the test, so a failed test can be inspected.
 
 ## Notes

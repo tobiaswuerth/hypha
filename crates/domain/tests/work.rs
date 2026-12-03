@@ -4,8 +4,8 @@ use hypha_domain::render::orient::Progress;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Change, Checkpoint, Claim, Node, Operation};
 use hypha_domain::work::{
-    Ending, UNNAMED_CLAIM, chosen, claimable, complete, ending, grounded, hold, noted, resumable, unnamed, unplanned,
-    whole,
+    Ending, UNNAMED_CLAIM, chosen, claimable, complete, ending, grounded, hold, noted, resumable, stalled, unnamed,
+    unplanned, whole,
 };
 
 fn task(id: &str, status: Status) -> Node {
@@ -268,4 +268,16 @@ fn a_goal_is_complete_when_it_has_tasks_and_all_are_settled() {
         task("t-1", Status::Done),
         task("t-2", Status::Open)
     ])));
+}
+
+#[test]
+fn a_goal_has_stalled_when_it_has_tasks_and_none_is_open() {
+    let goal = Node::new("g-1", Kind::Goal, "Tables load");
+    let progress = |tasks: Vec<Node>| Progress {
+        goal: goal.clone(),
+        tasks,
+    };
+    assert!(!stalled(&progress(Vec::new())));
+    assert!(stalled(&progress(vec![task("t-1", Status::Done)])));
+    assert!(!stalled(&progress(vec![task("t-1", Status::Open)])));
 }

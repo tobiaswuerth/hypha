@@ -44,7 +44,7 @@ fn a_project_is_not_created_twice() -> Result<(), Box<dyn Error>> {
     assert!(
         failure
             .message
-            .ends_with("already holds a project: run hypha orient there")
+            .ends_with("already holds a project: open it in the view, or run hypha status there")
     );
     Ok(())
 }
@@ -244,7 +244,10 @@ fn init_below_a_project_is_refused_and_names_the_project() -> Result<(), Box<dyn
     assert_eq!(failure.code, Code::Exists);
     assert_eq!(
         failure.message,
-        format!("{} already holds a project: run hypha orient there", project.display())
+        format!(
+            "{} already holds a project: open it in the view, or run hypha status there",
+            project.display()
+        )
     );
     assert!(!below.join(FOLDER).exists());
     Ok(())

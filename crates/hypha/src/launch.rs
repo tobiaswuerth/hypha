@@ -1,59 +1,8 @@
 use std::env;
 use std::path::Path;
-use std::process::{Child, Command};
+use std::process::{Child, Command, Stdio};
 
-use hypha_web::Launcher;
-
-const TERMINAL: &str = "HYPHA_TERMINAL";
-const COMMAND: &str = "HYPHA_COMMAND";
-
-#[cfg(windows)]
-const OPENER: [&str; 9] = [
-    "cmd",
-    "/c",
-    "start",
-    "hypha {name}",
-    "{hypha}",
-    "run",
-    "{name}",
-    "--",
-    "{command}",
-];
-
-#[cfg(target_os = "macos")]
-const OPENER: [&str; 3] = [
-    "osascript",
-    "-e",
-    "tell application \"Terminal\" to do script \"cd '{folder}' && '{hypha}' run {name} -- {command}\"",
-];
-
-#[cfg(all(unix, not(target_os = "macos")))]
-const OPENER: [&str; 7] = [
-    "x-terminal-emulator",
-    "-e",
-    "{hypha}",
-    "run",
-    "{name}",
-    "--",
-    "{command}",
-];
-
-pub fn launcher() -> Launcher {
-    Launcher {
-        terminal: words(TERMINAL, &OPENER),
-        command: words(COMMAND, &[]),
-        hypha: this(),
-        spawn,
-    }
-}
-
-fn words(variable: &str, standard: &[&str]) -> Vec<String> {
-    let given = env::var(variable).ok().filter(|text| !text.trim().is_empty());
-    given.map_or_else(
-        || standard.iter().copied().map(str::to_owned).collect(),
-        |text| text.split_whitespace().map(str::to_owned).collect(),
-    )
-}
+use crate::{AGENT, ROLE};
 
 pub fn this() -> String {
     env::current_exe().map_or(String::from("hypha"), |path| path.display().to_string())
@@ -65,10 +14,13 @@ pub fn started(argv: &[String], folder: &Path) -> Result<Child, String> {
     Command::new(program)
         .args(arguments)
         .current_dir(folder)
+        .env_remove(AGENT)
+        .env_remove(ROLE)
+        .stdin(Stdio::null())
         .spawn()
-        .map_err(|error| error.to_string())
+        .map_err(told())
 }
 
-fn spawn(argv: &[String], folder: &Path) -> Result<(), String> {
-    started(argv, folder).map(drop)
+pub fn told<Error: ToString>() -> impl Fn(Error) -> String {
+    |error| error.to_string()
 }

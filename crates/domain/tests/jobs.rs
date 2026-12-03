@@ -1,8 +1,11 @@
-use hypha_domain::jobs::{MOST_ATTEMPTS, MOST_ENDING_CHARS, YIELDS, Yield, asks, ending, fruitless, of_plan, of_task};
+use hypha_domain::jobs::{
+    FRUITLESS, MOST_ATTEMPTS, MOST_ENDING_CHARS, YIELDS, Yield, asks, ending, fruitless, judges, of_plan, of_review,
+    of_task, told,
+};
 use hypha_domain::kinds::Kind;
-use hypha_domain::render::jobs::{STUCK, stuck_title, waits};
+use hypha_domain::render::jobs::{MOST_LEFT_CHARS, stuck, stuck_title, waits};
 use hypha_domain::statuses::Status;
-use hypha_domain::values::{Job, Node};
+use hypha_domain::values::{Checkpoint, Job, Node, OPERATIONS, Operation};
 
 fn job(node: &str, result: Yield) -> Job {
     Job {
@@ -17,12 +20,35 @@ fn job(node: &str, result: Yield) -> Job {
     }
 }
 
+fn note(seq: i64, agent: &str, remaining: &str, uncertain: &str) -> Checkpoint {
+    Checkpoint {
+        task: "t-0001".to_owned(),
+        seq,
+        at: 100,
+        agent: agent.to_owned(),
+        done: String::new(),
+        remaining: remaining.to_owned(),
+        decisions: String::new(),
+        uncertain: uncertain.to_owned(),
+        late: false,
+    }
+}
+
 #[test]
 fn every_yield_has_a_name_of_its_own() {
     let names: Vec<&str> = YIELDS.iter().map(|yielded| yielded.name()).collect();
     assert_eq!(
         names,
-        ["concluded", "dropped", "returned", "nothing", "planned", "unplanned"]
+        [
+            "concluded",
+            "dropped",
+            "returned",
+            "nothing",
+            "planned",
+            "unplanned",
+            "reviewed",
+            "unreviewed"
+        ]
     );
 }
 
@@ -44,6 +70,19 @@ fn a_run_yields_what_its_task_shows_once_the_command_ended() {
     assert_eq!(of_task(&done, true), Yield::Nothing);
     assert_eq!(of_plan(0), Yield::Unplanned);
     assert_eq!(of_plan(2), Yield::Planned);
+    assert_eq!(of_review(0), Yield::Unreviewed);
+    assert_eq!(of_review(2), Yield::Reviewed);
+}
+
+#[test]
+fn only_a_verdict_on_a_finding_is_a_judgement() {
+    for operation in OPERATIONS {
+        assert_eq!(
+            judges(operation),
+            matches!(operation, Operation::Verify | Operation::Retract),
+            "{operation:?}"
+        );
+    }
 }
 
 #[test]
@@ -53,14 +92,17 @@ fn how_a_run_ended_is_kept_trimmed_and_short() {
 }
 
 #[test]
-fn a_task_asks_the_human_after_every_second_run_without_a_result() {
+fn a_task_asks_the_human_after_every_second_run_that_left_it_open_handed_back_or_not() {
     let jobs = [
         job("t-0001", Yield::Nothing),
         job("t-0002", Yield::Nothing),
         job("t-0001", Yield::Returned),
         job("t-0001", Yield::Nothing),
+        job("t-0002", Yield::Concluded),
+        job("t-0003", Yield::Dropped),
     ];
-    assert_eq!(fruitless(&jobs, "t-0001"), 2);
+    assert_eq!(FRUITLESS, [Yield::Nothing, Yield::Returned]);
+    assert_eq!(fruitless(&jobs, "t-0001"), 3);
     assert_eq!(fruitless(&jobs, "t-0002"), 1);
     assert_eq!(fruitless(&jobs, "t-0003"), 0);
     assert_eq!(MOST_ATTEMPTS, 2);
@@ -69,12 +111,40 @@ fn a_task_asks_the_human_after_every_second_run_without_a_result() {
 }
 
 #[test]
-fn a_stuck_task_asks_what_should_change_and_says_that_it_waits() {
+fn a_stuck_task_asks_what_should_change_with_what_its_last_runs_left_and_says_that_it_waits() {
     assert_eq!(
         stuck_title("t-0001", 2),
         "t-0001 has no result after 2 runs: what should change?"
     );
-    assert!(STUCK.starts_with("Each run ended before it concluded"), "{STUCK}");
+    let late = Checkpoint {
+        late: true,
+        ..note(9, "z", "", "came after the claim was lost")
+    };
+    let notes = [
+        note(7, "c", "the header row", ""),
+        late,
+        note(3, "a", "", "an older run"),
+        note(5, "b", "the header row", "no permission to run the check\n"),
+    ];
+    let last: Vec<(i64, &str)> = told(&notes)
+        .iter()
+        .map(|left| (left.seq, left.agent.as_str()))
+        .collect();
+    assert_eq!(last, [(5, "b"), (7, "c")]);
+    assert_eq!(
+        stuck(&told(&notes)),
+        "No run finished this task. What the last runs left:\n- b: no permission to run the check\n- c: the header \
+         row\nAnswer with what should change, split the task into parts, or drop it: the task waits until this \
+         question is settled."
+    );
+    let wordy = note(1, "a", "", &"x".repeat(900));
+    let silent = note(2, "b", " ", "");
+    let said = stuck(&told(&[wordy, silent]));
+    assert!(
+        said.contains(&format!("\n- a: {}…\n- b: nothing\n", "x".repeat(MOST_LEFT_CHARS))),
+        "{said}"
+    );
+    assert_eq!(told(&[]), Vec::<&Checkpoint>::new());
     assert_eq!(
         waits("t-0001", "q-0001"),
         "t-0001 now waits on q-0001, which asks you what should change\n"

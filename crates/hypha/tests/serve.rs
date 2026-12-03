@@ -3,105 +3,243 @@ mod common;
 mod projects;
 
 use std::error::Error;
+use std::fs;
 use std::io::{BufRead, BufReader, Read};
-use std::process::Stdio;
+use std::net::TcpListener;
+use std::path::Path;
+use std::process::{Child, ChildStdout, Stdio};
 
-use calls::call;
-use common::{hypha, said};
+use calls::{call, exchange};
+use common::{home, hypha, said};
 use hypha_testkit::fresh;
 use projects::{goal, shown, step};
 use serde_json::json;
 
 const HYPHA: &str = env!("CARGO_BIN_EXE_hypha");
 const MOST_LINES: usize = 400;
+const PROJECTS: &str = "projects";
 
-fn door(line: &str) -> Result<(u16, String), Box<dyn Error>> {
+struct View {
+    server: Child,
+    told: BufReader<ChildStdout>,
+    port: u16,
+    token: String,
+}
+
+fn view(mut server: Child) -> Result<View, Box<dyn Error>> {
+    let mut told = BufReader::new(server.stdout.take().ok_or("the server has no output")?);
+    let mut line = String::new();
+    told.read_line(&mut line)?;
     let address = line
         .split_whitespace()
         .find(|word| word.starts_with("http://"))
         .ok_or(format!("no address in {line:?}"))?;
+    assert!(line.starts_with("hypha serve: open http://127.0.0.1:"), "{line}");
     let (origin, token) = address.split_once("/#").ok_or("no token in the address")?;
     let port = origin.rsplit_once(':').ok_or("no port")?.1.parse()?;
-    Ok((port, token.to_owned()))
+    Ok(View {
+        server,
+        told,
+        port,
+        token: token.to_owned(),
+    })
+}
+
+fn serve(folder: &Path) -> Result<View, Box<dyn Error>> {
+    view(
+        hypha(folder, None)
+            .args(["serve", "--every", "1"])
+            .stdout(Stdio::piped())
+            .spawn()?,
+    )
+}
+
+fn heard_until(view: &mut View, wanted: &str) -> Result<Vec<String>, Box<dyn Error>> {
+    let mut heard = Vec::new();
+    for line in view.told.by_ref().lines().take(MOST_LINES) {
+        let line = line?;
+        let done = line.contains(wanted);
+        heard.push(line);
+        if done {
+            return Ok(heard);
+        }
+    }
+    Err(format!("{wanted:?} did not come in {heard:?}").into())
+}
+
+fn quit(mut view: View) -> Result<String, Box<dyn Error>> {
+    let (status, _) = call(view.port, &view.token, "/api/quit", &json!({}))?;
+    assert_eq!(status, 200);
+    let mut rest = String::new();
+    view.told.read_to_string(&mut rest)?;
+    assert!(view.server.wait()?.success());
+    assert!(
+        rest.ends_with(&format!("stopped the web view on port {}\n", view.port)),
+        "{rest}"
+    );
+    Ok(rest)
+}
+
+fn driven(folder: &Path, runs: &str) -> Result<(), Box<dyn Error>> {
+    let command = format!("{HYPHA} conclude --finding Settled --refs {{file}}");
+    let set = hypha(folder, None)
+        .args(["drive", "--command", &command, "--runs", runs, "--start"])
+        .output()?;
+    assert!(set.status.success(), "{}", String::from_utf8_lossy(&set.stderr));
+    Ok(())
+}
+
+#[test]
+fn serve_prints_its_address_serves_the_page_and_stops_when_asked() -> Result<(), Box<dyn Error>> {
+    let (folder, _) = goal("serve-views")?;
+    let view = serve(&folder)?;
+    let page = exchange(
+        view.port,
+        &format!("GET / HTTP/1.1\r\nHost: 127.0.0.1:{}\r\n\r\n", view.port),
+    )?;
+    assert_eq!(page.0, 200);
+    let (status, seen) = call(view.port, &view.token, "/api/look", &json!({ "folder": folder }))?;
+    assert_eq!(status, 200);
+    assert_eq!(seen.get("project"), Some(&json!(folder.display().to_string())));
+    let port = view.port;
+    assert_eq!(quit(view)?, format!("stopped the web view on port {port}\n"));
+    Ok(())
+}
+
+#[test]
+fn serve_in_a_folder_without_a_project_serves_the_view_and_lists_nothing() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("serve-bare")?;
+    let view = serve(&folder)?;
+    let port = view.port;
+    assert_eq!(quit(view)?, format!("stopped the web view on port {port}\n"));
+    assert!(!home(&folder).join(PROJECTS).exists());
+    Ok(())
+}
+
+fn lists(registry: &Path, folder: &Path) -> Result<bool, Box<dyn Error>> {
+    let listed = fs::read_to_string(registry)?;
+    let lines: Vec<&str> = listed.lines().collect();
+    let [only] = lines.as_slice() else {
+        return Ok(false);
+    };
+    Ok(fs::canonicalize(only)? == fs::canonicalize(folder)?)
+}
+
+#[test]
+fn serve_puts_the_folder_it_starts_in_on_the_list_of_projects() -> Result<(), Box<dyn Error>> {
+    let (folder, _) = goal("serve-lists")?;
+    quit(serve(&folder)?)?;
+    assert!(lists(&home(&folder).join(PROJECTS), &folder)?);
+    Ok(())
+}
+
+#[test]
+fn without_hypha_home_the_list_is_in_the_config_folder_of_the_user() -> Result<(), Box<dyn Error>> {
+    let (folder, _) = goal("serve-usual")?;
+    let user = fresh!("serve-usual-user")?;
+    let variable = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    let view = view(
+        hypha(&folder, None)
+            .env_remove("HYPHA_HOME")
+            .env(variable, &user)
+            .args(["serve", "--every", "1"])
+            .stdout(Stdio::piped())
+            .spawn()?,
+    )?;
+    quit(view)?;
+    assert!(lists(&user.join(".config").join("hypha").join(PROJECTS), &folder)?);
+    Ok(())
 }
 
 #[test]
 fn serve_starts_a_fresh_agent_for_each_job_and_pauses_when_its_runs_are_spent() -> Result<(), Box<dyn Error>> {
     let (folder, goal) = goal("serve-works")?;
     let task = step(&folder, &goal)?;
-    let mut server = hypha(&folder, None)
-        .args(["serve", "--every", "1", "--runs", "2", "--", HYPHA])
-        .args(["conclude", "--finding", "The stand-in concluded", "--refs", "{file}"])
-        .stdout(Stdio::piped())
-        .spawn()?;
-    let mut told = BufReader::new(server.stdout.take().ok_or("the server has no output")?);
-    let mut first = String::new();
-    told.read_line(&mut first)?;
-    assert!(first.starts_with("hypha serve: open http://127.0.0.1:"), "{first}");
-    let (port, token) = door(&first)?;
-    let mut heard = Vec::new();
-    for line in told.by_ref().lines().take(MOST_LINES) {
-        let line = line?;
-        let paused = line.starts_with("hypha serve: paused after 2 runs, with work left: ");
-        heard.push(line);
-        if paused {
-            break;
-        }
-    }
-    let starts = heard.iter().filter(|line| *line == "hypha serve: started w1").count();
-    assert_eq!(starts, 2, "{heard:?}");
-    assert!(heard.contains(&format!("w1 concluded {task}")), "{heard:?}");
-    assert!(heard.contains(&"w1 added nothing to the plan".to_owned()), "{heard:?}");
-    assert!(shown(&folder, &task)?.starts_with(&format!("{task} task done ")));
-    let (status, _) = call(port, &token, "/api/quit", &json!({}))?;
-    assert_eq!(status, 200);
-    let mut rest = String::new();
-    told.read_to_string(&mut rest)?;
-    assert!(server.wait()?.success());
+    driven(&folder, "2")?;
+    let mut view = serve(&folder)?;
+    let heard = heard_until(&mut view, "a2 settled")?;
+    let spelled = heard
+        .iter()
+        .find_map(|line| line.strip_prefix("hypha serve: ")?.strip_suffix(": started a1"))
+        .ok_or("the server started no agent")?;
+    assert_eq!(fs::canonicalize(spelled)?, fs::canonicalize(&folder)?);
+    let notice = |text: &str| format!("hypha serve: {spelled}: {text}");
+    assert!(heard.contains(&notice("started a1")), "{heard:?}");
+    assert!(heard.contains(&notice("started a2")), "{heard:?}");
     assert!(
-        rest.ends_with(&format!("stopped the web view on port {port}\n")),
-        "{rest}"
+        heard
+            .iter()
+            .any(|line| line.starts_with(&notice("paused after 2 runs, "))),
+        "{heard:?}"
     );
+    assert!(heard.contains(&format!("a1 concluded {task}")), "{heard:?}");
+    assert!(shown(&folder, &task)?.starts_with(&format!("{task} task done ")));
+    quit(view)?;
     Ok(())
 }
 
 #[test]
-fn serve_without_a_command_serves_the_view_and_starts_nobody() -> Result<(), Box<dyn Error>> {
-    let (folder, goal) = goal("serve-views")?;
+fn serve_says_when_an_agent_cannot_start_in_the_folder_of_a_project() -> Result<(), Box<dyn Error>> {
+    let (project, goal) = goal("serve-lost")?;
+    step(&project, &goal)?;
+    driven(&project, "2")?;
+    let folder = fresh!("serve-lost-view")?;
+    let lost = project.join("missing");
+    fs::create_dir_all(home(&folder))?;
+    fs::write(
+        home(&folder).join(PROJECTS),
+        format!(
+            "{}
+",
+            lost.display()
+        ),
+    )?;
+    let mut view = serve(&folder)?;
+    let heard = heard_until(&mut view, "a1 did not start: ")?;
+    let notice = format!("hypha serve: {}: a1 did not start: ", lost.display());
+    assert!(heard.iter().any(|line| line.starts_with(&notice)), "{heard:?}");
+    quit(view)?;
+    Ok(())
+}
+
+#[test]
+fn serve_starts_nobody_for_a_project_whose_scheduler_is_off() -> Result<(), Box<dyn Error>> {
+    let (folder, goal) = goal("serve-off")?;
     let task = step(&folder, &goal)?;
-    let mut server = hypha(&folder, None)
-        .args(["serve", "--every", "1"])
-        .stdout(Stdio::piped())
-        .spawn()?;
-    let mut told = BufReader::new(server.stdout.take().ok_or("the server has no output")?);
-    let mut first = String::new();
-    told.read_line(&mut first)?;
-    let (port, token) = door(&first)?;
-    let (status, seen) = call(port, &token, "/api/look", &json!({ "folder": folder }))?;
-    assert_eq!(status, 200);
-    assert_eq!(seen.get("project"), Some(&json!(folder.display().to_string())));
-    let (status, _) = call(port, &token, "/api/quit", &json!({}))?;
-    assert_eq!(status, 200);
-    let mut rest = String::new();
-    told.read_to_string(&mut rest)?;
-    assert!(server.wait()?.success());
-    assert_eq!(rest, format!("stopped the web view on port {port}\n"));
+    driven(&folder, "2")?;
+    assert!(
+        hypha(&folder, None)
+            .args(["drive", "--pause"])
+            .output()?
+            .status
+            .success()
+    );
+    let view = serve(&folder)?;
+    let port = view.port;
+    assert_eq!(quit(view)?, format!("stopped the web view on port {port}\n"));
     assert!(shown(&folder, &task)?.starts_with(&format!("{task} task open ")));
     Ok(())
 }
 
 #[test]
-fn serve_refuses_a_command_that_takes_no_brief() -> Result<(), Box<dyn Error>> {
-    let folder = fresh!("serve-unbriefed")?;
-    let (served, told, complained) = said(
-        &hypha(&folder, None)
-            .args(["serve", "--", HYPHA, "--version"])
-            .output()?,
-    );
-    assert!(!served && told.is_empty());
+fn serve_on_a_port_in_use_fails_and_says_how_to_choose_another() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("serve-taken")?;
+    let taken = TcpListener::bind(("127.0.0.1", 0))?;
+    let port = taken.local_addr()?.port();
+    let output = hypha(&folder, None)
+        .args(["serve", "--port", &port.to_string()])
+        .output()?;
+    let (succeeded, told, complained) = said(&output);
+    assert!(!succeeded && told.is_empty());
     assert!(
-        complained.starts_with("error: the command takes no brief: put {brief} where "),
+        complained.starts_with(&format!("error: the web view cannot listen on 127.0.0.1:{port}: ")),
         "{complained}"
     );
+    assert!(
+        complained
+            .trim_end()
+            .ends_with("pass another --port, or 0 for any free one [protocol]")
+    );
+    drop(taken);
     Ok(())
 }

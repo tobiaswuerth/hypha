@@ -6,7 +6,7 @@ use std::path::Path;
 use common::{NOW, PORT, act, answer, door, post, project, text};
 use hypha_app::{ADD, Arguments, CHECKPOINT, NEXT};
 use hypha_testkit::fresh;
-use hypha_web::{Asked, CALLS, CREATE, HELLO, LAUNCH, LOOK, PAGES, QUIT, SHOW, STOPPING, respond};
+use hypha_web::{Asked, CALLS, DO, FORGET, HELLO, LOOK, OPEN, PAGES, QUIT, ROLE, ROLES, SHOW, TRACE, respond};
 use serde_json::{Value, json};
 
 fn get(path: &str) -> Asked {
@@ -78,7 +78,7 @@ fn a_call_needs_the_token_and_a_json_body() -> Result<(), Box<dyn Error>> {
         assert_eq!(reply.status, 401);
         assert_eq!(
             text(&answer(&reply)?, "/error"),
-            "open the address hypha web printed, with its #token"
+            "open the address hypha serve printed, with its #token"
         );
     }
     let bodiless = Asked {
@@ -95,21 +95,16 @@ fn a_call_needs_the_token_and_a_json_body() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-fn a_project_is_created_and_loaded_by_its_folder() -> Result<(), Box<dyn Error>> {
-    let folder = fresh!("planted")?;
-    let door = door(&folder);
-    let asked = json!({ "folder": folder.display().to_string() });
-    let created = respond(&post(CREATE, &asked), &door);
-    assert_eq!(created.status, 200);
-    assert!(text(&answer(&created)?, "/text").starts_with("created the project in "));
-    let again = respond(&post(CREATE, &asked), &door);
-    assert_eq!((again.status, text(&answer(&again)?, "/code")), (422, "exists"));
+fn a_look_from_below_the_project_finds_it() -> Result<(), Box<dyn Error>> {
+    let folder = project("below")?;
     let below = folder.join("src");
     std::fs::create_dir_all(&below)?;
-    let looked = respond(&post(LOOK, &json!({ "folder": below })), &door);
+    let looked = respond(&post(LOOK, &json!({ "folder": below })), &door(&folder));
     let seen = answer(&looked)?;
     assert_eq!(text(&seen, "/project"), folder.display().to_string());
     assert_eq!(seen.get("nodes"), Some(&json!([])));
+    assert_eq!(seen.get("jobs"), Some(&json!([])));
+    assert_eq!(seen.pointer("/drive/on"), Some(&json!(false)));
     Ok(())
 }
 
@@ -218,8 +213,8 @@ fn quit_answers_and_stops_the_view() -> Result<(), Box<dyn Error>> {
     assert!(reply.stop);
     assert_eq!(
         text(&answer(&reply)?, "/text"),
-        "stopped: run hypha web to start the view again"
+        "stopped: run hypha serve to start the view again"
     );
-    assert_eq!(CALLS, [HELLO, LOOK, SHOW, CREATE, QUIT, LAUNCH, STOPPING]);
+    assert_eq!(CALLS, [HELLO, LOOK, SHOW, OPEN, FORGET, DO, TRACE, ROLES, ROLE, QUIT]);
     Ok(())
 }

@@ -9,6 +9,9 @@ export interface GraphNode {
   kind: string;
   status: string;
   title: string;
+  body: string;
+  criterion: string;
+  refs: string[];
   area: string;
   priority: number;
   author: string;
@@ -74,6 +77,28 @@ export interface Run {
   stop: boolean;
 }
 
+export interface Job {
+  n: number;
+  name: string;
+  role: string;
+  node: string;
+  startedAt: number;
+  endedAt: number;
+  ending: string;
+  result: string;
+}
+
+export interface Drive {
+  on: boolean;
+  agents: number;
+  runs: number;
+  spent: number;
+  command: string;
+  model: string;
+  said: string;
+  saidAt: number;
+}
+
 export interface Snapshot {
   project: string;
   store: string;
@@ -89,11 +114,42 @@ export interface Snapshot {
   concerns: Concern[];
   planner: Planner | null;
   runs: Run[];
+  jobs: Job[];
+  drive: Drive;
 }
 
-export interface Hello {
+export interface Role {
+  name: string;
+  summary: string;
+  when: string;
+  model: string;
+  arguments: string;
+  actions: string;
+  prompt: string;
+  edited: boolean;
+}
+
+export interface Roles {
+  roles: Role[];
+}
+
+export interface Traced {
+  text: string;
+  next: number;
+  more: boolean;
+}
+
+export interface Listed {
+  projects: string[];
+}
+
+export interface Hello extends Listed {
   folder: string;
   version: string;
+}
+
+export interface Opened extends Listed {
+  project: string;
 }
 
 export interface Told {
@@ -122,6 +178,29 @@ export interface Host {
   navigator: { clipboard: { writeText: (text: string) => Promise<void> } };
 }
 
+export type Place = [number, number];
+
+export interface Frame {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface Drag {
+  id: string;
+  x: number;
+  y: number;
+  at: Place;
+  moved: boolean;
+}
+
+export interface Watch {
+  run: number;
+  next: number;
+  raw: boolean;
+}
+
 export interface State {
   projects: string[];
   current: string | null;
@@ -131,7 +210,18 @@ export interface State {
   actor: string | null;
   kind: string;
   stopped: boolean;
+  goal: string;
+  filled: boolean;
+  roles: Role[];
+  role: string;
+  asking: string;
+  watch: Watch | null;
+  places: Record<string, Place>;
+  frame: Frame | null;
+  drag: Drag | null;
 }
+
+export type Given = Record<string, string | number | boolean | string[]>;
 
 export interface Acts {
   show: (id: string) => Promise<void>;
@@ -141,6 +231,12 @@ export interface Acts {
   pick: (kind: string) => void;
   copy: (text: string) => Promise<void>;
   halt: (name: string) => Promise<void>;
+  refresh: () => Promise<void>;
+  paint: () => void;
+  aim: (goal: string) => void;
+  ask: (question: string) => void;
+  edit: (role: Role) => void;
+  follow: (run: number, title: string) => Promise<void>;
 }
 
 export interface View {

@@ -112,6 +112,7 @@ fn renewal_without_a_project_fails_as_missing() -> Result<(), Box<dyn Error>> {
     let away = Setting {
         directory: fresh!("no-project")?,
         agent: Some("a".to_owned()),
+        role: None,
         lease: MCP_LEASE_SECONDS,
     };
     let failure = renew(&away, "a", 5, NOW).err().ok_or("renewed without a project")?;

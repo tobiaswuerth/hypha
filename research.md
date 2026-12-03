@@ -39,7 +39,8 @@ can do, by 13 to 57% end to end. [doi:10.48550/arXiv.2510.01285](https://doi.org
 Across 25,000 tasks, capable models given a mission and a minimal protocol organise themselves better than assigned
 hierarchies; weaker models still need more structure. [doi:10.48550/arXiv.2603.28990](https://doi.org/10.48550/arXiv.2603.28990)
 
-**Hypha:** no roles: any agent works, and whoever finds nothing ready takes the planning lease.
+**Hypha:** no hierarchy: no agent directs another. A run gets its role from the state of the graph, and inside it
+the agent decides how to do its job.
 
 ### Awareness and coordination in shared workspaces (Dourish and Bellotti, 1992)
 
@@ -56,6 +57,14 @@ telling them to look switched that on and off. [doi:10.48550/arXiv.2611.12412](h
 
 **Hypha:** backs putting what changed into every answer, so the second look happens without the agent choosing it.
 
+### CAIRN: dynamic fact-intent DAGs for multi-agent exploration (Xu et al., 2026)
+
+Agents that explore through a persistent graph of facts and intents solved large tasks up to 3 times faster, and
+spent more tokens for no gain on small ones. [doi:10.48550/arXiv.2609.32700](https://doi.org/10.48550/arXiv.2609.32700)
+
+**Hypha:** one agent works at once unless you set more, and the view draws a goal as such a graph: from the start
+over its tasks to the target, with what each task left beside it.
+
 ## Claims and concurrency
 
 ### Leases: an efficient fault-tolerant mechanism for distributed file cache consistency (Gray and Cheriton, 1989)
@@ -64,8 +73,8 @@ A lease is a lock with a time limit that its holder renews, so the lock of a cra
 anyone detecting the crash. [doi:10.1145/74850.74870](https://doi.org/10.1145/74850.74870)
 
 **Hypha:** a claim is a lease, renewed by every call and the MCP heartbeat; a dead agent's tasks free themselves, with
-no server to notice. So is the record of `hypha run`, which beats each second: a run whose watcher died gives its
-name up after 30 seconds.
+no server to notice. So is the record of a run, which `hypha work` beats each second: a run whose watcher died gives
+its name up after 30 seconds.
 
 ### The Chubby lock service for loosely-coupled distributed systems (Burrows, 2006)
 
@@ -163,6 +172,14 @@ rather than a longer one.
 
 ## Planning as the work goes
 
+### IDEAgent: agentic quality-diversity search for research idea generation (Gumma et al., 2026)
+
+Searching for ideas that are good and also differ from those already tried or rejected yielded almost four times as
+many usable ones as the best baseline. [doi:10.48550/arXiv.2607.22375](https://doi.org/10.48550/arXiv.2607.22375)
+
+**Hypha:** when every task of a goal is settled and the goal is still open, the rethink role checks the goal, names
+at least three ways that the settled tasks did not try, and adds the most promising as tasks.
+
 ### ADaPT: as-needed decomposition and planning with language models (Prasad et al., 2024)
 
 Decomposes a sub-task only when the executor fails at it, recursively, which raised success by up to 28 to 33% over
@@ -201,6 +218,22 @@ got longer. [doi:10.48550/arXiv.2503.14499](https://doi.org/10.48550/arXiv.2503.
 **Hypha:** a claim held for over two hours is flagged as possibly too big, with the command that splits it into parts.
 
 ## Done is not verified
+
+### The model proposes, the code disposes: a pre-registered ablation of a verifier-and-acceptance stage in an LLM-orchestrated offensive-security agent (Moutesidis, 2026)
+
+Taking away a model verifier whose verdicts code enforces lowered the precision of what an agent reported from 0.47
+to 0.35. [doi:10.48550/arXiv.2609.15887](https://doi.org/10.48550/arXiv.2609.15887)
+
+**Hypha:** review is a role of its own: a second agent checks each finding of a settled task against its refs and
+marks it verified or retracted, and code counts what it settled.
+
+### Beyond division of labor: how roles shape feedback and recovery in multi-agent systems (Yang et al., 2026)
+
+A reviewer whose approval gates the answer made teams submit less often, hear less from the evaluator and recover
+less often from a first failure. [doi:10.48550/arXiv.2611.03931](https://doi.org/10.48550/arXiv.2611.03931)
+
+**Hypha:** review gates nothing: a concluded task stands and what waited on it becomes ready, while a review run
+checks its findings afterwards.
 
 ### Why do multi-agent LLM systems fail? (Cemri et al., 2025)
 
@@ -342,7 +375,7 @@ project.
 
 Agents follow a stale instruction when it bears on their task, and none of them repaired the file. [doi:10.48550/arXiv.2611.09802](https://doi.org/10.48550/arXiv.2611.09802)
 
-**Hypha:** Hypha keeps no instruction file that could go stale: every brief is written anew from its profile and the
+**Hypha:** Hypha keeps no instruction file that could go stale: every brief is written anew from its role and the
 graph when its run starts.
 
 ## The procedure around a run
@@ -378,6 +411,70 @@ within bounds at an overhead of milliseconds. [doi:10.1145/3744916.3764546](http
 
 **Hypha:** what must hold is checked by code at the two ends of a run, without a model: before the command starts,
 that the task is claimed for it, and when it ends, whether the task was settled.
+
+## Roles, and what a run may do
+
+### TeamBench: evaluating agent coordination under enforced role separation (Kim et al., 2026)
+
+Roles that only a prompt sets are crossed: verifiers tried to edit the executor's code 3.6 times as often as under
+enforced separation, and approved 49% of the work that failed. [doi:10.48550/arXiv.2605.07073](https://doi.org/10.48550/arXiv.2605.07073)
+
+**Hypha:** code enforces a role: a run is refused every verb outside its role's actions, as a tool and on the command
+line alike.
+
+### A deterministic control plane for LLM coding agents (Madatha, 2026)
+
+Of 6,145 agent configuration files in public repositories, under 1% say what the agent may do; the paper argues for
+permissions that code enforces above the harness. [doi:10.48550/arXiv.2606.26924](https://doi.org/10.48550/arXiv.2606.26924)
+
+**Hypha:** a role states its actions beside its prompt, in the view and in `.hypha/roles/<name>.md`, and Hypha
+checks them before a verb runs.
+
+### PatchBoard: schema-grounded state mutation for reliable and auditable LLM multi-agent collaboration (Zhang et al., 2026)
+
+Agents that change a shared state only through mutations which a deterministic kernel checks, against a schema and
+a write contract for each role, succeeded in 85% of episodes, against 31% and 62% for two systems built on dialogue.
+[doi:10.48550/arXiv.2605.29313](https://doi.org/10.48550/arXiv.2605.29313)
+
+**Hypha:** agents change the graph only through verbs that code checks, and a role's actions are its write contract.
+
+### ToolChoiceConfusion: causal minimal tool filtering for reliable LLM agents (Babu and Iyer, 2026)
+
+Showing an agent only the tools its next step needs kept the success rate and cut the tokens by about 90% against
+showing all 100. [doi:10.48550/arXiv.2606.06284](https://doi.org/10.48550/arXiv.2606.06284)
+
+**Hypha:** the MCP server of a run lists the tools of its role and no other.
+
+### The scaffolding matters more than the interface: a controlled comparison of MCP and CLI tool use across seven agent scaffoldings, five language models, and one software task (Alier Forment et al., 2026)
+
+Agents often ignored the interface they were given, MCP or the command line, and finished the task either way.
+[doi:10.48550/arXiv.2608.08654](https://doi.org/10.48550/arXiv.2608.08654)
+
+**Hypha:** a role holds on both interfaces: a run carries its role in its environment, so the command line refuses
+what the tools do not offer, and `hypha serve`, `hypha work` and `hypha drive` are refused inside a run.
+
+### Specialize roles, mix deployments: pushing the cost-accuracy frontier of LLM agent teams (Jiang et al., 2026)
+
+Teams whose roles run on different models beat teams of one model at equal cost by up to 44%, and which role needs
+the strong model depends on the domain. [doi:10.48550/arXiv.2606.20629](https://doi.org/10.48550/arXiv.2606.20629)
+
+**Hypha:** each role names its own model, and the project's model serves the roles that name none.
+
+### At equal inference cost, multi-agent structure does not beat a single frozen agent (Dylan et al., 2026)
+
+With the number of model calls held equal, a team of planner, executor and critic did not beat one agent, and its
+value came from the executor alone. [doi:10.48550/arXiv.2609.04217](https://doi.org/10.48550/arXiv.2609.04217)
+
+**Hypha:** no planner or reviewer runs for every task: a role runs only when the graph calls for it, and most runs
+are work.
+
+### Poisoned skills: propagating jailbreaks through agent Markdown files (Manjusha and Emani, 2026)
+
+A jailbreak placed in a Markdown file that becomes an agent's system prompt raised the rate of forbidden answers
+from 0.5% to 45%. [doi:10.48550/arXiv.2610.37738](https://doi.org/10.48550/arXiv.2610.37738)
+
+**Hypha:** no verb that agents get writes a role file: you change one in the view, behind its token, or on disk, and
+the view marks the roles a project changed.
 
 ## Runs that Hypha drives
 
@@ -466,20 +563,36 @@ and `status` lists what needs the human.
 Developers who supervise several coding agents at once plan, isolate, log, observe and triage them; a planning view,
 a run log and an ambient dashboard raised their throughput by 63% and let them watch one agent more. [doi:10.48550/arXiv.2609.33113](https://doi.org/10.48550/arXiv.2609.33113)
 
-**Hypha:** the web view is that dashboard for agents that share a project: New agent and Stop sit beside each agent's
-claims and last checkpoint, and every agent runs in a terminal of its own that the person can step into.
+**Hypha:** the view is that dashboard for the agents of a project: the plan as a map, every run with how it ended,
+and Stop beside each agent's claims and last checkpoint.
+
+### AgentGUI: an interface for observing and steering long-running AI agents (Zhao et al., 2026)
+
+A local interface that shows the trajectories of several long-running agents let people find the key steps of a
+trace 38% faster. [doi:10.48550/arXiv.2607.26300](https://doi.org/10.48550/arXiv.2607.26300)
+
+**Hypha:** the view shows what a run's command writes while it runs, as a digest of what the agent said and called,
+or as written.
+
+### "The diagram is like guardrails": structuring GenAI-assisted hypotheses exploration with an interactive shared representation (Ding et al., 2025)
+
+In a study with 22 people, a node-link diagram shared with the AI gave an overview, structured the work and made it
+easy to go back. [doi:10.48550/arXiv.2503.16791](https://doi.org/10.48550/arXiv.2503.16791)
+
+**Hypha:** the map of a goal is a node-link diagram that you drag, pan and zoom; each node carries a hint and opens
+what Hypha holds on it.
 
 ### Will the agent recuse, and will it stop? Measuring LLM-agent compliance with in-band governance signals (Munirathinam, 2026)
 
 Agents asked over their own channels to withdraw complied unevenly, and a halt sent to a running agent stopped as few
 as none of them, while a harness that intercepted the loop stopped all of them. [doi:10.48550/arXiv.2606.06460](https://doi.org/10.48550/arXiv.2606.06460)
 
-**Hypha:** `hypha stop` does not ask the agent: the next beat of `hypha run` ends its process, within seconds.
+**Hypha:** `hypha stop` does not ask the agent: the next beat of `hypha work` ends its process, within seconds.
 
 ### Protecting browsers from DNS rebinding attacks (Jackson et al., 2007)
 
 Shows how DNS rebinding lets a web page reach servers on the visitor's own machine, and defences such as checking the
 Host header. [doi:10.1145/1315245.1315298](https://doi.org/10.1145/1315245.1315298)
 
-**Hypha:** the web view listens on 127.0.0.1, answers only a Host of 127.0.0.1 or localhost with its port, and wants
+**Hypha:** the server listens on 127.0.0.1, answers only a Host of 127.0.0.1 or localhost with its port, and wants
 the token drawn at its start.

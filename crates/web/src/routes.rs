@@ -1,33 +1,43 @@
 use std::path::{Path, PathBuf};
 
-use hypha_app::{Arguments, CLI_LEASE_SECONDS, Call, INIT, STOP, Setting, detail, perform, snapshot, vacant};
+use hypha_app::{
+    CLI_LEASE_SECONDS, Call, Edit, Setting, delist, detail, enlist, keep, known, perform, reset, roles, snapshot,
+    trace, verb,
+};
 use hypha_domain::answers::{Code, Failure};
-use hypha_domain::launch::{Placeholders, agent_command, agent_name, argv, launched};
 use serde_json::{Value, json};
 
 use crate::http::{Asked, JSON, Reply};
-use crate::json::pictured;
-use crate::page::{API, APP, BOARD, DRAW, ICON, INDEX, MAIN, MODEL, STYLE};
+use crate::json::{arguments, pictured, role, traced};
+use crate::page::{ACTS, API, APP, BOARD, DIGEST, DRAW, GRAPH, ICON, INDEX, MAIN, MAP, MODEL, PANELS, STYLE};
 
 pub const LOOPBACK: &str = "127.0.0.1";
 pub const HELLO: &str = "/api/hello";
 pub const LOOK: &str = "/api/look";
 pub const SHOW: &str = "/api/show";
-pub const CREATE: &str = "/api/init";
+pub const OPEN: &str = "/api/open";
+pub const FORGET: &str = "/api/forget";
+pub const DO: &str = "/api/do";
+pub const TRACE: &str = "/api/trace";
+pub const ROLES: &str = "/api/roles";
+pub const ROLE: &str = "/api/role";
 pub const QUIT: &str = "/api/quit";
-pub const LAUNCH: &str = "/api/run";
-pub const STOPPING: &str = "/api/stop";
-pub const CALLS: [&str; 7] = [HELLO, LOOK, SHOW, CREATE, QUIT, LAUNCH, STOPPING];
+pub const CALLS: [&str; 10] = [HELLO, LOOK, SHOW, OPEN, FORGET, DO, TRACE, ROLES, ROLE, QUIT];
 pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
 pub const SVG: &str = "image/svg+xml";
-pub const PAGES: [(&str, &str, &str); 9] = [
+pub const PAGES: [(&str, &str, &str); 14] = [
     ("/", HTML, INDEX),
     ("/main.js", SCRIPT, MAIN),
     ("/app.js", SCRIPT, APP),
+    ("/acts.js", SCRIPT, ACTS),
     ("/api.js", SCRIPT, API),
     ("/draw.js", SCRIPT, DRAW),
+    ("/graph.js", SCRIPT, GRAPH),
+    ("/map.js", SCRIPT, MAP),
+    ("/panels.js", SCRIPT, PANELS),
+    ("/digest.js", SCRIPT, DIGEST),
     ("/model.js", SCRIPT, MODEL),
     ("/style.css", CSS, STYLE),
     ("/board.css", CSS, BOARD),
@@ -35,21 +45,13 @@ pub const PAGES: [(&str, &str, &str); 9] = [
 ];
 
 #[derive(Debug, Clone)]
-pub struct Launcher {
-    pub terminal: Vec<String>,
-    pub command: Vec<String>,
-    pub hypha: String,
-    pub spawn: fn(&[String], &Path) -> Result<(), String>,
-}
-
-#[derive(Debug, Clone)]
 pub struct Door {
     pub directory: PathBuf,
+    pub registry: PathBuf,
     pub port: u16,
     pub token: String,
     pub clock: fn() -> i64,
     pub entropy: fn() -> u64,
-    pub launcher: Launcher,
 }
 
 #[must_use]
@@ -80,7 +82,7 @@ fn called(path: &str, asked: &Asked, door: &Door) -> Reply {
         return Reply::refused(
             401,
             "Unauthorized",
-            "open the address hypha web printed, with its #token",
+            "open the address hypha serve printed, with its #token",
         );
     }
     let Some(body) = asked.body.as_ref() else {
@@ -88,16 +90,23 @@ fn called(path: &str, asked: &Asked, door: &Door) -> Reply {
     };
     let now = (door.clock)();
     let answer = match path {
-        HELLO => Ok(hello(door)),
+        HELLO => hello(door),
         LOOK => folder(body)
             .and_then(|folder| snapshot(&folder, now))
             .map(|seen| pictured(&seen)),
         SHOW => shown(body, now),
-        CREATE => created(body, door, now),
-        LAUNCH => started(body, door, now),
-        STOPPING => stopped(body, door, now),
+        OPEN => opened(body, door, now),
+        FORGET => folder(body)
+            .and_then(|folder| delist(&door.registry, &folder))
+            .map(|projects| json!({ "projects": listed(&projects) })),
+        DO => done(body, door, now),
+        TRACE => followed(body),
+        ROLES => folder(body)
+            .and_then(|folder| roles(&folder))
+            .map(|roles| json!({ "roles": roles.iter().map(role).collect::<Vec<Value>>() })),
+        ROLE => edited(body),
         QUIT => {
-            let message = json!({ "text": "stopped: run hypha web to start the view again" });
+            let message = json!({ "text": "stopped: run hypha serve to start the view again" });
             return Reply {
                 stop: true,
                 ..Reply::json(&message)
@@ -108,73 +117,77 @@ fn called(path: &str, asked: &Asked, door: &Door) -> Reply {
     answer.map_or_else(|failure| failed(&failure), |value| Reply::json(&value))
 }
 
-fn hello(door: &Door) -> Value {
-    json!({
+fn hello(door: &Door) -> Result<Value, Failure> {
+    Ok(json!({
         "folder": door.directory.display().to_string(),
         "version": env!("CARGO_PKG_VERSION"),
-    })
+        "projects": listed(&known(&door.registry)?),
+    }))
+}
+
+fn listed(projects: &[PathBuf]) -> Vec<String> {
+    projects.iter().map(|project| project.display().to_string()).collect()
 }
 
 fn shown(body: &Value, now: i64) -> Result<Value, Failure> {
-    let id = body.get("id").and_then(Value::as_str).unwrap_or_default();
-    let text = detail(&folder(body)?, id, now)?;
+    let text = detail(&folder(body)?, text(body, "id"), now)?;
     Ok(json!({ "text": text }))
 }
 
-fn created(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
+fn opened(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
+    let seen = snapshot(&folder(body)?, now)?;
+    let projects = enlist(&door.registry, &seen.project)?;
+    Ok(json!({ "project": seen.project.display().to_string(), "projects": listed(&projects) }))
+}
+
+fn done(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
+    let name = text(body, "verb");
+    let Some(verb) = verb(name) else {
+        let message = format!("{name:?} is no command: run hypha --help for the list");
+        return Err(Failure::new(Code::Argument, message));
+    };
     let setting = Setting {
         directory: folder(body)?,
         agent: None,
+        role: None,
         lease: CLI_LEASE_SECONDS,
     };
-    let call = Call::new(setting, now, (door.entropy)(), Arguments::default());
-    let text = perform(&INIT, &call)?;
+    let given = arguments(body.get("arguments").unwrap_or(&Value::Null))?;
+    let text = perform(verb, &Call::new(setting, now, (door.entropy)(), given))?;
     Ok(json!({ "text": text }))
 }
 
-fn started(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
+fn followed(body: &Value) -> Result<Value, Failure> {
+    let job = body.get("run").and_then(Value::as_i64).unwrap_or_default();
+    let from = body.get("from").and_then(Value::as_u64).unwrap_or_default();
+    trace(&folder(body)?, job, from).map(|read| traced(&read))
+}
+
+fn edited(body: &Value) -> Result<Value, Failure> {
     let folder = folder(body)?;
-    let name = named(body);
-    agent_name(name)?;
-    let launcher = &door.launcher;
-    agent_command(&launcher.command)?;
-    vacant(&folder, name, now)?;
-    let place = folder.display().to_string();
-    let values = Placeholders {
-        name,
-        folder: &place,
-        hypha: &launcher.hypha,
+    let name = text(body, "name");
+    if body.get("reset").and_then(Value::as_bool).unwrap_or_default() {
+        return reset(&folder, name).map(|kept| role(&kept));
+    }
+    let edit = Edit {
+        name: name.to_owned(),
+        model: text(body, "model").to_owned(),
+        arguments: text(body, "arguments").to_owned(),
+        actions: text(body, "actions").to_owned(),
+        prompt: text(body, "prompt").to_owned(),
     };
-    let words = argv(&launcher.terminal, &launcher.command, &values);
-    (launcher.spawn)(&words, &folder).map_err(unopened)?;
-    Ok(json!({ "text": launched(name, &launcher.command) }))
+    keep(&folder, &edit).map(|kept| role(&kept))
 }
 
-fn stopped(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
-    let setting = Setting {
-        directory: folder(body)?,
-        agent: None,
-        lease: CLI_LEASE_SECONDS,
-    };
-    let asked = Arguments::default().with("name", named(body));
-    let text = perform(&STOP, &Call::new(setting, now, (door.entropy)(), asked))?;
-    Ok(json!({ "text": text }))
+fn text<'body>(body: &'body Value, name: &str) -> &'body str {
+    body.get(name).and_then(Value::as_str).unwrap_or_default()
 }
 
-fn named(body: &Value) -> &str {
-    body.get("name").and_then(Value::as_str).unwrap_or_default()
-}
-
-fn unopened(mut error: String) -> Failure {
-    error.insert_str(0, "the terminal did not open: ");
-    error.push_str(": set HYPHA_TERMINAL to a command that opens one, with {hypha} run {name} -- {command} in it");
-    Failure::new(Code::Protocol, error)
-}
 fn folder(body: &Value) -> Result<PathBuf, Failure> {
-    let given = body.get("folder").and_then(Value::as_str).unwrap_or_default();
-    let folder = PathBuf::from(given.trim());
+    let given = text(body, "folder");
+    let folder = Path::new(given.trim());
     if folder.is_absolute() {
-        return Ok(folder);
+        return Ok(folder.to_path_buf());
     }
     let message = format!("{given:?} is no full path to a folder: give one like C:\\work\\shop or /home/me/shop");
     Err(Failure::new(Code::Argument, message))

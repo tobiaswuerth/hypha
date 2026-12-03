@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import process from 'node:process';
@@ -11,15 +11,26 @@ import { chromium } from 'playwright-core';
 /** @typedef {import('node:child_process').ChildProcess} ChildProcess */
 /** @typedef {import('playwright-core').Browser} Browser */
 /** @typedef {import('playwright-core').Page} Page */
+/** @typedef {{ home: string, folder: string }} Place */
 
 const ROOT = new URL('../../../../', import.meta.url);
 const BINARY = fileURLToPath(new URL(`target/debug/hypha${process.platform === 'win32' ? '.exe' : ''}`, ROOT));
 const CHANNELS = ['chrome', 'msedge'];
 const AGENT = 'HYPHA_AGENT';
+const WRITTEN = 'the stand-in agent is at work';
+const STAND_IN = `console.log('${WRITTEN}');\nsetTimeout(() => {}, 120000);\n`;
+const ASKED = /asked a\d+'s run to stop/u;
+const WROTE = new RegExp(WRITTEN, 'u');
+const MOVED = 40;
+const STEPS = 4;
 const ADDRESS = /http:\/\/127\.0\.0\.1:\d+\/#[0-9a-f]+/u;
 const CHECKPOINTED = /done: timed the parser/u;
 const FOUND = /Inserts take most of the time/u;
 const PROFILED = /Profile the importer/u;
+const GOAL = /Cut the import time below 2 s/u;
+const RAN = /^#1 a\d+ · plan/u;
+const SPOTS = 4;
+const HALF = 2;
 const PATIENCE_MS = 15_000;
 const WHOLE_MS = 120_000;
 const FAILED = 400;
@@ -29,23 +40,29 @@ const ONE_LINE = 1.5;
 const VISIBLE = { state: 'visible', timeout: PATIENCE_MS };
 /** @type {{ state: 'hidden', timeout: number }} */
 const HIDDEN = { state: 'hidden', timeout: PATIENCE_MS };
-const PASSING = '{hypha} run {name} -- {command}';
-const STANDING = '{hypha} web --port 0';
 
 /**
- * @param {string} folder
+ * @param {string} home
+ * @param {string} agent
+ */
+function among(home, agent) {
+  return { ...process.env, HYPHA_HOME: home, HYPHA_ROLE: '', [AGENT]: agent };
+}
+
+/**
+ * @param {Place} place
  * @param {string[]} words
  * @param {string} agent
  */
-function hypha(folder, words, agent = '') {
-  const run = spawnSync(BINARY, words, { cwd: folder, env: { ...process.env, [AGENT]: agent }, encoding: 'utf8' });
+function hypha(place, words, agent = '') {
+  const run = spawnSync(BINARY, words, { cwd: place.folder, env: among(place.home, agent), encoding: 'utf8' });
   if (run.status !== 0) {
     throw new Error(`hypha ${words.join(' ')} failed: ${run.stderr}`);
   }
   return run.stdout;
 }
 
-/** @param {string} folder */
+/** @param {Place} folder */
 function project(folder) {
   hypha(folder, ['init']);
   const cut = ['add', 'goal', 'Cut the import time below 2 s', '--criterion', 'a 10k-row import takes under 2 s'];
@@ -65,12 +82,13 @@ function project(folder) {
 }
 
 /**
- * @param {string} folder
+ * @param {Place} place
  * @returns {Promise<{ child: ChildProcess, address: string, ended: Promise<number | null> }>}
  */
-function serve(folder) {
-  const env = { ...process.env, HYPHA_TERMINAL: PASSING, HYPHA_COMMAND: STANDING };
-  const child = spawn(BINARY, ['web', '--port', '0'], { cwd: folder, stdio: ['ignore', 'pipe', 'pipe'], env });
+function serve(place) {
+  const env = among(place.home, '');
+  const words = ['serve', '--port', '0', '--every', '1'];
+  const child = spawn(BINARY, words, { cwd: place.folder, stdio: ['ignore', 'pipe', 'pipe'], env });
   /** @type {Promise<number | null>} */
   const ended = new Promise((resolve) => {
     child.on('exit', resolve);
@@ -85,7 +103,7 @@ function serve(folder) {
         resolve({ child, address, ended });
       }
     });
-    child.on('exit', (code) => reject(new Error(`hypha web ended with ${code} before it said its address: ${said}`)));
+    child.on('exit', (code) => reject(new Error(`hypha serve ended with ${code} before it said its address: ${said}`)));
   });
 }
 
@@ -140,7 +158,8 @@ async function first(page, address) {
   await page.locator('#view').waitFor(VISIBLE);
   return {
     title: await page.title(),
-    goal: await page.locator('#goals-body h3').first().textContent(),
+    goal: (await page.locator('#goals-body p').first().textContent()) ?? '',
+    spots: await page.locator('#map-body .spot').count(),
     agent: await page.locator('#agents-body .agent .name').first().textContent(),
     note: (await page.locator('#agents-body .note').first().textContent()) ?? '',
   };
@@ -148,7 +167,7 @@ async function first(page, address) {
 
 /**
  * @param {Page} page
- * @param {string} folder
+ * @param {Place} folder
  */
 async function followed(page, folder) {
   hypha(folder, ['add', 'finding', 'Inserts take most of the time', '--refs', 'bench/import.txt'], 'b');
@@ -179,7 +198,7 @@ function spilled(page) {
 
 /** @param {Page} page */
 async function detailed(page) {
-  await page.locator('#goals-body .card.working .id').first().click();
+  await page.locator('#map-body .spot.task').first().click();
   await page.locator('#detail').waitFor(VISIBLE);
   const shown = (await page.locator('#detail-text').textContent()) ?? '';
   await page.keyboard.press('Escape');
@@ -202,43 +221,75 @@ async function created(page, other) {
 }
 
 /** @param {Page} page */
-async function supervised(page) {
-  await page.locator('#agent-name').fill('runner');
-  await page.locator('#launching button').click();
-  await page.locator('#notice', { hasText: 'started runner in a new terminal' }).waitFor(VISIBLE);
-  await page.locator('#agents-body .run').waitFor(VISIBLE);
-  await page.locator('#agents-body .halt').click();
-  await page.locator('#notice', { hasText: "asked runner's run to stop" }).waitFor(VISIBLE);
-  await page.locator('#agents-body .run').waitFor(HIDDEN);
+async function dragged(page) {
+  const task = page.locator('#map-body .spot.task').first();
+  const before = await task.getAttribute('transform');
+  const box = await task.boundingBox();
+  const [x, y] = [Number(box?.x) + Number(box?.width) / HALF, Number(box?.y) + Number(box?.height) / HALF];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + MOVED, y + MOVED, { steps: STEPS });
+  await page.mouse.up();
+  const after = await page.locator('#map-body .spot.task').first().getAttribute('transform');
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('hypha.places:')));
+  return { moved: before !== after, kept: kept.length, open: await page.locator('#detail').isVisible() };
 }
+
+/**
+ * @param {Page} page
+ * @param {string} agent
+ */
+async function driven(page, agent) {
+  await page.locator('#command').fill(`"${process.execPath}" "${agent}" {file}`);
+  await page.locator('#target').fill('Ship the importer');
+  await page.locator('#check').fill('the release notes name it');
+  await page.locator('#goaling button').click();
+  await page.locator('#goals-body .tabs button').waitFor(VISIBLE);
+  await page.locator('#start').click();
+  await page.locator('#agents-body .run').waitFor(VISIBLE);
+  await page.locator('#runs-body button', { hasText: 'Trace' }).first().click();
+  await page.locator('#detail-text', { hasText: WROTE }).waitFor(VISIBLE);
+  await page.keyboard.press('Escape');
+  await page.locator('#pause').click();
+  await page.locator('#start').waitFor(VISIBLE);
+  await page.locator('#agents-body .halt').click();
+  await page.locator('#notice', { hasText: ASKED }).waitFor(VISIBLE);
+  await page.locator('#agents-body .run').waitFor(HIDDEN);
+  return (await page.locator('#runs-body li').first().textContent()) ?? '';
+}
+
 /** @param {Page} page */
 async function stopped(page) {
   await page.locator('#stop').click();
   await page.locator('#live', { hasText: 'stopped' }).waitFor(VISIBLE);
 }
 
-test('the web view follows a project live in a real browser, creates another, runs an agent and stops', {
+test('the view follows a project live in a real browser, creates another, drives an agent in it and stops', {
   timeout: WHOLE_MS,
 }, async () => {
-  const folder = mkdtempSync(join(tmpdir(), 'hypha-e2e-'));
-  const other = mkdtempSync(join(tmpdir(), 'hypha-e2e-'));
-  project(folder);
-  const { child, address, ended } = await serve(folder);
+  const [home, folder, other] = [0, 1, 2].map(() => realpathSync(mkdtempSync(join(tmpdir(), 'hypha-e2e-'))));
+  const place = { home: String(home), folder: String(folder) };
+  const agent = join(place.home, 'agent.mjs');
+  writeFileSync(agent, STAND_IN);
+  project(place);
+  const { child, address, ended } = await serve(place);
   const browser = await launch(CHANNELS, []);
   try {
     const page = await browser.newPage({ viewport: SIDE_BY_SIDE });
     const errors = watched(page);
     const seen = await first(page, address);
-    assert.equal(seen.title, `hypha · ${basename(folder)}`);
-    assert.equal(seen.goal, 'Cut the import time below 2 s');
+    assert.equal(seen.title, `hypha · ${basename(place.folder)}`);
+    assert.match(seen.goal, GOAL);
+    assert.equal(seen.spots, SPOTS);
     assert.equal(seen.agent, 'a');
     assert.match(seen.note, CHECKPOINTED);
-    assert.match(await followed(page, folder), FOUND);
+    assert.match(await followed(page, place), FOUND);
     assert.deepEqual(await broken(page), []);
     assert.deepEqual(await spilled(page), []);
     assert.match(await detailed(page), PROFILED);
-    assert.equal(await created(page, other), 2);
-    await supervised(page);
+    assert.deepEqual(await dragged(page), { moved: true, kept: 1, open: false });
+    assert.equal(await created(page, String(other)), 2);
+    assert.match(await driven(page, agent), RAN);
     await stopped(page);
     assert.equal(await ended, 0);
     assert.deepEqual(errors, []);
@@ -246,8 +297,8 @@ test('the web view follows a project live in a real browser, creates another, ru
     await browser.close();
     child.kill();
     await ended;
-    for (const made of [folder, other]) {
-      rmSync(made, { recursive: true, force: true, maxRetries: 5 });
+    for (const made of [home, folder, other]) {
+      rmSync(String(made), { recursive: true, force: true, maxRetries: 5 });
     }
   }
 });

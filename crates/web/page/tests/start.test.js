@@ -1,26 +1,52 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CURRENT, PROJECTS, start } from '../app.js';
+import { CURRENT, start } from '../app.js';
 import { clock } from '../model.js';
-import { all, BARN, fake, HERE, hello, like, looking, MISSING, opened, SHOP, sample, shown, text } from './fake.js';
+import { all, BARN, fake, field, HERE, like, looking, opened, SHOP, sample, shown, text } from './fake.js';
+
+/** @typedef {import('./fake.js').Route} Route */
 
 const CHECKPOINTED = /^checkpoint under 1 min ago\ndone: timed the parser/u;
+const NO_PROJECT = "No project yet: type a project's folder above and click Open, or Create to start one in it.";
+
+/**
+ * @param {string} folder
+ * @param {string[]} projects
+ * @returns {Route}
+ */
+function greeting(folder, projects) {
+  return () => ({ body: { folder, version: '0.1.0', projects } });
+}
+
+/**
+ * @param {string} folder
+ * @param {string[]} projects
+ * @param {Record<string, string>} stored
+ */
+async function greeted(folder, projects, stored) {
+  const routes = {
+    '/api/hello': greeting(folder, projects),
+    '/api/look': looking({ [SHOP]: sample, [BARN]: like({ project: BARN }) }),
+  };
+  const page = await opened(routes, { stored });
+  return page;
+}
 
 test('without its token the page says where to find it and calls nothing', async () => {
   const { host, window, calls, timers } = fake({ hash: '' });
   await start(host);
-  assert.equal(text(window, '#notice'), 'Open the address that hypha web printed, with its #token at the end.');
+  assert.equal(text(window, '#notice'), 'Open the address that hypha serve printed, with its #token at the end.');
   assert.ok(window.document.querySelector('#notice')?.classList.contains('failed'));
   assert.deepEqual([calls.length, timers.length], [0, 0]);
 });
 
-test('the page opens the project hypha web started in and draws every section of it', async () => {
+test('the page opens the project hypha serve started in and draws every section of it', async () => {
   const { window, calls, timers, host } = await opened();
   assert.deepEqual(
     calls.map((one) => [one.path, one.body]),
     [
       ['/api/hello', {}],
-      ['/api/look', { folder: HERE }],
+      ['/api/roles', { folder: SHOP }],
       ['/api/look', { folder: SHOP }],
     ],
   );
@@ -32,23 +58,17 @@ test('the page opens the project hypha web started in and draws every section of
   assert.ok(shown(window, '#view'));
   assert.equal(text(window, '#live'), `live · change 22 · ${clock(sample.now)}`);
   assert.deepEqual(all(window, '#projects .project.current button'), ['shop', '×']);
-  assert.deepEqual(JSON.parse(host.localStorage.getItem(PROJECTS) ?? ''), [SHOP]);
   assert.equal(host.localStorage.getItem(CURRENT), SHOP);
   assert.deepEqual(all(window, '#needs-body .tag'), ['QUESTION', 'EVIDENCE', 'VERIFY', 'UNTESTED']);
-  assert.deepEqual(all(window, '#needs-body .command').slice(0, 1), [
-    'hypha add decision "<answer>" --link answers:q-z88t',
-  ]);
+  assert.deepEqual(all(window, '#needs-body .command').slice(0, 1), ['hypha update f-wy7d --refs <file#L10-20>']);
   assert.deepEqual(all(window, '#agents-body .agent .name'), ['a', 'b']);
   assert.match(text(window, '#agents-body .note'), CHECKPOINTED);
   assert.deepEqual(all(window, '#agents-body .agent:last-child .claim'), ['holds no task']);
-  assert.deepEqual(all(window, '#goals-body h3'), [
-    'Cut the import time below 2 s',
-    'Document the importer',
-    'Tasks without a goal',
-  ]);
-  assert.deepEqual(all(window, '#goals-body .goal:first-child h4'), ['Ready 0', 'Working 1', 'Blocked 1', 'Done 1']);
-  assert.deepEqual(all(window, '#goals-body .card.blocked .small'), ['after t-wy7d · import']);
-  assert.equal(text(window, '#goals-body .goal:nth-child(2) .empty'), 'No tasks yet.');
+  assert.equal(text(window, '#drive-body'), 'paused 1 at once · 0 of 30 runs spent');
+  assert.deepEqual(all(window, '#goals-body .tabs button'), ['g-z88t open', 'g-wy7d open']);
+  assert.equal(all(window, '#map-body svg.map .spot').length, 7);
+  assert.equal(text(window, '#runs-body .empty').slice(0, 11), 'No run yet:');
+  assert.deepEqual(all(window, '#roles-body li strong'), ['plan', 'work']);
   assert.deepEqual(all(window, '#knowledge-body .tabs .on'), ['findings 2']);
   assert.equal(all(window, '#knowledge-body li').length, 2);
   assert.equal(all(window, '#activity-body li').length, 22);
@@ -56,40 +76,36 @@ test('the page opens the project hypha web started in and draws every section of
   assert.equal(timers.length, 1);
 });
 
-test('a remembered project stays current, and the folder hypha web started in joins the list', async () => {
-  const page = fake({
-    routes: { '/api/hello': hello, '/api/look': looking({ [SHOP]: sample, [BARN]: like({ project: BARN }) }) },
-    stored: { [PROJECTS]: JSON.stringify([BARN]), [CURRENT]: BARN },
-  });
-  await start(page.host);
-  assert.deepEqual(all(page.window, '#projects .project button:first-child'), ['barn', 'shop']);
+test('the project opened last stays current while hypha serve still lists it', async () => {
+  const page = await greeted(HERE, [SHOP, BARN], { [CURRENT]: BARN });
+  assert.deepEqual(all(page.window, '#projects .project button:first-child'), ['shop', 'barn']);
   assert.deepEqual(all(page.window, '#projects .current button:first-child'), ['barn']);
   assert.equal(page.window.document.title, 'hypha · barn');
   assert.ok(!shown(page.window, '#notice'));
 });
 
-test('a remembered project stays current even where hypha web started in no project', async () => {
-  const page = fake({
-    routes: { '/api/hello': hello, '/api/look': looking({ [BARN]: like({ project: BARN }) }) },
-    stored: { [PROJECTS]: JSON.stringify([BARN]), [CURRENT]: BARN },
-  });
-  await start(page.host);
-  assert.ok(!shown(page.window, '#notice'));
+test('a project that is no longer listed gives way to the one hypha serve started in', async () => {
+  const page = await greeted(`${BARN}/src`, [SHOP, BARN], { [CURRENT]: '/home/me/gone' });
+  assert.equal(page.window.document.title, 'hypha · barn');
+  assert.equal(page.host.localStorage.getItem(CURRENT), BARN);
+});
+
+test('where hypha serve started in no project, the first one listed opens', async () => {
+  const page = await greeted('/home/me', [BARN, SHOP], {});
   assert.equal(page.window.document.title, 'hypha · barn');
 });
 
-test('where hypha web started in no project, the page says how to open or create one', async () => {
-  const page = fake({ routes: { '/api/hello': hello, '/api/look': () => MISSING } });
-  await start(page.host);
-  assert.equal(
-    text(page.window, '#notice'),
-    `No project in ${HERE} or above it: type a folder above and click Open, or Create to start one.`,
-  );
+test('with no project listed, the page says how to open or create one', async () => {
+  const page = await greeted('/home/me', [], {});
+  assert.equal(text(page.window, '#notice'), NO_PROJECT);
+  assert.ok(!page.window.document.querySelector('#notice')?.classList.contains('failed'));
   assert.ok(!shown(page.window, '#view'));
+  assert.deepEqual(all(page.window, '#projects .project'), []);
   assert.equal(page.timers.length, 1);
+  assert.equal(field(page.window, '#folder').value, '');
 });
 
-test('the page says it is offline while hypha web cannot be reached, and keeps trying', async () => {
+test('the page says it is offline while hypha serve cannot be reached, and keeps trying', async () => {
   const page = fake({});
   await start(page.host);
   assert.equal(text(page.window, '#live'), 'offline: TypeError: Failed to fetch');
@@ -103,21 +119,9 @@ test('an answer that is no JSON is told by its status', async () => {
   assert.equal(text(broken.window, '#live'), 'offline: 502 Bad Gateway');
 });
 
-test('the remembered projects are a list of folders, whatever else was stored', async () => {
-  const stored = ['{broken', '{"a": 1}', JSON.stringify([BARN, 7])];
-  const tabs = await Promise.all(
-    stored.map(async (projects) => {
-      const page = fake({ hash: '', stored: { [PROJECTS]: projects } });
-      await start(page.host);
-      return all(page.window, '#projects .project button:first-child');
-    }),
-  );
-  assert.deepEqual(tabs, [[], [], ['barn']]);
-});
-
 test('a page that lacks one of its elements fails and says how to recover', async () => {
   const page = fake({ html: '<body><p id="adding"></p></body>' });
   await assert.rejects(start(page.host), {
-    message: 'the page has no element #create: reload it from the address hypha web printed',
+    message: 'the page has no element #create: reload it from the address hypha serve printed',
   });
 });

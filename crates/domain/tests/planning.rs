@@ -1,4 +1,4 @@
-use hypha_domain::planning::{PLAN, PLAN_SECONDS, Turn, abandoned, fresh, turn};
+use hypha_domain::planning::{PLAN, PLAN_SECONDS, Turn, abandoned, closed, extended, fresh, turn};
 use hypha_domain::values::{Change, Lease, Operation};
 
 const NOW: i64 = 10_000;
@@ -45,8 +45,8 @@ fn a_held_lease_is_busy_and_an_expired_one_is_offered_again_only_after_news() {
 }
 
 #[test]
-fn news_are_added_goals_questions_findings_and_hints() {
-    for entity in ["g-0001", "q-0001", "f-0001"] {
+fn news_are_added_goals_questions_findings_decisions_and_hints() {
+    for entity in ["g-0001", "q-0001", "f-0001", "d-0001"] {
         assert!(fresh(&[change(entity, Operation::Add)]), "{entity}");
     }
     assert!(fresh(&[change("h-0001", Operation::Hint)]));
@@ -66,4 +66,26 @@ fn a_round_is_abandoned_when_its_planner_recorded_nothing_since_it_took_the_leas
     };
     assert!(abandoned(&round, &[others]));
     assert!(!abandoned(&round, &[change("t-0001", Operation::Add)]));
+}
+
+#[test]
+fn a_round_closes_at_the_latest_change_of_its_planner() {
+    let mine = |seq: i64, actor: &str| Change {
+        seq,
+        actor: actor.to_owned(),
+        ..change("t-0001", Operation::Add)
+    };
+    assert_eq!(closed("a", NOW, 5, &[]), lease("a", NOW, 5));
+    assert_eq!(
+        closed("a", NOW, 5, &[mine(8, "a"), mine(7, "a"), mine(20, "b")]),
+        lease("a", NOW, 8)
+    );
+    assert_eq!(closed("a", NOW, 9, &[mine(8, "a")]), lease("a", NOW, 9));
+}
+
+#[test]
+fn a_round_that_goes_on_is_held_for_another_stretch() {
+    let held = lease("a", NOW - 5, 5);
+    assert_eq!(extended(&held, NOW), lease("a", NOW + PLAN_SECONDS, 5));
+    assert_eq!(extended(&held, i64::MAX).until, i64::MAX);
 }

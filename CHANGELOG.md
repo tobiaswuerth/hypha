@@ -4,28 +4,45 @@ What changed for users, newest first.
 
 ## Unreleased
 
-- `hypha work <name> -- <command>` gives a fresh agent one job and settles it when the command ends: the best ready
-  task, the task named with `--task`, or the planning when nothing is ready. The command gets the job as a brief, in
-  place of `{brief}`, or as the path of a file that holds it, in place of `{file}`. A task its agent concluded stays
-  concluded; a run that ends without a result hands its task back with a checkpoint that says how it ended.
+- `hypha serve` is the server: it serves the view of every project you opened and starts their agents. For each
+  project that is on, it starts fresh agents named `a1`, `a2` and so on with `hypha work`, up to the project's number
+  at once, and pauses after the runs one start may spend. When nothing is left to start it says why: no goal is open,
+  or what waits for you. It keeps the list of your projects in `~/.config/hypha/projects`, or in the folder
+  `HYPHA_HOME` names, each once however its folder is spelled; `--every` sets the seconds between two looks. `hypha web` and `hypha run` are gone.
+- `hypha drive` sets for a project the command that starts an agent for one job, the model, how many agents work at
+  once and how many runs one start may spend, and starts or pauses its agents. Beside `{brief}` and `{file}`, the
+  command takes `{model}`, `{arguments}` and `{mcp}`, the path of a file that names Hypha as the run's MCP server.
+- A run has a role, picked from the state of the graph: plan, work, review or rethink. Review checks the findings of
+  settled tasks against their evidence and marks each verified or retracted. Rethink checks a goal whose tasks are
+  all settled, and marks it met or adds other ways to reach it as tasks.
+- Each role has its prompt, its model, further arguments for the command and the actions it may call. The view
+  shows the roles and edits them; an edited role is the file `.hypha/roles/<name>.md` of the project, and Reset
+  brings the built-in role back.
+- A run may call only the actions of its role: its MCP server lists no other tool, and the command line refuses the
+  others, as it refuses `hypha serve`, `hypha work` and the commands that are yours alone, with code `refused`.
+- The view shows a goal as a map, from the start over its tasks to the target, with the findings, questions and
+  decisions each task left beside it. Drag a node to place it, drag the background to pan, scroll to zoom, rest on
+  a node for its state, and click it to read it; Tidy puts the layout back.
+- In the view you add a goal with its target, how to tell that it is reached and where the project stands, answer a
+  question an agent asked you, set the command, the model and the number of agents, and start or pause them.
+- The view shows what a run's command writes while it runs: Trace, on an agent or a run, opens it as a digest of
+  what the agent said, what it called and with what, or as written. Every run keeps what it wrote in `.hypha/runs/<number>.log`.
+- `hypha work <name>` gives a fresh agent one job and settles it when the command ends: the task named with
+  `--task`, a ready task, findings to review, or the planning. It runs the project's command, or the one after `--`.
+  The command gets the job as a brief, in place of `{brief}`, or as the path of a file that holds it, in place of
+  `{file}`. A task its agent concluded stays concluded; a run that ends without a result hands its task back with a
+  checkpoint that says how it ended. `hypha stop <name>` ends a run's command from anywhere within seconds.
+- The store gains a table for the project's settings the first time this version opens it; an older version still
+  running then asks to be upgraded, so restart the agents after installing.
 - `hypha init` creates the store and says how to put an agent to work. It leaves the project's `AGENTS.md` alone: an
   agent learns what Hypha wants of it from the brief of its run, and the MCP server sends an agent that has a brief
   to it.
-- Every run of `hypha work` is kept in the store, with its profile, how its command ended and what it left. After
-  every second run that leaves a task without a result, the task waits on a question to you, which `hypha status`
-  lists: answer it, split the task or drop it. The store gains a table for these records the first time this version
+- Every run of `hypha work` is kept in the store, with its role, how its command ended and what it left. After
+  every second run that leaves a task open, handed back or not, the task waits on a question to you, which says what
+  the last two runs left as the reason and which `hypha status` lists: answer it, split the task or drop it. A brief
+  names the actions of its role, as tools or as commands, whichever the agent's harness offers. The store gains a table for these records the first time this version
   opens it; an older version still running then asks to be upgraded.
-- `hypha serve -- <command>` is the server: it serves the view and runs a scheduler beside it, which starts a fresh
-  agent with `hypha work` for each ready task and for the planning, up to `--workers` at once, 1 unless given. It
-  pauses after `--runs` runs, 30 unless given, and says so. Without a command it serves the view alone.
 - Every command that one of Hypha's rules refuses now exits with 2, other failures with 1.
-- `hypha run <name> -- <command>` starts an agent in your terminal under that name and watches it; `hypha stop <name>`
-  ends its command from anywhere within seconds. A second run of a name is refused, with how to end the first. The
-  store gains a table for runs the first time this version opens it; an older version still running then asks to be
-  upgraded, so restart the agents after installing.
-- The web view starts and stops agents: New agent opens a terminal that runs `hypha run <name> -- <command>` in the
-  project's folder, with the command that `HYPHA_COMMAND` gives, and each agent that runs shows its command with Stop.
-  `HYPHA_TERMINAL` chooses another terminal.
 - When an agent's MCP session ends, its planning lease ends with it: a round in which it recorded nothing goes to
   the next agent at once, instead of blocking planning for ten minutes.
 - The tools say that a finding given to `conclude` holds at most 120 characters, and that `answers:<question>` links
@@ -45,18 +62,18 @@ What changed for users, newest first.
   text is refused with where the rest goes (a file named with `--refs`).
 - A task added with `--parent` takes the parent's area unless given one, and a goal, task or hint no longer derives
   from the task its author holds.
-- The web view stays "stopped" after you stop it: a refresh still on its way no longer turns it to "offline" or
+- The view stays "stopped" after you stop it: a refresh still on its way no longer turns it to "offline" or
   back to "live".
 - `hypha review`, the `ATTENTION` of `hypha orient` and the `NEEDS YOU` of `hypha status` name an open goal whose tasks
-  are all settled, to check its criterion and then run `hypha update <goal> --status met`; so does the web view.
+  are all settled, to check its criterion and then run `hypha update <goal> --status met`; so does the view.
 - `hypha <command> --help` says that an option taking several values is repeated, like `--refs a.rs --refs b.rs`.
-- The web view shows a change in two lines, when, who and what above the node it touched, and never breaks an id or
+- The view shows a change in two lines, when, who and what above the node it touched, and never breaks an id or
   a command across lines; the human shows among the agents only while holding a task.
-- `hypha web` serves a live view of your projects in the browser, on this machine only: open a project by its folder
-  or create one there, and follow what needs you, what each agent works on with its last checkpoint, the goals with
-  their tasks as ready, working, blocked and done, the knowledge by kind, and every change as it happens. An id opens
-  the node with its provenance. The view reads without writing, wants the token it prints, answers no other address
-  than `127.0.0.1` and `localhost`, and stops from the page or with Ctrl+C; `--port` picks its port.
+- The view follows your projects live in the browser, on this machine only: open a project by its folder or create
+  one there, and follow what needs you, what each agent works on with its last checkpoint, the knowledge by kind, and
+  every change as it happens. An id opens the node with its provenance. The server wants the token it prints,
+  answers no other address than `127.0.0.1` and `localhost`, and stops from the page or with Ctrl+C; `--port` picks
+  its port.
 - `hypha init` in a folder that does not exist fails with `no folder <folder>: create it, or check the path` instead
   of the system's error.
 - Hypha is under the MIT licence, in `LICENSE`.

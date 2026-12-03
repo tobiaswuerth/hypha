@@ -1,7 +1,5 @@
-use hypha_app::{Arguments, Form, Given, MCP, ORIENT, Parameter, RUN, SERVE, VERBS, Verb, WEB, WORK};
-use hypha_cli::{
-    Exit, HOSTING, Hosting, Invocation, Message, NAME, RUNNING, SERVING, VIEWING, WORKING, answer, parse, parse_with,
-};
+use hypha_app::{Arguments, Form, Given, MCP, ORIENT, Parameter, SERVE, VERBS, Verb, WORK};
+use hypha_cli::{Exit, HOSTING, Hosting, Invocation, Message, NAME, SERVING, WORKING, answer, parse, parse_with};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::KIND_NAMES;
 
@@ -40,25 +38,14 @@ fn invoked(arguments: &[&str]) -> Invocation {
 fn probed(arguments: &[&str]) -> Option<Arguments> {
     match parse_with(&PROBES, &line(arguments)) {
         Invocation::Run(verb, given) if verb.name == PROBE.name => Some(given),
-        Invocation::Run(..)
-        | Invocation::Mcp
-        | Invocation::Web(_)
-        | Invocation::Host(_)
-        | Invocation::Supervise(..)
-        | Invocation::Work(..)
-        | Invocation::Say(_) => None,
+        Invocation::Run(..) | Invocation::Mcp | Invocation::Host(_) | Invocation::Work(..) | Invocation::Say(_) => None,
     }
 }
 
 fn said_by(verbs: &'static [Verb], arguments: &[&str]) -> Message {
     match parse_with(verbs, &line(arguments)) {
         Invocation::Say(message) => message,
-        Invocation::Run(..)
-        | Invocation::Mcp
-        | Invocation::Web(_)
-        | Invocation::Host(_)
-        | Invocation::Supervise(..)
-        | Invocation::Work(..) => Message {
+        Invocation::Run(..) | Invocation::Mcp | Invocation::Host(_) | Invocation::Work(..) => Message {
             text: String::new(),
             exit: Exit::Answered,
         },
@@ -88,44 +75,7 @@ fn mcp_serves() {
 }
 
 #[test]
-fn web_serves_the_view_on_a_free_port_or_the_one_given() {
-    assert!(matches!(invoked(&[WEB]), Invocation::Web(0)));
-    assert!(matches!(invoked(&[WEB, "--port", "8080"]), Invocation::Web(8080)));
-    assert!(matches!(parse_with(&PROBES, &line(&[WEB])), Invocation::Web(0)));
-    for port in ["65536", "-1", "eighty"] {
-        let refused = said_by(&VERBS, &[WEB, "--port", port]);
-        assert_eq!(refused.exit, Exit::Failed, "{port}");
-        assert!(refused.text.contains(port), "{}", refused.text);
-    }
-    let help = said_by(&VERBS, &[WEB, "--help"]);
-    assert!(help.text.contains("--port <port>") && help.text.contains("0 picks a free one"));
-}
-
-#[test]
-fn run_supervises_a_named_command_with_its_own_arguments() {
-    let words = |line: &[&str]| line.iter().map(|&word| word.to_owned()).collect::<Vec<String>>();
-    for given in [
-        [RUN, "a", "--", "agent", "--model", "small"].as_slice(),
-        [RUN, "a", "agent", "--model", "small"].as_slice(),
-    ] {
-        let expected = words(&["agent", "--model", "small"]);
-        assert!(
-            matches!(invoked(given), Invocation::Supervise(name, command) if name == "a" && command == expected),
-            "{given:?}"
-        );
-    }
-    let without = said_by(&VERBS, &[RUN, "a"]);
-    assert!(
-        without.exit == Exit::Failed && without.text.contains("<command>..."),
-        "{}",
-        without.text
-    );
-    let help = said_by(&VERBS, &[RUN, "--help"]);
-    assert!(help.text.contains(RUNNING), "{}", help.text);
-}
-
-#[test]
-fn work_takes_a_name_a_command_with_its_own_arguments_and_at_most_one_task() {
+fn work_takes_a_name_at_most_one_task_and_a_command_with_its_own_arguments() {
     let expected: Vec<String> = ["agent", "--prompt", "{brief}"].map(str::to_owned).to_vec();
     assert!(matches!(
         invoked(&[WORK, "a", "--", "agent", "--prompt", "{brief}"]),
@@ -135,9 +85,13 @@ fn work_takes_a_name_a_command_with_its_own_arguments_and_at_most_one_task() {
         invoked(&[WORK, "a", "--task", "t-9k2q", "--", "agent", "--prompt", "{brief}"]),
         Invocation::Work(name, Some(task), command) if name == "a" && task == "t-9k2q" && command == expected
     ));
-    let without = said_by(&VERBS, &[WORK, "a"]);
+    assert!(matches!(
+        invoked(&[WORK, "a"]),
+        Invocation::Work(name, None, command) if name == "a" && command.is_empty()
+    ));
+    let without = said_by(&VERBS, &[WORK]);
     assert!(
-        without.exit == Exit::Failed && without.text.contains("<command>..."),
+        without.exit == Exit::Failed && without.text.contains("<name>"),
         "{}",
         without.text
     );
@@ -147,6 +101,15 @@ fn work_takes_a_name_a_command_with_its_own_arguments_and_at_most_one_task() {
         "{}",
         help.text
     );
+}
+
+#[test]
+fn web_and_run_are_no_commands_any_more() {
+    for gone in ["web", "run"] {
+        let refused = said_by(&VERBS, &[gone]);
+        assert_eq!(refused.exit, Exit::Failed, "{gone}");
+        assert!(refused.text.contains(gone), "{}", refused.text);
+    }
 }
 
 #[test]
@@ -225,7 +188,7 @@ fn the_version_is_said_without_failing() {
 fn help_lists_every_command_with_its_summary() {
     let help = said_by(&VERBS, &["--help"]);
     assert_eq!(help.exit, Exit::Answered);
-    assert!(help.text.contains(SERVING) && help.text.contains(VIEWING));
+    assert!(help.text.contains(SERVING) && help.text.contains(HOSTING) && help.text.contains(WORKING));
     assert!(VERBS.iter().all(|verb| help.text.contains(verb.summary)));
 }
 
@@ -284,46 +247,26 @@ fn an_exit_is_the_status_a_harness_reads() {
 }
 
 #[test]
-fn serve_takes_its_limits_and_the_command_that_starts_an_agent() {
-    let view = Hosting {
-        port: 0,
-        workers: 1,
-        runs: 30,
-        every: 5,
-        command: Vec::new(),
-    };
-    assert!(matches!(invoked(&[SERVE]), Invocation::Host(hosting) if hosting == view));
-    let given = [
-        SERVE,
-        "--port",
-        "8080",
-        "--workers",
-        "3",
-        "--runs",
-        "9",
-        "--every",
-        "2",
-        "--",
-        "agent",
-        "--prompt",
-        "{brief}",
-    ];
-    let scheduled = Hosting {
-        port: 8080,
-        workers: 3,
-        runs: 9,
-        every: 2,
-        command: ["agent", "--prompt", "{brief}"].map(str::to_owned).to_vec(),
-    };
-    assert!(matches!(invoked(&given), Invocation::Host(hosting) if hosting == scheduled));
-    for (flag, value) in [("--workers", "0"), ("--runs", "none"), ("--every", "0")] {
+fn serve_takes_a_port_and_how_often_to_look() {
+    let given = Hosting { port: 0, every: 3 };
+    assert!(matches!(invoked(&[SERVE]), Invocation::Host(hosting) if hosting == given));
+    let chosen = Hosting { port: 8080, every: 2 };
+    let words = [SERVE, "--port", "8080", "--every", "2"];
+    assert!(matches!(invoked(&words), Invocation::Host(hosting) if hosting == chosen));
+    assert!(matches!(parse_with(&PROBES, &line(&[SERVE])), Invocation::Host(hosting) if hosting == given));
+    for (flag, value) in [
+        ("--port", "65536"),
+        ("--port", "eighty"),
+        ("--every", "0"),
+        ("--every", "-1"),
+    ] {
         let refused = said_by(&VERBS, &[SERVE, flag, value]);
-        assert_eq!(refused.exit, Exit::Failed, "{flag}");
+        assert_eq!(refused.exit, Exit::Failed, "{flag} {value}");
         assert!(refused.text.contains(value), "{}", refused.text);
     }
     let help = said_by(&VERBS, &[SERVE, "--help"]);
     assert!(
-        help.text.contains(HOSTING) && help.text.contains("--workers <workers>") && help.text.contains("{file}"),
+        help.text.contains(HOSTING) && help.text.contains("--port <port>") && help.text.contains("--every <every>"),
         "{}",
         help.text
     );

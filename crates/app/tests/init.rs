@@ -2,7 +2,7 @@ use std::error::Error;
 use std::fs;
 use std::path::Path;
 
-use hypha_app::{Arguments, CLI_LEASE_SECONDS, Call, INIT, INSTRUCTIONS, SETUP, Setting, perform};
+use hypha_app::{Arguments, BRIEFED, CLI_LEASE_SECONDS, Call, INIT, INSTRUCTIONS, SETUP, Setting, perform};
 use hypha_domain::answers::Code;
 use hypha_domain::health::dotted;
 use hypha_store::sqlite;
@@ -12,6 +12,7 @@ fn setting(name: &str) -> Result<Setting, Box<dyn Error>> {
     Ok(Setting {
         directory: fresh!(name)?,
         agent: Some("a".to_owned()),
+        role: None,
         lease: CLI_LEASE_SECONDS,
     })
 }
@@ -43,8 +44,9 @@ fn init_names_the_project_and_its_store_and_says_how_to_put_an_agent_to_work() -
         dotted(sqlite())
     );
     assert_eq!(answer, head);
-    assert!(SETUP.contains("\n  hypha add goal \"<what success means>\" --criterion \"<how to tell>\"\n"));
-    assert!(SETUP.contains("\n  hypha work <name> -- "));
+    assert!(SETUP.contains("\n  hypha serve\n"));
+    assert!(SETUP.contains("\n  hypha add goal \"<the target>\" --criterion \"<how to tell that it is reached>\""));
+    assert!(SETUP.contains("\n  hypha drive --command "));
     assert_eq!(written(&setting.directory)?, [".hypha"]);
     Ok(())
 }
@@ -60,9 +62,16 @@ fn init_leaves_the_instructions_a_project_gives_its_agents_as_they_are() -> Resu
 }
 
 #[test]
-fn the_instructions_of_the_server_send_an_agent_with_a_brief_to_its_brief() {
+fn the_instructions_of_the_server_send_an_agent_without_a_brief_through_the_steps_of_one_that_drives_itself() {
     assert!(INSTRUCTIONS.starts_with("Hypha holds this project's tasks and knowledge"));
-    assert!(INSTRUCTIONS.contains("the brief says what to do and how to end: follow it"));
+    assert!(INSTRUCTIONS.contains("call orient first, claim with next before you work"));
+    assert!(INSTRUCTIONS.contains("finish with conclude and at least one finding"));
+}
+
+#[test]
+fn the_words_for_a_briefed_agent_send_it_to_its_brief_and_name_its_tools() {
+    assert!(BRIEFED.contains("Your brief says what to do and how to end: follow it."));
+    assert!(BRIEFED.ends_with("These tools are all your role may call."));
 }
 
 #[test]

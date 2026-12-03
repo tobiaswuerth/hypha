@@ -136,6 +136,7 @@ fn five_agents_racing_for_thirty_tasks_claim_each_exactly_once() -> Result<(), F
     let setting = Setting {
         directory: folder,
         agent: None,
+        role: None,
         lease: CLI_LEASE_SECONDS,
     };
     assert_eq!(integrity(&setting)?, ["ok"]);

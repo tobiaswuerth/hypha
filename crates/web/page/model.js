@@ -3,14 +3,15 @@
 /** @typedef {import('./types.js').Claim} Claim */
 /** @typedef {import('./types.js').Checkpoint} Checkpoint */
 /** @typedef {import('./types.js').Change} Change */
+/** @typedef {import('./types.js').Job} Job */
+/** @typedef {import('./types.js').Run} Run */
 /** @typedef {GraphNode & { claim: Claim }} Held */
 /** @typedef {string | { id: string }} Piece */
-/** @typedef {{ label: string, subject: Piece[], command: string }} Need */
+/** @typedef {{ label: string, subject: Piece[], command: string, question: string }} Need */
 /** @typedef {{ task: Held, lease: string, lapsed: boolean, note: string }} Work */
-/** @typedef {{ command: string, since: string, stopping: boolean }} Running */
+/** @typedef {{ doing: string, job: number, since: string, stopping: boolean }} Running */
 /** @typedef {{ name: string, seen: string, quiet: boolean, work: Work[], run: Running | null }} Worker */
-/** @typedef {{ name: string, label: string, tasks: GraphNode[] }} Lane */
-/** @typedef {{ goal: GraphNode | null, settled: number, total: number, lanes: Lane[] }} Board */
+/** @typedef {{ n: number, label: string, node: string, state: string, hint: string }} Shift */
 /** @typedef {{ kind: string, label: string, on: boolean }} Tab */
 /** @typedef {{ node: GraphNode, flags: string[] }} Row */
 /** @typedef {{ change: Change, title: string }} Event */
@@ -22,12 +23,6 @@ export const DAY = 86_400;
 export const MILLISECONDS = 1000;
 export const USUAL_PRIORITY = 2;
 export const KINDS = ['finding', 'hypothesis', 'decision', 'question', 'summary', 'hint'];
-export const LANES = [
-  { name: 'ready', label: 'Ready' },
-  { name: 'working', label: 'Working' },
-  { name: 'blocked', label: 'Blocked' },
-  { name: 'settled', label: 'Done' },
-];
 export const CLOSED = [
   'met',
   'dropped',
@@ -119,11 +114,13 @@ export function needs(snapshot) {
       label: 'QUESTION',
       subject: pieces(`${node.id} "${node.title}" asked by ${node.author}`),
       command: `hypha add decision "<answer>" --link answers:${node.id}`,
+      question: node.id,
     }));
   const concerns = snapshot.concerns.map((concern) => ({
     label: concern.trouble,
     subject: pieces(concern.subject),
     command: concern.command,
+    question: '',
   }));
   return [...asked, ...concerns];
 }
@@ -170,6 +167,8 @@ export function workers(snapshot) {
     }
   }
   const runs = new Map(snapshot.runs.map((run) => [run.name, run]));
+  const jobs = new Map(snapshot.jobs.filter((job) => job.endedAt === 0).map((job) => [job.name, job]));
+  const past = new Set(snapshot.jobs.filter((job) => job.endedAt > 0).map((job) => job.name));
   for (const run of snapshot.runs) {
     if (!last.has(run.name)) {
       last.set(run.name, run.startedAt);
@@ -187,14 +186,13 @@ export function workers(snapshot) {
           note: noted(notes.get(task.id), now),
         }));
       const run = runs.get(name);
-      const running =
-        run === undefined
-          ? null
-          : { command: run.command, since: `started ${ago(now - run.startedAt)} ago`, stopping: run.stop };
+      const running = run === undefined ? null : ran(run, jobs.get(name), now);
       const quiet = now - when > DAY && work.length === 0 && running === null;
       return { name, seen: `last call ${ago(now - when)} ago`, quiet, work, run: running };
     })
-    .filter((worker) => worker.name !== HUMAN || worker.work.length > 0);
+    .filter(
+      (worker) => worker.work.length > 0 || worker.run !== null || !(worker.name === HUMAN || past.has(worker.name)),
+    );
 }
 
 /** @param {Snapshot} snapshot */
@@ -234,61 +232,6 @@ export function lane(task, blocked) {
     return 'working';
   }
   return blocked.has(task.id) ? 'blocked' : 'ready';
-}
-
-/**
- * @param {Snapshot} snapshot
- * @returns {GraphNode[]}
- */
-export function ranked(snapshot) {
-  const rank = (/** @type {GraphNode} */ task) => {
-    const place = snapshot.ready.indexOf(task.id);
-    return place < 0 ? snapshot.ready.length : place;
-  };
-  return snapshot.nodes
-    .filter((node) => node.kind === 'task')
-    .sort(
-      (one, other) => rank(one) - rank(other) || one.priority - other.priority || one.createdSeq - other.createdSeq,
-    );
-}
-
-/**
- * @param {Snapshot} snapshot
- * @returns {Board[]}
- */
-export function boards(snapshot) {
-  const nodes = new Map(snapshot.nodes.map((node) => [node.id, node]));
-  const parts = snapshot.links.filter((link) => link.relation === 'part_of');
-  const parents = new Map(parts.map((link) => [link.source, link.target]));
-  const blocked = new Set(snapshot.blocked.map((one) => one.task));
-  /** @type {Map<string, GraphNode[]>} */
-  const groups = new Map();
-  for (const task of ranked(snapshot)) {
-    const goal = goalOf(task.id, parents, nodes);
-    groups.set(goal, [...(groups.get(goal) ?? []), task]);
-  }
-  /**
-   * @param {GraphNode | null} goal
-   * @param {GraphNode[]} members
-   * @returns {Board}
-   */
-  const board = (goal, members) => ({
-    goal,
-    settled: members.filter((task) => CLOSED.includes(task.status)).length,
-    total: members.length,
-    lanes: LANES.map(({ name, label }) => ({
-      name,
-      label,
-      tasks: members.filter((task) => lane(task, blocked) === name),
-    })),
-  });
-  const closed = (/** @type {GraphNode} */ goal) => Number(CLOSED.includes(goal.status));
-  const goals = snapshot.nodes
-    .filter((node) => node.kind === 'goal')
-    .sort((one, other) => closed(one) - closed(other) || one.createdSeq - other.createdSeq);
-  const made = goals.map((goal) => board(goal, groups.get(goal.id) ?? []));
-  const loose = groups.get('');
-  return loose === undefined ? made : [...made, board(null, loose)];
 }
 
 /**
@@ -351,4 +294,56 @@ export function activity(snapshot, actor) {
 /** @param {Snapshot} snapshot */
 export function signature(snapshot) {
   return JSON.stringify({ ...snapshot, now: Math.floor(snapshot.now / MINUTE) });
+}
+
+/**
+ * @param {Run} run
+ * @param {Job | undefined} job
+ * @param {number} now
+ * @returns {Running}
+ */
+export function ran(run, job, now) {
+  const since = `started ${ago(now - run.startedAt)} ago`;
+  if (job === undefined) {
+    return { doing: 'starts', job: 0, since, stopping: run.stop };
+  }
+  return { doing: `${job.role} ${job.node}`.trim(), job: job.n, since, stopping: run.stop };
+}
+
+/** @param {Snapshot} snapshot */
+export function driving(snapshot) {
+  const { drive } = snapshot;
+  const line = `${drive.agents} at once · ${drive.spent} of ${drive.runs} runs spent`;
+  const said = drive.said === '' ? '' : `${clock(drive.saidAt)} ${drive.said}`;
+  return { on: drive.on, state: drive.on ? 'on' : 'paused', line, said };
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @returns {Shift[]}
+ */
+export function shifts(snapshot) {
+  const running = new Set(snapshot.runs.map((run) => run.name));
+  return snapshot.jobs.map((job) => {
+    const label = `#${job.n} ${job.name} · ${job.role}`;
+    if (job.endedAt > 0) {
+      const state = `${job.result} after ${ago(job.endedAt - job.startedAt)}`;
+      return { n: job.n, label, node: job.node, state, hint: job.ending };
+    }
+    const state = running.has(job.name) ? `running for ${ago(snapshot.now - job.startedAt)}` : 'ended without a word';
+    return { n: job.n, label, node: job.node, state, hint: '' };
+  });
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @param {string} wanted
+ * @returns {{ goals: GraphNode[], chosen: GraphNode | null }}
+ */
+export function aims(snapshot, wanted) {
+  const closed = (/** @type {GraphNode} */ goal) => Number(CLOSED.includes(goal.status));
+  const goals = snapshot.nodes
+    .filter((node) => node.kind === 'goal')
+    .sort((one, other) => closed(one) - closed(other) || one.createdSeq - other.createdSeq);
+  return { goals, chosen: goals.find((goal) => goal.id === wanted) ?? goals[0] ?? null };
 }

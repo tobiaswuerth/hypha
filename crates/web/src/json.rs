@@ -1,7 +1,8 @@
-use hypha_app::Snapshot;
+use hypha_app::{Arguments, Drive, Given, Role, Snapshot, Traced};
+use hypha_domain::answers::{Code, Failure};
 use hypha_domain::audit::Concern;
 use hypha_domain::render::agenda::Blocked;
-use hypha_domain::values::{Agent, Change, Checkpoint, Claim, Lease, Link, Node, Run};
+use hypha_domain::values::{Agent, Change, Checkpoint, Claim, Job, Lease, Link, Node, Run};
 use serde_json::{Value, json};
 
 #[must_use]
@@ -21,6 +22,8 @@ pub fn pictured(snapshot: &Snapshot) -> Value {
         "concerns": snapshot.concerns.iter().map(concern).collect::<Vec<Value>>(),
         "planner": snapshot.planner.as_ref().map(lease),
         "runs": snapshot.runs.iter().map(run).collect::<Vec<Value>>(),
+        "jobs": snapshot.jobs.iter().map(job).collect::<Vec<Value>>(),
+        "drive": drive(&snapshot.drive, snapshot.spent),
     })
 }
 
@@ -30,6 +33,9 @@ fn node(node: &Node) -> Value {
         "kind": node.kind.name(),
         "status": node.status.name(),
         "title": node.title,
+        "body": node.body,
+        "criterion": node.criterion,
+        "refs": node.refs,
         "area": node.area,
         "priority": node.priority,
         "author": node.author,
@@ -101,4 +107,75 @@ fn concern(concern: &Concern) -> Value {
 
 fn lease(lease: &Lease) -> Value {
     json!({ "owner": lease.owner, "until": lease.until })
+}
+
+fn job(job: &Job) -> Value {
+    json!({
+        "n": job.n,
+        "name": job.name,
+        "role": job.profile,
+        "node": job.node,
+        "startedAt": job.started_at,
+        "endedAt": job.ended_at,
+        "ending": job.ending,
+        "result": job.result,
+    })
+}
+
+fn drive(drive: &Drive, spent: usize) -> Value {
+    json!({
+        "on": drive.on,
+        "agents": drive.agents,
+        "runs": drive.runs,
+        "spent": spent,
+        "command": drive.command,
+        "model": drive.model,
+        "said": drive.said,
+        "saidAt": drive.said_at,
+    })
+}
+
+#[must_use]
+pub fn role(role: &Role) -> Value {
+    json!({
+        "name": role.profile.name,
+        "summary": role.profile.summary,
+        "when": role.profile.when,
+        "model": role.model,
+        "arguments": role.arguments,
+        "actions": role.actions.join(", "),
+        "prompt": role.prompt,
+        "edited": role.edited,
+    })
+}
+
+#[must_use]
+pub fn traced(read: &Traced) -> Value {
+    json!({ "text": read.text, "next": read.next, "more": read.more })
+}
+
+pub fn arguments(given: &Value) -> Result<Arguments, Failure> {
+    let mut arguments = Arguments::default();
+    let Some(object) = given.as_object() else {
+        return Ok(arguments);
+    };
+    for (name, value) in object {
+        let taken = match value {
+            Value::String(text) => Given::Text(text.clone()),
+            Value::Bool(flag) => Given::Flag(*flag),
+            Value::Number(number) if number.is_i64() => Given::Number(number.as_i64().unwrap_or_default()),
+            Value::Array(items) if items.iter().all(Value::is_string) => {
+                Given::List(items.iter().filter_map(Value::as_str).map(str::to_owned).collect())
+            }
+            _ => {
+                let message = format!(
+                    "{name} is {value}, which no parameter takes: pass a string, a whole number, true or false, or a \
+                     list of strings"
+                );
+                return Err(Failure::new(Code::Argument, message));
+            }
+        };
+        arguments.insert(name, taken);
+    }
+    Ok(arguments)
 }

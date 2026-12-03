@@ -5,18 +5,29 @@ mod supervise;
 use std::env;
 use std::hash::{BuildHasher, RandomState};
 use std::io::{self, Write};
+use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use fleet::pulse;
-use hypha_app::{CLI_LEASE_SECONDS, Call, MCP_LEASE_SECONDS, Setting, briefed, perform, supervise, work};
-use hypha_cli::{Exit, Invocation, Message, answer, parse};
+use hypha_app::{
+    CLI_LEASE_SECONDS, Call, Failure, MCP_LEASE_SECONDS, Order, SERVE, Setting, WORK, enlist, outside, perform,
+    snapshot, work,
+};
+use hypha_cli::{Exit, Hosting, Invocation, Message, answer, parse};
 use hypha_mcp::serve;
 use hypha_web::open;
-use launch::launcher;
+use launch::this;
 use supervise::Os;
 
 const AGENT: &str = "HYPHA_AGENT";
+const ROLE: &str = "HYPHA_ROLE";
+const HOME: &str = "HYPHA_HOME";
+#[cfg(windows)]
+const USER: &str = "USERPROFILE";
+#[cfg(not(windows))]
+const USER: &str = "HOME";
+const PROJECTS: &str = "projects";
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = env::args_os()
@@ -25,55 +36,17 @@ fn main() -> ExitCode {
     let message = match parse(&arguments) {
         Invocation::Say(message) => message,
         Invocation::Mcp => answer(serve(setting(MCP_LEASE_SECONDS), now, entropy).map(|()| "")),
-        Invocation::Web(port) => {
-            let opened = open(setting(CLI_LEASE_SECONDS).directory, port, now, entropy, launcher());
-            answer(opened.and_then(|web| {
-                announce(&format!(
-                    "hypha web: open {} in your browser; stop it there or with Ctrl+C\n",
-                    web.address()
-                ));
-                web.serve()
-            }))
-        }
-        Invocation::Host(hosting) => {
-            let checked = if hosting.command.is_empty() {
-                Ok(())
-            } else {
-                briefed(&hosting.command)
-            };
-            let opened = checked.and_then(|()| {
-                open(
-                    setting(CLI_LEASE_SECONDS).directory,
-                    hosting.port,
-                    now,
-                    entropy,
-                    launcher(),
-                )
-            });
-            answer(opened.and_then(|web| {
-                announce(&format!(
-                    "hypha serve: open {} in your browser; stop it there or with Ctrl+C\n",
-                    web.address()
-                ));
-                match pulse(&hosting) {
-                    Some(pulse) => web.pulsed(pulse),
-                    None => web.serve(),
-                }
-            }))
-        }
-        Invocation::Supervise(name, command) => {
-            answer(supervise(&setting(CLI_LEASE_SECONDS), &name, &command, &Os::default()))
-        }
+        Invocation::Host(hosting) => answer(hosted(&hosting)),
         Invocation::Work(name, task, command) => {
-            let worked = work(
-                &setting(CLI_LEASE_SECONDS),
-                &name,
-                task.as_deref(),
-                &command,
-                &Os::default(),
-                entropy(),
-            );
-            answer(worked)
+            let order = Order {
+                name,
+                task,
+                command,
+                hypha: this(),
+                entropy: entropy(),
+            };
+            let human = setting(CLI_LEASE_SECONDS);
+            answer(outside(&human, WORK).and_then(|()| work(&human, &order, &Os::default())))
         }
         Invocation::Run(verb, given) => {
             let call = Call::new(setting(CLI_LEASE_SECONDS), now(), entropy(), given);
@@ -83,6 +56,27 @@ fn main() -> ExitCode {
     say(&message)
 }
 
+fn hosted(hosting: &Hosting) -> Result<String, Failure> {
+    let human = setting(CLI_LEASE_SECONDS);
+    outside(&human, SERVE)?;
+    let registry = registry();
+    if let Ok(seen) = snapshot(&human.directory, now()) {
+        enlist(&registry, &seen.project)?;
+    }
+    let web = open(human.directory, registry.clone(), hosting.port, now, entropy)?;
+    announce(&format!(
+        "hypha serve: open {} in your browser; stop it there or with Ctrl+C\n",
+        web.address()
+    ));
+    web.pulsed(pulse(hosting, registry))
+}
+
+fn registry() -> PathBuf {
+    let given = env::var_os(HOME).map(PathBuf::from);
+    let usual = env::var_os(USER).map(|home| PathBuf::from(home).join(".config").join("hypha"));
+    given.or(usual).unwrap_or_default().join(PROJECTS)
+}
+
 fn announce(text: &str) {
     let mut out = io::stdout();
     let told = out.write_all(text.as_bytes()).and_then(|()| out.flush());
@@ -90,9 +84,11 @@ fn announce(text: &str) {
 }
 
 fn setting(lease: i64) -> Setting {
+    let named = |variable: &str| env::var(variable).ok().filter(|value| !value.is_empty());
     Setting {
         directory: env::current_dir().unwrap_or_default(),
-        agent: env::var(AGENT).ok().filter(|name| !name.is_empty()),
+        agent: named(AGENT),
+        role: named(ROLE),
         lease,
     }
 }

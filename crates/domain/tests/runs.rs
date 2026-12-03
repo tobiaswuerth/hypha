@@ -23,9 +23,6 @@ fn each_answer_about_a_run_names_the_command_that_goes_on() {
         "a runs already: agent, started 5 min ago: hypha stop a ends it, or pick another name"
     );
     assert_eq!(running("a", "agent"), "running a: agent (hypha stop a ends it)\n");
-    assert_eq!(
-        asked("a"),
-        "asked a's run to stop: hypha run ends its command within seconds\n"
-    );
-    assert_eq!(absent("a"), "no run of a: hypha run a -- <command> starts one");
+    assert_eq!(asked("a"), "asked a's run to stop: its command ends within seconds\n");
+    assert_eq!(absent("a"), "no run of a: hypha status lists the agents that run");
 }

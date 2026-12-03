@@ -1,5 +1,5 @@
 use crate::statuses::Status;
-use crate::values::{Job, Node};
+use crate::values::{Checkpoint, Job, Node, Operation};
 
 pub const MOST_ATTEMPTS: usize = 2;
 pub const MOST_ENDING_CHARS: usize = 400;
@@ -12,16 +12,22 @@ pub enum Yield {
     Nothing,
     Planned,
     Unplanned,
+    Reviewed,
+    Unreviewed,
 }
 
-pub const YIELDS: [Yield; 6] = [
+pub const YIELDS: [Yield; 8] = [
     Yield::Concluded,
     Yield::Dropped,
     Yield::Returned,
     Yield::Nothing,
     Yield::Planned,
     Yield::Unplanned,
+    Yield::Reviewed,
+    Yield::Unreviewed,
 ];
+
+pub const FRUITLESS: [Yield; 2] = [Yield::Nothing, Yield::Returned];
 
 impl Yield {
     #[must_use]
@@ -33,6 +39,8 @@ impl Yield {
             Self::Nothing => "nothing",
             Self::Planned => "planned",
             Self::Unplanned => "unplanned",
+            Self::Reviewed => "reviewed",
+            Self::Unreviewed => "unreviewed",
         }
     }
 }
@@ -53,6 +61,20 @@ pub const fn of_plan(added: usize) -> Yield {
 }
 
 #[must_use]
+pub const fn of_review(settled: usize) -> Yield {
+    if settled == 0 {
+        Yield::Unreviewed
+    } else {
+        Yield::Reviewed
+    }
+}
+
+#[must_use]
+pub const fn judges(operation: Operation) -> bool {
+    matches!(operation, Operation::Verify | Operation::Retract)
+}
+
+#[must_use]
 pub fn ending(how: &str) -> String {
     how.trim().chars().take(MOST_ENDING_CHARS).collect()
 }
@@ -60,8 +82,16 @@ pub fn ending(how: &str) -> String {
 #[must_use]
 pub fn fruitless(jobs: &[Job], task: &str) -> usize {
     jobs.iter()
-        .filter(|job| job.node == task && job.result == Yield::Nothing.name())
+        .filter(|job| job.node == task && FRUITLESS.iter().any(|yielded| job.result == yielded.name()))
         .count()
+}
+
+#[must_use]
+pub fn told(checkpoints: &[Checkpoint]) -> Vec<&Checkpoint> {
+    let mut kept: Vec<&Checkpoint> = checkpoints.iter().filter(|left| !left.late).collect();
+    kept.sort_by_key(|left| left.seq);
+    let from = kept.len().saturating_sub(MOST_ATTEMPTS);
+    kept.split_off(from)
 }
 
 #[must_use]

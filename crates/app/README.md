@@ -5,20 +5,23 @@ from or held to.
 
 ## Inputs & outputs
 
-- In: a `Call`: the `Setting` the binary read once (folder, agent name, the interface's claim `lease`), the actor,
+- In: a `Call`: the `Setting` the binary read once (folder, agent name, the role of the run the agent is in, the
+  interface's claim `lease`), the actor,
   whether it is named, its session, `now`, an `entropy` value and the `Arguments`.
 - Out: the answer as text, or a `Failure` whose message names the fix; the store's writes.
 
 ## Core functionality
 
-- `VERBS` lists every verb: name, summary, whether agents get it as a tool, its `Tail`, its `Opening` (create the
+- `VERBS` (14 verbs; `verb(name)` finds one) lists every verb: name, summary, whether agents get it as a tool, its `Tail`, its `Opening` (create the
   store or find it), its `Parameter`s and the function that runs it. Each verb lives in `verbs/<name>.rs`.
 - A `Parameter` has a name, a summary, a `Form` (`Text`, `Number`, `Flag`, `List`, `Choice`) and may be positional
   or required; `const fn` builders make one: `Parameter::text("id", "...").positional().required()`.
 - `perform` refuses `all` as the actor (domain `caller`) and checks the `Arguments` against the parameters (an
   unknown name, a missing required one, a wrong form, a value outside a choice or a negative number is refused with
   code `argument`, naming the parameter and its summary; a text is read as a number, a flag or a one-item list where
-  the parameter takes one), opens or creates the store, and runs the verb in one write transaction.
+  the parameter takes one), opens or creates the store, and runs the verb in one write transaction. Inside a run with a
+  role (`Setting.role`), `admitted` first refuses every verb that is not an agent verb or not among the role's
+  actions (code `refused`, naming what the run may call); `outside` refuses `serve` and `work` there.
 - The tail: after an `Appended` verb, in the verb's write transaction, it renews the actor's claims of this session,
   records the call, computes the delta, moves the actor's cursor to the newest change it read and acknowledges the
   hints it showed. The delta follows the answer under `SINCE YOUR LAST CALL`. An `Inline` verb (`orient`, `status`)
@@ -32,31 +35,45 @@ from or held to.
   first call; then the changes of others since the cursor (domain `render::delta`).
 - `Call::new` makes a command-line call: the actor is `HYPHA_AGENT`, else `HUMAN`, in session 0. `in_session` makes
   it a served call: the session, and the nickname as actor when unnamed.
-- `init` creates the store and answers with the project, the store and its concerns, and how to put an agent to
-  work (`SETUP`). It writes nothing but the store. `INSTRUCTIONS` is what the MCP server tells an agent: to follow
-  its brief when Hypha started it with one, and else the steps of an agent that drives itself.
-- `supervise` watches the command of `hypha run`: `begin` records the run under a name an agent may act under, or
-  refuses one that runs, then the binary's `Process` starts the command; each beat polls it, extends the record with
-  `beat` and ends the command when `stop` asked; `finish` removes the record however the command ended. The verb
-  `stop` sets the flag of a live run, so that the next beat ends its command.
-- `work` runs one job for `hypha work`. It refuses a name that cannot name a file and a command without `{brief}` or
-  `{file}` (domain `profiles`), then takes the name as `supervise` does. In one write transaction it assigns the job
-  with the verb `next`: the task given, a live claim that an earlier run of the name left, the best ready task, or
-  the planning lease. The profile follows from what the name then holds (domain `fitting`); when it holds nothing, no
-  command starts and the answer says why. It writes the brief (store `keep_brief`), starts the command with the
-  brief filled in, watches it as `supervise` does, and settles the job: a task that its agent ended stays as the
-  agent left it; a task still claimed is handed back through `conclude --release` with a checkpoint that says how
-  the run ended; a planning round is handed back as `depart` does, with the count of nodes it added. The brief's file
-  goes once the job is settled, also when the command could not start. Each job is kept in the store from its
-  assignment (`start_job`) and closed with how the command ended and what the run yielded (`end_job`, domain `jobs`).
-  When domain `asks` says so, after every second run that left the task without a result, it adds a question to the
-  human that blocks the task.
-- `cycle` is one beat of the scheduler of `hypha serve`: it has the `Starter` reap what ended, takes the `tick`, and
-  for a `Start` has the `Starter` start `hypha work` for each slot in the project's folder, saying who started and who
-  did not. A pause and a failure are said once, until something else happens. `tick` reads the live runs, the tasks
-  ready for a free slot, whether planning is due (`plannable`: a goal without an open task, or nothing ready and news
-  since the last round) and the runs since the server started, and lets domain `schedule` decide. A `Schedule` holds
-  the limits, the start of the server, the path of the binary and the command.
+- `init` creates the store and answers with the project, the store and its concerns, and how to put agents to work
+  (`SETUP`: `hypha serve` and `hypha drive`). It writes nothing but the store. `INSTRUCTIONS` is what the MCP
+  server tells an agent that nobody briefed, the steps of one that drives itself; `BRIEFED` is what it tells one that
+  Hypha started for a job.
+- ``drive`` keeps the project's settings in the store: how many agents work at once (``--agents``), how many runs one
+  start may spend (``--runs``), the ``--command`` that starts an agent for one job (it needs ``{brief}`` or
+  ``{file}``) and the ``--model`` for ``{model}``. ``--start`` needs a command that every role can fill, drops a
+  lapsed planning lease and starts the count of runs afresh; ``--pause`` stops further starts; both together are
+  refused. The answer is the state, the command, the model and what the scheduler said last.
+- A role is the built-in profile (domain ``profiles``) unless ``.hypha/roles/<name>.md`` exists: ``roles`` lists them,
+  ``keep`` writes one (its actions must be agent verbs), ``reset`` removes the file, ``fillable`` checks that the
+  command fits every role, and ``filling`` takes the role's model, else the project's.
+- ``begin`` records a run under a name an agent may act under, or refuses one that runs; ``beat`` renews the run's
+  claims by the setting's lease, extends a planning lease the run holds and answers whether ``stop`` asked for the end;
+  ``finish`` removes the record. The binary's ``Process`` starts the command (with the role and a ``Trace`` that
+  keeps what it writes), is polled, and ends it when a beat says so. The verb ``stop`` sets the flag of a live run.
+- ``work`` runs one job for ``hypha work``, from an ``Order`` (name, task, command, the binary's path, entropy). It
+  refuses a name that cannot name a file, a command without ``{brief}`` or ``{file}``, and a command that a role
+  cannot fill, then takes the name as ``begin`` does. In one write transaction it assigns the job: a pending review
+  (``review::pending``: a stated finding of a settled task that no review job was started for after the finding was
+  created) unless the order names a task or the name holds a live claim, else the verb ``next``: the task given, the
+  claim the name holds, the best ready task, or the planning lease, which makes a planning round, or a rethinking
+  one when an open goal has tasks and all are settled. When the name holds nothing, no command starts and the answer
+  says why. It writes the brief and the tools file, fills the command (the order's, else the project's), starts it
+  with a trace, watches it and settles the job: a task that its agent ended stays as the agent left it, a task still
+  claimed is handed back through ``conclude --release`` with a checkpoint; a review counts the verified and
+  retracted findings of the name; a planning round counts the nodes added and the statuses changed and closes the
+  planning lease at the planner's own last change. The brief and tools files go once the job is settled. Each job is
+  kept in the store from its assignment (``start_job``) and closed with how the command ended and what the run yielded
+  (``end_job``, domain ``jobs``). When domain ``asks`` says so, after every second run that left the task without a
+  result, it adds a question to the human that blocks the task.
+- ``round`` is one beat of the scheduler of ``hypha serve``: it has the ``Starter`` reap what ended, then ``cycle`` for
+  every project of the registry (``known``, ``enlist``, ``delist``), and says each notice once in ``Rounds.last``. A
+  project whose store is missing is taken off the list; any other failure is only said. ``cycle`` reads the
+  project's ``Drive`` (off means nothing), takes the ``tick`` and for a ``Start`` has the ``Starter`` run
+  ``hypha work a<N>`` in the project's folder, saying who started and who did not; what it said is kept in the
+  settings (``said``, ``said_at``). ``tick`` reads the live runs, the ready tasks, whether a review is pending, whether
+  planning is due (``plannable``: a goal without an open task, or, with nothing ready, no review pending and no run
+  live, news since the last round) and the runs since the start, and lets domain ``schedule`` decide.
 - `orient` reads the actor's claims with their last checkpoint (late ones aside) and the nodes derived from them
   since the claim, questions to the actor, active hints, open goals with their tasks, live claims of others with
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain
@@ -114,8 +131,8 @@ from or held to.
 - For the web view, `snapshot` reads a project as a `Snapshot` in one read-only transaction: the project and store,
   the time, the newest seq, every node and link, the agents, the last checkpoint of each claimed task, the newest
   `MOST_CHANGES` (200) changes newest first, the ready tasks as the human would get them, the blocked tasks with
-  their blockers, the human's concerns of the audit, the planning lease and the live runs; `vacant` refuses a name
-  that runs. `detail` answers for a node what `show`
+  their blockers, the human's concerns of the audit, the planning lease, the live runs, the newest `MOST_JOBS` (100) jobs, the `Drive` and the runs spent since its start;
+  `trace` reads what a job's command wrote from an offset. `detail` answers for a node what `show`
   answers with `provenance`, also without writing. Neither registers a caller nor moves a cursor.
 
 ## Notes
@@ -125,4 +142,5 @@ from or held to.
   tail is not `Without`, such as `status`, which shows the human's. It may not claim, checkpoint or conclude: the
   human claims with `HYPHA_AGENT=human`.
 - `CLI_LEASE_SECONDS` (3,600) and `MCP_LEASE_SECONDS` (900) are the claim lengths the binary puts in the `Setting`;
-  `MCP` is the command that serves MCP, `WEB` the one that serves the web view.
+  `MCP` is the command that serves MCP, `SERVE` the one that serves the view and the scheduler, `WORK` the one
+  that runs a job.

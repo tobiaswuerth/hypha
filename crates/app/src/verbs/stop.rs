@@ -4,13 +4,13 @@ use hypha_store::Ledger;
 
 use crate::table::{Context, Opening, Parameter, Tail, Verb};
 
-const NAME: Parameter = Parameter::text("name", "the agent whose run to end, as hypha run named it")
+const NAME: Parameter = Parameter::text("name", "the agent whose run to end, like a7")
     .positional()
     .required();
 
 pub const STOP: Verb = Verb {
     name: "stop",
-    summary: "End the command that hypha run started for an agent",
+    summary: "End the command of an agent that hypha work started",
     agents: false,
     tail: Tail::Without,
     opening: Opening::Find,
