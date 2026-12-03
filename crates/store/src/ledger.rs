@@ -6,7 +6,7 @@ use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
-use hypha_domain::values::{Agent, Change, Checkpoint, Claim, Lease, Link, Node, Operation};
+use hypha_domain::values::{Agent, Change, Checkpoint, Claim, Lease, Link, Node, Operation, Run};
 use rusqlite::types::Type;
 use rusqlite::{Connection, ErrorCode, OpenFlags, OptionalExtension, Params, Row, Transaction, TransactionBehavior};
 
@@ -192,6 +192,16 @@ pub fn agent(row: &Row<'_>) -> rusqlite::Result<Agent> {
         seen: row.get("seen")?,
         last_at: row.get("last_at")?,
         session: unsigned(row.get("session")?),
+    })
+}
+
+pub fn supervised(row: &Row<'_>) -> rusqlite::Result<Run> {
+    Ok(Run {
+        name: row.get("name")?,
+        command: row.get("command")?,
+        started_at: row.get("started_at")?,
+        until: row.get("until")?,
+        stop: row.get("stop")?,
     })
 }
 

@@ -5,6 +5,7 @@ mod layout;
 mod ledger;
 mod links;
 mod nodes;
+mod runs;
 mod search;
 mod site;
 

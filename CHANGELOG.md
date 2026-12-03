@@ -10,6 +10,10 @@ What changed for users, newest first.
   refuses an edit while the agent holds no live claim, and the end of a turn after ten minutes without a checkpoint,
   each time with the command that clears it. A refusal exits with 2, and an agent without `HYPHA_AGENT` passes.
 - Every command that one of Hypha's rules refuses now exits with 2, other failures with 1.
+- `hypha run <name> -- <command>` starts an agent in your terminal under that name and watches it; `hypha stop <name>`
+  ends its command from anywhere within seconds. A second run of a name is refused, with how to end the first. The
+  store gains a table for runs the first time this version opens it; an older version still running then asks to be
+  upgraded, so restart the agents after installing.
 - When an agent's MCP session ends, its planning lease ends with it: a round in which it recorded nothing goes to
   the next agent at once, instead of blocking planning for ten minutes.
 - The tools say that a finding given to `conclude` holds at most 120 characters, and that `answers:<question>` links

@@ -64,7 +64,8 @@ A lease is a lock with a time limit that its holder renews, so the lock of a cra
 anyone detecting the crash. [doi:10.1145/74850.74870](https://doi.org/10.1145/74850.74870)
 
 **Hypha:** a claim is a lease, renewed by every call and the MCP heartbeat; a dead agent's tasks free themselves, with
-no server to notice.
+no server to notice. So is the record of `hypha run`, which beats each second: a run whose watcher died gives its
+name up after 30 seconds.
 
 ### The Chubby lock service for loosely-coupled distributed systems (Burrows, 2006)
 
@@ -388,6 +389,13 @@ steer. [doi:10.1145/302979.303030](https://doi.org/10.1145/302979.303030)
 
 **Hypha:** agents ask the human with questions, the human steers with hints that reach agents in their next answer,
 and `status` lists what needs the human.
+
+### Will the agent recuse, and will it stop? Measuring LLM-agent compliance with in-band governance signals (Munirathinam, 2026)
+
+Agents asked over their own channels to withdraw complied unevenly, and a halt sent to a running agent stopped as few
+as none of them, while a harness that intercepted the loop stopped all of them. [doi:10.48550/arXiv.2606.06460](https://doi.org/10.48550/arXiv.2606.06460)
+
+**Hypha:** `hypha stop` does not ask the agent: the next beat of `hypha run` ends its process, within seconds.
 
 ### Protecting browsers from DNS rebinding attacks (Jackson et al., 2007)
 

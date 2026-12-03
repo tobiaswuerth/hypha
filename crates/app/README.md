@@ -38,6 +38,10 @@ from or held to.
 - `guard` decides for a named caller whether it may edit now, or with `--stop` end its turn: it reads the caller's
   claims with their last checkpoint and answers as domain `guard` decides, nothing to let it pass, or a `refused`
   failure with the command that clears it. An unnamed caller always passes, and the guard writes nothing.
+- `supervise` watches the command of `hypha run`: `begin` records the run under a name an agent may act under, or
+  refuses one that runs, then the binary's `Process` starts the command; each beat polls it, extends the record with
+  `beat` and ends the command when `stop` asked; `finish` removes the record however the command ended. The verb
+  `stop` sets the flag of a live run, so that the next beat ends its command.
 - `orient` reads the actor's claims with their last checkpoint (late ones aside) and the nodes derived from them
   since the claim, questions to the actor, active hints, open goals with their tasks, live claims of others with
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain

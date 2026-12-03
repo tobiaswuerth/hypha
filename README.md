@@ -95,6 +95,13 @@ one whose claim has gone ten minutes without a checkpoint. A refusal exits with 
 clears it, 0 lets the action go ahead, and any other code means the guard could not decide, so that a broken store
 never stops the work. An agent without `HYPHA_AGENT`, a person at work, always passes.
 
+`hypha run <name> -- <command>` starts an agent in the terminal you are in: it runs the command that starts your
+agent's harness, with `HYPHA_AGENT` set to the name, keeps a record of the run while it beats, and says how the
+command ended. `hypha stop <name>` ends the command from anywhere: the next beat, within seconds, ends the process,
+since asking a running agent to stop does not reliably stop it. The agent's claims stay until their leases run out,
+so that another agent can take over its tasks. Ctrl+C in that terminal ends `hypha run` together with the command it
+watches.
+
 ## Commands
 
 | Command | Answers | For |
@@ -112,6 +119,7 @@ never stops the work. An agent without `HYPHA_AGENT`, a person at work, always p
 | `hypha status` | What are the agents doing, and what needs me? | you |
 | `hypha hint` | Tell one agent or all of them what to look at | you |
 | `hypha guard` | May a named agent edit now, or with --stop end its turn? A refusal exits with 2 | you |
+| `hypha stop` | End the command that hypha run started for an agent | you |
 
 `hypha mcp` serves the agents' commands as tools over stdin and stdout, with a schema built from each command's
 parameters. Every agent's harness starts its own; it renews the agent's claims every 5 minutes while it runs. The

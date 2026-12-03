@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use hypha_app::{
     ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, CONCLUDE, Call, FIND, Form, GUARD, Given, HINT, HUMAN, INIT, NEXT,
-    ORIENT, Opening, Parameter, REVIEW, SERVE, SHOW, STATUS, Setting, Tail, UPDATE, VERBS, Verb,
+    ORIENT, Opening, Parameter, REVIEW, SERVE, SHOW, STATUS, STOP, Setting, Tail, UPDATE, VERBS, Verb,
 };
 use hypha_domain::fields::MOST_TITLE_CHARS;
 use hypha_domain::ids::ID_CHARS;
@@ -43,7 +43,7 @@ fn the_table_lists_each_verb_once_with_how_it_opens_and_tails() {
         (STATUS.opening, STATUS.tail, STATUS.agents),
         (Opening::Find, Tail::Inline, false)
     );
-    for verb in [HINT, GUARD] {
+    for verb in [HINT, GUARD, STOP] {
         assert_eq!(
             (verb.opening, verb.tail, verb.agents),
             (Opening::Find, Tail::Without, false),

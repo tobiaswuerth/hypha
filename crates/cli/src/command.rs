@@ -1,10 +1,12 @@
 use clap::builder::PossibleValuesParser;
 use clap::{Arg, ArgAction, Command, value_parser};
-use hypha_app::{Form, Parameter, SERVE, Verb, WEB};
+use hypha_app::{Form, Parameter, RUN, SERVE, Verb, WEB};
 
-use crate::{ABOUT, NAME, SERVING, VIEWING};
+use crate::{ABOUT, NAME, RUNNING, SERVING, VIEWING};
 
 pub const PORT: &str = "port";
+pub const NAMED: &str = "name";
+pub const COMMAND: &str = "command";
 
 #[must_use]
 pub fn command(verbs: &'static [Verb]) -> Command {
@@ -22,6 +24,20 @@ pub fn command(verbs: &'static [Verb]) -> Command {
         .subcommands(verbs.iter().map(subcommand))
         .subcommand(Command::new(SERVE).about(SERVING))
         .subcommand(Command::new(WEB).about(VIEWING).arg(port))
+        .subcommand(supervising())
+}
+
+fn supervising() -> Command {
+    let named = Arg::new(NAMED)
+        .required(true)
+        .help("the agent's name, which the command gets in HYPHA_AGENT");
+    let command = Arg::new(COMMAND)
+        .required(true)
+        .num_args(1..)
+        .trailing_var_arg(true)
+        .allow_hyphen_values(true)
+        .help("the command and its arguments, best after --");
+    Command::new(RUN).about(RUNNING).arg(named).arg(command)
 }
 
 fn subcommand(verb: &'static Verb) -> Command {
