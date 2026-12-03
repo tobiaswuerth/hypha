@@ -8,7 +8,7 @@ import fixture from './fixture.json' with { type: 'json' };
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 /** @typedef {{ status?: number, body?: unknown, broken?: boolean }} Reply */
 /** @typedef {{ folder?: unknown, id?: unknown, name?: unknown }} Sent */
-/** @typedef {(body: Sent) => Reply} Route */
+/** @typedef {(body: Sent) => Reply | Promise<Reply>} Route */
 /** @typedef {{ path: string, body: Sent, headers: unknown }} Called */
 /**
  * @typedef {object} Options
@@ -87,10 +87,11 @@ function fake(options = {}) {
       if (route === undefined) {
         return Promise.reject(new TypeError('Failed to fetch'));
       }
-      const reply = route(body);
-      const status = reply.status ?? 200;
-      const json = () => (reply.broken ? Promise.reject(new SyntaxError('no JSON')) : Promise.resolve(reply.body));
-      return Promise.resolve({ ok: status < FAILING, status, statusText: 'Bad Gateway', json });
+      return Promise.resolve(route(body)).then((reply) => {
+        const status = reply.status ?? 200;
+        const json = () => (reply.broken ? Promise.reject(new SyntaxError('no JSON')) : Promise.resolve(reply.body));
+        return { ok: status < FAILING, status, statusText: 'Bad Gateway', json };
+      });
     },
     /** @param {() => void} handler */
     setTimeout: (handler) => {
