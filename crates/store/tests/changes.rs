@@ -145,3 +145,15 @@ fn the_planning_lease_is_taken_when_free_expired_or_held_by_the_same_owner() -> 
     assert_eq!(read(&site, |ledger| ledger.lease("plan"))?, Some(lease("c", 1_400, 6)));
     Ok(())
 }
+
+#[test]
+fn a_planning_lease_is_dropped_only_by_its_owner() -> Result<(), Box<dyn Error>> {
+    let site = site("dropped")?;
+    let dropped = write(&site, |ledger| {
+        ledger.take_lease(&lease("b", 700, 3), 100)?;
+        Ok([ledger.drop_lease("plan", "c")?, ledger.drop_lease("plan", "b")?])
+    })?;
+    assert_eq!(dropped, [false, true]);
+    assert_eq!(read(&site, |ledger| ledger.lease("plan"))?, None);
+    Ok(())
+}

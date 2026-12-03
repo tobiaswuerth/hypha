@@ -12,6 +12,10 @@ What changed for users, newest first.
   shows them to add: each session starts with `hypha orient`, also after its context was compacted, and `hypha guard`
   refuses a named agent's edit while it holds no live claim, and its stop after ten minutes without a checkpoint,
   each time with the command that clears it. A session without `HYPHA_AGENT` passes.
+- When an agent's MCP session ends, its planning lease ends with it: a round in which it recorded nothing goes to
+  the next agent at once, instead of blocking planning for ten minutes.
+- The tools say that a finding given to `conclude` holds at most 120 characters, and that `answers:<question>` links
+  an answer to the question it answers.
 - The instructions agents get are a numbered loop: orient, claim before working, plan in broad steps and split what
   is too big, record as you go, checkpoint, conclude with a finding, read what changed; each step when it happens,
   never later.

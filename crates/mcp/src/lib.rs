@@ -29,7 +29,7 @@ pub fn serve(setting: Setting, clock: fn() -> i64, entropy: fn() -> u64) -> Resu
         entropy,
     };
     let ended = session_of(server);
-    let departed = depart(&call.setting, &call.actor, session);
+    let departed = depart(&call.setting, &call.actor, session, clock());
     drop(departed);
     ended.map_err(|error| Failure::new(Code::Protocol, format!("the MCP session ended early: {error}")))
 }

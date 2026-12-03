@@ -25,7 +25,8 @@ meanwhile.
 - The heartbeat, spawned before serving, renews the agent's claims of this session every `HEARTBEAT_SECONDS` (300),
   the first time at start; it ignores failures, such as a folder without a project yet.
 - Runs on a single-threaded `tokio` runtime and returns once stdin closes. Then it clears the agent's recorded
-  session (app `depart`), so that the next server under the same name is not warned of another process.
+  session (app `depart`), so that the next server under the same name is not warned of another process, and hands
+  back its planning lease.
 
 ## Notes
 

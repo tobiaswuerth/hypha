@@ -1,4 +1,4 @@
-use hypha_domain::planning::{PLAN, PLAN_SECONDS, Turn, fresh, turn};
+use hypha_domain::planning::{PLAN, PLAN_SECONDS, Turn, abandoned, fresh, turn};
 use hypha_domain::values::{Change, Lease, Operation};
 
 const NOW: i64 = 10_000;
@@ -54,4 +54,16 @@ fn news_are_added_goals_questions_findings_and_hints() {
     assert!(!fresh(&[change("f-0001", Operation::Edit)]));
     assert!(!fresh(&[change("zz", Operation::Add)]));
     assert!(!fresh(&[]));
+}
+
+#[test]
+fn a_round_is_abandoned_when_its_planner_recorded_nothing_since_it_took_the_lease() {
+    let round = lease("b", NOW + 60, 5);
+    assert!(abandoned(&round, &[]));
+    let others = Change {
+        actor: "a".to_owned(),
+        ..change("g-0001", Operation::Add)
+    };
+    assert!(abandoned(&round, &[others]));
+    assert!(!abandoned(&round, &[change("t-0001", Operation::Add)]));
 }

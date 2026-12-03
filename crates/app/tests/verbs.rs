@@ -1,10 +1,12 @@
 use std::collections::BTreeSet;
+use std::error::Error;
 use std::path::PathBuf;
 
 use hypha_app::{
     ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, CONCLUDE, Call, FIND, Form, GUARD, Given, HINT, HUMAN, INIT, NEXT,
-    ORIENT, Opening, Parameter, REVIEW, SERVE, SHOW, STATUS, Setting, Tail, UPDATE, VERBS,
+    ORIENT, Opening, Parameter, REVIEW, SERVE, SHOW, STATUS, Setting, Tail, UPDATE, VERBS, Verb,
 };
+use hypha_domain::fields::MOST_TITLE_CHARS;
 use hypha_domain::ids::ID_CHARS;
 use hypha_domain::kinds::KINDS;
 
@@ -176,4 +178,25 @@ fn every_id_a_parameter_shows_as_an_example_has_as_many_characters_as_a_minted_o
             }
         }
     }
+}
+
+fn summary(verb: &Verb, name: &str) -> Option<&'static str> {
+    verb.parameters
+        .iter()
+        .find(|parameter| parameter.name == name)
+        .map(|parameter| parameter.summary)
+}
+
+#[test]
+fn a_parameter_that_takes_a_title_names_its_limit_and_a_link_shows_how_to_answer() -> Result<(), Box<dyn Error>> {
+    let limit = MOST_TITLE_CHARS.to_string();
+    for (verb, name) in [(&ADD, "title"), (&CONCLUDE, "finding")] {
+        let text = summary(verb, name).ok_or(name)?;
+        assert!(text.contains(&limit), "{}: {text}", verb.name);
+    }
+    for verb in [&ADD, &UPDATE] {
+        let text = summary(verb, "link").ok_or("link")?;
+        assert!(text.contains("\"answers:q-4p1q\""), "{}: {text}", verb.name);
+    }
+    Ok(())
 }

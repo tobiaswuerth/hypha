@@ -42,7 +42,10 @@ const PARAMETERS: [Parameter; 16] = [
     Parameter::number("priority", "1 (high) to 3 (low)"),
     Parameter::list("tags", "one-word labels that replace the old ones"),
     Parameter::list("refs", "more pointers to evidence, like src/a.rs#L10-20"),
-    Parameter::list("link", "new links: \"supersedes:f-31cq\" or \"relates:t-9k2q:<label>\""),
+    Parameter::list(
+        "link",
+        "new links: \"answers:q-4p1q\" answers a question, \"supersedes:f-31cq\" or \"relates:t-9k2q:<label>\"",
+    ),
     Parameter::list("unlink", "links to remove, like \"answers:q-4p1q\""),
     Parameter::flag("reviewed", "clear the review mark once you checked the node"),
 ];

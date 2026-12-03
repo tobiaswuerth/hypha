@@ -92,7 +92,8 @@ from or held to.
   the claimed task it is `on`, linked `relates` with label `on`.
 - `renew` extends the claims of one actor and session by the setting's lease, for the MCP heartbeat. `depart`
   clears the actor's recorded session when a server ends, so that its next server is not warned of a second
-  process. `integrity` runs SQLite's integrity check.
+  process, and hands back its planning lease: dropped when domain `abandoned` finds the round empty, so that the next
+  agent plans at once, and else released as a finished round. `integrity` runs SQLite's integrity check.
 - For the web view, `snapshot` reads a project as a `Snapshot` in one read-only transaction: the project and store,
   the time, the newest seq, every node and link, the agents, the last checkpoint of each claimed task, the newest
   `MOST_CHANGES` (200) changes newest first, the ready tasks as the human would get them, the blocked tasks with

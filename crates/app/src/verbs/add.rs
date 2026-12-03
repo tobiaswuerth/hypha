@@ -57,7 +57,7 @@ const PARAMETERS: [Parameter; 16] = [
     Parameter::list("blocks", "open tasks this node blocks, like t-4b1q"),
     Parameter::list(
         "link",
-        "more links: \"supersedes:f-31cq\" or \"relates:t-9k2q:<label>\"",
+        "more links: \"answers:q-4p1q\" answers a question, \"supersedes:f-31cq\" or \"relates:t-9k2q:<label>\"",
     ),
     Parameter::number("priority", "1 (high) to 3 (low); 2 unless given"),
     Parameter::flag("distinct", "add it even though a similar node exists"),
