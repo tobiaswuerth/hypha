@@ -23,11 +23,15 @@ once and passes them down in `Setting`, and the time and an entropy value in eac
 
 ## A change, step by step
 
-1. Write a test of the behaviour in the crate's `tests/`, through public functions. Done when it fails for the
+1. Search the literature for what the change decides: sift where you have it (several phrasings, then the best hits
+   and the papers related to them), the web where you do not. Add each paper that shaped a decision to
+   [research.md](research.md): what it is about in one sentence with its DOI, and what it decided in Hypha. Done when
+   every decision of the change rests on an entry there, or you can say that no paper fits.
+2. Write a test of the behaviour in the crate's `tests/`, through public functions. Done when it fails for the
    reason you expect.
-2. Change the code. Done when that test passes.
-3. Run `git add -N <file>` for each new file, then `cargo xtask gate`. Done when it ends with `xtask: passed`.
-4. A change a user can see gets a line under "Unreleased" in `CHANGELOG.md`. A change of what a crate does gets its
+3. Change the code. Done when that test passes.
+4. Run `git add -N <file>` for each new file, then `cargo xtask gate`. Done when it ends with `xtask: passed`.
+5. A change a user can see gets a line under "Unreleased" in `CHANGELOG.md`. A change of what a crate does gets its
    `README.md` updated.
 
 ## A new verb
