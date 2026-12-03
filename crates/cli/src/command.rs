@@ -46,7 +46,9 @@ fn argument(parameter: &'static Parameter) -> Arg {
             .value_parser(value_parser!(i64))
             .allow_negative_numbers(true),
         Form::Flag => placed.action(ArgAction::SetTrue),
-        Form::List => placed.action(ArgAction::Append),
+        Form::List => placed
+            .action(ArgAction::Append)
+            .help(format!("{}; repeat --{} for more", parameter.summary, parameter.name)),
         Form::Choice(choices) => placed
             .action(ArgAction::Set)
             .value_parser(PossibleValuesParser::new(choices.iter().copied())),

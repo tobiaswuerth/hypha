@@ -9,6 +9,7 @@ import {
   facts,
   goalOf,
   HOUR,
+  HUMAN,
   held,
   lane,
   lease,
@@ -131,13 +132,19 @@ test('a checkpoint reads as its age and the notes it has', () => {
   assert.match(noted(full, NOW), DECIDED);
 });
 
-test('the agents read newest first, with their work, and an owner who never called still shows', () => {
+test('the agents read newest first with their work; an owner who never called shows, the human only with work', () => {
   const crowd = copy();
   crowd.now = NOW + 2 * 86_400;
   crowd.agents.push({ name: 'c', lastAt: NOW - 86_400 });
+  const idle = structuredClone(crowd);
+  idle.agents.push({ name: HUMAN, lastAt: NOW });
+  assert.deepEqual(
+    workers(idle).map((worker) => worker.name),
+    ['a', 'b', 'c'],
+  );
   const tidy = node(crowd, 't-tdsh');
   tidy.status = 'claimed';
-  tidy.claim = { owner: 'human', leaseUntil: NOW + 60, takenAt: NOW + 30 };
+  tidy.claim = { owner: HUMAN, leaseUntil: NOW + 60, takenAt: NOW + 30 };
   const seen = workers(crowd);
   assert.deepEqual(
     seen.map((worker) => [worker.name, worker.quiet, worker.work.length]),

@@ -4,6 +4,11 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- `hypha review`, the `ATTENTION` of `hypha orient` and the `NEEDS YOU` of `hypha status` name an open goal whose tasks
+  are all settled, to check its criterion and then run `hypha update <goal> --status met`; so does the web view.
+- `hypha <command> --help` says that an option taking several values is repeated, like `--refs a.rs --refs b.rs`.
+- The web view shows a change in two lines, when, who and what above the node it touched, and never breaks an id or
+  a command across lines; the human shows among the agents only while holding a task.
 - `hypha web` serves a live view of your projects in the browser, on this machine only: open a project by its folder
   or create one there, and follow what needs you, what each agent works on with its last checkpoint, the goals with
   their tasks as ready, working, blocked and done, the knowledge by kind, and every change as it happens. An id opens

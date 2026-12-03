@@ -40,6 +40,8 @@ projects through `app`.
   the times it shows, which it counts from the view's clock. It keeps the folders of the projects you opened in the
   browser's local storage.
 - Every element is built from text, never from markup, so that nothing an agent writes runs in the browser.
+- Ids, commands and the first line of a change never break across lines; a long command scrolls. The human shows
+  among the agents only while holding a task.
 - `types.d.ts` declares the JSON the page reads; `tsc` holds the page and `tests/fixture.json` to it.
 
 ## Notes

@@ -23,6 +23,8 @@ const PROFILED = /Profile the importer/u;
 const PATIENCE_MS = 15_000;
 const WHOLE_MS = 120_000;
 const FAILED = 400;
+const SIDE_BY_SIDE = { width: 901, height: 720 };
+const ONE_LINE = 1.5;
 /** @type {{ state: 'visible', timeout: number }} */
 const VISIBLE = { state: 'visible', timeout: PATIENCE_MS };
 /** @type {{ state: 'hidden', timeout: number }} */
@@ -48,6 +50,7 @@ function project(folder) {
   hypha(folder, ['add', 'task', 'Profile the importer', '--parent', goal]);
   hypha(folder, ['next', '--claim'], 'a');
   hypha(folder, ['checkpoint', '--done', 'timed the parser'], 'a');
+  hypha(folder, ['add', 'finding', 'The parser allocates a buffer per row'], 'a');
 }
 
 /**
@@ -143,6 +146,26 @@ async function followed(page, folder) {
 }
 
 /** @param {Page} page */
+function broken(page) {
+  return page.evaluate(
+    (most) =>
+      [...document.querySelectorAll('.id, .command, .event .meta')]
+        .filter((one) => one.clientHeight > most * Number.parseFloat(getComputedStyle(one).lineHeight))
+        .map((one) => one.textContent),
+    ONE_LINE,
+  );
+}
+
+/** @param {Page} page */
+function spilled(page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('section, section .body')]
+      .filter((one) => one.scrollWidth > one.clientWidth)
+      .map((one) => one.id),
+  );
+}
+
+/** @param {Page} page */
 async function detailed(page) {
   await page.locator('#goals-body .card.working .id').first().click();
   await page.locator('#detail').waitFor(VISIBLE);
@@ -181,7 +204,7 @@ test('the web view follows a project live in a real browser, creates another and
   const { child, address, ended } = await serve(folder);
   const browser = await launch(CHANNELS, []);
   try {
-    const page = await browser.newPage();
+    const page = await browser.newPage({ viewport: SIDE_BY_SIDE });
     const errors = watched(page);
     const seen = await first(page, address);
     assert.equal(seen.title, `hypha · ${basename(folder)}`);
@@ -189,6 +212,8 @@ test('the web view follows a project live in a real browser, creates another and
     assert.equal(seen.agent, 'a');
     assert.match(seen.note, CHECKPOINTED);
     assert.match(await followed(page, folder), FOUND);
+    assert.deepEqual(await broken(page), []);
+    assert.deepEqual(await spilled(page), []);
     assert.match(await detailed(page), PROFILED);
     assert.equal(await created(page, other), 2);
     await stopped(page);

@@ -46,6 +46,7 @@ fn review_lists_every_kind_of_trouble_with_a_command_to_settle_it() -> Result<()
         evidenced("f-0004", "Lines found in 9 of 10"),
         evidenced("f-0005", "Lines missing in scans"),
         Node::new("t-0003", Kind::Task, "Load the warehouse"),
+        Node::new("g-0001", Kind::Goal, "Tables parse"),
     ];
     for node in nodes {
         seed(&setting, node, "human")?;
@@ -63,7 +64,8 @@ fn review_lists_every_kind_of_trouble_with_a_command_to_settle_it() -> Result<()
         ledger.insert_link(&Link::new("t-0001", Relation::DerivedFrom, "f-0001"))?;
         ledger.insert_link(&Link::new("f-0003", Relation::DerivedFrom, "t-0002"))?;
         ledger.insert_link(&Link::new("f-0004", Relation::Supports, "hy-0001"))?;
-        ledger.insert_link(&Link::new("f-0005", Relation::Opposes, "hy-0001"))
+        ledger.insert_link(&Link::new("f-0005", Relation::Opposes, "hy-0001"))?;
+        ledger.insert_link(&Link::new("t-0002", Relation::PartOf, "g-0001"))
     })?;
     claim(&setting, "t-0003", "b", 0, LATER + IDLE_SECONDS)?;
     let call = named(&setting, "a", NOW);
@@ -101,6 +103,9 @@ fn review_lists_every_kind_of_trouble_with_a_command_to_settle_it() -> Result<()
         "CONTRADICT  1 node both supported and opposed\n".to_owned(),
         "STALE      1 stale claim\n           b on t-0003, no checkpoint for 1 d: hypha next --task t-0003\n"
             .to_owned(),
+        "SETTLED    1 open goal with all its tasks settled\n           g-0001 goal open \"Tables parse\" · 1 of 1 \
+         tasks settled; check its criterion: hypha update g-0001 --status met\n"
+            .to_owned(),
         "UNTESTED   1 hypothesis nothing tests\n".to_owned(),
         "SUMMARY    1 area behind its summary\n           eval: 10 nodes and no summary: hypha add task \"Summarise \
          eval\" --area eval --priority 3\n"
@@ -113,7 +118,7 @@ fn review_lists_every_kind_of_trouble_with_a_command_to_settle_it() -> Result<()
         assert!(answer.contains(part.as_str()), "{part} in {answer}");
     }
     assert!(
-        answer.starts_with("review: 9 things to look at, most urgent first\n"),
+        answer.starts_with("review: 10 things to look at, most urgent first\n"),
         "{answer}"
     );
     let summarising = Arguments::default().with("area", "eval").with("priority", 3_i64);

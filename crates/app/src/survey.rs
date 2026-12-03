@@ -10,9 +10,10 @@ use hypha_store::{Filter, Ledger};
 use crate::HUMAN;
 use crate::graph::last_checkpoint;
 
-pub const SURVEYED: [Relation; 5] = [
+pub const SURVEYED: [Relation; 6] = [
     Relation::Blocks,
     Relation::DerivedFrom,
+    Relation::PartOf,
     Relation::Supports,
     Relation::Opposes,
     Relation::Tests,
