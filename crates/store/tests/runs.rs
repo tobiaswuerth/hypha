@@ -7,7 +7,7 @@ use hypha_testkit::fresh;
 fn run(name: &str, started_at: i64, until: i64) -> Run {
     Run {
         name: name.to_owned(),
-        command: "claude --model haiku".to_owned(),
+        command: "agent --model small".to_owned(),
         started_at,
         until,
         stop: false,

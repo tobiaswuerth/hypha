@@ -73,49 +73,40 @@ git clone https://github.com/tobiaswuerth/hypha
 cd hypha && cargo install --locked --path crates/hypha
 ```
 
-Then run `hypha init` in your project's folder. It creates the store and sets the project up for agents:
+Then run `hypha init` in your project's folder. It creates the store and adds a Hypha section to `AGENTS.md`, the
+instructions file that agents of many harnesses read: the steps every agent follows, between `<!-- hypha:start -->`
+and `<!-- hypha:end -->`. Text already in the file stays as it is, and the MCP server gives agents the same steps when
+they connect.
 
-- `AGENTS.md` gains a Hypha section, the steps every agent follows, between `<!-- hypha:start -->` and
-  `<!-- hypha:end -->`; text already in the file stays as it is. The MCP server gives agents the same steps when they
-  connect. When the project has a `CLAUDE.md` that does not name `AGENTS.md`, init says to add the line `@AGENTS.md`
-  to it, since Claude Code then reads `CLAUDE.md` alone.
-- `.mcp.json`, unless the project has one, registers Hypha's MCP server for Claude Code, which asks once before it
-  starts it:
-
-  ```json
-  { "mcpServers": { "hypha": { "command": "hypha", "args": ["mcp"], "env": { "HYPHA_AGENT": "${HYPHA_AGENT:-}" } } } }
-  ```
-
-- `.claude/settings.json`, unless the project has one, gives Claude Code three hooks, so that agents keep Hypha
-  current without relying on memory. Each session starts with `hypha orient`, also after its context was compacted,
-  so that the agent sees what it holds. Before each edit with Claude Code's file tools, `hypha guard` refuses a named
-  agent that holds no live claim, and at the end of each turn, `hypha guard --stop` refuses one whose claim has gone
-  ten minutes without a checkpoint; each refusal names the command that clears it. A session without `HYPHA_AGENT`,
-  a person at work, passes, and so does every action when the store cannot be read. When the project has settings of
-  its own, init shows the hooks to add to them.
-
-Start each agent in the project's folder with a name of its own in `HYPHA_AGENT`, such as `HYPHA_AGENT=a claude`.
-Another harness registers the server itself: command `hypha`, arguments `mcp`, and the agent's name in
-`HYPHA_AGENT`. The server looks for the project in the folder it starts in and the folders above it, as every command
-does: have the harness start it in the project's folder. Not every harness passes its own environment on to the
-servers it starts, so check that `hypha orient` names the agent under `YOU`. Without a name, the server acts under a
-nickname such as `amber-fox-7k2q`, which lasts only as long as the process. When two processes act under one name,
-their answers warn of it.
-
-`hypha run <name> -- <command>` starts an agent in the terminal you are in: it runs the command, such as `claude`,
-with `HYPHA_AGENT` set to the name, keeps a record of the run while it beats, and says how the command ended.
-`hypha stop <name>` ends the command from anywhere: the next beat, within seconds, ends the process, since asking a
-running agent to stop does not reliably stop it. The agent's claims stay until their leases run out, so that another
-agent can take over its tasks. Ctrl+C in that terminal ends `hypha run` together with the command it watches.
-
+Register Hypha as an MCP server over stdio in each agent's harness: command `hypha`, arguments `mcp`, and the agent's
+name in `HYPHA_AGENT`, a name of its own for each agent. The server looks for the project in the folder it starts in
+and the folders above it, as every command does: have the harness start it in the project's folder. Not every
+harness passes its own environment on to the servers it starts, so check that `hypha orient` names the agent under
+`YOU`. Without a name, the server acts under a nickname such as `amber-fox-7k2q`, which lasts only as long as the
+process. When two processes act under one name, their answers warn of it.
 On the command line, `HYPHA_AGENT` names the caller as well: an agent that works through a terminal sets it there,
 and you set `HYPHA_AGENT=human` to claim a task yourself.
+
+A harness that runs commands at set moments of an agent's work can hold its agents to Hypha's steps, so that they
+keep the project current without relying on memory. Have it run `hypha orient` whenever a session starts or its
+context was summarised, so that the agent sees again what it holds; `hypha guard` before each edit of a file, which
+refuses a named agent that holds no live claim; and `hypha guard --stop` before an agent ends its turn, which refuses
+one whose claim has gone ten minutes without a checkpoint. A refusal exits with 2 and says on stderr which command
+clears it, 0 lets the action go ahead, and any other code means the guard could not decide, so that a broken store
+never stops the work. An agent without `HYPHA_AGENT`, a person at work, always passes.
+
+`hypha run <name> -- <command>` starts an agent in the terminal you are in: it runs the command that starts your
+agent's harness, with `HYPHA_AGENT` set to the name, keeps a record of the run while it beats, and says how the
+command ended. `hypha stop <name>` ends the command from anywhere: the next beat, within seconds, ends the process,
+since asking a running agent to stop does not reliably stop it. The agent's claims stay until their leases run out,
+so that another agent can take over its tasks. Ctrl+C in that terminal ends `hypha run` together with the command it
+watches.
 
 ## Commands
 
 | Command | Answers | For |
 |---|---|---|
-| `hypha init` | Create the project in the current folder and set it up for agents | you |
+| `hypha init` | Create the project's store in the current folder | you |
 | `hypha orient` | Where am I, and does anything need my attention? | agents and you |
 | `hypha next` | What should I work on next? With --claim, take it | agents and you |
 | `hypha show` | What does this node hold, and how is it linked? | agents and you |
@@ -127,7 +118,7 @@ and you set `HYPHA_AGENT=human` to claim a task yourself.
 | `hypha review` | What in the graph needs checking or fixing? | agents and you |
 | `hypha status` | What are the agents doing, and what needs me? | you |
 | `hypha hint` | Tell one agent or all of them what to look at | you |
-| `hypha guard` | Answer Claude Code's hooks: a named agent edits only under a live claim, and stops only after a checkpoint | you |
+| `hypha guard` | May a named agent edit now, or with --stop end its turn? A refusal exits with 2 | you |
 | `hypha stop` | End the command that hypha run started for an agent | you |
 
 `hypha mcp` serves the agents' commands as tools over stdin and stdout, with a schema built from each command's

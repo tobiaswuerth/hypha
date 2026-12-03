@@ -20,28 +20,28 @@ fn stop(setting: &Setting, name: &str, now: i64) -> Result<String, Failure> {
 fn a_run_holds_its_name_until_it_finishes() -> Result<(), Box<dyn Error>> {
     let setting = project("run-name")?;
     assert_eq!(
-        begin(&setting, "a", "claude --model haiku", NOW)?,
-        "running a: claude --model haiku (hypha stop a ends it)\n"
+        begin(&setting, "a", "agent --model small", NOW)?,
+        "running a: agent --model small (hypha stop a ends it)\n"
     );
-    let busy = begin(&setting, "a", "claude", NOW + 5).err().ok_or("ran twice")?;
+    let busy = begin(&setting, "a", "agent", NOW + 5).err().ok_or("ran twice")?;
     assert_eq!(busy.code, Code::Exists);
     assert_eq!(
         busy.message,
-        "a runs already: claude --model haiku, started just now: hypha stop a ends it, or pick another name"
+        "a runs already: agent --model small, started just now: hypha stop a ends it, or pick another name"
     );
     assert!(!beat(&setting, "a", NOW + 10)?);
     finish(&setting, "a")?;
     let absent = stop(&setting, "a", NOW + 20).err().ok_or("stopped a run that ended")?;
     assert_eq!(absent.code, Code::Missing);
     assert_eq!(absent.message, "no run of a: hypha run a -- <command> starts one");
-    assert!(begin(&setting, "a", "claude", NOW + 30)?.starts_with("running a: claude"));
+    assert!(begin(&setting, "a", "agent", NOW + 30)?.starts_with("running a: agent"));
     Ok(())
 }
 
 #[test]
 fn stop_asks_a_live_run_to_end_and_its_next_beat_hears_it() -> Result<(), Box<dyn Error>> {
     let setting = project("run-stop")?;
-    begin(&setting, "a", "claude", NOW)?;
+    begin(&setting, "a", "agent", NOW)?;
     assert_eq!(
         stop(&setting, "a", NOW + 5)?,
         "asked a's run to stop: hypha run ends its command within seconds\n"
@@ -53,12 +53,12 @@ fn stop_asks_a_live_run_to_end_and_its_next_beat_hears_it() -> Result<(), Box<dy
 #[test]
 fn a_run_that_stopped_beating_gives_its_name_up_and_one_whose_record_is_gone_stops() -> Result<(), Box<dyn Error>> {
     let setting = project("run-stale")?;
-    begin(&setting, "a", "claude", NOW)?;
+    begin(&setting, "a", "agent", NOW)?;
     let stale = stop(&setting, "a", NOW + RUN_SECONDS)
         .err()
         .ok_or("stopped a stale run")?;
     assert_eq!(stale.code, Code::Missing);
-    assert!(begin(&setting, "a", "codex", NOW + RUN_SECONDS)?.starts_with("running a: codex"));
+    assert!(begin(&setting, "a", "helper", NOW + RUN_SECONDS)?.starts_with("running a: helper"));
     finish(&setting, "a")?;
     assert!(beat(&setting, "a", NOW + RUN_SECONDS + 1)?);
     Ok(())
@@ -67,7 +67,7 @@ fn a_run_that_stopped_beating_gives_its_name_up_and_one_whose_record_is_gone_sto
 #[test]
 fn a_run_takes_a_name_an_agent_may_act_under() -> Result<(), Box<dyn Error>> {
     let setting = project("run-all")?;
-    let refused = begin(&setting, "all", "claude", NOW).err().ok_or("ran as all")?;
+    let refused = begin(&setting, "all", "agent", NOW).err().ok_or("ran as all")?;
     assert_eq!(refused.code, Code::Argument);
     Ok(())
 }
@@ -77,7 +77,7 @@ fn stopping_a_run_leaves_the_claims_of_its_agent_to_their_leases() -> Result<(),
     let setting = project("run-claims")?;
     seed(&setting, Node::new("t-0001", Kind::Task, "Parse tables"), "human")?;
     claim(&setting, "t-0001", "a", 0, NOW + 900)?;
-    begin(&setting, "a", "claude", NOW)?;
+    begin(&setting, "a", "agent", NOW)?;
     let by_b = Call {
         arguments: Arguments::default().with("name", "a"),
         ..named(&setting, "b", NOW + 5)
@@ -153,7 +153,7 @@ fn fake(setting: &Setting, lasts: Option<u32>, stops: bool, starts: bool) -> Fak
 }
 
 fn command() -> Vec<String> {
-    vec!["claude".to_owned(), "--model".to_owned(), "haiku".to_owned()]
+    vec!["agent".to_owned(), "--model".to_owned(), "small".to_owned()]
 }
 
 fn freed(setting: &Setting) -> Result<(), Box<dyn Error>> {
@@ -174,7 +174,7 @@ fn supervise_says_how_the_command_ended_and_frees_the_name() -> Result<(), Box<d
     );
     assert_eq!(
         process.said.borrow().as_slice(),
-        ["running a: claude --model haiku (hypha stop a ends it)\n"]
+        ["running a: agent --model small (hypha stop a ends it)\n"]
     );
     assert_eq!(process.clock.get(), NOW + 2);
     assert!(!process.ended.get());

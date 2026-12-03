@@ -33,26 +33,21 @@ fn init_creates_the_store_and_says_how_to_set_up_the_agents() -> Result<(), Box<
     assert!(told.ends_with("acts under a nickname such as amber-fox-7k2q.\n"));
     let agents = fs::read_to_string(folder.join("AGENTS.md"))?;
     assert!(agents.contains("Work on nothing you have not claimed."));
-    assert!(fs::read_to_string(folder.join(".mcp.json"))?.contains("\"args\": [\"mcp\"]"));
-    let settings = fs::read_to_string(folder.join(".claude").join("settings.json"))?;
-    assert!(settings.contains("\"command\": \"hypha guard --stop\""));
     Ok(())
 }
 
 #[test]
-fn the_guard_answers_claude_codes_hooks_on_its_output_and_lets_an_unnamed_session_pass() -> Result<(), Box<dyn Error>> {
+fn the_guard_refuses_with_exit_code_two_and_lets_an_unnamed_caller_pass() -> Result<(), Box<dyn Error>> {
     let folder = fresh!("guard")?;
     assert!(hypha(&folder, None).arg("init").output()?.status.success());
-    let refused = said(&hypha(&folder, Some("a")).arg("guard").output()?);
+    let refused = hypha(&folder, Some("a")).arg("guard").output()?;
+    assert_eq!(refused.status.code(), Some(2));
     assert_eq!(
-        refused,
+        said(&refused),
         (
-            true,
-            "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\
-             \"permissionDecisionReason\":\"a holds no claimed task: take one with hypha next --claim before you \
-             edit\"}}\n"
-                .to_owned(),
-            String::new()
+            false,
+            String::new(),
+            "error: a holds no claimed task: take one with hypha next --claim before you edit [refused]\n".to_owned()
         )
     );
     let passed = (true, String::new(), String::new());
@@ -130,7 +125,9 @@ fn the_human_adds_and_hints_and_an_agent_finds_and_hears_it() -> Result<(), Box<
 #[test]
 fn a_failure_goes_to_the_error_stream_and_fails_the_command() -> Result<(), Box<dyn Error>> {
     let folder = fresh!("failure")?;
-    let (oriented, told, complained) = said(&hypha(&folder, None).arg("orient").output()?);
+    let output = hypha(&folder, None).arg("orient").output()?;
+    assert_eq!(output.status.code(), Some(1));
+    let (oriented, told, complained) = said(&output);
     assert!(!oriented);
     assert_eq!(told, "");
     assert!(complained.starts_with("error: no project in "));
