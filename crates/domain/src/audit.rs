@@ -307,7 +307,10 @@ fn untested(atlas: &Atlas<'_>, node: &Node) -> Option<Concern> {
     if !open || !node.criterion.is_empty() || !atlas.back(Relation::Tests, &node.id).is_empty() {
         return None;
     }
-    let command = format!("hypha add task \"<how to test it>\" --link tests:{}", node.id);
+    let command = format!(
+        "hypha add task \"<how to test it>\" --criterion \"<what result settles it>\" --link tests:{}",
+        node.id
+    );
     Some(concern(Trouble::Untested, line(node, &[]), command))
 }
 
@@ -359,6 +362,8 @@ fn behind(survey: &Survey, area: &str) -> Option<Concern> {
         Some(summary) => format!("{area}: {newer} nodes newer than {}", summary.id),
         None => format!("{area}: {newer} nodes and no summary"),
     };
-    let command = format!("hypha add task \"Summarise {area}\" --area {area} --priority 3");
+    let command = format!(
+        "hypha add task \"Summarise {area}\" --criterion \"a current summary covers {area}\" --area {area} --priority 3"
+    );
     Some(concern(Trouble::Behind, subject, command))
 }

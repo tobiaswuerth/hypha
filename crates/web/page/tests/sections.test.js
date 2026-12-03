@@ -26,7 +26,7 @@ test('an empty project says so in every section', async () => {
   assert.equal(text(page.window, '#agents-body'), 'No agent has called yet.');
   assert.equal(
     text(page.window, '#goals-body'),
-    'No goals or tasks yet: add a goal with hypha add goal "<what to reach>".',
+    'No goals or tasks yet: add a goal with hypha add goal "<what to reach>" --criterion "<how to tell>".',
   );
   assert.equal(text(page.window, '#knowledge-body .empty'), 'No findings yet.');
   assert.equal(text(page.window, '#activity-body'), 'Nothing happened yet.');

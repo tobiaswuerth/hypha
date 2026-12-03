@@ -205,7 +205,10 @@ fn aimed(progress: &Progress) -> String {
     }
     let settled = progress.tasks.iter().filter(|task| task.status.settled()).count();
     if progress.tasks.is_empty() {
-        parts.push(format!("no tasks yet: hypha add task \"<title>\" --parent {}", goal.id));
+        parts.push(format!(
+            "no tasks yet: hypha add task \"<title>\" --parent {} --criterion \"<how to tell>\"",
+            goal.id
+        ));
     } else {
         parts.push(format!("{settled} of {} tasks settled", progress.tasks.len()));
     }
