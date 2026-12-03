@@ -327,58 +327,57 @@ refused unless marked distinct.
 On 124 pull requests, coding agents with an AGENTS.md ran 29% faster and wrote 17% fewer output tokens, at about the
 same completion rate. [doi:10.48550/arXiv.2601.20404](https://doi.org/10.48550/arXiv.2601.20404)
 
-**Hypha:** `hypha init` writes the steps agents follow into the project's `AGENTS.md`, where the harness reads them
-every session.
+**Hypha:** the project's `AGENTS.md` stays the project's own: it tells an agent about the codebase, and Hypha adds
+nothing to it.
 
 ### Evaluating AGENTS.md: are repository-level context files helpful for coding agents? (Gloaguen et al., 2026)
 
 Context files did not raise task success in general and cost 20% more, but agents followed their instructions well:
 they help with practices the agent cannot guess, not with overviews. [doi:10.48550/arXiv.2602.11988](https://doi.org/10.48550/arXiv.2602.11988)
 
-**Hypha:** the section holds only Hypha's procedure, seven short steps, and no description of the project.
+**Hypha:** a brief holds only what the agent cannot guess, its job and the ways to end it, and no overview of the
+project.
 
 ### When instruction files go stale: documentation debt and hidden cost in coding agents (Mehtiyev et al., 2026)
 
 Agents follow a stale instruction when it bears on their task, and none of them repaired the file. [doi:10.48550/arXiv.2611.09802](https://doi.org/10.48550/arXiv.2611.09802)
 
-**Hypha:** the section and the MCP server's instructions are one text, so they cannot drift apart, and markers let a
-later version replace the section.
+**Hypha:** Hypha keeps no instruction file that could go stale: every brief is written anew from its profile and the
+graph when its run starts.
 
-## Holding agents to the procedure
+## The procedure around a run
 
 ### Keeping LLM agents on procedure: executable finite-state control for long-horizon instruction fidelity (Sun et al., 2026)
 
 Agents drift from a procedure stated once at the start, and restating it only moves the drift; a state machine kept
 outside the model and enforced at tool calls and at the end of each turn held even a small model to it. [doi:10.48550/arXiv.2611.10884](https://doi.org/10.48550/arXiv.2611.10884)
 
-**Hypha:** the claim lives in the store, not in the agent's context, and a harness that runs commands at those two
-points checks it there: `hypha guard` refuses a named agent's edit while it holds no live claim, and its stop after
-ten minutes without a checkpoint.
+**Hypha:** the procedure is code that runs around the agent, not text the agent has to remember: `hypha work` claims
+the task before the run and settles it after, whatever the agent did.
 
 ### MENTOR: procedural shielding of tool-using LLM agents (Anand et al., 2026)
 
 A shield that only blocks tool calls leaves the agent without a way forward and blocks too much; MENTOR's shield
 depends on the history and guides the agent to the next step the procedure allows. [doi:10.48550/arXiv.2610.17039](https://doi.org/10.48550/arXiv.2610.17039)
 
-**Hypha:** every refusal of `hypha guard` names the call that clears it, and the guard judges from the agent's claim
-and its last checkpoint, never from the file or the words of the edit; an unnamed session, a person at work, passes.
+**Hypha:** a refusal names the call that clears it, and a brief names the ways a run may end, so that an agent that
+cannot go on still has a step it is allowed to take.
 
 ### Governance decay: how context compaction silently erases safety constraints in long-horizon LLM agents (Chen, 2026)
 
 Rules that agents obey while they are in context get lost when the context is compacted: violations rose from 0% to
 30%, and keeping the rules out of the summary brought them back to 0%. [doi:10.48550/arXiv.2606.22528](https://doi.org/10.48550/arXiv.2606.22528)
 
-**Hypha:** the harness runs `hypha orient` whenever a session starts, also after compaction, so the agent learns
-again what it holds; the procedure stays in `AGENTS.md` and the server's instructions, outside the summary.
+**Hypha:** the rules of a run stand at the start of a fresh context, in its brief, and the bookkeeping is not the
+agent's: a rule that a summary drops costs one run at most.
 
 ### AgentSpec: customizable runtime enforcement for safe and reliable LLM agents (Wang et al., 2026)
 
 Rules made of a trigger, a predicate and an enforcement, checked at run time without a language model, kept agents
 within bounds at an overhead of milliseconds. [doi:10.1145/3744916.3764546](https://doi.org/10.1145/3744916.3764546)
 
-**Hypha:** the harness's moment is the trigger, the agent's claim the predicate and the refusal, exit status 2, the
-enforcement; the guard decides from the store alone, and any other status lets the action go ahead, so that a broken
-store never stops the work.
+**Hypha:** what must hold is checked by code at the two ends of a run, without a model: before the command starts,
+that the task is claimed for it, and when it ends, whether the task was settled.
 
 ## Runs that Hypha drives
 

@@ -32,12 +32,9 @@ from or held to.
   first call; then the changes of others since the cursor (domain `render::delta`).
 - `Call::new` makes a command-line call: the actor is `HYPHA_AGENT`, else `HUMAN`, in session 0. `in_session` makes
   it a served call: the session, and the nickname as actor when unnamed.
-- `init` creates the store, adds the Hypha section (`INSTRUCTIONS`, also the MCP server's instructions) to the
-  project's `AGENTS.md` as domain `setup` decides, and answers with the project, the store and its concerns, what it
-  wrote or kept, and how to register the server in each agent's harness (`SETUP`).
-- `guard` decides for a named caller whether it may edit now, or with `--stop` end its turn: it reads the caller's
-  claims with their last checkpoint and answers as domain `guard` decides, nothing to let it pass, or a `refused`
-  failure with the command that clears it. An unnamed caller always passes, and the guard writes nothing.
+- `init` creates the store and answers with the project, the store and its concerns, and how to put an agent to
+  work (`SETUP`). It writes nothing but the store. `INSTRUCTIONS` is what the MCP server tells an agent: to follow
+  its brief when Hypha started it with one, and else the steps of an agent that drives itself.
 - `supervise` watches the command of `hypha run`: `begin` records the run under a name an agent may act under, or
   refuses one that runs, then the binary's `Process` starts the command; each beat polls it, extends the record with
   `beat` and ends the command when `stop` asked; `finish` removes the record however the command ended. The verb

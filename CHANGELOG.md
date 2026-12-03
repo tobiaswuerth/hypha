@@ -8,11 +8,9 @@ What changed for users, newest first.
   task, the task named with `--task`, or the planning when nothing is ready. The command gets the job as a brief, in
   place of `{brief}`, or as the path of a file that holds it, in place of `{file}`. A task its agent concluded stays
   concluded; a run that ends without a result hands its task back with a checkpoint that says how it ended.
-- `hypha init` adds a Hypha section to `AGENTS.md`, the instructions file agents of many harnesses read: the steps
-  every agent follows, also what the MCP server tells agents when they connect, keeping what the file holds.
-- `hypha guard` tells a harness whether a named agent may edit now, and with `--stop` whether it may end its turn: it
-  refuses an edit while the agent holds no live claim, and the end of a turn after ten minutes without a checkpoint,
-  each time with the command that clears it. A refusal exits with 2, and an agent without `HYPHA_AGENT` passes.
+- `hypha init` creates the store and says how to put an agent to work. It leaves the project's `AGENTS.md` alone: an
+  agent learns what Hypha wants of it from the brief of its run, and the MCP server sends an agent that has a brief
+  to it.
 - Every command that one of Hypha's rules refuses now exits with 2, other failures with 1.
 - `hypha run <name> -- <command>` starts an agent in your terminal under that name and watches it; `hypha stop <name>`
   ends its command from anywhere within seconds. A second run of a name is refused, with how to end the first. The
@@ -25,9 +23,6 @@ What changed for users, newest first.
   the next agent at once, instead of blocking planning for ten minutes.
 - The tools say that a finding given to `conclude` holds at most 120 characters, and that `answers:<question>` links
   an answer to the question it answers.
-- The instructions agents get are a numbered loop: orient, claim before working, plan in broad steps and split what
-  is too big, record as you go, checkpoint, conclude with a finding, read what changed; each step when it happens,
-  never later.
 - A task splits into parts as the work shows it is too big: `hypha add task "<part>" --parent <task>` makes the task
   wait on its open parts, so that nobody claims it meanwhile, and the agent that split it hands it back with `hypha
   conclude --release`, no checkpoint needed. A task with open parts is not concluded, and when its last part settles,

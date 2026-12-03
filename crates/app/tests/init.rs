@@ -5,7 +5,6 @@ use std::path::Path;
 use hypha_app::{Arguments, CLI_LEASE_SECONDS, Call, INIT, INSTRUCTIONS, SETUP, Setting, perform};
 use hypha_domain::answers::Code;
 use hypha_domain::health::dotted;
-use hypha_domain::setup::section;
 use hypha_store::sqlite;
 use hypha_testkit::fresh;
 
@@ -33,51 +32,37 @@ fn written(folder: &Path) -> Result<Vec<String>, Box<dyn Error>> {
 }
 
 #[test]
-fn init_names_the_project_and_store_writes_the_agents_file_and_shows_the_server_any_harness_registers()
--> Result<(), Box<dyn Error>> {
+fn init_names_the_project_and_its_store_and_says_how_to_put_an_agent_to_work() -> Result<(), Box<dyn Error>> {
     let setting = setting("init")?;
     let answer = init(&setting)?;
     let store = setting.directory.join(".hypha").join("store.db");
     let head = format!(
-        "created the project in {}\nSTORE      {} (SQLite {})\nAGENTS.md  created with the Hypha section every \
-         agent reads\n\n{SETUP}",
+        "created the project in {}\nSTORE      {} (SQLite {})\n\n{SETUP}",
         setting.directory.display(),
         store.display(),
         dotted(sqlite())
     );
     assert_eq!(answer, head);
-    assert!(SETUP.contains("\n  command  hypha\n  args     mcp\n  env      HYPHA_AGENT=<the agent's name>\n"));
-    assert!(INSTRUCTIONS.starts_with("Hypha holds this project's tasks and knowledge"));
-    assert_eq!(
-        fs::read_to_string(setting.directory.join("AGENTS.md"))?,
-        section(INSTRUCTIONS)
-    );
+    assert!(SETUP.contains("\n  hypha add goal \"<what success means>\" --criterion \"<how to tell>\"\n"));
+    assert!(SETUP.contains("\n  hypha work <name> -- "));
+    assert_eq!(written(&setting.directory)?, [".hypha"]);
+    Ok(())
+}
+
+#[test]
+fn init_leaves_the_instructions_a_project_gives_its_agents_as_they_are() -> Result<(), Box<dyn Error>> {
+    let setting = setting("beside")?;
+    fs::write(setting.directory.join("AGENTS.md"), "# Rules\n")?;
+    init(&setting)?;
+    assert_eq!(fs::read_to_string(setting.directory.join("AGENTS.md"))?, "# Rules\n");
     assert_eq!(written(&setting.directory)?, [".hypha", "AGENTS.md"]);
     Ok(())
 }
 
 #[test]
-fn init_adds_its_section_beside_what_is_there() -> Result<(), Box<dyn Error>> {
-    let setting = setting("beside")?;
-    fs::write(setting.directory.join("AGENTS.md"), "# Rules\n")?;
-    let answer = init(&setting)?;
-    assert!(answer.contains("\nAGENTS.md  gained the Hypha section every agent reads; the rest is as it was\n"));
-    assert_eq!(
-        fs::read_to_string(setting.directory.join("AGENTS.md"))?,
-        format!("# Rules\n\n{}", section(INSTRUCTIONS))
-    );
-    Ok(())
-}
-
-#[test]
-fn init_keeps_an_agents_file_that_has_its_section_already() -> Result<(), Box<dyn Error>> {
-    let setting = setting("kept")?;
-    let file = format!("# Rules\n\n{}", section("an older procedure"));
-    fs::write(setting.directory.join("AGENTS.md"), &file)?;
-    let answer = init(&setting)?;
-    assert!(answer.contains("\nAGENTS.md  has the Hypha section already\n"));
-    assert_eq!(fs::read_to_string(setting.directory.join("AGENTS.md"))?, file);
-    Ok(())
+fn the_instructions_of_the_server_send_an_agent_with_a_brief_to_its_brief() {
+    assert!(INSTRUCTIONS.starts_with("Hypha holds this project's tasks and knowledge"));
+    assert!(INSTRUCTIONS.contains("the brief says what to do and how to end: follow it"));
 }
 
 #[test]

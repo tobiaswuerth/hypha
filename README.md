@@ -55,7 +55,7 @@ Hypha is ready for a first trial with a few agents on one machine. Nothing is re
 source, as [Setup](#setup) says. What works:
 
 - Every command of the [table below](#commands), on the command line and, for agents, as MCP tools. `hypha init`
-  creates a project's store and says how to set up the agents; `hypha orient` briefs an agent on its claims, the
+  creates a project's store and says how to put an agent to work; `hypha orient` briefs an agent on its claims, the
   goals, what others work on, what is ready and what needs attention.
 - Jobs: `hypha work <name> -- <command>` gives a fresh agent process one job as a brief, the best ready task or the
   planning when nothing is ready, and settles it when the command ends, also when the agent left no result.
@@ -89,27 +89,20 @@ git clone https://github.com/tobiaswuerth/hypha
 cd hypha && cargo install --locked --path crates/hypha
 ```
 
-Then run `hypha init` in your project's folder. It creates the store and adds a Hypha section to `AGENTS.md`, the
-instructions file that agents of many harnesses read: the steps every agent follows, between `<!-- hypha:start -->`
-and `<!-- hypha:end -->`. Text already in the file stays as it is, and the MCP server gives agents the same steps when
-they connect.
+Then run `hypha init` in your project's folder. It creates the store, in `.hypha`, and says how to go on. It writes
+nothing else: the instructions your project gives its agents stay yours, and an agent learns what Hypha wants of it
+from the brief of its run. Give the project a goal with `hypha add goal "<what success means>" --criterion "<how to
+tell>"`, and let an agent work on it with `hypha work`, as described below.
 
-Register Hypha as an MCP server over stdio in each agent's harness: command `hypha`, arguments `mcp`, and the agent's
-name in `HYPHA_AGENT`, a name of its own for each agent. The server looks for the project in the folder it starts in
-and the folders above it, as every command does: have the harness start it in the project's folder. Not every
-harness passes its own environment on to the servers it starts, so check that `hypha orient` names the agent under
-`YOU`. Without a name, the server acts under a nickname such as `amber-fox-7k2q`, which lasts only as long as the
-process. When two processes act under one name, their answers warn of it.
+An agent that you drive yourself, in a session of its own, reaches the graph through MCP. Register Hypha as an MCP
+server over stdio in its harness: command `hypha`, arguments `mcp`, and the agent's name in `HYPHA_AGENT`, a name of
+its own for each agent. The server looks for the project in the folder it starts in and the folders above it, as
+every command does: have the harness start it in the project's folder. Not every harness passes its own environment
+on to the servers it starts, so check that `hypha orient` names the agent under `YOU`. Without a name, the server
+acts under a nickname such as `amber-fox-7k2q`, which lasts only as long as the process. When two processes act under
+one name, their answers warn of it.
 On the command line, `HYPHA_AGENT` names the caller as well: an agent that works through a terminal sets it there,
 and you set `HYPHA_AGENT=human` to claim a task yourself.
-
-A harness that runs commands at set moments of an agent's work can hold its agents to Hypha's steps, so that they
-keep the project current without relying on memory. Have it run `hypha orient` whenever a session starts or its
-context was summarised, so that the agent sees again what it holds; `hypha guard` before each edit of a file, which
-refuses a named agent that holds no live claim; and `hypha guard --stop` before an agent ends its turn, which refuses
-one whose claim has gone ten minutes without a checkpoint. A refusal exits with 2 and says on stderr which command
-clears it, 0 lets the action go ahead, and any other code means the guard could not decide, so that a broken store
-never stops the work. An agent without `HYPHA_AGENT`, a person at work, always passes.
 
 `hypha run <name> -- <command>` starts an agent in the terminal you are in: it runs the command that starts your
 agent's harness, with `HYPHA_AGENT` set to the name, keeps a record of the run while it beats, and says how the
@@ -144,7 +137,6 @@ how the run ended. When there is nothing to do, no command starts.
 | `hypha review` | What in the graph needs checking or fixing? | agents and you |
 | `hypha status` | What are the agents doing, and what needs me? | you |
 | `hypha hint` | Tell one agent or all of them what to look at | you |
-| `hypha guard` | May a named agent edit now, or with --stop end its turn? A refusal exits with 2 | you |
 | `hypha stop` | End the command that hypha run started for an agent | you |
 
 `hypha mcp` serves the agents' commands as tools over stdin and stdout, with a schema built from each command's
