@@ -159,6 +159,45 @@ or erode it over time (context collapse). [doi:10.48550/arXiv.2510.04618](https:
 **Hypha:** entries are small but many: a body holds at most 1,200 characters, and new knowledge is a new linked node
 rather than a longer one.
 
+## Planning as the work goes
+
+### ADaPT: as-needed decomposition and planning with language models (Prasad et al., 2024)
+
+Decomposes a sub-task only when the executor fails at it, recursively, which raised success by up to 28 to 33% over
+plan-and-execute. [doi:10.18653/v1/2024.findings-naacl.264](https://doi.org/10.18653/v1/2024.findings-naacl.264)
+
+**Hypha:** a task is split by whoever claims it and finds it too big: it waits on its parts, then is ready again to
+check its own criterion.
+
+### LLMs can't plan, but can help planning in LLM-modulo frameworks (Kambhampati et al., 2024)
+
+Argues that LLMs cannot plan or verify plans alone, and pairs them with outside verifiers in a loop.
+[doi:10.48550/arXiv.2402.01817](https://doi.org/10.48550/arXiv.2402.01817)
+
+**Hypha:** the planning answer asks for a few broad steps with criteria, which the work and other agents then check,
+instead of a long plan up front.
+
+### Can large language models really improve by self-critiquing their own plans? (Valmeekam et al., 2023)
+
+Self-critique lowered the quality of GPT-4's plans, and its own verifier passed many wrong ones.
+[doi:10.48550/arXiv.2310.08118](https://doi.org/10.48550/arXiv.2310.08118)
+
+**Hypha:** no rounds of refining a plan in the abstract: a plan is tested by doing its first steps.
+
+### Plans fade fast: why context management is load-bearing for LLM agents (Mehta and Datta, 2026)
+
+A plan made early loses its hold on an agent's actions within a few steps, and keeping only the plan in context does
+not bring the performance back. [doi:10.48550/arXiv.2606.22953](https://doi.org/10.48550/arXiv.2606.22953)
+
+**Hypha:** the plan lives in the graph, as tasks, parts and criteria that `orient` and `next` show again at every step.
+
+### Measuring AI ability to complete long software tasks (Kwa et al., 2025)
+
+Frontier agents finished tasks that take experts about 50 minutes half of the time, and their success fell as tasks
+got longer. [doi:10.48550/arXiv.2503.14499](https://doi.org/10.48550/arXiv.2503.14499)
+
+**Hypha:** a claim held for over two hours is flagged as possibly too big, with the command that splits it into parts.
+
 ## Done is not verified
 
 ### Why do multi-agent LLM systems fail? (Cemri et al., 2025)

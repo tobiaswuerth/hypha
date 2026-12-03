@@ -1,12 +1,14 @@
 use crate::ago::lease;
 use crate::planning::Turn;
-use crate::render::lists::{DOT, brief, cut, section};
+use crate::render::lists::{DOT, brief, cut, number, section};
 use crate::render::orient::Progress;
 use crate::values::Node;
 use crate::work::complete;
 
 pub const MOST_PLANNED: usize = 5;
 pub const NEW_GOAL: &str = "hypha add goal \"<what success means>\" --criterion \"<how to tell>\"";
+pub const HOW: &str = "a few broad steps for each goal, each with a criterion; whoever claims one and finds it too big \
+                       splits it into parts with --parent";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Blocked {
@@ -31,6 +33,7 @@ pub struct Agenda {
     pub hypotheses: Vec<Node>,
     pub blocked: Vec<Blocked>,
     pub claims: Vec<Node>,
+    pub ready: usize,
     pub now: i64,
 }
 
@@ -95,6 +98,11 @@ pub fn holder(task: &Node, now: i64) -> String {
 
 fn head(agenda: &Agenda) -> String {
     match (&agenda.turn, agenda.claim) {
+        (Turn::Plan(held), true) if agenda.ready > 0 => format!(
+            "a goal has no open task yet: you plan it first, the planning lease is yours ({}), and {} wait",
+            lease(held.until, agenda.now),
+            number(agenda.ready, "ready task", "ready tasks")
+        ),
         (Turn::Plan(held), true) => format!(
             "nothing ready: you plan what comes next, the planning lease is yours ({})",
             lease(held.until, agenda.now)
@@ -145,7 +153,7 @@ fn plan(agenda: &Agenda) -> String {
         .first()
         .map_or("<goal>", |progress| progress.goal.id.as_str());
     let add = format!("hypha add task \"<title>\" --parent {parent} --criterion \"<how to tell>\"");
-    text + &section("ADD", &[add])
+    text + &section("ADD", &[add]) + &section("HOW", &[HOW.to_owned()])
 }
 
 fn aim(progress: &Progress) -> String {

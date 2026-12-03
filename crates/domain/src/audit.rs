@@ -13,6 +13,7 @@ use crate::values::{Link, Node};
 use crate::work::complete;
 
 pub const IDLE_SECONDS: i64 = 86_400;
+pub const LONG_SECONDS: i64 = 7_200;
 pub const BEHIND_NODES: usize = 10;
 pub const OWN_TEST: &str = "own test";
 pub const SUMMARISING: &str = "summari";
@@ -25,19 +26,21 @@ pub enum Trouble {
     SelfVerified,
     Contradicted,
     Stale,
+    Long,
     Settled,
     Untested,
     Behind,
     Idle,
 }
 
-pub const TROUBLES: [Trouble; 10] = [
+pub const TROUBLES: [Trouble; 11] = [
     Trouble::Marked,
     Trouble::Unproven,
     Trouble::Unverified,
     Trouble::SelfVerified,
     Trouble::Contradicted,
     Trouble::Stale,
+    Trouble::Long,
     Trouble::Settled,
     Trouble::Untested,
     Trouble::Behind,
@@ -54,6 +57,7 @@ impl Trouble {
             Self::SelfVerified => "OWN TEST",
             Self::Contradicted => "CONTRADICT",
             Self::Stale => "STALE",
+            Self::Long => "SPLIT",
             Self::Settled => "SETTLED",
             Self::Untested => "UNTESTED",
             Self::Behind => "SUMMARY",
@@ -76,6 +80,7 @@ impl Trouble {
             ),
             Self::Contradicted => ("node both supported and opposed", "nodes both supported and opposed"),
             Self::Stale => ("stale claim", "stale claims"),
+            Self::Long => ("claim held over 2 h", "claims held over 2 h"),
             Self::Settled => (
                 "open goal with all its tasks settled",
                 "open goals with all their tasks settled",
@@ -154,6 +159,7 @@ pub fn audit(survey: &Survey) -> Vec<Concern> {
             verified(survey, node),
             contradicted(&atlas, node),
             quiet(survey, node),
+            long(survey, node),
             settled(&atlas, node),
             untested(&atlas, node),
             idle(&atlas, survey, node),
@@ -274,6 +280,20 @@ fn quiet(survey: &Survey, node: &Node) -> Option<Concern> {
         format!("hypha next --task {}", node.id)
     };
     Some(concern(Trouble::Stale, subject, command))
+}
+
+fn long(survey: &Survey, node: &Node) -> Option<Concern> {
+    let claim = node.claim.as_ref().filter(|claim| live(claim, survey.now))?;
+    let held = survey.now.saturating_sub(claim.taken_at);
+    if node.status != Status::Claimed || held < LONG_SECONDS {
+        return None;
+    }
+    let subject = format!("{} on {}, claimed {} ago", claim.owner, node.id, span(held));
+    let command = format!(
+        "hypha add task \"<part>\" --parent {} --criterion \"<how to tell>\"",
+        node.id
+    );
+    Some(concern(Trouble::Long, subject, command))
 }
 
 fn settled(atlas: &Atlas<'_>, node: &Node) -> Option<Concern> {

@@ -263,8 +263,8 @@ fn others_ready_and_attention_name_who_works_where() {
         text.contains("READY      t-7e2q p1 · unblocks 3 \"Merge cells\"\n"),
         "{text}"
     );
-    let attention = "ATTENTION  1 node marked for review · 1 stale claim (c on t-5d0q, no checkpoint for 3 h): hypha \
-                     review lists them\n";
+    let attention = "ATTENTION  1 node marked for review · 1 stale claim (c on t-5d0q, no checkpoint for 3 h) · 1 claim \
+                     held over 2 h: hypha review lists them\n";
     assert!(text.contains(attention), "{text}");
 }
 

@@ -10,8 +10,8 @@ use hypha_domain::work::{claimable, unnamed};
 use hypha_store::{Grab, Ledger};
 
 use crate::graph::{known, last_checkpoint, log};
-use crate::plan::plan;
-use crate::ready::candidates;
+use crate::plan::{due, plan};
+use crate::ready::{candidates, holders_of};
 use crate::table::{Context, Opening, Parameter, Tail, Verb};
 use crate::verbs::show::displayed;
 use crate::{Call, HUMAN};
@@ -67,17 +67,20 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     let (inside, beyond): (Vec<Candidate>, Vec<Candidate>) = candidates(ledger, &call.actor, call.now)?
         .into_iter()
         .partition(|candidate| place.is_empty() || within(&candidate.task.area, &place));
+    if claim && place.is_empty() && !inside.is_empty() && due(ledger, call)? {
+        return plan(ledger, call, claim, inside.len());
+    }
     match inside.first() {
         Some(best) if claim => grab(ledger, call, &best.task, false),
         Some(_) => Ok(listing(&inside, &place, counted(given.number("count")), call.now)),
-        None if beyond.is_empty() => plan(ledger, call, claim),
+        None if beyond.is_empty() => plan(ledger, call, claim, 0),
         None => Ok(outside(&place, beyond.len())),
     }
 }
 
 fn take(ledger: &mut Ledger<'_>, call: &Call, id: &str) -> Result<String, Failure> {
     let task = known(ledger, id)?;
-    claimable(&task, &ledger.blockers(id)?)?;
+    claimable(&task, &holders_of(ledger, id)?)?;
     let checkpoint = last_checkpoint(ledger, id)?;
     let seizure = seize(&task, &call.actor, call.actor == HUMAN, checkpoint, call.now)?;
     let same = task.claim.as_ref().is_some_and(|mine| mine.session == call.session);

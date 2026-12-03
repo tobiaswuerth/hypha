@@ -45,7 +45,9 @@ source, as [Setup](#setup) says. What works:
   creates a project's store and says how to set up the agents; `hypha orient` briefs an agent on its claims, the
   goals, what others work on, what is ready and what needs attention.
 - Work: agents claim with `hypha next --claim`, save where a task stands with `hypha checkpoint` and finish it with
-  `hypha conclude`; claims expire unless renewed, and when nothing is ready one agent at a time plans what comes next.
+  `hypha conclude`; claims expire unless renewed. When nothing is ready, or a goal has no open task, one agent at a
+  time plans what comes next, in a few broad steps; a step too big for one claim is split into parts by whoever
+  claims it.
 - Knowledge: agents and you record and change it with `hypha add` and `hypha update`, read it with `hypha show` and
   `hypha find`, and audit it with `hypha review`.
 - You watch with `hypha status` and steer with `hypha hint`. Every answer to an agent tells what changed since its
@@ -207,6 +209,9 @@ rules:
 - Done is not verified: someone other than the author, or a test, verifies.
 - A goal and a task say how to tell they are reached (`--criterion`). A task serves a goal and holds one step: one
   that serves none, or whose title joins steps with "and", is warned.
+- Plans grow as the work goes: a goal gets a few broad steps, and a step too big is split into parts (`--parent
+  <task>`) by whoever claims it. A task waits on its open parts, then is ready again to check its own criterion; a
+  claim held for over two hours is flagged for splitting.
 - Every entry is small: a title of one line, a criterion of at most 240 characters, a body of at most 1,200 and a
   checkpoint note of at most 500. Longer material stays in files that refs point to.
 - Every answer is small: ids and one line each, detail on request.
