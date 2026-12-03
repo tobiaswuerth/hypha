@@ -26,6 +26,9 @@ MCP server or the web view, writes the answer and sets the exit code.
   it when the run is asked to stop, and sleeps `BEAT_MILLISECONDS` between beats.
 - Works one job with `hypha work <name> [--task <id>] -- <command>` through app `work`, with the same `Os` and one
   entropy value.
+- Hosts `hypha serve`: it refuses a command without `{brief}` or `{file}`, opens the view as `hypha web` does, and
+  with a command gives it a `Pulse` (`fleet`): every `--every` seconds app `cycle` runs with a `Fleet`, which starts
+  each worker with `std::process` in the project's folder, keeps its handle, and reaps those that ended.
 - `now` is the unix time in seconds; `entropy` hashes the nanoseconds since the epoch with a fresh `RandomState`.
 - Takes an empty `HYPHA_AGENT` as no name: a command then acts as the human.
 

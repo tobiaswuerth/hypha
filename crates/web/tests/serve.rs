@@ -1,12 +1,14 @@
+use core::time::Duration;
 use std::error::Error;
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpStream};
 use std::path::Path;
+use std::sync::mpsc;
 use std::thread;
 
 use hypha_domain::answers::Code;
 use hypha_testkit::fresh;
-use hypha_web::{LOOPBACK, Launcher, open};
+use hypha_web::{LOOPBACK, Launcher, Pulse, open};
 
 type Answered = Result<(u16, String), String>;
 
@@ -117,5 +119,38 @@ fn a_port_in_use_is_refused_with_how_to_choose_another() -> Result<(), Box<dyn E
             .ends_with(": pass another --port, or 0 for any free one")
     );
     drop(first);
+    Ok(())
+}
+
+fn quit(port: u16, token: &str) -> Answered {
+    let head = format!(
+        "POST /api/quit HTTP/1.1\r\nHost: {LOOPBACK}:{port}\r\nAuthorization: Bearer {token}\r\nContent-Length: 2\r\n\r\n"
+    );
+    exchange(port, &[&head, "{}"], false)
+}
+
+#[test]
+fn a_pulse_beats_again_and_again_while_the_view_serves() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("pulsed")?;
+    let web = open(folder, 0, clock, entropy, launcher())?;
+    let address = web.address();
+    let port = port_of(&address)?;
+    let token = address.split_once("/#").ok_or("no token in the address")?.1.to_owned();
+    let (beats, heard) = mpsc::channel();
+    let asking = thread::spawn(move || {
+        let waited: Vec<bool> = (0..3).map(|_| heard.recv().is_ok()).collect();
+        (waited, quit(port, &token))
+    });
+    let pulse = Pulse {
+        every: Duration::ZERO,
+        beat: Box::new(move || {
+            beats.send(()).ok();
+        }),
+    };
+    let said = web.pulsed(pulse)?;
+    let (waited, stopped) = asking.join().map_err(|_| "the client broke off")?;
+    assert_eq!(waited, [true, true, true]);
+    assert_eq!(stopped.map(|(status, _)| status), Ok(200));
+    assert_eq!(said, format!("stopped the web view on port {port}\n"));
     Ok(())
 }

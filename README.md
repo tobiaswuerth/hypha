@@ -57,6 +57,8 @@ source, as [Setup](#setup) says. What works:
 - Every command of the [table below](#commands), on the command line and, for agents, as MCP tools. `hypha init`
   creates a project's store and says how to put an agent to work; `hypha orient` briefs an agent on its claims, the
   goals, what others work on, what is ready and what needs attention.
+- The server: `hypha serve -- <command>` serves the view and starts a fresh agent for each job of the project, up to
+  a number of workers and of runs.
 - Jobs: `hypha work <name> -- <command>` gives a fresh agent process one job as a brief, the best ready task or the
   planning when nothing is ready, and settles it when the command ends, also when the agent left no result.
 - Work: agents claim with `hypha next --claim`, save where a task stands with `hypha checkpoint` and finish it with
@@ -74,10 +76,11 @@ source, as [Setup](#setup) says. What works:
   exactly once; an MCP client drives the server; two agents and the human work through a goal on the command line;
   a real browser follows a project in the web view while an agent changes it.
 
-Not yet: a scheduler that starts the jobs, a check and a review of every result, a worktree for each run, a text
-mirror of the graph, export and import, steering from the web view, and keeping a retried call from acting twice. Of
-the [plan](#plan), step 0 is done and step 1 has begun: `hypha work` runs one job. What came before it, agents that
-claim, checkpoint and conclude by themselves, still works, and goes as its replacements land.
+Not yet: a check and a review of every result, a folder of its own for each run, the merge, your inbox in the page,
+a text mirror of the graph, export and import, steering from the web view, and keeping a retried call from acting
+twice. Of the [plan](#plan), step 0 and step 1 are done and step 2 has begun: `hypha serve` starts the runs. What
+came before, agents that claim, checkpoint and conclude by themselves, still works, and goes as its replacements
+land.
 
 ## Setup
 
@@ -122,6 +125,15 @@ handed back stays as the agent left it, and one it left without a result goes ba
 how the run ended. When there is nothing to do, no command starts. Hypha keeps every run with how it ended and what
 it left. After every second run that leaves a task without a result, the task waits on a question to you, so that no
 task is tried without end.
+
+`hypha serve -- <command>` is the server: it serves the view as `hypha web` does and, given the command that starts
+an agent for one job, runs the scheduler beside it. Every few seconds the scheduler reads the project and starts
+`hypha work` for what is missing: a worker for each ready task that a free slot can take, and one planner when a goal
+has no open task or nothing is ready and there is news to plan from. It keeps no state of its own, so it can stop and
+start at any moment. `--workers` says how many agents work at once, 1 unless given; several workers share one
+folder, so give them tasks that touch different files until each run gets a folder of its own. `--runs` says how many
+runs it starts before it pauses, 30 unless given, so that a loop cannot spend without end; `--every` says how many
+seconds lie between two looks, 5 unless given. Without a command it serves the view alone.
 
 ## Commands
 

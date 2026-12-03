@@ -147,6 +147,11 @@ store's health, and how answers and failures read.
   `Returned`, or `Nothing` while the worker still holds it), `of_plan` from the count of nodes a planner added
   (`Planned`, `Unplanned`). `ending` keeps how the command ended, cut at `MOST_ENDING_CHARS` (400). `fruitless` counts
   the runs that left a task without a result, and `asks` is true at every multiple of `MOST_ATTEMPTS` (2).
+- `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count
+  of ready tasks, whether planning is due, the runs spent) and the `Limits` (workers, runs): `Start` with the free
+  slots of `slots` (`w1`, `w2`, ...) that the work can fill and the runs left allow, `Paused` when work is left and
+  the runs are spent, else `Rest`. `worker` builds the words of `hypha work <name> -- <command>`, and `started`,
+  `unstarted`, `paused` and `failed` are what the server says.
 - `render::jobs`: what `hypha work` says: `assigned`, `idle`, `settled` (concluded, dropped, handed back, or left
   without a result), `planned`, `unfinished`, the checkpoint note of a run without a result, cut at
   `MOST_UNFINISHED_CHARS` (400), and for a task that asks the human `stuck_title`, `STUCK` and `waits`.

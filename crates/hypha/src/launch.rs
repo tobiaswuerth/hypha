@@ -1,6 +1,6 @@
 use std::env;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Child, Command};
 
 use hypha_web::Launcher;
 
@@ -42,7 +42,7 @@ pub fn launcher() -> Launcher {
     Launcher {
         terminal: words(TERMINAL, &OPENER),
         command: words(COMMAND, &[]),
-        hypha: env::current_exe().map_or(String::from("hypha"), |path| path.display().to_string()),
+        hypha: this(),
         spawn,
     }
 }
@@ -55,13 +55,20 @@ fn words(variable: &str, standard: &[&str]) -> Vec<String> {
     )
 }
 
-fn spawn(argv: &[String], folder: &Path) -> Result<(), String> {
+pub fn this() -> String {
+    env::current_exe().map_or(String::from("hypha"), |path| path.display().to_string())
+}
+
+pub fn started(argv: &[String], folder: &Path) -> Result<Child, String> {
     let program = argv.first().map_or("", String::as_str);
     let arguments = argv.get(1..).unwrap_or_default();
     Command::new(program)
         .args(arguments)
         .current_dir(folder)
         .spawn()
-        .map(drop)
         .map_err(|error| error.to_string())
+}
+
+fn spawn(argv: &[String], folder: &Path) -> Result<(), String> {
+    started(argv, folder).map(drop)
 }

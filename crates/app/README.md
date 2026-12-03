@@ -51,6 +51,12 @@ from or held to.
   assignment (`start_job`) and closed with how the command ended and what the run yielded (`end_job`, domain `jobs`).
   When domain `asks` says so, after every second run that left the task without a result, it adds a question to the
   human that blocks the task.
+- `cycle` is one beat of the scheduler of `hypha serve`: it has the `Starter` reap what ended, takes the `tick`, and
+  for a `Start` has the `Starter` start `hypha work` for each slot in the project's folder, saying who started and who
+  did not. A pause and a failure are said once, until something else happens. `tick` reads the live runs, the tasks
+  ready for a free slot, whether planning is due (`plannable`: a goal without an open task, or nothing ready and news
+  since the last round) and the runs since the server started, and lets domain `schedule` decide. A `Schedule` holds
+  the limits, the start of the server, the path of the binary and the command.
 - `orient` reads the actor's claims with their last checkpoint (late ones aside) and the nodes derived from them
   since the claim, questions to the actor, active hints, open goals with their tasks, live claims of others with
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain
@@ -119,4 +125,4 @@ from or held to.
   tail is not `Without`, such as `status`, which shows the human's. It may not claim, checkpoint or conclude: the
   human claims with `HYPHA_AGENT=human`.
 - `CLI_LEASE_SECONDS` (3,600) and `MCP_LEASE_SECONDS` (900) are the claim lengths the binary puts in the `Setting`;
-  `SERVE` is the command that serves MCP, `WEB` the one that serves the web view.
+  `MCP` is the command that serves MCP, `WEB` the one that serves the web view.
