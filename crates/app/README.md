@@ -38,7 +38,11 @@ from or held to.
   since the claim, questions to the actor, active hints, open goals with their tasks, live claims of others with
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain
   render them. When it hears the delta, it acknowledges the hints to the actor that `HINTS` lists (domain `listed`).
-- `next` lists the ranked ready tasks, filtered by area. With `claim` it answers with the actor's live claim, or its
+- A task is held by its unsettled blockers and by its unsettled parts (tasks `part_of` it): `candidates`, `blocked`
+  and `holders_of` read both.
+- `next` lists the ranked ready tasks, filtered by area. With `claim` and no area, an open goal with no open task
+  (domain `unplanned`) is planned first when the planning turn is free for the actor (`due`), and the answer counts
+  the ready tasks that wait. With `claim` it answers with the actor's live claim, or its
   lapsed one of this session, which the tail renews, or ranks and claims the best inside its write transaction (the
   store's guarded compare-and-set, the planning lease released) and answers like `show`. With `task` it claims that
   task, or takes it over as domain `seize` allows: the actor's claim of another session, the human, a stale or a
@@ -50,8 +54,10 @@ from or held to.
   writes the checkpoint with the seq of its change row and renews that task's lease alone. `conclude` checks the
   same, then rule 4 and the exclusive modes (domain `ending`, `grounded`), writes the given notes as a checkpoint,
   records new findings (derived from the task, its area, the call's refs) and links cited findings, decisions or
-  summaries, and ends the task done, dropped, or released open after a checkpoint since the claim. It answers with
-  the findings, the tasks now ready, the hypotheses the task tests and the goals whose tasks are all settled. A
+  summaries, and ends the task done or dropped (refused while it has open parts, domain `whole`), or released open
+  after a checkpoint or parts added since the claim. It answers with the findings, the tasks now ready (those it
+  blocked, and the task it is part of), the hypotheses the task tests and the goals whose tasks are all settled. An
+  `add` of a part of the actor's claimed task notes how to hand that task back. A
   refused call of an agent whose claim was taken over keeps its notes as a late checkpoint (`salvage`). Without
   `task`, an agent that holds no claim means the task it lost last (domain `forfeited`).
 - `review` and `status` read a `Survey` of every node, the links of five relations, review causes, verifications and

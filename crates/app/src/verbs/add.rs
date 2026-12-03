@@ -6,7 +6,7 @@ use hypha_domain::fields::{
 };
 use hypha_domain::kinds::{KIND_NAMES, Kind, kind_of};
 use hypha_domain::relations::{Item, Relation, item};
-use hypha_domain::render::outcomes::{Outcome, claimed, linked, new_area, no_area, no_goal, outcome, two_tasks};
+use hypha_domain::render::outcomes::{Outcome, claimed, linked, new_area, no_area, no_goal, outcome, split, two_tasks};
 use hypha_domain::render::show::unproven;
 use hypha_domain::rules::alike;
 use hypha_domain::statuses::Status;
@@ -131,10 +131,15 @@ fn addition(ledger: &Ledger<'_>, call: &Call) -> Result<Addition, Failure> {
     };
     let inherited = parent.as_ref().is_some_and(|above| !above.area.is_empty());
     let (from, place) = (given.list("from"), given.text("area"));
-    let notes = held
+    let mut notes: Vec<String> = held
         .and_then(|task| claimed(task, deriving && from.is_empty(), place.is_none() && !inherited))
         .into_iter()
         .collect();
+    if let (Some(task), Some(above), Kind::Task) = (held, &parent, kind)
+        && task.id == above.id
+    {
+        notes.push(split(&task.id));
+    }
     let derived: Vec<String> = match held {
         Some(task) if deriving && from.is_empty() => vec![task.id.clone()],
         _ => from.to_vec(),

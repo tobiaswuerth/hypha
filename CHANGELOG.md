@@ -4,6 +4,14 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A task splits into parts as the work shows it is too big: `hypha add task "<part>" --parent <task>` makes the task
+  wait on its open parts, so that nobody claims it meanwhile, and the agent that split it hands it back with `hypha
+  conclude --release`, no checkpoint needed. A task with open parts is not concluded, and when its last part settles,
+  the conclusion says that the task is ready again, to check its own criterion.
+- `hypha next --claim` plans a goal that has no open task before it hands out ready work, so that a new goal gets its
+  first steps at once; the planning answer asks for a few broad steps, each with a criterion.
+- `hypha review` and the `ATTENTION` of `hypha orient` flag a claim held for over two hours (SPLIT), with the command
+  that splits the task into parts.
 - A goal and a task need `--criterion`, how anyone can tell they are reached; `hypha add` refuses them without one,
   and `hypha update` keeps one from being cleared. A task that serves no goal, or whose title joins steps with "and",
   "&", "+" or ";", is warned, with the command that fixes it.

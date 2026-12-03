@@ -4,7 +4,8 @@ use hypha_domain::render::orient::Progress;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Change, Checkpoint, Claim, Node, Operation};
 use hypha_domain::work::{
-    Ending, UNNAMED_CLAIM, chosen, claimable, complete, ending, grounded, hold, noted, resumable, unnamed,
+    Ending, UNNAMED_CLAIM, chosen, claimable, complete, ending, grounded, hold, noted, resumable, unnamed, unplanned,
+    whole,
 };
 
 fn task(id: &str, status: Status) -> Node {
@@ -185,20 +186,70 @@ fn done_and_dropped_need_a_finding_or_a_reason_for_none() {
 }
 
 #[test]
-fn a_release_needs_a_checkpoint_since_the_last_claim() {
-    let task = held("a", 0);
+fn a_release_needs_a_checkpoint_or_parts_since_the_last_claim() {
+    let owned = held("a", 0);
     let history = [change(1, "b", Operation::Claim), change(5, "a", Operation::Claim)];
-    assert!(resumable(&task, &[checkpoint(6, false)], &history).is_ok());
-    assert!(resumable(&task, &[checkpoint(3, false), checkpoint(7, true)], &history).is_err());
+    let part = |seq| Node {
+        created_seq: seq,
+        ..task("t-1", Status::Open)
+    };
+    assert!(resumable(&owned, &[checkpoint(6, false)], &history, &[]).is_ok());
+    assert!(resumable(&owned, &[], &history, &[part(4), part(8)]).is_ok());
+    assert!(
+        resumable(
+            &owned,
+            &[checkpoint(3, false), checkpoint(7, true)],
+            &history,
+            &[part(4)]
+        )
+        .is_err()
+    );
     assert_eq!(
-        said(resumable(&task, &[], &[])),
+        said(resumable(&owned, &[], &[], &[])),
         Some((
             Code::Refused,
-            "releasing t-9k2 needs a checkpoint since it was claimed: pass --done, --remaining, --decisions or \
-             --uncertain, so that the next agent can go on"
+            "releasing t-9k2 needs a checkpoint since it was claimed, or parts added to it: pass --done, \
+             --remaining, --decisions or --uncertain, or split it with hypha add task \"<part>\" --parent t-9k2 \
+             --criterion \"<how to tell>\", so that the next agent can go on"
                 .to_owned()
         ))
     );
+}
+
+#[test]
+fn a_task_is_concluded_only_once_its_parts_are_settled() {
+    let parent = held("a", 0);
+    let settled = [task("t-1", Status::Done), task("t-2", Status::Dropped)];
+    assert!(whole(&parent, &settled).is_ok());
+    let open = [
+        task("t-1", Status::Done),
+        task("t-3", Status::Open),
+        task("t-4", Status::Claimed),
+    ];
+    assert_eq!(
+        said(whole(&parent, &open)),
+        Some((
+            Code::Refused,
+            "t-9k2 has open parts t-3 open \"Parse tables\", t-4 claimed \"Parse tables\": settle them first, or hand \
+             t-9k2 back with hypha conclude --release"
+                .to_owned()
+        ))
+    );
+}
+
+#[test]
+fn a_goal_needs_planning_while_none_of_its_tasks_is_open() {
+    let goal = Node::new("g-1", Kind::Goal, "Tables load");
+    let progress = |tasks: Vec<Node>| Progress {
+        goal: goal.clone(),
+        tasks,
+    };
+    assert!(unplanned(&progress(Vec::new())));
+    assert!(unplanned(&progress(vec![task("t-1", Status::Done)])));
+    assert!(!unplanned(&progress(vec![
+        task("t-1", Status::Done),
+        task("t-2", Status::Claimed)
+    ])));
 }
 
 #[test]

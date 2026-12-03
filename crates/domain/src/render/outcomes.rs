@@ -163,6 +163,11 @@ pub fn no_area(id: &str) -> String {
 }
 
 #[must_use]
+pub fn split(id: &str) -> String {
+    format!("{id} waits on its parts now: hypha conclude --release hands it back, then hypha next --claim takes a part")
+}
+
+#[must_use]
 pub fn no_goal(id: &str) -> String {
     format!("serves no goal: hypha update {id} --link part_of:<goal or task> puts it under one")
 }

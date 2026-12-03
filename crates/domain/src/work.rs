@@ -273,15 +273,34 @@ pub fn claimed_since(history: &[Change]) -> i64 {
         .unwrap_or_default()
 }
 
-pub fn resumable(task: &Node, checkpoints: &[Checkpoint], history: &[Change]) -> Result<(), Failure> {
+pub fn resumable(task: &Node, checkpoints: &[Checkpoint], history: &[Change], parts: &[Node]) -> Result<(), Failure> {
     let claimed = claimed_since(history);
-    if last_checkpoint(checkpoints).is_some_and(|checkpoint| checkpoint.seq > claimed) {
+    let noted = last_checkpoint(checkpoints).is_some_and(|checkpoint| checkpoint.seq > claimed);
+    let split = parts.iter().any(|part| part.created_seq > claimed);
+    if noted || split {
         return Ok(());
     }
+    let id = task.id.as_str();
     Err(refused(format!(
-        "releasing {} needs a checkpoint since it was claimed: pass --done, --remaining, --decisions or --uncertain, \
-         so that the next agent can go on",
-        task.id
+        "releasing {id} needs a checkpoint since it was claimed, or parts added to it: pass --done, --remaining, \
+         --decisions or --uncertain, or split it with hypha add task \"<part>\" --parent {id} --criterion \"<how to \
+         tell>\", so that the next agent can go on"
+    )))
+}
+
+pub fn whole(task: &Node, parts: &[Node]) -> Result<(), Failure> {
+    let open: Vec<String> = parts
+        .iter()
+        .filter(|part| part.kind == Kind::Task && !part.status.settled())
+        .map(|part| format!("{} {} \"{}\"", part.id, part.status, part.title))
+        .collect();
+    if open.is_empty() {
+        return Ok(());
+    }
+    let id = task.id.as_str();
+    Err(refused(format!(
+        "{id} has open parts {}: settle them first, or hand {id} back with hypha conclude --release",
+        open.join(", ")
     )))
 }
 
@@ -289,6 +308,11 @@ pub fn resumable(task: &Node, checkpoints: &[Checkpoint], history: &[Change]) ->
 pub fn complete(progress: &Progress) -> bool {
     let tasks = &progress.tasks;
     !tasks.is_empty() && tasks.iter().all(|task| task.status.settled())
+}
+
+#[must_use]
+pub fn unplanned(progress: &Progress) -> bool {
+    progress.tasks.iter().all(|task| task.status.settled())
 }
 
 fn refused(message: String) -> Failure {

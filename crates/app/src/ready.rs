@@ -3,19 +3,22 @@ use std::collections::{BTreeMap, BTreeSet};
 use hypha_domain::answers::Failure;
 use hypha_domain::kinds::Kind;
 use hypha_domain::ranking::{Candidate, rank, ready};
+use hypha_domain::relations::Relation;
 use hypha_domain::render::agenda::Blocked;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Link, Node};
 use hypha_store::{Filter, Ledger};
 
-use crate::graph::of_kind;
+use crate::graph::{inward, of_kind};
 
 pub fn candidates(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Candidate>, Failure> {
     let busy = others(ledger, actor, now)?;
     let open = ledger.nodes(&tasks(Status::Open))?;
     let claimed = ledger.nodes(&tasks(Status::Claimed))?;
     let blocks = ledger.blocks()?;
-    let blockers = blockers(&blocks);
+    let parts = ledger.links_by(Relation::PartOf)?;
+    let unsettled: Vec<Node> = open.iter().chain(&claimed).cloned().collect();
+    let blockers = holders(&blocks, &parts, &unsettled);
     let unblocking = unblocking(&blocks, &open);
     let mut candidates = Vec::new();
     for task in open.into_iter().chain(claimed) {
@@ -51,12 +54,28 @@ fn tasks(status: Status) -> Filter {
     of_kind(Kind::Task, Some(status))
 }
 
-fn blockers(blocks: &[(Link, Node)]) -> BTreeMap<&str, Vec<Node>> {
-    let mut blockers: BTreeMap<&str, Vec<Node>> = BTreeMap::new();
+fn holders<'a>(blocks: &'a [(Link, Node)], parts: &'a [Link], unsettled: &[Node]) -> BTreeMap<&'a str, Vec<Node>> {
+    let mut holders: BTreeMap<&str, Vec<Node>> = BTreeMap::new();
     for (link, blocker) in blocks {
-        blockers.entry(link.target.as_str()).or_default().push(blocker.clone());
+        holders.entry(link.target.as_str()).or_default().push(blocker.clone());
     }
-    blockers
+    let tasks: BTreeMap<&str, &Node> = unsettled.iter().map(|task| (task.id.as_str(), task)).collect();
+    for link in parts {
+        if let Some(part) = tasks.get(link.source.as_str()) {
+            holders.entry(link.target.as_str()).or_default().push((*part).clone());
+        }
+    }
+    holders
+}
+
+pub fn holders_of(ledger: &Ledger<'_>, task: &str) -> Result<Vec<Node>, Failure> {
+    let mut holders = ledger.blockers(task)?;
+    holders.extend(
+        inward(ledger, task, Relation::PartOf)?
+            .into_iter()
+            .filter(|part| part.kind == Kind::Task),
+    );
+    Ok(holders)
 }
 
 fn unblocking<'a>(blocks: &'a [(Link, Node)], open: &[Node]) -> BTreeMap<&'a str, usize> {
@@ -70,9 +89,16 @@ fn unblocking<'a>(blocks: &'a [(Link, Node)], open: &[Node]) -> BTreeMap<&'a str
 
 pub fn blocked(ledger: &Ledger<'_>) -> Result<Vec<Blocked>, Failure> {
     let blocks = ledger.blocks()?;
-    let blockers = blockers(&blocks);
+    let parts = ledger.links_by(Relation::PartOf)?;
+    let open = ledger.nodes(&tasks(Status::Open))?;
+    let unsettled: Vec<Node> = open
+        .iter()
+        .cloned()
+        .chain(ledger.nodes(&tasks(Status::Claimed))?)
+        .collect();
+    let blockers = holders(&blocks, &parts, &unsettled);
     let mut blocked = Vec::new();
-    for task in ledger.nodes(&tasks(Status::Open))? {
+    for task in open {
         let mut waiting = blockers.get(task.id.as_str()).cloned().unwrap_or_default();
         waiting.retain(|blocker| !blocker.status.settled());
         if !waiting.is_empty() {

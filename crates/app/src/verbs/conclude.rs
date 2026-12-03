@@ -7,14 +7,15 @@ use hypha_domain::render::work::{Conclusion, conclusion};
 use hypha_domain::statuses::{Status, moved};
 use hypha_domain::values::{Node, Operation};
 use hypha_domain::work::{
-    Ending, citable, complete, ending, finding_title, grounded, no_result_title, resumable, unnamed,
+    Ending, citable, complete, ending, finding_title, grounded, no_result_title, resumable, unnamed, whole,
 };
 use hypha_store::Ledger;
 
 use crate::Call;
-use crate::graph::{create, derived, known, log, outward};
+use crate::graph::{create, derived, inward, known, log, outward};
 use crate::links::connect;
 use crate::plan::progress;
+use crate::ready::holders_of;
 use crate::table::{Context, Opening, Parameter, Tail, Verb};
 use crate::work::{DECISIONS, DONE, FENCE, REMAINING, TASK, UNCERTAIN, held, note, salvage, task_of};
 
@@ -76,9 +77,19 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         citable(&finding)?;
         cited.push(finding);
     }
+    let mut parts = inward(ledger, &task.id, Relation::PartOf)?;
+    parts.retain(|part| part.kind == Kind::Task);
+    if ending != Ending::Released {
+        whole(&task, &parts)?;
+    }
     let checkpoint = note(ledger, call, &task.id, false)?;
     if ending == Ending::Released {
-        resumable(&task, &ledger.checkpoints(&task.id)?, &ledger.history(&task.id)?)?;
+        resumable(
+            &task,
+            &ledger.checkpoints(&task.id)?,
+            &ledger.history(&task.id)?,
+            &parts,
+        )?;
     }
     let findings = record(ledger, call, &task, cited)?;
     ledger.set_status(&task.id, ending.status(), call.now)?;
@@ -142,8 +153,14 @@ fn record(ledger: &mut Ledger<'_>, call: &Call, task: &Node, cited: Vec<Node>) -
 
 fn effects(ledger: &Ledger<'_>, call: &Call, answer: &mut Conclusion) -> Result<(), Failure> {
     let id = answer.task.id.clone();
-    for target in outward(ledger, &id, Relation::Blocks)? {
-        if ready(&target, &ledger.blockers(&target.id)?, &call.actor, call.now) {
+    let mut held = outward(ledger, &id, Relation::Blocks)?;
+    held.extend(
+        outward(ledger, &id, Relation::PartOf)?
+            .into_iter()
+            .filter(|whole| whole.kind == Kind::Task),
+    );
+    for target in held {
+        if ready(&target, &holders_of(ledger, &target.id)?, &call.actor, call.now) {
             answer.ready.push(target);
         }
     }

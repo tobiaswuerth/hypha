@@ -30,6 +30,40 @@ fn an_empty_project_has_nothing_to_review() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+fn troubles(own: &str) -> Vec<String> {
+    vec![
+        "MARKED     1 node marked for review\n           t-0001 task open \"Merge spans\" · f-0001 was retracted: \
+         scans have no lines: hypha update t-0001 --reviewed\n"
+            .to_owned(),
+        "EVIDENCE   1 finding without evidence\n           f-0002 finding stated \"Fonts break the parser\": hypha \
+         update f-0002 --refs <file#L10-20>\n"
+            .to_owned(),
+        "VERIFY     1 finding of a done task not verified\n           f-0003 finding stated \"Tables need lines\" · \
+         from t-0002: hypha update f-0003 --status verified\n"
+            .to_owned(),
+        format!(
+            "OWN TEST   1 finding verified by its author's test\n           {own} finding verified \"Headers are \
+             bold\" · verified by own test bold_headers: hypha show {own}\n"
+        ),
+        "CONTRADICT  1 node both supported and opposed\n".to_owned(),
+        "STALE      1 stale claim\n           b on t-0003, no checkpoint for 1 d: hypha next --task t-0003\n"
+            .to_owned(),
+        "SPLIT      1 claim held over 2 h\n           b on t-0003, claimed 1 d ago: hypha add task \"<part>\" --parent \
+         t-0003 --criterion \"<how to tell>\"\n"
+            .to_owned(),
+        "SETTLED    1 open goal with all its tasks settled\n           g-0001 goal open \"Tables parse\" · 1 of 1 \
+         tasks settled; check its criterion: hypha update g-0001 --status met\n"
+            .to_owned(),
+        "UNTESTED   1 hypothesis nothing tests\n".to_owned(),
+        "SUMMARY    1 area behind its summary\n           eval: 10 nodes and no summary: hypha add task \"Summarise \
+         eval\" --criterion \"a current summary covers eval\" --area eval --priority 3\n"
+            .to_owned(),
+        "IDLE       1 ready task nobody took for a day\n           t-0001 task open \"Merge spans\" · untouched for \
+         1 d: hypha next --task t-0001\n"
+            .to_owned(),
+    ]
+}
+
 #[test]
 fn review_lists_every_kind_of_trouble_with_a_command_to_settle_it() -> Result<(), Box<dyn Error>> {
     let setting = project("reviewing")?;
@@ -86,39 +120,12 @@ fn review_lists_every_kind_of_trouble_with_a_command_to_settle_it() -> Result<()
         .with("test", "bold_headers");
     act(&UPDATE, &call, verify)?;
     let answer = act(&REVIEW, &named(&setting, "a", LATER), Arguments::default())?;
-    let expected = [
-        "MARKED     1 node marked for review\n           t-0001 task open \"Merge spans\" · f-0001 was retracted: \
-         scans have no lines: hypha update t-0001 --reviewed\n"
-            .to_owned(),
-        "EVIDENCE   1 finding without evidence\n           f-0002 finding stated \"Fonts break the parser\": hypha \
-         update f-0002 --refs <file#L10-20>\n"
-            .to_owned(),
-        "VERIFY     1 finding of a done task not verified\n           f-0003 finding stated \"Tables need lines\" · \
-         from t-0002: hypha update f-0003 --status verified\n"
-            .to_owned(),
-        format!(
-            "OWN TEST   1 finding verified by its author's test\n           {own} finding verified \"Headers are \
-             bold\" · verified by own test bold_headers: hypha show {own}\n"
-        ),
-        "CONTRADICT  1 node both supported and opposed\n".to_owned(),
-        "STALE      1 stale claim\n           b on t-0003, no checkpoint for 1 d: hypha next --task t-0003\n"
-            .to_owned(),
-        "SETTLED    1 open goal with all its tasks settled\n           g-0001 goal open \"Tables parse\" · 1 of 1 \
-         tasks settled; check its criterion: hypha update g-0001 --status met\n"
-            .to_owned(),
-        "UNTESTED   1 hypothesis nothing tests\n".to_owned(),
-        "SUMMARY    1 area behind its summary\n           eval: 10 nodes and no summary: hypha add task \"Summarise \
-         eval\" --criterion \"a current summary covers eval\" --area eval --priority 3\n"
-            .to_owned(),
-        "IDLE       1 ready task nobody took for a day\n           t-0001 task open \"Merge spans\" · untouched for \
-         1 d: hypha next --task t-0001\n"
-            .to_owned(),
-    ];
+    let expected = troubles(&own);
     for part in &expected {
         assert!(answer.contains(part.as_str()), "{part} in {answer}");
     }
     assert!(
-        answer.starts_with("review: 10 things to look at, most urgent first\n"),
+        answer.starts_with("review: 11 things to look at, most urgent first\n"),
         "{answer}"
     );
     let summarising = Arguments::default()

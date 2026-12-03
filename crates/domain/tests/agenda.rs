@@ -57,6 +57,7 @@ fn empty(turn: Turn, claim: bool) -> Agenda {
         hypotheses: Vec::new(),
         blocked: Vec::new(),
         claims: Vec::new(),
+        ready: 0,
         now: NOW,
     }
 }
@@ -110,11 +111,30 @@ fn the_planner_gets_goals_questions_hypotheses_blocked_tasks_claims_and_how_to_a
         "BLOCKED    t-5 \"Parse\" waits on t-4, q-1\n",
         "CLAIMS     b on t-4 \"Parse\" · 12 min left\n",
         "ADD        hypha add task \"<title>\" --parent g-1 --criterion \"<how to tell>\"\n",
+        "HOW        a few broad steps for each goal, each with a criterion; whoever claims one and finds it too big \
+         splits it into parts with --parent\n",
     ];
     for part in expected {
         assert!(text.contains(part), "{part} in {text}");
     }
     assert!(text.starts_with(expected.first().copied().unwrap_or_default()));
+}
+
+#[test]
+fn a_goal_without_an_open_task_is_planned_first_while_tasks_are_ready() {
+    let first = Agenda {
+        goals: vec![progress("g-2", "all load", Vec::new())],
+        ready: 3,
+        ..empty(Turn::Plan(lease("a")), true)
+    };
+    let text = agenda(&first);
+    assert!(
+        text.starts_with(
+            "a goal has no open task yet: you plan it first, the planning lease is yours (10 min left), and 3 ready \
+             tasks wait\n"
+        ),
+        "{text}"
+    );
 }
 
 #[test]
@@ -181,7 +201,9 @@ fn an_idle_planning_round_names_its_planner_and_what_starts_the_next() {
 fn a_planner_with_only_goals_gets_the_goals_and_how_to_add_a_task() {
     let expected = "nothing ready: you plan what comes next, the planning lease is yours (10 min left)\n\
                     GOALS      g-1 \"Tables load\" · when: all load · 0 of 1 tasks settled\n\
-                    ADD        hypha add task \"<title>\" --parent g-1 --criterion \"<how to tell>\"\n";
+                    ADD        hypha add task \"<title>\" --parent g-1 --criterion \"<how to tell>\"\n\
+                    HOW        a few broad steps for each goal, each with a criterion; whoever claims one and finds it \
+                    too big splits it into parts with --parent\n";
     assert_eq!(agenda(&empty(Turn::Plan(lease("a")), true)), expected);
 }
 

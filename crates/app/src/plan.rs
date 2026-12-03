@@ -6,13 +6,29 @@ use hypha_domain::render::agenda::{Agenda, Waiting, agenda};
 use hypha_domain::render::orient::Progress;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Lease, Node};
+use hypha_domain::work::unplanned;
 use hypha_store::Ledger;
 
 use crate::Call;
 use crate::graph::{inward, of_kind, outward};
 use crate::ready::{blocked, others};
 
-pub fn plan(ledger: &mut Ledger<'_>, call: &Call, claim: bool) -> Result<String, Failure> {
+pub fn due(ledger: &Ledger<'_>, call: &Call) -> Result<bool, Failure> {
+    let own = ledger
+        .lease(PLAN)?
+        .is_some_and(|held| held.owner == call.actor && held.until > call.now);
+    if own {
+        return Ok(false);
+    }
+    for goal in ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))? {
+        if unplanned(&progress(ledger, goal)?) {
+            return Ok(matches!(round(ledger, call)?, Turn::Plan(_)));
+        }
+    }
+    Ok(false)
+}
+
+pub fn plan(ledger: &mut Ledger<'_>, call: &Call, claim: bool, ready: usize) -> Result<String, Failure> {
     let goals = ledger.nodes(&of_kind(Kind::Goal, None))?;
     let mut open = Vec::new();
     for goal in goals.iter().filter(|goal| goal.status == Status::Open) {
@@ -38,6 +54,7 @@ pub fn plan(ledger: &mut Ledger<'_>, call: &Call, claim: bool) -> Result<String,
         hypotheses,
         blocked: blocked(ledger)?,
         claims: ledger.live_claims(call.now)?,
+        ready,
         now: call.now,
     };
     Ok(agenda(&view))

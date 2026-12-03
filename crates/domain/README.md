@@ -50,10 +50,11 @@ store's health, and how answers and failures read.
   and `forfeited` names the task an agent lost last; a retry of the agent that concluded a task hears so;
   `noted` wants one of `NOTES`;
   `ending` (`Done`, `Dropped`, `Released`, never drop and release), `grounded` (a finding or `--nothing`, never
-  both), `citable` (a current finding, decision or summary) and `resumable` (a release after a checkpoint since the
-  claim) check a conclusion; `finding_title` and `no_result_title` hold `--finding` and `--nothing` to one title and
-  say how to fit them; `last_checkpoint` (the newest that is not late) and `claimed_since` (the seq of the last
-  claim); `complete` tells a goal whose tasks are all settled.
+  both), `citable` (a current finding, decision or summary), `resumable` (a release after a checkpoint, or parts
+  added, since the claim) and `whole` (no open parts left, for done or dropped) check a conclusion; `finding_title`
+  and `no_result_title` hold `--finding` and `--nothing` to one title and say how to fit them; `last_checkpoint` (the
+  newest that is not late) and `claimed_since` (the seq of the last claim); `complete` tells a goal whose tasks are
+  all settled, and `unplanned` one with no open task.
 - `planning`: the project's planning lease `PLAN` for `PLAN_SECONDS` (600). `turn` says whether the caller plans
   (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
   last round (`Idle`); `fresh` says whether goals, questions, findings or hints were added since.
@@ -61,7 +62,8 @@ store's health, and how answers and failures read.
   verifications and last checkpoints, each a `Trouble` with a subject and a command: nodes marked for review, findings
   without evidence, findings of done tasks not verified (no `No result` ones; the author is told that another agent
   verifies them, or `--test`), findings verified by their author's test, nodes both supported and opposed by current
-  nodes, stale claims of others, open goals whose tasks are all settled (`work::complete`), to check their criterion
+  nodes, stale claims of others, live claims held past `LONG_SECONDS` (two hours, `SPLIT`) with the command that
+  splits the task into parts, open goals whose tasks are all settled (`work::complete`), to check their criterion
   and set them met, open hypotheses without criterion or test, areas with
   `BEHIND_NODES` (10) nodes past their summary or without one (unless a `Summarise <area>` task is open or claimed),
   and ready tasks untouched for `IDLE_SECONDS` (a day). `lag` gives an area's newest current summary and how many
@@ -100,10 +102,11 @@ store's health, and how answers and failures read.
   (`next --count <n>`, past `MOST_NEXT` `NARROW`); an area with none ready and how many are ready elsewhere
   (`outside`); a claim with its fence and whom it was taken from, and the live claims that keep `next --claim` from
   taking a second, those of another process acting as the agent (`parted`) with how to take them over.
-- `render::agenda`: the answer when nothing is ready: how to add a goal, every goal met, goals to check, live claims
-  others hold that tasks wait on, who plans, and for the planner its goals, open questions, untested hypotheses,
-  blocked tasks, live claims and how to add a task (`MOST_PLANNED` (5) each); `resting` says what starts the next
-  planning round while it idles.
+- `render::agenda`: the answer when nothing is ready, or when a goal with no open task is planned first while
+  `ready` tasks wait: how to add a goal, every goal met, goals to check, live claims others hold that tasks wait on,
+  who plans, and for the planner its goals, open questions, untested hypotheses, blocked tasks, live claims, how to
+  add a task (`MOST_PLANNED` (5) each) and `HOW`: a few broad steps, split when claimed; `resting` says what starts
+  the next planning round while it idles.
 - `render::work`: a saved checkpoint with the lease left, and a `Conclusion`: the findings, tasks now ready,
   hypotheses to settle, goals to check (these three at most `MOST_DELTA` (8) each) and findings without evidence.
 - `render::review`: the audit's concerns by trouble, each with its total, at most `MOST_REVIEW` (5) and a command;

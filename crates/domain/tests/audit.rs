@@ -178,6 +178,23 @@ fn a_live_claim_of_another_without_a_checkpoint_for_an_hour_is_stale() {
 }
 
 #[test]
+fn a_live_claim_held_for_over_two_hours_may_need_splitting() {
+    let later = NOW + 10 * MINUTE;
+    let nodes = vec![
+        claimed("t-1", "a", later, NOW - 3 * HOUR),
+        claimed("t-2", "b", later, NOW - HOUR),
+        claimed("t-3", "b", NOW - HOUR, NOW - 5 * HOUR),
+    ];
+    assert_eq!(
+        found(&survey(nodes, Vec::new()), Trouble::Long),
+        [pair(
+            "a on t-1, claimed 3 h ago",
+            "hypha add task \"<part>\" --parent t-1 --criterion \"<how to tell>\""
+        )]
+    );
+}
+
+#[test]
 fn an_open_hypothesis_without_a_criterion_or_a_test_is_untested() {
     let criterion = Node {
         criterion: "20 samples parse".to_owned(),
@@ -267,6 +284,7 @@ fn every_trouble_has_a_label_and_counts_one_and_many() {
             "OWN TEST",
             "CONTRADICT",
             "STALE",
+            "SPLIT",
             "SETTLED",
             "UNTESTED",
             "SUMMARY",
@@ -283,6 +301,7 @@ fn every_trouble_has_a_label_and_counts_one_and_many() {
             "1 finding verified by its author's test",
             "1 node both supported and opposed",
             "1 stale claim",
+            "1 claim held over 2 h",
             "1 open goal with all its tasks settled",
             "1 hypothesis nothing tests",
             "1 area behind its summary",
@@ -299,6 +318,7 @@ fn every_trouble_has_a_label_and_counts_one_and_many() {
             "2 findings verified by their author's test",
             "2 nodes both supported and opposed",
             "2 stale claims",
+            "2 claims held over 2 h",
             "2 open goals with all their tasks settled",
             "2 hypotheses nothing tests",
             "2 areas behind their summary",
