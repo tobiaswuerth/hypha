@@ -420,6 +420,14 @@ hands state from one run to a later one belongs to a layer above it. [doi:10.485
 **Hypha:** Hypha is that layer: it picks the job, writes the brief and settles the run, and leaves everything inside
 the run to the harness, which it starts as a command.
 
+### Borg, Omega, and Kubernetes (Burns et al., 2016)
+
+Lessons from three cluster managers, among them control loops that compare the state observed with the state wanted
+and act on the difference, with all state kept in one store. [doi:10.1145/2890784](https://doi.org/10.1145/2890784)
+
+**Hypha:** the scheduler of `hypha serve` is such a loop: each beat reads the store and starts what is missing, and
+it keeps no state of its own, so it can stop and start at any moment.
+
 ### Knowing when to stop: the evidence-action gap in coding agents (Chen et al., 2026)
 
 Coding agents that cannot finish keep trying: a third used up their budget, and a way to hand the work off cut that

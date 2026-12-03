@@ -28,6 +28,14 @@ pub fn due(ledger: &Ledger<'_>, call: &Call) -> Result<bool, Failure> {
     Ok(false)
 }
 
+pub fn plannable(ledger: &Ledger<'_>, call: &Call, ready: usize) -> Result<bool, Failure> {
+    if ready > 0 {
+        return due(ledger, call);
+    }
+    let open = ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?;
+    Ok(!open.is_empty() && matches!(round(ledger, call)?, Turn::Plan(_)))
+}
+
 pub fn plan(ledger: &mut Ledger<'_>, call: &Call, claim: bool, ready: usize) -> Result<String, Failure> {
     let goals = ledger.nodes(&of_kind(Kind::Goal, None))?;
     let mut open = Vec::new();

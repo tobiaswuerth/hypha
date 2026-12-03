@@ -15,6 +15,9 @@ What changed for users, newest first.
   every second run that leaves a task without a result, the task waits on a question to you, which `hypha status`
   lists: answer it, split the task or drop it. The store gains a table for these records the first time this version
   opens it; an older version still running then asks to be upgraded.
+- `hypha serve -- <command>` is the server: it serves the view and runs a scheduler beside it, which starts a fresh
+  agent with `hypha work` for each ready task and for the planning, up to `--workers` at once, 1 unless given. It
+  pauses after `--runs` runs, 30 unless given, and says so. Without a command it serves the view alone.
 - Every command that one of Hypha's rules refuses now exits with 2, other failures with 1.
 - `hypha run <name> -- <command>` starts an agent in your terminal under that name and watches it; `hypha stop <name>`
   ends its command from anywhere within seconds. A second run of a name is refused, with how to end the first. The

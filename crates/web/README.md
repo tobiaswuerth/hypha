@@ -13,7 +13,10 @@ projects through `app`.
 ## Core functionality
 
 - `open` binds `127.0.0.1` on the port and draws a token of 32 hex digits; `Web::address` is
-  `http://127.0.0.1:<port>/#<token>`, which the binary prints. `Web::serve` answers until a call to `/api/quit`.
+  `http://127.0.0.1:<port>/#<token>`, which the binary prints. `Web::serve` answers until a call to `/api/quit`;
+  `Web::pulsed` does the same and calls the `beat` of a `Pulse` at
+  its interval meanwhile, at least every `LEAST_PULSE` (1 ms), which is how the binary runs the scheduler beside the
+  view.
 - `parse` reads one request from the bytes received so far: the request line, the headers `Host`, `Authorization`
   and `Content-Length`, and a JSON body of at most `MOST_BYTES` (64 KiB). It waits for more while the request is
   incomplete, and refuses a malformed head, `Transfer-Encoding` or a body past the limit.

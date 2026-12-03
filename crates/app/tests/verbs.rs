@@ -3,8 +3,8 @@ use std::error::Error;
 use std::path::PathBuf;
 
 use hypha_app::{
-    ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, CONCLUDE, Call, FIND, Form, Given, HINT, HUMAN, INIT, NEXT, ORIENT,
-    Opening, Parameter, REVIEW, SERVE, SHOW, STATUS, STOP, Setting, Tail, UPDATE, VERBS, Verb,
+    ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, CONCLUDE, Call, FIND, Form, Given, HINT, HUMAN, INIT, MCP, NEXT,
+    ORIENT, Opening, Parameter, REVIEW, SHOW, STATUS, STOP, Setting, Tail, UPDATE, VERBS, Verb,
 };
 use hypha_domain::fields::MOST_TITLE_CHARS;
 use hypha_domain::ids::ID_CHARS;
@@ -22,7 +22,7 @@ fn setting(agent: Option<&str>) -> Setting {
 fn the_table_lists_each_verb_once_with_how_it_opens_and_tails() {
     let names: BTreeSet<&str> = VERBS.iter().map(|verb| verb.name).collect();
     assert_eq!(names.len(), VERBS.len());
-    assert!(!names.contains(SERVE));
+    assert!(!names.contains(MCP));
     assert_eq!(
         (INIT.opening, INIT.tail, INIT.agents),
         (Opening::Create, Tail::Without, false)

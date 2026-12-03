@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::str::Chars;
 
-use hypha_app::{RUN, SERVE, VERBS, WEB, WORK};
+use hypha_app::{MCP, RUN, SERVE, VERBS, WEB, WORK};
 
 const MANIFEST: &str = "Cargo.toml";
 const MEMBERS: &str = "members = [";
@@ -253,7 +253,7 @@ fn every_hypha_command_in_the_docs_and_the_messages_is_a_verb() -> Result<(), Bo
     let known: Vec<&str> = VERBS
         .iter()
         .map(|verb| verb.name)
-        .chain([SERVE, WEB, RUN, WORK])
+        .chain([MCP, SERVE, WEB, RUN, WORK])
         .collect();
     let names = known.join(", ");
     let mut unknown = Vec::new();

@@ -51,5 +51,9 @@ fn a_job_is_kept_from_its_start_and_gains_how_it_ended_once() -> Result<(), Box<
     };
     assert_eq!(read(&site, |ledger| ledger.jobs_of("t-0001"))?, [ended, open]);
     assert_eq!(read(&site, |ledger| ledger.jobs_of("t-0009"))?, []);
+    let counted = read(&site, |ledger| {
+        Ok([ledger.jobs_since(0)?, ledger.jobs_since(110)?, ledger.jobs_since(201)?])
+    })?;
+    assert_eq!(counted, [3, 2, 0]);
     Ok(())
 }

@@ -1,4 +1,5 @@
 use core::fmt::Display;
+use core::future::pending;
 use core::time::Duration;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -8,13 +9,19 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::runtime::{Builder, Runtime};
 use tokio::sync::Notify;
-use tokio::time::timeout;
+use tokio::time::{Interval, interval, timeout};
 
 use crate::http::{Asked, Reply, parse};
 use crate::routes::{Door, LOOPBACK, Launcher, respond};
 
 pub const PATIENCE_SECONDS: u64 = 10;
 pub const CHUNK: usize = 8_192;
+pub const LEAST_PULSE: Duration = Duration::from_millis(1);
+
+pub struct Pulse {
+    pub every: Duration,
+    pub beat: Box<dyn FnMut()>,
+}
 
 #[derive(Debug)]
 pub struct Web {
@@ -61,25 +68,46 @@ impl Web {
     }
 
     pub fn serve(self) -> Result<String, Failure> {
+        self.run(None)
+    }
+
+    pub fn pulsed(self, pulse: Pulse) -> Result<String, Failure> {
+        self.run(Some(pulse))
+    }
+
+    fn run(self, pulse: Option<Pulse>) -> Result<String, Failure> {
         let Self {
             runtime,
             listener,
             door,
         } = self;
-        runtime.block_on(accept(listener, Arc::new(door)))
+        runtime.block_on(accept(listener, Arc::new(door), pulse))
     }
 }
 
-async fn accept(listener: TcpListener, door: Arc<Door>) -> Result<String, Failure> {
+async fn accept(listener: TcpListener, door: Arc<Door>, mut pulse: Option<Pulse>) -> Result<String, Failure> {
     let stop = Arc::new(Notify::new());
+    let every = pulse.as_ref().map_or(LEAST_PULSE, |pulse| pulse.every.max(LEAST_PULSE));
+    let mut ticker = interval(every);
     loop {
         tokio::select! {
             () = stop.notified() => return Ok(format!("stopped the web view on port {}\n", door.port)),
+            () = due(&mut ticker, pulse.as_mut()) => {}
             accepted = listener.accept() => {
                 let (stream, _) = accepted.map_err(unbound(door.port))?;
                 tokio::spawn(answer(stream, Arc::clone(&door), Arc::clone(&stop)));
             }
         }
+    }
+}
+
+async fn due(ticker: &mut Interval, pulse: Option<&mut Pulse>) {
+    match pulse {
+        Some(pulse) => {
+            ticker.tick().await;
+            (pulse.beat)();
+        }
+        None => pending().await,
     }
 }
 

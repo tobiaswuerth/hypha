@@ -1,5 +1,7 @@
-use hypha_app::{Arguments, Form, Given, ORIENT, Parameter, RUN, SERVE, VERBS, Verb, WEB, WORK};
-use hypha_cli::{Exit, Invocation, Message, NAME, RUNNING, SERVING, VIEWING, WORKING, answer, parse, parse_with};
+use hypha_app::{Arguments, Form, Given, MCP, ORIENT, Parameter, RUN, SERVE, VERBS, Verb, WEB, WORK};
+use hypha_cli::{
+    Exit, HOSTING, Hosting, Invocation, Message, NAME, RUNNING, SERVING, VIEWING, WORKING, answer, parse, parse_with,
+};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::KIND_NAMES;
 
@@ -39,8 +41,9 @@ fn probed(arguments: &[&str]) -> Option<Arguments> {
     match parse_with(&PROBES, &line(arguments)) {
         Invocation::Run(verb, given) if verb.name == PROBE.name => Some(given),
         Invocation::Run(..)
-        | Invocation::Serve
+        | Invocation::Mcp
         | Invocation::Web(_)
+        | Invocation::Host(_)
         | Invocation::Supervise(..)
         | Invocation::Work(..)
         | Invocation::Say(_) => None,
@@ -51,8 +54,9 @@ fn said_by(verbs: &'static [Verb], arguments: &[&str]) -> Message {
     match parse_with(verbs, &line(arguments)) {
         Invocation::Say(message) => message,
         Invocation::Run(..)
-        | Invocation::Serve
+        | Invocation::Mcp
         | Invocation::Web(_)
+        | Invocation::Host(_)
         | Invocation::Supervise(..)
         | Invocation::Work(..) => Message {
             text: String::new(),
@@ -79,8 +83,8 @@ fn every_verb_of_the_table_is_a_command() {
 
 #[test]
 fn mcp_serves() {
-    assert!(matches!(invoked(&[SERVE]), Invocation::Serve));
-    assert!(matches!(parse_with(&PROBES, &line(&[SERVE])), Invocation::Serve));
+    assert!(matches!(invoked(&[MCP]), Invocation::Mcp));
+    assert!(matches!(parse_with(&PROBES, &line(&[MCP])), Invocation::Mcp));
 }
 
 #[test]
@@ -277,4 +281,50 @@ fn a_refusal_by_one_of_the_rules_ends_apart_from_other_failures() {
 fn an_exit_is_the_status_a_harness_reads() {
     let statuses = [Exit::Answered, Exit::Failed, Exit::Refused].map(Exit::code);
     assert_eq!(statuses, [0, 1, 2]);
+}
+
+#[test]
+fn serve_takes_its_limits_and_the_command_that_starts_an_agent() {
+    let view = Hosting {
+        port: 0,
+        workers: 1,
+        runs: 30,
+        every: 5,
+        command: Vec::new(),
+    };
+    assert!(matches!(invoked(&[SERVE]), Invocation::Host(hosting) if hosting == view));
+    let given = [
+        SERVE,
+        "--port",
+        "8080",
+        "--workers",
+        "3",
+        "--runs",
+        "9",
+        "--every",
+        "2",
+        "--",
+        "agent",
+        "--prompt",
+        "{brief}",
+    ];
+    let scheduled = Hosting {
+        port: 8080,
+        workers: 3,
+        runs: 9,
+        every: 2,
+        command: ["agent", "--prompt", "{brief}"].map(str::to_owned).to_vec(),
+    };
+    assert!(matches!(invoked(&given), Invocation::Host(hosting) if hosting == scheduled));
+    for (flag, value) in [("--workers", "0"), ("--runs", "none"), ("--every", "0")] {
+        let refused = said_by(&VERBS, &[SERVE, flag, value]);
+        assert_eq!(refused.exit, Exit::Failed, "{flag}");
+        assert!(refused.text.contains(value), "{}", refused.text);
+    }
+    let help = said_by(&VERBS, &[SERVE, "--help"]);
+    assert!(
+        help.text.contains(HOSTING) && help.text.contains("--workers <workers>") && help.text.contains("{file}"),
+        "{}",
+        help.text
+    );
 }
