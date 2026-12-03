@@ -23,10 +23,10 @@ once and passes them down in `Setting`, and the time and an entropy value in eac
 
 ## A change, step by step
 
-1. Search the literature for what the change decides: sift where you have it (several phrasings, then the best hits
-   and the papers related to them), the web where you do not. Add each paper that shaped a decision to
-   [research.md](research.md): what it is about in one sentence with its DOI, and what it decided in Hypha. Done when
-   every decision of the change rests on an entry there, or you can say that no paper fits.
+1. Search the literature for what the change decides: a local index of papers where you have one (several phrasings,
+   then the best hits and the papers related to them), the web where you do not. Add each paper that shaped a
+   decision to [research.md](research.md): what it is about in one sentence with its DOI, and what it decided in Hypha.
+   Done when every decision of the change rests on an entry there, or you can say that no paper fits.
 2. Write a test of the behaviour in the crate's `tests/`, through public functions. Done when it fails for the
    reason you expect.
 3. Change the code. Done when that test passes.
@@ -87,6 +87,8 @@ and the rules in `xtask`, change only with the maintainer's approval; the lint t
 
 What the checks do not say for themselves:
 
+- Hypha works with any agent harness. Code, docs, tests, pull requests and commit messages name no harness, model,
+  personal tool or machine of whoever works on it; a docs test catches the names of harnesses and models.
 - Names, types and tests carry the meaning. The code holds no comments.
 - A message to a user or an agent names the fix: `no project in <folder> or above it: run hypha init ...`.
 - Tests return `Result` and use `?`, since `unwrap`, `expect` and `panic!` are denied in tests too.
