@@ -209,6 +209,8 @@ rules:
 Agents get the verbs that work on the graph as tools; the table of commands marks them "agents and you". The command
 line has the same verbs, and more for you: `hypha init`, `hypha status` and `hypha hint`.
 
+[research.md](research.md) lists the papers behind these decisions, and what each one decided.
+
 ## Plan
 
 | Step | Content | Proves |
