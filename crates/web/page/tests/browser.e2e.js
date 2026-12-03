@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import process from 'node:process';
@@ -267,7 +267,7 @@ async function stopped(page) {
 test('the view follows a project live in a real browser, creates another, drives an agent in it and stops', {
   timeout: WHOLE_MS,
 }, async () => {
-  const [home, folder, other] = [0, 1, 2].map(() => mkdtempSync(join(tmpdir(), 'hypha-e2e-')));
+  const [home, folder, other] = [0, 1, 2].map(() => realpathSync(mkdtempSync(join(tmpdir(), 'hypha-e2e-'))));
   const place = { home: String(home), folder: String(folder) };
   const agent = join(place.home, 'agent.mjs');
   writeFileSync(agent, STAND_IN);

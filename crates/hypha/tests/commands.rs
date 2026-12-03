@@ -18,6 +18,18 @@ fn the_version_is_that_of_the_workspace() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+fn a_fresh_folder_is_spelled_as_the_system_names_the_working_folder_of_a_command() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("spelled")?;
+    let named = if cfg!(unix) {
+        fs::canonicalize(&folder)?
+    } else {
+        folder.clone()
+    };
+    assert_eq!(named, folder);
+    Ok(())
+}
+
+#[test]
 fn init_creates_the_store_and_says_how_to_start_the_agents() -> Result<(), Box<dyn Error>> {
     let folder = fresh!("commands")?;
     let (created, told, _) = said(&hypha(&folder, None).arg("init").output()?);
