@@ -19,6 +19,7 @@ use hypha_store::{Trace, find, read};
 use crate::common::{NOW, named, seed};
 
 pub const LINGERS: u32 = 3;
+pub const PID: u32 = 4242;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {
@@ -47,9 +48,15 @@ pub struct Worker {
     pub trace: RefCell<PathBuf>,
     pub said: RefCell<Vec<String>>,
     pub refused: RefCell<Vec<String>>,
+    pub pids: RefCell<Vec<u32>>,
 }
 
 impl Worker {
+    fn recorded(&self) -> Result<u32, String> {
+        let site = find(&self.setting.directory).map_err(|failure| failure.message)?;
+        read(&site, |ledger| ledger.run_pid("a", self.now())).map_err(|failure| failure.message)
+    }
+
     fn does(&self, name: &str, role: &str, verb: &Verb, arguments: Arguments) -> Result<u32, String> {
         let call = Call {
             arguments,
@@ -152,8 +159,14 @@ impl Process for Worker {
         }
     }
 
+    fn id(&self, _child: &u32) -> u32 {
+        PID
+    }
+
     fn poll(&self, child: &mut u32) -> Result<Option<Option<i32>>, String> {
         *child += 1;
+        let recorded = self.recorded()?;
+        self.pids.borrow_mut().push(recorded);
         let code = i32::from(self.act == Act::Leaves);
         let waiting = self.act == Act::Waits || (self.act == Act::Lingers && *child < LINGERS);
         Ok((!waiting).then_some(Some(code)))
@@ -190,6 +203,7 @@ pub fn worker(setting: &Setting, act: Act) -> Worker {
         trace: RefCell::new(PathBuf::new()),
         said: RefCell::new(Vec::new()),
         refused: RefCell::new(Vec::new()),
+        pids: RefCell::new(Vec::new()),
     }
 }
 

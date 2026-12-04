@@ -4,11 +4,15 @@ use rusqlite::named_params;
 
 use crate::ledger::{Ledger, supervised};
 
-const START: &str = "INSERT INTO run (name, command, started_at, until, stop)
-  VALUES (:name, :command, :started_at, :until, 0)
+const START: &str = "INSERT INTO run (name, command, started_at, until, stop, pid)
+  VALUES (:name, :command, :started_at, :until, 0, 0)
   ON CONFLICT (name) DO UPDATE SET command = excluded.command, started_at = excluded.started_at,
-    until = excluded.until, stop = 0
+    until = excluded.until, stop = 0, pid = 0
   WHERE run.until <= :now";
+
+const ATTACH: &str = "UPDATE run SET pid = :pid WHERE name = :name";
+
+const PID: &str = "SELECT pid FROM run WHERE name = :name AND until > :now";
 
 const BEAT: &str = "UPDATE run SET until = max(until, :until) WHERE name = :name RETURNING stop";
 
@@ -36,6 +40,15 @@ impl Ledger<'_> {
 
     pub fn stop_run(&mut self, name: &str, now: i64) -> Result<bool, Failure> {
         Ok(self.run(STOP, named_params! {":name": name, ":now": now})? > 0)
+    }
+
+    pub fn attach_run(&mut self, name: &str, pid: u32) -> Result<bool, Failure> {
+        Ok(self.run(ATTACH, named_params! {":name": name, ":pid": pid})? > 0)
+    }
+
+    pub fn run_pid(&self, name: &str, now: i64) -> Result<u32, Failure> {
+        let pid: Option<u32> = self.one(PID, named_params! {":name": name, ":now": now}, |row| row.get(0))?;
+        Ok(pid.unwrap_or_default())
     }
 
     pub fn end_run(&mut self, name: &str) -> Result<bool, Failure> {

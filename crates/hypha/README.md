@@ -25,10 +25,15 @@ MCP server, one job or the server of the view and the scheduler, writes the answ
 - Keeps the list of projects in the text file `projects` of the folder `HYPHA_HOME`, else of `.config/hypha` in the
   user's home folder (`USERPROFILE` on Windows, `HOME` elsewhere).
 - Works one job with `hypha work <name> [--task <id>] [-- <command>]` through app `work` with `Os`, the process it
-  starts with `std::process`, and one entropy value; without a command the project's own is used. The command gets
-  `HYPHA_AGENT` set to the name and `HYPHA_ROLE` to the role of the job, its output goes to
-  `.hypha/runs/<job number>.log`, `Os` polls it, ends and reaps it when the run is asked to stop, and sleeps
-  `BEAT_MILLISECONDS` between beats. It refuses to run inside a run of a role.
+  starts with `std::process` and `process-wrap`, and one entropy value; without a command the project's own is used.
+  The command gets `HYPHA_AGENT` set to the name and `HYPHA_ROLE` to the role of the job, its output goes to
+  `.hypha/runs/<job number>.log`, `Os` polls it, kills it and every process it started, at once, and reaps them when
+  the run is asked to stop, and sleeps `BEAT_MILLISECONDS` between beats. The command starts in a job object on
+  Windows and in a process group of its own elsewhere, and is killed when `Os` drops it, so that a `hypha work` that
+  dies takes the processes of its command with it on Windows however it dies, and on Unix when it returns or
+  unwinds, not when it is killed. Its process id is recorded in the run once it started. It refuses to run inside a run of a role.
+- Lists the processes of a run for the view: `listed` reads every process with `sysinfo` and gives app
+  `descendants` the list, and `hypha serve` passes it to the view with `now` and `entropy`.
 - `now` is the unix time in seconds; `entropy` hashes the nanoseconds since the epoch with a fresh `RandomState`.
 - Takes an empty `HYPHA_AGENT` or `HYPHA_ROLE` as not set: a command then acts as the human, without a role.
 

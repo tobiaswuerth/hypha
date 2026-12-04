@@ -62,6 +62,25 @@ fn a_beat_extends_a_run_and_says_when_it_was_asked_to_stop() -> Result<(), Box<d
 }
 
 #[test]
+fn a_run_keeps_the_pid_of_its_command_until_its_name_is_taken_again() -> Result<(), Box<dyn Error>> {
+    let site = site("pids")?;
+    let pids = write(&site, |ledger| {
+        ledger.start_run(&run("a", 100, 130), 100)?;
+        let fresh = ledger.run_pid("a", 110)?;
+        let attached = [ledger.attach_run("a", 4242)?, ledger.attach_run("b", 7)?];
+        let kept = [
+            ledger.run_pid("a", 110)?,
+            ledger.run_pid("a", 130)?,
+            ledger.run_pid("b", 110)?,
+        ];
+        ledger.start_run(&run("a", 135, 165), 135)?;
+        Ok((fresh, attached, kept, ledger.run_pid("a", 140)?))
+    })?;
+    assert_eq!(pids, (0, [true, false], [4242, 0, 0], 0));
+    Ok(())
+}
+
+#[test]
 fn an_ended_run_is_gone_and_cannot_be_stopped_or_beat() -> Result<(), Box<dyn Error>> {
     let site = site("ended")?;
     let ended = write(&site, |ledger| {

@@ -4,6 +4,10 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- Stopping an agent ends every process its command started, not only the command itself, and so does a `hypha work`
+  that dies where the system allows it. The view's server reports which processes a run has: `/api/trace` answers
+  `processes`, each with its pid, its parent, its name and the seconds it has run, while the run lives.
+
 ## 0.1.0 - 2026-12-04
 
 - Hypha installs without a toolchain. A release holds a binary for Windows on x64, for macOS on Apple silicon and on

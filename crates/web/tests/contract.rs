@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use hypha_app::{
-    ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, CONCLUDE, Call, HINT, INIT, NEXT, Setting, Verb, perform,
+    ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, CONCLUDE, Call, HINT, INIT, NEXT, Setting, Spawned, Verb, perform,
 };
 use hypha_testkit::fresh;
 use hypha_web::{Asked, Door, LOOK, respond};
@@ -22,6 +22,10 @@ fn clock() -> i64 {
 
 fn entropy() -> u64 {
     11
+}
+
+fn listing(_pid: u32) -> Vec<Spawned> {
+    Vec::new()
 }
 
 fn act(verb: &Verb, folder: &Path, agent: Option<&str>, arguments: Arguments) -> Result<String, Box<dyn Error>> {
@@ -158,6 +162,7 @@ fn looked(folder: &Path) -> Result<Value, Box<dyn Error>> {
         token: "t".to_owned(),
         clock,
         entropy,
+        listing,
     };
     let asked = Asked {
         host: Some("127.0.0.1:4000".to_owned()),
