@@ -5,7 +5,7 @@ use hypha_domain::fields::{
     DEFAULT_PRIORITY, area, awaited, body, criterion, joined, priority, recipient, refs, tags, title, within,
 };
 use hypha_domain::kinds::{KIND_NAMES, Kind, kind_of};
-use hypha_domain::relations::{Item, Relation, item};
+use hypha_domain::relations::{Item, Relation, answering, item};
 use hypha_domain::render::outcomes::{Outcome, claimed, linked, new_area, no_area, no_goal, outcome, split, two_tasks};
 use hypha_domain::render::show::unproven;
 use hypha_domain::rules::alike;
@@ -96,7 +96,8 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         .into_iter()
         .map(|similar| (similar.node, similar.strong))
         .collect();
-    let similar = alike(draft.kind, pairs, &targets, given.flag("distinct"))?;
+    let distinct = given.flag("distinct") || answering(&addition.items);
+    let similar = alike(draft.kind, pairs, &targets, distinct)?;
     let others = others(ledger, &draft.area)?;
     let node = create(ledger, call, &addition.draft, Operation::Add, 0)?;
     let mut answer = Outcome::new("added", node.clone());
