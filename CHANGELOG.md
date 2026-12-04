@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-04
+
 - Hypha installs without a toolchain. A release holds a binary for Windows on x64, for macOS on Apple silicon and on
   Intel, and for Linux on x64 and arm64, and one command installs or updates it, as the README says under Setup. The
   binary needs nothing installed: it holds its C runtime on Windows and its C library on Linux. Each release carries
