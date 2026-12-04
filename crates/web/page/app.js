@@ -18,7 +18,7 @@ import {
 import { call, look, Refused } from './api.js';
 import { draw, drawProjects, element, field, linked, live, say } from './draw.js';
 import { drawMap, placed, tidy, unplace } from './map.js';
-import { clock, pieces, signature } from './model.js';
+import { clock, pieces, signature, within } from './model.js';
 import { drawPanels } from './panels.js';
 
 /** @typedef {import('./types.js').Host} Host */
@@ -297,7 +297,7 @@ function listen(view) {
 async function greet(view, hello) {
   const { state, host } = view;
   state.projects = hello.projects;
-  const here = hello.projects.find((project) => hello.folder.startsWith(project));
+  const here = hello.projects.find((project) => within(hello.folder, project));
   const first = [host.localStorage.getItem(CURRENT), here, ...hello.projects]
     .filter((one) => typeof one === 'string')
     .find((one) => hello.projects.includes(one));

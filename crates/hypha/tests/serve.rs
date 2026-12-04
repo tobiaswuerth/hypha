@@ -186,14 +186,7 @@ fn serve_says_when_an_agent_cannot_start_in_the_folder_of_a_project() -> Result<
     let folder = fresh!("serve-lost-view")?;
     let lost = project.join("missing");
     fs::create_dir_all(home(&folder))?;
-    fs::write(
-        home(&folder).join(PROJECTS),
-        format!(
-            "{}
-",
-            lost.display()
-        ),
-    )?;
+    fs::write(home(&folder).join(PROJECTS), format!("{}\n", lost.display()))?;
     let mut view = serve(&folder)?;
     let heard = heard_until(&mut view, "a1 did not start: ")?;
     let notice = format!("hypha serve: {}: a1 did not start: ", lost.display());

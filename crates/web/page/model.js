@@ -88,6 +88,16 @@ export function basename(path) {
 }
 
 /**
+ * @param {string} folder
+ * @param {string} project
+ */
+export function within(folder, project) {
+  const rest = folder.slice(project.length);
+  const parted = rest === '' || SEPARATOR.test(rest.charAt(0)) || SEPARATOR.test(project.slice(-1));
+  return folder.startsWith(project) && parted;
+}
+
+/**
  * @param {string} text
  * @returns {Piece[]}
  */

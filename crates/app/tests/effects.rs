@@ -247,3 +247,25 @@ fn deriving_from_a_withdrawn_node_marks_the_new_one_and_names_the_successor() ->
     );
     Ok(())
 }
+
+#[test]
+fn an_answer_alike_in_words_to_an_answer_of_another_question_is_added() -> Result<(), Box<dyn Error>> {
+    let setting = project("answers")?;
+    seed(&setting, Node::new("q-0001", Kind::Question, "Accept cards?"), "b")?;
+    seed(&setting, Node::new("q-0002", Kind::Question, "Ship abroad?"), "b")?;
+    let call = named(&setting, "a", NOW);
+    let answer = |question: &str| {
+        let decision = Arguments::default().with("kind", "decision").with("title", "Yes");
+        decision.with("link", vec![format!("answers:{question}")])
+    };
+    act(&ADD, &call, answer("q-0001"))?;
+    let second = act(&ADD, &call, answer("q-0002"))?;
+    assert!(second.contains("\neffects    q-0002 answered\n"), "{second}");
+    assert!(second.contains("similar"), "{second}");
+    let unlinked = Arguments::default().with("kind", "decision").with("title", "Yes");
+    assert_eq!(
+        act(&ADD, &call, unlinked).err().map(|failure| failure.code),
+        Some(Code::Similar)
+    );
+    Ok(())
+}

@@ -95,6 +95,11 @@ test('where hypha serve started in no project, the first one listed opens', asyn
   assert.equal(page.window.document.title, 'hypha · barn');
 });
 
+test('a folder beside a project, with a name that starts like it, is in no project', async () => {
+  const page = await greeted(`${BARN}-old/src`, [SHOP, BARN], {});
+  assert.equal(page.window.document.title, 'hypha · shop');
+});
+
 test('with no project listed, the page says how to open or create one', async () => {
   const page = await greeted('/home/me', [], {});
   assert.equal(text(page.window, '#notice'), NO_PROJECT);
