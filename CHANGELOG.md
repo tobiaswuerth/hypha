@@ -4,6 +4,10 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- An answer to a question is never refused as similar to another node: a second "Yes" to another question is added.
+- The view opens the project you started it in only when the folder is that project or inside it, not when its name
+  merely starts like the project's.
+
 ## 0.1.0 - 2026-12-04
 
 - Hypha installs without a toolchain. A release holds a binary for Windows on x64, for macOS on Apple silicon and on
