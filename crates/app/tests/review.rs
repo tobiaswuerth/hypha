@@ -67,7 +67,7 @@ fn troubles(own: &str) -> Vec<String> {
 }
 
 #[test]
-fn a_driven_project_asks_the_human_to_verify_a_finding_once_the_reviews_of_each_of_its_tasks_left_it_open()
+fn a_driven_project_asks_the_human_to_verify_a_finding_once_two_reviews_of_any_of_its_tasks_left_it_open()
 -> Result<(), Box<dyn Error>> {
     let setting = project("reviewed-out")?;
     for id in ["t-0001", "t-0002"] {
@@ -81,17 +81,14 @@ fn a_driven_project_asks_the_human_to_verify_a_finding_once_the_reviews_of_each_
     let site = find(&setting.directory)?;
     let reviewed = |task: &str| {
         write(&site, |ledger| {
-            for _ in 0..MOST_REVIEWS {
-                let n = ledger.start_job(&Job::new("r", "review", task, NOW))?;
-                let ended = Job {
-                    n,
-                    ended_at: NOW,
-                    result: "unreviewed".to_owned(),
-                    ..Job::new("r", "review", task, NOW)
-                };
-                ledger.end_job(&ended)?;
-            }
-            Ok(())
+            let n = ledger.start_job(&Job::new("r", "review", task, NOW))?;
+            let ended = Job {
+                n,
+                ended_at: NOW,
+                result: "unreviewed".to_owned(),
+                ..Job::new("r", "review", task, NOW)
+            };
+            ledger.end_job(&ended)
         })
     };
     write(&site, |ledger| {
@@ -101,10 +98,11 @@ fn a_driven_project_asks_the_human_to_verify_a_finding_once_the_reviews_of_each_
     })?;
     let human = named(&setting, "human", NOW);
     let asks = || act(&REVIEW, &human, Arguments::default()).map(|answer| answer.contains("VERIFY"));
+    assert_eq!(MOST_REVIEWS, 2);
     reviewed("t-0001")?;
-    assert!(!asks()?, "t-0002 has had no review yet");
+    assert!(!asks()?, "one review so far");
     reviewed("t-0002")?;
-    assert!(asks()?);
+    assert!(asks()?, "a review of either task is a review of the finding");
     Ok(())
 }
 
