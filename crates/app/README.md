@@ -89,7 +89,8 @@ from or held to.
   ``LOST_AFTER_SECONDS`` (60) past its beat is lost (its ``hypha work`` died, the server ended it or the machine slept):
   each claim the name holds is released through ``conclude --release`` with a checkpoint, a planning lease it holds is
   dropped, its unended job ends yielding ``lost`` and its record is removed; the beat of a run that comes back finds no
-  record and ends its command, and its settling finds the job ended and settles nothing a second time. The binary's ``Process`` starts the command (with the role and a ``Trace`` that
+  record and ends its command; one run is reclaimed in one write transaction (``reclaim`` answers ``None`` when another
+  server already did), and a lost job is not counted among the runs spent since the start; and its settling finds the job ended and settles nothing a second time. The binary's ``Process`` starts the command (with the role and a ``Trace`` that
   keeps what it writes), says its process id, is polled, and ends it, and everything it started, when a beat says so
   or when the minutes of its role are up (``watch`` with a ``Watch``: domain ``deadline`` from the job's start).
   ``attach`` records that id in the run, once the command has started. The verb ``stop`` sets the flag of a live run.

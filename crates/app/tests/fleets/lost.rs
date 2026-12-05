@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use hypha_app::{Counted, Setting, beat, begin, cycle, tick};
+use hypha_app::{Counted, Setting, beat, begin, cycle, reclaim, reclaimed, tick};
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::PLAN;
 use hypha_domain::relations::Relation;
@@ -9,6 +9,8 @@ use hypha_domain::schedule::Tick;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Job, Lease, Link, Node};
 use hypha_store::{find, read, write};
+use std::sync::Barrier;
+use std::thread;
 
 use super::{Fleet, driven, goal, limits, task};
 use crate::common::{NOW, claim, project, seed};
@@ -111,7 +113,10 @@ fn a_run_lapsed_by_no_more_than_the_margin_is_left_alone() -> Result<(), Box<dyn
     held(&setting, "a1", "t-0001")?;
     let mut fleet = Fleet::default();
     let said = cycled(&setting, LOST_AT - 1, &mut fleet)?.ok_or("nothing was said")?;
-    assert!(said.starts_with("waits for you: "), "{said}");
+    assert!(
+        said.starts_with("waits for you: t-0001 is held by a1, whose run went quiet: free again in about 1 s, "),
+        "{said}"
+    );
     assert_eq!(fleet.started.len(), 0);
     assert_eq!(node(&setting, "t-0001")?.status, Status::Claimed);
     assert_eq!(jobs(&setting)?.iter().map(|job| job.ended_at).collect::<Vec<_>>(), [0]);
@@ -224,5 +229,95 @@ fn a_review_that_was_lost_leaves_its_finding_in_the_queue_and_one_that_ended_doe
         Tick::Start(vec!["a3".to_owned()])
     );
     assert_eq!(reviewed_by(&project("lost-reviewed")?, "unreviewed")?, Tick::Still(0));
+    Ok(())
+}
+
+#[test]
+fn the_seconds_left_before_a_quiet_run_is_declared_lost_count_down_from_its_last_beat() -> Result<(), Box<dyn Error>> {
+    let setting = project("lost-countdown")?;
+    held(&setting, "a1", "t-0001")?;
+    let said = cycled(&setting, NOW + RUN_SECONDS + 10, &mut Fleet::default())?.ok_or("nothing was said")?;
+    assert!(
+        said.contains("t-0001 is held by a1, whose run went quiet: free again in about 51 s"),
+        "{said}"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_lost_run_already_reclaimed_by_another_server_is_left_alone_without_an_error() -> Result<(), Box<dyn Error>> {
+    let setting = project("lost-twice")?;
+    held(&setting, "a1", "t-0001")?;
+    let site = find(&setting.directory)?;
+    let first = reclaim(&site, &setting, "a1", LOST_AT)?;
+    assert_eq!(
+        first.as_deref(),
+        Some("a1's run stopped before it was settled: t-0001 is open again")
+    );
+    assert_eq!(reclaim(&site, &setting, "a1", LOST_AT)?, None);
+    assert_eq!(reclaimed(&setting, LOST_AT)?, Vec::<String>::new());
+    assert_eq!(read(&site, |ledger| ledger.checkpoints("t-0001"))?.len(), 1);
+    assert_eq!(jobs(&setting)?.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn servers_that_reclaim_the_same_lost_runs_at_once_free_each_task_once_and_none_fails() -> Result<(), Box<dyn Error>> {
+    const SERVERS: usize = 4;
+    const RUNS: usize = 6;
+    let setting = project("lost-concurrent")?;
+    driven(&setting, NOW, 1, 10)?;
+    for number in 0..RUNS {
+        let (name, id) = (format!("a{number}"), format!("t-{number:04}"));
+        task(&setting, &id)?;
+        begin(&setting, &name, "agent", NOW)?;
+        claim(&setting, &id, &name, 0, NOW + 900)?;
+    }
+    let barrier = Barrier::new(SERVERS);
+    let told: Vec<Vec<String>> = thread::scope(|scope| {
+        let servers: Vec<_> = (0..SERVERS)
+            .map(|_| {
+                scope.spawn(|| {
+                    barrier.wait();
+                    reclaimed(&setting, LOST_AT).map_err(|failure| failure.to_string())
+                })
+            })
+            .collect();
+        servers
+            .into_iter()
+            .map(|server| server.join().map_err(|_| "a server panicked".to_owned())?)
+            .collect::<Result<_, String>>()
+    })?;
+    assert_eq!(told.iter().map(Vec::len).sum::<usize>(), RUNS);
+    let site = find(&setting.directory)?;
+    assert_eq!(read(&site, |ledger| ledger.runs(0))?, []);
+    for number in 0..RUNS {
+        let id = format!("t-{number:04}");
+        assert_eq!(node(&setting, &id)?.status, Status::Open);
+        assert_eq!(read(&site, |ledger| ledger.checkpoints(&id))?.len(), 1, "{id}");
+    }
+    Ok(())
+}
+
+fn lost_then_ready(setting: &Setting, result: &str) -> Result<Tick, Box<dyn Error>> {
+    goal(setting, "g-0001")?;
+    task(setting, "t-0001")?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.insert_link(&Link::new("t-0001", Relation::PartOf, "g-0001"))
+    })?;
+    driven(setting, NOW, 1, 1)?;
+    ended(setting, "a1", "work", result)?;
+    let limits = super::limits(1, 1);
+    Ok(tick(setting, NOW + 2, NOW, &limits, &mut Counted::default())?)
+}
+
+#[test]
+fn lost_runs_do_not_use_up_the_runs_of_a_start() -> Result<(), Box<dyn Error>> {
+    assert_eq!(
+        lost_then_ready(&project("lost-unspent")?, "lost")?,
+        Tick::Start(vec!["a2".to_owned()])
+    );
+    assert_eq!(lost_then_ready(&project("lost-spent")?, "returned")?, Tick::Paused);
     Ok(())
 }
