@@ -20,7 +20,7 @@ const PAIR = 2;
 const LEAST_WIDTH = 1100;
 const LEAST_HEIGHT = 440;
 const NO_GOAL =
-  'No goal yet: say below what to reach, how to tell that it is reached and where the project stands, then press Start.';
+  'No goal yet: add one under Goals, saying what to reach, how to tell that it is reached and where the project stands, then press Start.';
 
 /**
  * @param {Document} document

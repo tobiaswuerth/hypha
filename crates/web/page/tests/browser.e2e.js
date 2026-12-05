@@ -17,8 +17,11 @@ const ROOT = new URL('../../../../', import.meta.url);
 const BINARY = fileURLToPath(new URL(`target/debug/hypha${process.platform === 'win32' ? '.exe' : ''}`, ROOT));
 const CHANNELS = ['chrome', 'msedge'];
 const AGENT = 'HYPHA_AGENT';
+const EARLY = 60;
+const EVERY_MS = 200;
+const LIVES_MS = 100_000;
 const WRITTEN = 'the stand-in agent is at work';
-const STAND_IN = `console.log('${WRITTEN}');\nsetTimeout(() => {}, 120000);\n`;
+const STAND_IN = `for (let n = 0; n < ${EARLY}; n += 1) console.log('${WRITTEN} ' + n);\nconst timer = setInterval(() => console.log('${WRITTEN} still'), ${EVERY_MS});\nsetTimeout(() => clearInterval(timer), ${LIVES_MS});\n`;
 const ASKED = /asked a\d+'s run to stop/u;
 const WROTE = new RegExp(WRITTEN, 'u');
 const MOVED = 40;
@@ -36,6 +39,8 @@ const WHOLE_MS = 120_000;
 const FAILED = 400;
 const SIDE_BY_SIDE = { width: 901, height: 720 };
 const ONE_LINE = 1.5;
+const LEAST_PANE = 360;
+const NEAR = 24;
 /** @type {{ state: 'visible', timeout: number }} */
 const VISIBLE = { state: 'visible', timeout: PATIENCE_MS };
 /** @type {{ state: 'hidden', timeout: number }} */
@@ -197,6 +202,53 @@ function spilled(page) {
 }
 
 /** @param {Page} page */
+function atEnd(page) {
+  return page.waitForFunction(
+    (near) => {
+      const list = document.querySelector('#panes .events');
+      return (
+        list !== null &&
+        list.scrollHeight > list.clientHeight &&
+        list.scrollHeight - list.scrollTop - list.clientHeight <= near
+      );
+    },
+    NEAR,
+    { timeout: PATIENCE_MS },
+  );
+}
+
+/** @param {Page} page */
+async function traced(page) {
+  await page.locator('#agents-body .run button', { hasText: 'Trace' }).click();
+  await page.locator('#dock').waitFor(VISIBLE);
+  await page.locator('#panes .events .event', { hasText: WROTE }).first().waitFor(VISIBLE);
+  await atEnd(page);
+  const events = page.locator('#panes .events').first();
+  await events.evaluate((list) => {
+    list.scrollTop = 0;
+  });
+  await page.locator('#panes .news').waitFor(VISIBLE);
+  const kept = await events.evaluate((list) => list.scrollTop);
+  await page.locator('#panes .news').click();
+  await page.locator('#panes .news').waitFor(HIDDEN);
+  await atEnd(page);
+  const pane = await page.locator('#panes .pane').first().boundingBox();
+  const strip = await page.locator('#panes .strip').first().isVisible();
+  return { kept, wide: Number(pane?.width) >= LEAST_PANE, strip };
+}
+
+/** @param {Page} page */
+function shell(page) {
+  return page.evaluate(() => {
+    const [detail, grip] = ['#detail', '#dock-grip'].map((one) => document.querySelector(one)?.getBoundingClientRect());
+    return {
+      still: document.documentElement.scrollHeight <= window.innerHeight,
+      clear: Number(detail?.bottom) <= Number(grip?.top),
+    };
+  });
+}
+
+/** @param {Page} page */
 async function detailed(page) {
   await page.locator('#map-body .spot.task').first().click();
   await page.locator('#detail').waitFor(VISIBLE);
@@ -247,15 +299,20 @@ async function driven(page, agent) {
   await page.locator('#goals-body .tabs button').waitFor(VISIBLE);
   await page.locator('#start').click();
   await page.locator('#agents-body .run').waitFor(VISIBLE);
-  await page.locator('#runs-body button', { hasText: 'Trace' }).first().click();
-  await page.locator('#detail-text', { hasText: WROTE }).waitFor(VISIBLE);
+  await page.locator('#agents-body progress').waitFor(VISIBLE);
+  const dock = await traced(page);
+  await page.locator('#activity-body .id').first().click();
+  await page.locator('#detail').waitFor(VISIBLE);
+  const laid = await shell(page);
   await page.keyboard.press('Escape');
+  await page.locator('#detail').waitFor(HIDDEN);
   await page.locator('#pause').click();
   await page.locator('#start').waitFor(VISIBLE);
   await page.locator('#agents-body .halt').click();
   await page.locator('#notice', { hasText: ASKED }).waitFor(VISIBLE);
   await page.locator('#agents-body .run').waitFor(HIDDEN);
-  return (await page.locator('#runs-body li').first().textContent()) ?? '';
+  await page.locator('#panes .pane.live').waitFor(HIDDEN);
+  return { dock, laid, row: (await page.locator('#runs-body li').first().textContent()) ?? '' };
 }
 
 /** @param {Page} page */
@@ -289,7 +346,10 @@ test('the view follows a project live in a real browser, creates another, drives
     assert.match(await detailed(page), PROFILED);
     assert.deepEqual(await dragged(page), { moved: true, kept: 1, open: false });
     assert.equal(await created(page, String(other)), 2);
-    assert.match(await driven(page, agent), RAN);
+    const drove = await driven(page, agent);
+    assert.match(drove.row, RAN);
+    assert.deepEqual(drove.dock, { kept: 0, wide: true, strip: false });
+    assert.deepEqual(drove.laid, { still: true, clear: true });
     await stopped(page);
     assert.equal(await ended, 0);
     assert.deepEqual(errors, []);

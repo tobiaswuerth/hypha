@@ -4,6 +4,16 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The view fits the window and scrolls in its parts, never as a whole: the map on the left with the knowledge under
+  it, and on the right what needs you, the agents, the runs, the goals, the scheduler, the roles and the changes; the
+  scheduler and the roles fold away once the project has a command. Scrolling one part no longer moves another.
+- Traces open in a dock at the bottom, as many side by side as you open, each with the run's name, role and task, its
+  time as a bar of its role's minutes, and a pulse while it works. Each shows one line for each thing the agent said,
+  called or got back, which opens on click; "as written" shows the lines as they are and "thinking" the thoughts. A
+  trace follows the end only while you read the end, and otherwise keeps your place and offers "↓ N new". Drag the
+  handle above the dock, or use the arrow keys on it, to change its height; Hypha remembers it. The view looks again
+  every second, and each agent in the list has a Trace button and a bar of its time.
+
 - A run has 5 minutes, or the minutes its role sets (`minutes:` in `.hypha/roles/<name>.md`, or Minutes per run in the
   view). Every answer from Hypha says how much time is left and, once a fifth is left, to end now; when the time is
   up, Hypha ends the command.

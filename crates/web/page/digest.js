@@ -1,57 +1,136 @@
-export const TELLING = ['text', 'thinking', 'content', 'result', 'command', 'description', 'message', 'error', 'name'];
-export const GIVEN = ['input', 'arguments'];
-export const MOST_TOLD_CHARS = 600;
+/** @typedef {{ kind: 'call' | 'result' | 'text' | 'thinking' | 'plain', head: string, body: string, error: boolean }} Entry */
 
-/**
- * @param {unknown} value
- * @param {string} key
- * @param {boolean} given
- * @returns {string[]}
- */
-function told(value, key, given) {
-  if (typeof value === 'string') {
-    const clipped = value.length > MOST_TOLD_CHARS ? `${value.slice(0, MOST_TOLD_CHARS)}…` : value;
-    return given || TELLING.includes(key) ? [clipped] : [];
-  }
-  if (Array.isArray(value)) {
-    return value.flatMap((each) => told(each, key, given));
-  }
-  if (value !== null && typeof value === 'object') {
-    return Object.entries(value).flatMap(([name, each]) => told(each, name, given || GIVEN.includes(name)));
-  }
-  return [];
-}
-
-/** @param {string} line */
-function summed(line) {
-  /** @type {unknown} */
-  let parsed = null;
-  try {
-    parsed = JSON.parse(line);
-  } catch {
-    return line;
-  }
-  if (parsed === null || typeof parsed !== 'object') {
-    return line;
-  }
-  const { type } = /** @type {{ type?: unknown }} */ (parsed);
-  const words = [...new Set(told({ ...parsed, type: null }, '', false))].join(' ').trim();
-  const label = typeof type === 'string' ? `${type}: ` : '';
-  return words === '' ? '' : `${label}${words}`;
-}
+export const MOST_HEAD_CHARS = 160;
+export const MOST_BODY_CHARS = 4000;
+export const INDENT = 2;
+export const HEADED = ['command', 'description', 'file_path', 'path', 'url', 'query', 'pattern'];
+export const TOLD = ['text', 'content', 'output', 'result', 'message', 'error'];
+const RESULT = /result$/u;
+const FAILURE = /error$/u;
+const SPACES = /\s+/gu;
 
 /**
  * @param {string} text
- * @param {boolean} raw
+ * @param {number} most
  */
-export function digest(text, raw) {
-  if (raw) {
-    return text;
+function clip(text, most) {
+  return text.length > most ? `${text.slice(0, most - 1)}…` : text;
+}
+
+/**
+ * @param {Entry['kind']} kind
+ * @param {string} text
+ * @param {boolean} error
+ * @returns {Entry}
+ */
+function entry(kind, text, error) {
+  const whole = text.trim();
+  const head = clip(whole.split('\n', 1).join('').trim(), MOST_HEAD_CHARS);
+  return { kind, head, body: whole === head ? '' : clip(whole, MOST_BODY_CHARS), error };
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
+function record(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
+function told(value) {
+  if (typeof value === 'string') {
+    return value;
   }
-  return text
-    .split('\n')
-    .map(summed)
-    .filter((line) => line !== '')
-    .map((line) => `${line}\n`)
-    .join('');
+  if (Array.isArray(value)) {
+    return value.map(told).filter(Boolean).join('\n');
+  }
+  if (record(value)) {
+    return TOLD.map((key) => told(value[key])).find(Boolean) ?? '';
+  }
+  return '';
+}
+
+/**
+ * @param {string} name
+ * @param {Record<string, unknown>} input
+ * @returns {Entry}
+ */
+function called(name, input) {
+  const found = HEADED.map((key) => input[key]).find((value) => typeof value === 'string' && value !== '');
+  const said = typeof found === 'string' ? found : JSON.stringify(input);
+  const head = clip(`${name}: ${said}`.replace(SPACES, ' '), MOST_HEAD_CHARS);
+  return { kind: 'call', head, body: clip(JSON.stringify(input, null, INDENT), MOST_BODY_CHARS), error: false };
+}
+
+/**
+ * @param {Record<string, unknown>} found
+ * @returns {Entry[]}
+ */
+function classified(found) {
+  const { name, input, arguments: given, type, text, thinking } = found;
+  const kind = typeof type === 'string' ? type : '';
+  if (typeof name === 'string' && (record(input) || record(given))) {
+    return [called(name, record(input) ? input : /** @type {Record<string, unknown>} */ (given))];
+  }
+  if (RESULT.test(kind) || FAILURE.test(kind) || 'tool_use_id' in found || 'is_error' in found) {
+    return [entry('result', told(found), found['is_error'] === true || FAILURE.test(kind))];
+  }
+  if (typeof text === 'string') {
+    return [entry('text', text, false)];
+  }
+  if (typeof thinking === 'string') {
+    return [entry('thinking', thinking, false)];
+  }
+  return Object.values(found).flatMap(walk);
+}
+
+/**
+ * @param {unknown} value
+ * @returns {Entry[]}
+ */
+function walk(value) {
+  if (Array.isArray(value)) {
+    return value.flatMap(walk);
+  }
+  return record(value) ? classified(value) : [];
+}
+
+/**
+ * @param {string} line
+ * @returns {unknown}
+ */
+function parsed(line) {
+  try {
+    return JSON.parse(line);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {string} line
+ * @param {boolean} raw
+ * @returns {Entry[]}
+ */
+export function events(line, raw) {
+  if (line.trim() === '') {
+    return [];
+  }
+  const found = raw ? null : parsed(line);
+  return typeof found === 'object' && found !== null ? walk(found) : [entry('plain', line, false)];
+}
+
+/**
+ * @param {string} pending
+ * @param {string} text
+ * @returns {{ lines: string[], pending: string }}
+ */
+export function split(pending, text) {
+  const all = pending + text;
+  const cut = all.lastIndexOf('\n') + 1;
+  return { lines: all.slice(0, cut).split('\n').slice(0, -1), pending: all.slice(cut) };
 }

@@ -4,11 +4,6 @@
   gap: 4px;
   margin-bottom: 8px;
 }
-.tabs button.on {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 ul.rows,
 ol.rows {
   list-style: none;
@@ -57,11 +52,6 @@ ol.rows {
   }
 }
 
-#activity .body {
-  max-height: 60vh;
-  overflow-y: auto;
-}
-
 .agent {
   border-top: 1px solid var(--line);
   padding: 6px 0;
@@ -81,9 +71,20 @@ ol.rows {
 }
 .agent .run {
   margin: 4px 0 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
 }
-.agent .run button {
-  margin-left: 4px;
+.agent .run button:not(.id) {
+  padding: 0 6px;
+  font-size: 12px;
+}
+.clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }
 .agent .note {
   margin: 2px 0 0 12px;
@@ -120,12 +121,12 @@ code,
 }
 
 #detail {
-  position: fixed;
+  position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
   z-index: 3;
-  width: min(640px, 100vw);
+  width: min(640px, 100%);
   display: flex;
   flex-direction: column;
   background: var(--panel);
@@ -150,17 +151,15 @@ code,
   padding: 12px;
   overflow: auto;
   flex: 1;
+  min-height: 0;
   font: 12px / 1.5 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-#detail .bar label {
-  margin-left: auto;
-  margin-right: 12px;
-}
-
 #map-body {
+  flex: 1;
+  min-height: 0;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--bg);
@@ -170,7 +169,7 @@ code,
 svg.map {
   display: block;
   width: 100%;
-  height: 56vh;
+  height: 100%;
   cursor: grab;
 }
 

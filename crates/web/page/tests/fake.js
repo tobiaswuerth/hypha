@@ -19,12 +19,14 @@ import fixture from './fixture.json' with { type: 'json' };
  * @property {boolean} [confirmed]
  * @property {boolean} [copying]
  * @property {string} [html]
+ * @property {number} [height]
  */
 
 const PAGE = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const OPEN = '<body>';
 const CLOSE = '</body>';
 const FAILING = 400;
+const WINDOW_HEIGHT = 1000;
 
 /** @type {Snapshot} */
 const sample = fixture;
@@ -100,6 +102,7 @@ function fake(options = {}) {
   const html = options.html ?? PAGE;
   const inside = html.slice(html.indexOf(OPEN) + OPEN.length, html.lastIndexOf(CLOSE));
   window.document.body.replaceChildren(window.document.createRange().createContextualFragment(inside));
+  Object.defineProperty(window.document.documentElement, 'clientHeight', { value: options.height ?? WINDOW_HEIGHT });
   for (const [key, value] of Object.entries(options.stored ?? {})) {
     window.localStorage.setItem(key, value);
   }
@@ -204,7 +207,7 @@ function needed(window, selector) {
   if (one === null) {
     throw new Error(`nothing at ${selector}`);
   }
-  return one;
+  return /** @type {import('happy-dom').HTMLElement} */ (one);
 }
 
 /**

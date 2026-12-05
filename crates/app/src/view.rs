@@ -10,10 +10,11 @@ use hypha_domain::render::agenda::Blocked;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Agent, Change, Checkpoint, Job, Lease, Link, Node, Run};
 use hypha_domain::work::last_checkpoint;
-use hypha_store::{Filter, Ledger, Traced, find, read, read_trace};
+use hypha_store::{Filter, Ledger, Site, Traced, find, read, read_trace};
 
 use crate::graph::of_kind;
 use crate::ready::{blocked, candidates};
+use crate::roles::role_of;
 use crate::survey::concerns;
 use crate::table::Context;
 use crate::verbs::show::SHOW;
@@ -21,6 +22,12 @@ use crate::{Arguments, CLI_LEASE_SECONDS, Call, HUMAN, Setting};
 
 pub const MOST_CHANGES: i64 = 200;
 pub const MOST_JOBS: i64 = 100;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Running {
+    pub run: Run,
+    pub minutes: u32,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Snapshot {
@@ -37,7 +44,7 @@ pub struct Snapshot {
     pub blocked: Vec<Blocked>,
     pub concerns: Vec<Concern>,
     pub planner: Option<Lease>,
-    pub runs: Vec<Run>,
+    pub runs: Vec<Running>,
     pub jobs: Vec<Job>,
     pub drive: Drive,
     pub spent: usize,
@@ -65,7 +72,7 @@ pub fn snapshot(directory: &Path, now: i64) -> Result<Snapshot, Failure> {
             blocked: blocked(ledger)?,
             concerns: concerns(ledger, HUMAN, now)?,
             planner: ledger.lease(PLAN)?,
-            runs: ledger.runs(now)?,
+            runs: running(&site, ledger, now)?,
             jobs: ledger.jobs_recent(MOST_JOBS)?,
             spent: ledger.jobs_since(driving.since)?,
             drive: driving,
@@ -97,6 +104,18 @@ fn links(ledger: &Ledger<'_>) -> Result<Vec<Link>, Failure> {
         links.extend(ledger.links_by(relation)?);
     }
     Ok(links)
+}
+
+fn running(site: &Site, ledger: &Ledger<'_>, now: i64) -> Result<Vec<Running>, Failure> {
+    let mut running = Vec::new();
+    for run in ledger.runs(now)? {
+        let minutes = match ledger.live_job(&run.name)? {
+            Some(job) => role_of(site, &job.profile)?.minutes,
+            None => 0,
+        };
+        running.push(Running { run, minutes });
+    }
+    Ok(running)
 }
 
 fn checkpoints(ledger: &Ledger<'_>) -> Result<Vec<Checkpoint>, Failure> {

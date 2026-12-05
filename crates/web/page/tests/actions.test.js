@@ -24,7 +24,7 @@ import {
 /** @typedef {import('./fake.js').Reply} Reply */
 
 const STOPPED = 'stopped: run hypha serve to start the view and the scheduler again';
-const RUNNING = like({ runs: [{ name: 'a', command: 'agent', startedAt: sample.now, stop: false }] });
+const RUNNING = like({ runs: [{ name: 'a', command: 'agent', startedAt: sample.now, stop: false, minutes: 5 }] });
 
 test('a folder typed in opens its project, and an empty one is asked for', async () => {
   const page = await opened();
@@ -133,7 +133,6 @@ test('an id shows its node in the side panel, whose ids lead on, and the panel c
   const page = await opened({ '/api/show': show });
   await click(page.window, '#agents-body .claim .id');
   assert.ok(shown(page.window, '#detail'));
-  assert.ok(!shown(page.window, '#rawing'));
   assert.equal(text(page.window, '#detail-title'), 't-wy7d');
   assert.deepEqual(page.sent('/api/show'), [{ folder: SHOP, id: 't-wy7d' }]);
   await click(page.window, '#detail-text .id:last-of-type');

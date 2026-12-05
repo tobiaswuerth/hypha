@@ -137,7 +137,7 @@ from or held to.
 - For the web view, `snapshot` reads a project as a `Snapshot` in one read-only transaction: the project and store,
   the time, the newest seq, every node and link, the agents, the last checkpoint of each claimed task, the newest
   `MOST_CHANGES` (200) changes newest first, the ready tasks as the human would get them, the blocked tasks with
-  their blockers, the human's concerns of the audit, the planning lease, the live runs, the newest `MOST_JOBS` (100) jobs, the `Drive` and the runs spent since its start;
+  their blockers, the human's concerns of the audit, the planning lease, the live runs (each a `Running`: the run and the `minutes` of its job's role, 0 when the run has no job), the newest `MOST_JOBS` (100) jobs, the `Drive` and the runs spent since its start;
   `trace` reads what a job's command wrote from an offset. `detail` answers for a node what `show`
   answers with `provenance`, also without writing. Neither registers a caller nor moves a cursor.
 

@@ -36,7 +36,12 @@ fn every_file_of_the_page_but_its_types_is_served() -> Result<(), Box<dyn Error>
 fn the_page_loads_its_entry_module_its_style_and_its_icon_and_every_module_is_served() {
     assert!(INDEX.contains("<script type=\"module\" src=\"main.js\"></script>"));
     assert!(INDEX.contains("<link rel=\"stylesheet\" href=\"style.css\">"));
-    assert!(INDEX.contains("<link rel=\"stylesheet\" href=\"board.css\">"));
+    for sheet in ["shell.css", "board.css", "dock.css"] {
+        assert!(
+            INDEX.contains(&format!("<link rel=\"stylesheet\" href=\"{sheet}\">")),
+            "{sheet}"
+        );
+    }
     assert!(INDEX.contains("<link rel=\"icon\" href=\"icon.svg\" type=\"image/svg+xml\">"));
     assert!(STYLE.contains("prefers-color-scheme: dark"));
     assert!(ICON.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\""));
