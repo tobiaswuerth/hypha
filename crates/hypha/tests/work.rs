@@ -97,7 +97,14 @@ fn a_goal_without_a_task_makes_the_run_a_planning_one() -> Result<(), Box<dyn Er
     let (worked, told, complained) = said(
         &hypha(&folder, None)
             .args(["work", "a", "--", HYPHA, "add", "task", "Profile the importer"])
-            .args(["--parent", &goal, "--criterion", "a profile names the slowest step"])
+            .args([
+                "--parent",
+                &goal,
+                "--from",
+                &goal,
+                "--criterion",
+                "a profile names the slowest step",
+            ])
             .args(["--refs", "{file}"])
             .output()?,
     );

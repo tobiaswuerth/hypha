@@ -198,7 +198,10 @@ fn plan(agenda: &Agenda) -> String {
         .goals
         .first()
         .map_or("<goal>", |progress| progress.goal.id.as_str());
-    let add = format!("hypha add task \"<title>\" --parent {parent} --criterion \"<how to tell>\"");
+    let add = format!(
+        "hypha add task \"<title>\" --parent {parent} --from <the findings and tasks it follows from, or {parent}> \
+         --criterion \"<how to tell>\""
+    );
     text + &section("ADD", &[add]) + &section("HOW", &[how(agenda.minutes)])
 }
 

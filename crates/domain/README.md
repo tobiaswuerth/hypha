@@ -59,7 +59,9 @@ store's health, and how answers and failures read.
   (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
   last round (`Idle`); `fresh` says whether goals, questions, findings, decisions or hints were added since; `abandoned` says
   that a round's planner recorded nothing since it took the lease; `closed` ends a round at the latest change of its
-  planner, and `extended` holds a round for another `PLAN_SECONDS`.
+  planner, and `extended` holds a round for another `PLAN_SECONDS`. `room` refuses a task beyond what a role may add
+  in one run, and `sourced` a task of a role that plans which names neither what it follows from (`--from`: findings,
+  tasks or the goal) nor a task as its parent.
 - `audit`: the concerns `review`, `status` and `ATTENTION` show, from a `Survey` of nodes, links, review causes,
   verifications and last checkpoints, each a `Trouble` with a subject and a command: nodes marked for review, findings
   without evidence, findings of done tasks not verified (no `No result` ones; the author is told that another agent
@@ -163,7 +165,7 @@ store's health, and how answers and failures read.
   `COMMAND`, `MODEL` and, when there is one, `SAID`.
 - `profiles`: what a run is for. A `Profile` has a name, a summary, when it fits, the words for what its agent is
   doing, the heading of its brief, its rules, its endings, the `actions`, the verbs its agent may call, and `tasks`,
-  how many tasks one run may add (3 for `PLAN` and `RETHINK`, none for the others; `room` refuses one more);
+  how many tasks one run may add (3 for `PLAN` and `RETHINK`, none for the others; `planning::room` refuses one more);
   `PROFILES` holds `PLAN`, `WORK` (one ready task), `REVIEW` (findings not yet verified) and `RETHINK` (a goal whose
   tasks are all settled). `fitting` picks the profile of an `Occasion`, `profile` one by its name. A `Role` is a
   profile with a model, arguments, actions, the minutes of a run (`MINUTES` (5) unless set, 1 to `MOST_MINUTES` (120))

@@ -4,6 +4,11 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-05
+
+- A planner places each task it adds where it comes from: `--from` names the findings and tasks that led to it,
+  several when several did, or the goal when it follows from nothing done yet, and Hypha refuses a planning run's
+  task that names none (a part of a task, `--parent <task>`, follows from that task).
 - The map of a goal flows from the start at the top to the target at the bottom, wraps a wide step into staggered rows
   that fit the map's width, orders tasks so that fewer wires cross, and draws a small plan at full size. A task that
   follows from findings or tasks of the goal (`derived_from`) stands below the lowest of them, with a dashed wire from

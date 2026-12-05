@@ -92,7 +92,8 @@ fn the_first_to_find_nothing_ready_plans_with_everything_it_needs() -> Result<()
         "UNTESTED   hy-0001 \"Lines mark spans\"\n",
         "BLOCKED    t-0003 \"Merge cells\" waits on t-0004\n",
         "CLAIMS     b on t-0004 \"Parse tables\" · 2 h left\n           d on t-0006 \"Load fonts\" · 2 h left\n",
-        "ADD        hypha add task \"<title>\" --parent g-0001 --criterion \"<how to tell>\"\n",
+        "ADD        hypha add task \"<title>\" --parent g-0001 --from <the findings and tasks it follows from, or \
+         g-0001> --criterion \"<how to tell>\"\n",
     ];
     for part in expected {
         assert!(answer.contains(part), "{part} in {answer}");

@@ -1,7 +1,9 @@
 use hypha_domain::answers::Code;
+use hypha_domain::kinds::Kind;
+use hypha_domain::planning::{room, sourced};
 use hypha_domain::profiles::{
-    Filling, MINUTES, PLAN, RETHINK, REVIEW, WORK, allows, barred, filled, named, quoted, role, room, tools_file,
-    usual, written,
+    Filling, MINUTES, PLAN, RETHINK, REVIEW, WORK, allows, barred, filled, named, quoted, role, tools_file, usual,
+    written,
 };
 
 fn words(line: &[&str]) -> Vec<String> {
@@ -141,6 +143,31 @@ fn only_the_roles_that_plan_add_tasks_and_only_a_few_in_one_run() -> Result<(), 
         "a work run adds no tasks: if your task is too big, end with hypha conclude --release --remaining \"<its \
          parts>\", and the planner splits it"
     );
+    Ok(())
+}
+
+#[test]
+fn a_task_a_planning_run_adds_says_what_it_follows_from() -> Result<(), String> {
+    let from = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect::<Vec<String>>();
+    for planner in [&PLAN, &RETHINK] {
+        let bare = sourced(planner, None, &[])
+            .err()
+            .ok_or("a task from nowhere was let in")?;
+        assert_eq!(bare.code, Code::Argument);
+        assert_eq!(
+            bare.message,
+            "say where this task comes from: --from names the findings and tasks it follows from, several when \
+             several did, or the goal when it follows from nothing done yet"
+        );
+        assert!(sourced(planner, Some(Kind::Goal), &[]).is_err());
+        assert_eq!(sourced(planner, None, &from(&["f-1a2b", "t-3c4d"])), Ok(()));
+        assert_eq!(
+            sourced(planner, Some(Kind::Task), &[]),
+            Ok(()),
+            "a part follows from its task"
+        );
+    }
+    assert_eq!(sourced(&WORK, None, &[]), Ok(()));
     Ok(())
 }
 

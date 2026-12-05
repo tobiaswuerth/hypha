@@ -98,6 +98,7 @@ impl Worker {
                 .with("kind", "task")
                 .with("title", title)
                 .with("parent", "g-0001")
+                .with("from", vec!["g-0001".to_owned()])
                 .with("criterion", "a note says what was seen")
                 .with("distinct", true);
             if let Err(refused) = self.does(name, role, &ADD, given) {
@@ -203,6 +204,7 @@ impl Process for Worker {
                     .with("kind", "task")
                     .with("title", "Profile the importer")
                     .with("parent", "g-0001")
+                    .with("from", vec!["g-0001".to_owned()])
                     .with("criterion", "a profile names the slowest step"),
             ),
             Act::Meets => self.does(name, role, &UPDATE, given.with("id", "g-0001").with("status", "met")),

@@ -16,13 +16,19 @@ use serde_json::json;
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 use views::{HYPHA, driven, heard_all, heard_until, quit, serve};
 
-const SLEPT: &str = "4712";
+fn mine(offset: u32) -> String {
+    (1_000_000 + std::process::id() % 500_000 * 2 + offset).to_string()
+}
 
 #[cfg(windows)]
-const SLEEPS: &str = "powershell -NoProfile -Command Start-Sleep -Seconds 4712";
+fn sleeps(seconds: &str) -> String {
+    format!("powershell -NoProfile -Command Start-Sleep -Seconds {seconds}")
+}
 
 #[cfg(not(windows))]
-const SLEEPS: &str = "sleep 4712";
+fn sleeps(seconds: &str) -> String {
+    format!("sleep {seconds}")
+}
 
 fn checked(name: &str, check: &str, seconds: &str) -> Result<(PathBuf, String), Box<dyn Error>> {
     let (folder, goal) = goal(name)?;
@@ -58,13 +64,15 @@ fn told_of(heard: &[String], goal: &str) -> Result<String, Box<dyn Error>> {
     Ok(told.clone())
 }
 
-const LEFT: &str = "4711";
-
 #[cfg(windows)]
-const LEAVES: &str = "cmd /c \"start /b ping -n 4711 127.0.0.1 >nul & exit 0\"";
+fn leaves(count: &str) -> String {
+    format!("cmd /c \"start /b ping -n {count} 127.0.0.1 >nul & exit 0\"")
+}
 
 #[cfg(not(windows))]
-const LEAVES: &str = "sh -c \"sleep 4711 & exit 0\"";
+fn leaves(count: &str) -> String {
+    format!("sh -c \"sleep {count} & exit 0\"")
+}
 
 fn alive(marker: &str) -> Result<bool, Box<dyn Error>> {
     let mut system = System::new()?;
@@ -78,12 +86,13 @@ fn alive(marker: &str) -> Result<bool, Box<dyn Error>> {
 
 #[test]
 fn a_check_counts_by_its_own_exit_and_ends_what_it_left_behind() -> Result<(), Box<dyn Error>> {
-    let (folder, goal) = checked("checks-leaves", LEAVES, "30")?;
+    let left = mine(1);
+    let (folder, goal) = checked("checks-leaves", &leaves(&left), "30")?;
     let mut view = serve(&folder)?;
     let heard = heard_all(&mut view, &[&format!("the check of {goal} "), "a1 concluded "])?;
     let told = told_of(&heard, &goal)?;
     assert!(told.contains("passed, so it is met"), "{told}");
-    assert!(!alive(LEFT)?, "the process the check left behind still runs");
+    assert!(!alive(&left)?, "the process the check left behind still runs");
     quit(view)?;
     Ok(())
 }
@@ -186,11 +195,12 @@ fn a_check_runs_with_a_console_of_its_own_without_a_window() -> Result<(), Box<d
 
 #[test]
 fn serve_ends_a_check_that_runs_past_its_seconds() -> Result<(), Box<dyn Error>> {
-    let (folder, goal) = checked("checks-slow", SLEEPS, "1")?;
+    let slept = mine(0);
+    let (folder, goal) = checked("checks-slow", &sleeps(&slept), "1")?;
     let mut view = serve(&folder)?;
     let failed = format!("the check of {goal} failed: ran out of time");
     heard_all(&mut view, &[&failed, "paused after 1 runs, ", "a1 concluded "])?;
-    assert!(!alive(SLEPT)?, "the check that ran out of time still runs");
+    assert!(!alive(&slept)?, "the check that ran out of time still runs");
     assert!(shown(&folder, &goal)?.starts_with(&format!("{goal} goal open ")));
     quit(view)?;
     Ok(())

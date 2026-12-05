@@ -61,6 +61,8 @@ pub const PLAN: Profile = Profile {
          an experiment: what to try, and which result would tell.",
         "Add only tasks that can start now, at most three; say with --after which task waits for which. Later rounds \
          plan on from what these find.",
+        "Place each task where it comes from: --from names the findings and tasks that led to it, several when \
+         several did, or the goal when it follows from nothing done yet.",
         "An UNFINISHED task did not fit one run: split what remains into parts with --parent <task>, drop it, or leave \
          it whole to have a worker try it again once this round ends.",
         "Read before you plan: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
@@ -88,7 +90,7 @@ pub const RETHINK: Profile = Profile {
          check passes: for one, add a finding with what should make the check pass.",
         "Not reached? Say what is missing, name at least three different ways to get there that the settled tasks \
          did not try, and add the most promising as tasks, at most three, each as much as one worker carries through \
-         in one run, with a criterion.",
+         in one run, with a criterion, and with --from the findings and tasks that led to it.",
         "Read before you decide: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
          project knows.",
         "Claim no task, and do none of the work yourself: Hypha hands the tasks to workers.",
@@ -222,26 +224,6 @@ pub fn minutes(profile: &Profile, value: &str) -> Result<u32, Failure> {
             );
             Failure::new(Code::Argument, message)
         })
-}
-
-pub fn room(profile: &Profile, added: usize) -> Result<(), Failure> {
-    if added < profile.tasks {
-        return Ok(());
-    }
-    let message = if profile.tasks == 0 {
-        format!(
-            "a {} run adds no tasks: if your task is too big, end with hypha conclude --release --remaining \"<its \
-             parts>\", and the planner splits it",
-            profile.name
-        )
-    } else {
-        format!(
-            "this {} run added {} tasks, the most one run adds: stop here, and the next round plans on from their \
-             results",
-            profile.name, profile.tasks
-        )
-    };
-    Err(Failure::new(Code::Refused, message))
 }
 
 #[must_use]
