@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use hypha_domain::answers::Failure;
-use hypha_domain::jobs::unfinished;
+use hypha_domain::jobs::{in_run, unfinished};
 use hypha_domain::kinds::Kind;
 use hypha_domain::ranking::{Candidate, rank, ready};
 use hypha_domain::relations::Relation;
@@ -14,6 +14,7 @@ use crate::graph::{inward, of_kind};
 
 pub fn candidates(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Candidate>, Failure> {
     let busy = others(ledger, actor, now)?;
+    let live: Vec<String> = ledger.runs(now)?.into_iter().map(|run| run.name).collect();
     let open = ledger.nodes(&tasks(Status::Open))?;
     let claimed = ledger.nodes(&tasks(Status::Claimed))?;
     let blocks = ledger.blocks()?;
@@ -24,7 +25,7 @@ pub fn candidates(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Cand
     let mut candidates = Vec::new();
     for task in open.into_iter().chain(claimed) {
         let waiting = blockers.get(task.id.as_str()).map_or_default(Vec::as_slice);
-        if !ready(&task, waiting, actor, now) || left_unfinished(ledger, &task.id)? {
+        if !ready(&task, waiting, actor, now) || withheld(ledger, &task.id, &live)? {
             continue;
         }
         let unblocks = unblocking.get(task.id.as_str()).copied().unwrap_or_default();
@@ -41,6 +42,10 @@ pub fn candidates(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Cand
         });
     }
     Ok(rank(candidates, now))
+}
+
+fn withheld(ledger: &Ledger<'_>, task: &str, live: &[String]) -> Result<bool, Failure> {
+    Ok(in_run(task, &ledger.jobs_of(task)?, live) || left_unfinished(ledger, task)?)
 }
 
 pub fn left_unfinished(ledger: &Ledger<'_>, task: &str) -> Result<bool, Failure> {

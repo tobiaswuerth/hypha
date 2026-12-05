@@ -12,7 +12,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use hypha_app::{
-    ADD, Arguments, CONCLUDE, Call, DRIVE, FIND, ORIENT, Order, Process, SHOW, STOP, Setting, UPDATE, Verb, perform,
+    ADD, Arguments, CONCLUDE, Call, DRIVE, FIND, NEXT, ORIENT, Order, Process, SHOW, STOP, Setting, UPDATE, Verb,
+    perform,
 };
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::Kind;
@@ -43,6 +44,7 @@ pub enum Act {
     Adds,
     Yields,
     Mute,
+    HandsBack,
 }
 
 pub const ADDED: [&str; 4] = [
@@ -72,6 +74,10 @@ impl Worker {
     fn recorded(&self) -> Result<u32, String> {
         let site = find(&self.setting.directory).map_err(|failure| failure.message)?;
         read(&site, |ledger| ledger.run_pid("a", self.now())).map_err(|failure| failure.message)
+    }
+
+    fn offered(&self) -> Result<String, String> {
+        perform(&NEXT, &named(&self.setting, "b", self.now())).map_err(|failure| failure.message)
     }
 
     fn looks(&self, name: &str, role: &str) -> Result<u32, String> {
@@ -175,7 +181,7 @@ impl Process for Worker {
                 self.strays(name, role);
                 Ok(0)
             }
-            Act::Releases => self.does(
+            Act::Releases | Act::HandsBack => self.does(
                 name,
                 role,
                 &CONCLUDE,
@@ -227,7 +233,11 @@ impl Process for Worker {
         let recorded = self.recorded()?;
         self.pids.borrow_mut().push(recorded);
         let code = i32::from(self.act == Act::Leaves);
-        let lingering = self.act == Act::Lingers && *child < LINGERS;
+        if self.act == Act::HandsBack && *child == 1 {
+            let offered = self.offered()?;
+            self.heard.borrow_mut().push(offered);
+        }
+        let lingering = matches!(self.act, Act::Lingers | Act::HandsBack) && *child < LINGERS;
         let waiting = matches!(self.act, Act::Waits | Act::Hangs) || lingering;
         Ok((!waiting).then_some(Some(code)))
     }

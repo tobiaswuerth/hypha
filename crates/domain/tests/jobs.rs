@@ -1,6 +1,6 @@
 use hypha_domain::jobs::{
-    FRUITLESS, MOST_ATTEMPTS, MOST_ENDING_CHARS, YIELDS, Yield, asks, ending, fruitless, judges, of_plan, of_review,
-    of_task, told, unfinished,
+    FRUITLESS, MOST_ATTEMPTS, MOST_ENDING_CHARS, YIELDS, Yield, asks, ending, fruitless, in_run, judges, of_plan,
+    of_review, of_task, told, unfinished,
 };
 use hypha_domain::kinds::Kind;
 use hypha_domain::render::jobs::{MOST_LEFT_CHARS, stuck, stuck_title, waits};
@@ -155,6 +155,31 @@ fn a_task_whose_last_run_left_it_unfinished_waits_for_parts_that_came_after_that
     ];
     assert!(!unfinished("t-0001", &finished, &[]));
     assert!(!unfinished("t-0002", &failed, &[]));
+}
+
+#[test]
+fn a_task_stays_with_its_work_run_until_the_run_has_ended_or_lapsed() {
+    let open = Job {
+        n: 2,
+        ended_at: 0,
+        result: String::new(),
+        ..job("t-0001", Yield::Nothing)
+    };
+    let live = ["a".to_owned()];
+    assert!(in_run("t-0001", std::slice::from_ref(&open), &live));
+    assert!(!in_run("t-0001", std::slice::from_ref(&open), &[]));
+    assert!(!in_run("t-0002", std::slice::from_ref(&open), &live));
+    assert!(!in_run("t-0001", &[job("t-0001", Yield::Returned)], &live));
+    let reviewing = Job {
+        profile: "review".to_owned(),
+        ..open.clone()
+    };
+    assert!(!in_run("t-0001", &[reviewing], &live));
+    let elsewhere = Job {
+        name: "b".to_owned(),
+        ..open
+    };
+    assert!(!in_run("t-0001", &[elsewhere], &live));
 }
 
 #[test]

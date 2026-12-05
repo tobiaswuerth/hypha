@@ -74,7 +74,7 @@ anyone detecting the crash. [doi:10.1145/74850.74870](https://doi.org/10.1145/74
 
 **Hypha:** a claim is a lease, renewed by every call and the MCP heartbeat; a dead agent's tasks free themselves, with
 no server to notice. So is the record of a run, which `hypha work` beats each second: a run whose watcher died gives
-its name up after 30 seconds.
+its name up after 30 seconds. A task stays with its live work run, so a dead watcher holds it 30 seconds at most.
 
 ### The Chubby lock service for loosely-coupled distributed systems (Burrows, 2006)
 
