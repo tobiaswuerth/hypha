@@ -4,6 +4,18 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.9.3 - 2026-12-06
+
+- Tasks can no longer wait on each other in a circle. A task waits on what blocks it (`--after`, `--blocks`, a
+  `blocks` link) and a goal or a task on its parts (`--parent`, a `part_of` link), and a link that would close a circle
+  of these is refused with the circle named and the command that unlinks its newest link, whichever way the link is
+  made (`add`, `update --link`). A store that already holds such a circle shows its tasks as "deadlocked with" the
+  others on the map and in the task's tab, lists the circle under DEADLOCK in the planner's agenda with the command
+  that breaks it, makes a planning round due, and puts it under Needs you at once, or, while the project is driven,
+  once a planning round left it in place. A refusal names only a link that exists: when `add` closes the circle with
+  two of its own flags, it names the stored link to unlink, or asks to leave one flag out; a long circle is named by
+  its first and last three steps.
+
 ## 0.9.2 - 2026-12-05
 
 - A trace pane follows the newest entry until you scroll up yourself, however its rows are trimmed or resized, and follows

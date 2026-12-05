@@ -1,5 +1,4 @@
 use core::fmt::{self, Display, Formatter};
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::answers::{Code, Failure};
 use crate::kinds::Kind;
@@ -197,42 +196,6 @@ fn superseding(source: &Node, target: &Node, successor: Option<&str>) -> Result<
         )));
     }
     Ok(())
-}
-
-pub fn acyclic(links: &[Link], source: &str, target: &str) -> Result<(), Failure> {
-    if source == target {
-        return Err(itself(source, Relation::Blocks));
-    }
-    let mut onward: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
-    for link in links.iter().filter(|link| link.relation == Relation::Blocks) {
-        onward
-            .entry(link.source.as_str())
-            .or_default()
-            .push(link.target.as_str());
-    }
-    let mut reached: BTreeMap<&str, &str> = BTreeMap::new();
-    let mut seen: BTreeSet<&str> = BTreeSet::from([target]);
-    let mut waiting: VecDeque<&str> = VecDeque::from([target]);
-    while let Some(node) = waiting.pop_front() {
-        for &next in onward.get(node).into_iter().flatten() {
-            if seen.insert(next) {
-                reached.insert(next, node);
-                waiting.push_back(next);
-            }
-        }
-    }
-    if !seen.contains(source) {
-        return Ok(());
-    }
-    let mut path = vec![source];
-    while let Some(&before) = path.last().and_then(|last| reached.get(last)) {
-        path.push(before);
-    }
-    path.reverse();
-    Err(refused(format!(
-        "{source} blocks {target} would close a cycle, since {}: unlink one of these first",
-        path.join(" blocks ")
-    )))
 }
 
 pub fn detach(link: &Link) -> Result<(), Failure> {

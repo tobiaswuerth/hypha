@@ -145,6 +145,7 @@ pub fn holds(id: &str, state: &TaskState, quiet: &QuietRuns) -> Option<String> {
     match state {
         TaskState::Running(name) => Some(format!("{id} is {}", held_by(name, quiet))),
         TaskState::Waits(ids) => Some(format!("{id} waits on {}", ids.join(" and "))),
+        TaskState::Deadlocked(ids) => Some(format!("{id} is deadlocked with {}", ids.join(" and "))),
         TaskState::Stuck(question) => Some(format!("{id} waits on {question} (a question to you)")),
         TaskState::Planning => Some(format!("{id} waits for a planner to split it")),
         TaskState::Moot => Some(format!("{id} is moot")),

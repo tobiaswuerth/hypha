@@ -7,6 +7,7 @@ mod rounds;
 mod standing;
 mod tending;
 mod ticks;
+mod waiting;
 
 use std::error::Error;
 use std::io::Write;

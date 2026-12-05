@@ -367,3 +367,10 @@ fn a_run_that_was_lost_says_what_was_freed_and_how_it_ended() {
         "a3's run was reclaimed before its command ended: Hypha settled it then\n"
     );
 }
+
+#[test]
+fn the_planner_is_told_to_break_each_deadlock_before_it_plans_on() {
+    let rule = PLAN.rules.iter().find(|rule| rule.starts_with("A DEADLOCK"));
+    assert!(rule.is_some_and(|rule| rule.contains("break each with the command it names, then plan on")));
+    assert!(WORK.rules.iter().all(|rule| !rule.contains("DEADLOCK")));
+}

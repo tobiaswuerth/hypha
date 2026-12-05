@@ -13,7 +13,8 @@ import {
   section,
   traceButton,
 } from './draw.js';
-import { aims, cards, driving, hued, pieces, planning, shifts, workers } from './model.js';
+import { pieces } from './model.js';
+import { aims, cards, driving, hued, planning, shifts, workers } from './runs.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */

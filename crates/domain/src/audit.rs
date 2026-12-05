@@ -11,7 +11,8 @@ use crate::render::lists::DOT;
 use crate::render::orient::Progress;
 use crate::statuses::Status;
 use crate::summaries::{areas, overdue};
-use crate::values::{Link, Node};
+use crate::values::{Lease, Link, Node};
+use crate::waiting::{Deadlock, deadlocks, left_in_place};
 use crate::work::complete;
 
 pub use crate::troubles::{TROUBLES, Trouble};
@@ -38,6 +39,7 @@ pub struct Survey {
     pub human: bool,
     pub driven: bool,
     pub policy: Policy,
+    pub round: Option<Lease>,
     pub now: i64,
 }
 
@@ -95,6 +97,9 @@ pub fn audit(survey: &Survey) -> Vec<Concern> {
         ];
         concerns.extend(checks.into_iter().flatten());
     }
+    for deadlock in deadlocks(&survey.nodes, &survey.links) {
+        concerns.extend(deadlocked(&atlas, survey, &deadlock));
+    }
     concerns.extend(areas(&survey.nodes).into_iter().filter_map(|area| behind(survey, area)));
     if survey.human && survey.driven {
         concerns.retain(|concern| !concern.trouble.handled());
@@ -109,6 +114,20 @@ fn concern(trouble: Trouble, subject: String, command: String) -> Concern {
         subject,
         command,
     }
+}
+
+fn deadlocked(atlas: &Atlas<'_>, survey: &Survey, deadlock: &Deadlock) -> Option<Concern> {
+    if survey.human && survey.driven && !left_in_place(deadlock, survey.round.as_ref(), survey.now) {
+        return None;
+    }
+    let titles: Vec<String> = deadlock
+        .members
+        .iter()
+        .filter_map(|id| atlas.nodes.get(id.as_str()))
+        .map(|node| format!("{} \"{}\"", node.id, node.title))
+        .collect();
+    let subject = format!("{} wait on each other", titles.join(", "));
+    Some(concern(Trouble::Deadlock, subject, deadlock.command()))
 }
 
 fn marked(survey: &Survey, node: &Node) -> Option<Concern> {

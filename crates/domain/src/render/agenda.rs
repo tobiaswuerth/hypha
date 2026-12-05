@@ -5,6 +5,7 @@ use crate::render::lists::{DOT, brief, cut, more, number, section};
 use crate::render::orient::Progress;
 use crate::render::proofs::told;
 use crate::values::{Checkpoint, Node};
+use crate::waiting::Deadlock;
 use crate::work::complete;
 
 pub const MOST_PLANNED: usize = 5;
@@ -47,6 +48,7 @@ pub struct Agenda {
     pub hypotheses: Vec<Node>,
     pub blocked: Vec<Blocked>,
     pub claims: Vec<Node>,
+    pub deadlocks: Vec<Deadlock>,
     pub unfinished: Vec<Left>,
     pub later: Vec<Later>,
     pub proofs: Vec<Proof>,
@@ -189,7 +191,23 @@ fn plan(agenda: &Agenda) -> String {
         .iter()
         .map(|task| vec![holder(task, agenda.now)])
         .collect();
+    let deadlocks: Vec<Vec<String>> = agenda
+        .deadlocks
+        .iter()
+        .map(|each| {
+            vec![format!(
+                "{} wait on each other: {}",
+                each.members.join(", "),
+                each.command()
+            )]
+        })
+        .collect();
     let lists = [
+        (
+            "DEADLOCK",
+            deadlocks,
+            "break these first, and the next round lists the rest",
+        ),
         ("GOALS", goals, "hypha find --kind goal --status open"),
         ("UNFINISHED", unfinished, "hypha find --kind task --status open"),
         ("QUESTIONS", questions, "hypha find --kind question --status open"),

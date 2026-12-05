@@ -70,10 +70,10 @@ A verb that changes what the scheduler does is not for agents (`agents: false`),
 The view's page lives in `crates/web/page`: JavaScript modules and CSS, built into the binary, with no framework
 and no build step.
 
-- `model.js`, `graph.js` and `digest.js` decide from values and know no DOM: what the sections show, where the
-  nodes of the map stand, and what a trace says in short. `draw.js` builds the elements and the lists, `map.js` the
+- `model.js`, `runs.js`, `graph.js` and `digest.js` decide from values and know no DOM: what the sections show and
+  what the agents and runs are doing, where the nodes of the map stand, and what a trace says in short. `draw.js` builds the elements and the lists, `map.js` the
   map, `panels.js` the scheduler, the goals, the runs and the roles, `frame.js` the tabs and the fold of the side panel and
-  the form to open a project, `dock.js` the dock of traces. `api.js` calls the server, `acts.js` holds the
+  the form to open a project, `dock.js` the dock of traces with `rows.js` their rows and `pinning.js` how a pane follows its end. `api.js` calls the server, `traces.js` opens and reads traces, `acts.js` holds the
   actions that change a project, `app.js` the state and the start, and `main.js` starts the page on its window.
 - A module imports only modules named before it in that list, which `tests/order.test.js` holds; what it needs of
   `app.js` it calls through `view.acts`.

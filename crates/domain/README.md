@@ -24,7 +24,7 @@ store's health, and how answers and failures read.
 - `relations`: the nine relations; `admit` holds a new link to its constraints (no self links; `blocks` from a goal,
   task, question or hypothesis into an open task; `answers` into a question; `tests` from a task into a hypothesis;
   `supersedes` between two current findings, decisions or summaries, naming the successor of one already
-  superseded); `acyclic` refuses a `blocks` link that closes a cycle, a self link included, and names it; `detach`
+  superseded); `detach`
   keeps `supersedes`; `item` reads a link written as `<relation>:<id>` or `relates:<id>:<label>`.
 - `fields`: checks and normalises title (one line, 1 to 120 characters), body (at most `MOST_BODY_CHARS`, 1,200),
   criterion (at most `MOST_CRITERION_CHARS`, 240, and needed by goals and tasks), a checkpoint note (at most
@@ -76,7 +76,8 @@ store's health, and how answers and failures read.
   nodes (`contradictions` lists them from nodes and links alone), stale claims of others, live claims held past `Policy::long_seconds` (two hours, `SPLIT`) with the command that
   splits the task into parts, open goals whose tasks are all settled (`work::complete`), to check their criterion
   and set them met, open hypotheses without criterion or test, areas behind their summary (`summaries::overdue`),
-  and ready tasks untouched for `Policy::idle_seconds` (a day). For the human (`Survey::human`) a stale claim says
+  ready tasks untouched for `Policy::idle_seconds` (a day), and each `waiting::Deadlock` (`DEADLOCK`, first, with the command that
+  unlinks its newest link; while the project is driven the human sees it only once `Survey::round` ended after it was there, `left_in_place`). For the human (`Survey::human`) a stale claim says
   `hypha update <id> --status open` and an idle task `HYPHA_AGENT=human hypha next --task <id>`. While the project is
   driven (`Survey::driven`), a finding of a done task is the reviewers' and reaches the human only once
   `Policy::reviews` review runs given it (`Survey::reviews`) left it open, which its subject says; so is a node marked for review, once `Policy::reviews` finished review runs of it (`Survey::marks`) left it marked (a node that is retracted, superseded or dropped, or in a project nobody drives, shows at once). The troubles a role
@@ -98,7 +99,19 @@ store's health, and how answers and failures read.
   the first that holds wins: a live claim or a work run (`Running(who)`), a later goal (`Later`), goals that ended
   (`Moot`), an unsettled blocker that is a question that reaches the human (`decisions::reaches`: to the human, or to all while driven, and while driven only after the decide runs left it open, as Needs you has it; `Stuck(question)`), unsettled blockers and
   parts (`Waits(ids)`), a run that left it unfinished (`Planning`), else `Ready`; a lapsed claim leaves it ready.
-  `TaskState::name` is what the view reads.
+  (`Deadlocked(ids)`, the others of its circle, comes before them, see `waiting`), `TaskState::name` is what the view
+  reads.
+- `waiting`: the one graph of what waits on what, from values. A task waits on what blocks it (`Y blocks X`: any
+  blocker, a goal included) and a task or goal on its task parts (`Y part_of X` with `Y` a task and `X` a task or goal;
+  a goal or question that is part of something makes nothing wait): the link runs from the holder to the waiter.
+  `closing` refuses a new `blocks` or `part_of` link that would close a circle in it, counting every link whatever the
+  statuses, names the circle (its first and last `STEPS_AT_EACH_END` (3) steps and how many lie between) and the
+  command that unlinks its newest link that was stored before this call (`unlinking`; links newer than `kept` are the
+  call's own and vanish with the refusal), or else asks to leave one of the call's new links out.
+  `deadlocks` finds the circles an older store may hold: only among nodes not settled, by pruning nodes without a way
+  in or out and keeping the strongly connected rest, one `Deadlock` for each, with its members and its newest link to
+  unlink (`command`). `unseen` says a circle has a link newer than a planning round (news that makes a round due) and
+  `left_in_place` that a round ended after it was there.
 - `ranking`: `rank` (open before lapsed claims, priority, tasks unblocked, other agents in the area, age in
   hours, creation); `reasons` (`p1 · unblocks 3 · b in area · 2 h old`); `live` and `stale` claims, `GRACE_SECONDS`
   (300).
@@ -190,7 +203,7 @@ store's health, and how answers and failures read.
   taking a second, those of another process acting as the agent (`parted`) with how to take them over.
 - `render::agenda`: the answer when nothing is ready, or when a goal with no open task is planned first while
   `ready` tasks wait: how to add a goal, every goal met, goals to check, live claims others hold that tasks wait on,
-  who plans, and for the planner its goals with what is known of each (`MOST_KNOWN_CHARS` (600)), the tasks runs left
+  who plans, and for the planner first each `DEADLOCK` with the command that breaks it, then its goals with what is known of each (`MOST_KNOWN_CHARS` (600)), the tasks runs left
   unfinished (`Left`, with what the last checkpoint says remains, `MOST_LEFT_CHARS` (200)), open questions, untested
   hypotheses, blocked tasks, live claims, the later tasks and goals (`Later`, under `LATER`, with the goals a task
   serves and `hypha update <id> --status open` to take one up again; with no goal open they are all it lists), how to

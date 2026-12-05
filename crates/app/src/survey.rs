@@ -4,6 +4,7 @@ use hypha_domain::answers::Failure;
 use hypha_domain::audit::{Concern, Survey, audit};
 use hypha_domain::drive::drive;
 use hypha_domain::kinds::Kind;
+use hypha_domain::planning::PLAN;
 use hypha_domain::policy::policy;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
@@ -67,6 +68,7 @@ pub fn survey(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Survey, Fail
         human: actor == HUMAN,
         driven: drive(&settings).on,
         policy: policy(&settings),
+        round: ledger.lease(PLAN)?,
         now,
     })
 }
