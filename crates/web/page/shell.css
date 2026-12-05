@@ -118,6 +118,19 @@ details.fold > summary h2 {
   padding: 2px 8px;
 }
 
+#side.collapsed #side-toggle {
+  margin: 4px;
+  padding: 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--accent);
+  font-size: 15px;
+}
+
+#side.collapsed #side-toggle:hover {
+  border-color: var(--accent);
+}
+
 #side > [role="tabpanel"] {
   flex: 1 1 0;
   min-height: 0;
