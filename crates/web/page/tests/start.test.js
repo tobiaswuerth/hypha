@@ -48,6 +48,7 @@ test('the page opens the project hypha serve started in and draws every section 
       ['/api/hello', {}],
       ['/api/roles', { folder: SHOP }],
       ['/api/templates', {}],
+      ['/api/arrangement', { folder: SHOP }],
       ['/api/look', { folder: SHOP }],
     ],
   );

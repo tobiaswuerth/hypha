@@ -7,14 +7,9 @@ import { ended, outline, pieces, span, timing, titled } from './model.js';
 /** @typedef {import('./types.js').Pane} Pane */
 /** @typedef {import('./digest.js').Entry} Entry */
 
-export const KEPT = 'hypha.dock';
 export const MOST_ROWS = 2000;
 export const NEAR_BOTTOM = 24;
-export const LEAST_HEIGHT = 140;
-export const LEAVE_ABOVE = 200;
-export const NUDGE = 24;
 export const INDENT_PX = 12;
-const NUDGES = { ArrowUp: NUDGE, ArrowDown: -NUDGE };
 
 /** @param {Element} list */
 function near(list) {
@@ -285,60 +280,8 @@ export function take(view, pane, lines) {
 }
 
 /** @param {View} view */
-export function sizeDock(view) {
-  const { document, state } = view;
-  const room = document.documentElement.clientHeight - LEAVE_ABOVE;
-  state.dock = state.dock === 0 ? 0 : Math.round(Math.max(LEAST_HEIGHT, Math.min(state.dock, room)));
-  element(document, 'dock').style.height = state.dock === 0 ? '' : `${state.dock}px`;
-}
-
-/**
- * @param {Storage} storage
- * @returns {number}
- */
-export function remembered(storage) {
-  const kept = Number(storage.getItem(KEPT));
-  return Number.isFinite(kept) ? kept : 0;
-}
-
-/**
- * @param {View} view
- * @param {number} height
- */
-function resize(view, height) {
-  view.state.dock = height;
-  sizeDock(view);
-}
-
-/** @param {View} view */
 export function listenDock(view) {
-  const { document, state, host } = view;
-  const [dock, grip] = [element(document, 'dock'), element(document, 'dock-grip')];
-  const keep = () => host.localStorage.setItem(KEPT, String(state.dock));
-  element(document, 'dock-all').addEventListener('click', () =>
-    Promise.all(state.panes.map((pane) => view.acts.trace(pane.run))),
+  element(view.document, 'dock-all').addEventListener('click', () =>
+    Promise.all(view.state.panes.map((pane) => view.acts.trace(pane.run))),
   );
-  grip.addEventListener('mousedown', (event) => {
-    state.sizing = { y: event.clientY, height: dock.offsetHeight };
-    event.preventDefault();
-  });
-  document.addEventListener('mousemove', (event) => {
-    if (state.sizing !== null) {
-      resize(view, state.sizing.height + state.sizing.y - event.clientY);
-    }
-  });
-  document.addEventListener('mouseup', () => {
-    if (state.sizing !== null) {
-      state.sizing = null;
-      keep();
-    }
-  });
-  grip.addEventListener('keydown', (event) => {
-    const by = NUDGES[/** @type {keyof typeof NUDGES} */ (event.key)];
-    if (by !== undefined) {
-      event.preventDefault();
-      resize(view, dock.offsetHeight + by);
-      keep();
-    }
-  });
 }

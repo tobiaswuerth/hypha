@@ -1,17 +1,19 @@
 mod http;
 mod json;
+mod layouts;
 mod page;
 mod routes;
 mod serve;
 
 pub use http::{Asked, GUARDS, HEAD_END, JSON, MOST_BYTES, Reply, parse};
 pub use json::{arguments, pictured, role, template, traced};
+pub use layouts::{Chosen, MOST_AREAS, MOST_BESIDE, MOST_DEPTH, MOST_NAME_CHARS, VERSION, checked, chosen};
 pub use page::{
-    ACTS, API, APP, BOARD, DIGEST, DOCK, DOCK_STYLE, DRAW, FRAME, GRAPH, ICON, INDEX, MAIN, MAP, MODEL, PANELS,
-    SCRIPTS, SHELL, STYLE,
+    ACTS, API, APP, ARRANGE, BOARD, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, FRAME, GRAPH, ICON, INDEX, MAIN, MAP, MODEL,
+    PANELS, SCRIPTS, SHELL, STYLE, TILES,
 };
 pub use routes::{
-    CALLS, CSS, DO, Door, FORGET, HELLO, HTML, LOOK, LOOPBACK, OPEN, PAGES, QUIT, ROLE, ROLES, SCRIPT, SHOW, SVG,
-    TEMPLATES, TRACE, respond,
+    ARRANGEMENT_DEFAULT, ARRANGEMENT_KEEP, ARRANGEMENT_RESET, ARRANGEMENTS, CALLS, CSS, DO, Door, FORGET, HELLO, HTML,
+    LOOK, LOOPBACK, OPEN, PAGES, QUIT, ROLE, ROLES, SCRIPT, SHOW, SVG, TEMPLATES, TRACE, respond,
 };
 pub use serve::{CHUNK, LEAST_PULSE, PATIENCE_SECONDS, Pulse, Web, open};
