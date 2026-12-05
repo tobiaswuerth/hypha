@@ -504,5 +504,33 @@
   ],
   "runs": [],
   "seq": 22,
+  "states": {
+    "t-cvzs": {
+      "by": "",
+      "count": 1,
+      "ids": [],
+      "name": "review"
+    },
+    "t-tdsh": {
+      "by": "",
+      "count": 0,
+      "ids": [],
+      "name": "ready"
+    },
+    "t-wy7d": {
+      "by": "a",
+      "count": 0,
+      "ids": [],
+      "name": "running"
+    },
+    "t-z88t": {
+      "by": "",
+      "count": 0,
+      "ids": [
+        "t-wy7d"
+      ],
+      "name": "waits"
+    }
+  },
   "store": "/home/me/shop/.hypha/store.db"
 }

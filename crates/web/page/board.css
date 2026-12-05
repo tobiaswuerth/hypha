@@ -214,6 +214,11 @@ marker path {
   font-size: 11px;
 }
 
+.spot text.state {
+  fill: currentColor;
+  font-size: 10px;
+}
+
 .spot.ready,
 .spot.flow {
   color: var(--ready);

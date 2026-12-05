@@ -22,6 +22,8 @@ import {
   shelf,
   signature,
   span,
+  stateLabel,
+  stateOf,
   timer,
   timing,
   titled,
@@ -38,6 +40,7 @@ import fixture from './fixture.json' with { type: 'json' };
 const sample = fixture;
 const NOW = sample.now;
 const DECIDED = /decided: keep the parser\nunsure: the index$/u;
+const NONE = { name: '', ids: [], by: '', count: 0 };
 
 /** @returns {Snapshot} */
 function copy() {
@@ -212,16 +215,59 @@ test('a task belongs to the goal above it, however deep, and to none past a loop
   );
 });
 
-test('a task stands in the lane its status and blockers give', () => {
-  const blocked = new Set(['t-z88t']);
-  const lanes = ['t-cvzs', 't-wy7d', 't-z88t', 't-tdsh'].map((id) => lane(node(sample, id), blocked));
+test('a task stands in the lane its state gives', () => {
+  const lanes = ['t-cvzs', 't-wy7d', 't-z88t', 't-tdsh'].map((id) => lane(stateOf(sample, node(sample, id))));
   assert.deepEqual(lanes, ['settled', 'working', 'blocked', 'ready']);
-  assert.equal(lane({ ...node(sample, 't-tdsh'), status: 'later' }, blocked), 'later');
+  const names = ['ready', 'running', 'waits', 'planning', 'stuck', 'moot', 'later', 'review', 'done', 'dropped'];
+  assert.deepEqual(
+    names.map((name) => lane({ ...NONE, name })),
+    ['ready', 'working', 'blocked', 'blocked', 'blocked', 'settled', 'later', 'settled', 'settled', 'settled'],
+  );
+  assert.equal(lane({ ...NONE, name: 'unheard-of' }), 'working');
 });
 
-test('a card says who holds the task, what it waits on, its priority and its area', () => {
+test('a task the snapshot names no state for shows its status as its state', () => {
+  const task = node(sample, 't-tdsh');
+  assert.deepEqual(stateOf({ ...sample, states: {} }, task), { ...NONE, name: 'open' });
+  assert.deepEqual(stateOf(sample, task), { ...NONE, name: 'ready' });
+});
+
+test('a state reads as a short label that names what it waits on, with the ids to follow', () => {
+  const said = [
+    { ...NONE, name: 'ready' },
+    { ...NONE, name: 'running', by: 'a1' },
+    { ...NONE, name: 'waits', ids: ['g-1a2b'] },
+    { ...NONE, name: 'waits', ids: ['t-1a2b', 'g-3c4d', 'q-5e6f'] },
+    { ...NONE, name: 'planning' },
+    { ...NONE, name: 'stuck', ids: ['q-9k2m'] },
+    { ...NONE, name: 'moot' },
+    { ...NONE, name: 'later' },
+    { ...NONE, name: 'review', count: 1 },
+    { ...NONE, name: 'review', count: 2 },
+    { ...NONE, name: 'done' },
+    { ...NONE, name: 'dropped' },
+  ].map((state) => stateLabel(state));
+  assert.deepEqual(said, [
+    'ready',
+    'running: a1',
+    'waits on g-1a2b',
+    'waits on t-1a2b, g-3c4d, q-5e6f',
+    'waits for planning',
+    'stuck on question q-9k2m',
+    'moot: its goals are over',
+    'later',
+    'in review: 1 finding',
+    'in review: 2 findings',
+    'done',
+    'dropped',
+  ]);
+  assert.equal(stateLabel({ ...NONE, name: 'waits', ids: ['t-1a2b', 'g-3c4d', 'q-5e6f'] }, 1), 'waits on t-1a2b +2');
+  assert.equal(stateLabel({ ...NONE, name: 'waits', ids: ['t-1a2b'] }, 1), 'waits on t-1a2b');
+});
+
+test('a card says who holds the task, its priority and its area', () => {
   assert.equal(facts(node(sample, 't-wy7d'), sample), 'a, 1 h left · import');
-  assert.equal(facts(node(sample, 't-z88t'), sample), 'after t-wy7d · import');
+  assert.equal(facts(node(sample, 't-z88t'), sample), 'import');
   assert.equal(facts(node(sample, 't-cvzs'), sample), 'p1 · import');
   assert.equal(facts({ ...node(sample, 't-tdsh'), area: '' }, sample), '');
 });

@@ -4,9 +4,12 @@ use std::error::Error;
 use std::path::Path;
 
 use common::{NOW, PORT, act, answer, door, post, project, text};
-use hypha_app::{ADD, Arguments, CHECKPOINT, NEXT};
+use hypha_app::{ADD, Arguments, CHECKPOINT, NEXT, snapshot};
+use hypha_domain::states::TaskState;
 use hypha_testkit::fresh;
-use hypha_web::{Asked, CALLS, DO, FORGET, HELLO, LOOK, OPEN, PAGES, QUIT, ROLE, ROLES, SHOW, TRACE, respond};
+use hypha_web::{
+    Asked, CALLS, DO, FORGET, HELLO, LOOK, OPEN, PAGES, QUIT, ROLE, ROLES, SHOW, TRACE, pictured, respond,
+};
 use serde_json::{Value, json};
 
 fn get(path: &str) -> Asked {
@@ -20,6 +23,48 @@ fn added(folder: &Path, kind: &str, title: &str, more: Arguments) -> Result<Stri
     let added = act(&ADD, folder, None, more.with("kind", kind).with("title", title))?;
     let id = added.split_whitespace().nth(1).ok_or("no id in the answer")?;
     Ok(id.to_owned())
+}
+
+#[test]
+fn a_look_gives_each_task_its_state_with_the_ids_the_runner_and_the_count_it_names() -> Result<(), Box<dyn Error>> {
+    let folder = project("states")?;
+    let mut seen = snapshot(&folder, NOW)?;
+    seen.states = [
+        ("t-0001", TaskState::Ready),
+        ("t-0002", TaskState::Running("a1".to_owned())),
+        (
+            "t-0003",
+            TaskState::Waits(vec!["g-0001".to_owned(), "t-0001".to_owned()]),
+        ),
+        ("t-0004", TaskState::Planning),
+        ("t-0005", TaskState::Stuck("q-0001".to_owned())),
+        ("t-0006", TaskState::Moot),
+        ("t-0007", TaskState::Later),
+        ("t-0008", TaskState::Review(2)),
+        ("t-0009", TaskState::Done),
+        ("t-0010", TaskState::Dropped),
+    ]
+    .into_iter()
+    .map(|(id, state)| (id.to_owned(), state))
+    .collect();
+    let shown =
+        |name: &str, ids: &[&str], by: &str, count: u32| json!({ "name": name, "ids": ids, "by": by, "count": count });
+    assert_eq!(
+        pictured(&seen).get("states"),
+        Some(&json!({
+            "t-0001": shown("ready", &[], "", 0),
+            "t-0002": shown("running", &[], "a1", 0),
+            "t-0003": shown("waits", &["g-0001", "t-0001"], "", 0),
+            "t-0004": shown("planning", &[], "", 0),
+            "t-0005": shown("stuck", &["q-0001"], "", 0),
+            "t-0006": shown("moot", &[], "", 0),
+            "t-0007": shown("later", &[], "", 0),
+            "t-0008": shown("review", &[], "", 2),
+            "t-0009": shown("done", &[], "", 0),
+            "t-0010": shown("dropped", &[], "", 0),
+        }))
+    );
+    Ok(())
 }
 
 #[test]

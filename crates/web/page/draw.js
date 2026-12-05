@@ -1,4 +1,17 @@
-import { activity, basename, clock, needs, pieces, planning, shelf, timing, tone, workers } from './model.js';
+import {
+  activity,
+  basename,
+  clock,
+  lane,
+  needs,
+  pieces,
+  planning,
+  shelf,
+  stateLabel,
+  timing,
+  tone,
+  workers,
+} from './model.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
@@ -179,6 +192,20 @@ function tune(view, seen) {
  */
 function linked(view, parts) {
   return parts.map((part) => (typeof part === 'string' ? part : idButton(view, part.id)));
+}
+
+/**
+ * @param {View} view
+ * @param {string} id
+ */
+function stated(view, id) {
+  const { snapshot } = view.state;
+  const state = snapshot === null ? undefined : snapshot.states[id];
+  if (state === undefined) {
+    return [];
+  }
+  const label = el(view.document, 'span', { class: `state ${lane(state)}` }, linked(view, pieces(stateLabel(state))));
+  return [label, '\n'];
 }
 
 /**
@@ -426,6 +453,7 @@ export {
   linked,
   live,
   say,
+  stated,
   traceButton,
   tune,
 };

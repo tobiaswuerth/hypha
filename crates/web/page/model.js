@@ -6,6 +6,7 @@
 /** @typedef {import('./types.js').Job} Job */
 /** @typedef {import('./types.js').Run} Run */
 /** @typedef {import('./types.js').Spawned} Spawned */
+/** @typedef {import('./types.js').TaskState} TaskState */
 /** @typedef {GraphNode & { claim: Claim }} Held */
 /** @typedef {string | { id: string }} Piece */
 /** @typedef {{ label: string, subject: Piece[], command: string, question: string }} Need */
@@ -41,6 +42,19 @@ export const CLOSED = [
   'answered',
 ];
 export const HELD = ['verified', 'supported', 'current', 'active'];
+/** @type {Record<string, string>} */
+export const LANES = {
+  ready: 'ready',
+  running: 'working',
+  waits: 'blocked',
+  stuck: 'blocked',
+  planning: 'blocked',
+  moot: 'settled',
+  later: 'later',
+  review: 'settled',
+  done: 'settled',
+  dropped: 'settled',
+};
 export const ID = /\b(?:hy|[gtqfdhs])-[0-9a-z]{4}\b/gu;
 export const SEPARATOR = /[\\/]/u;
 
@@ -256,20 +270,43 @@ export function goalOf(id, parents, nodes) {
 }
 
 /**
+ * @param {Snapshot} snapshot
  * @param {GraphNode} task
- * @param {Set<string>} blocked
+ * @returns {TaskState}
  */
-export function lane(task, blocked) {
-  if (CLOSED.includes(task.status)) {
-    return 'settled';
+export function stateOf(snapshot, task) {
+  return snapshot.states[task.id] ?? { name: task.status, ids: [], by: '', count: 0 };
+}
+
+/** @param {TaskState} state */
+export function lane(state) {
+  return LANES[state.name] ?? 'working';
+}
+
+/**
+ * @param {TaskState} state
+ * @param {number} most
+ */
+export function stateLabel(state, most = state.ids.length) {
+  const shown = state.ids.slice(0, most).join(', ');
+  const hidden = state.ids.length - most;
+  const ids = hidden > 0 ? `${shown} +${hidden}` : shown;
+  switch (state.name) {
+    case 'running':
+      return `running: ${state.by}`;
+    case 'waits':
+      return `waits on ${ids}`;
+    case 'planning':
+      return 'waits for planning';
+    case 'stuck':
+      return `stuck on question ${ids}`;
+    case 'moot':
+      return 'moot: its goals are over';
+    case 'review':
+      return `in review: ${state.count} ${state.count === 1 ? 'finding' : 'findings'}`;
+    default:
+      return state.name;
   }
-  if (task.status === 'claimed') {
-    return 'working';
-  }
-  if (task.status === 'later') {
-    return 'later';
-  }
-  return blocked.has(task.id) ? 'blocked' : 'ready';
 }
 
 /**
@@ -280,10 +317,6 @@ export function facts(task, snapshot) {
   const said = [];
   if (held(task)) {
     said.push(`${task.claim.owner}, ${lease(task.claim.leaseUntil - snapshot.now)}`);
-  }
-  const blockers = snapshot.blocked.find((one) => one.task === task.id)?.blockers ?? [];
-  if (blockers.length > 0) {
-    said.push(`after ${blockers.join(', ')}`);
   }
   if (task.priority !== USUAL_PRIORITY) {
     said.push(`p${task.priority}`);

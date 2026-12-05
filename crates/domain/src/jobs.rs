@@ -137,9 +137,10 @@ pub fn awaits_review(finding: &Node, jobs: &[Job], live: &[String]) -> bool {
 }
 
 #[must_use]
-pub fn in_run(task: &str, jobs: &[Job], live: &[String]) -> bool {
+pub fn run_of<'a>(task: &str, jobs: &'a [Job], live: &[String]) -> Option<&'a str> {
     jobs.iter()
-        .any(|job| job.node == task && job.profile == WORK.name && running(job, live))
+        .find(|job| job.node == task && job.profile == WORK.name && running(job, live))
+        .map(|job| job.name.as_str())
 }
 
 fn running(job: &Job, live: &[String]) -> bool {

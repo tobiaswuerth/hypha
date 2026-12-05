@@ -90,9 +90,17 @@ store's health, and how answers and failures read.
   `MOST_ID_ATTEMPTS` (8); `nickname` makes `<adjective>-<noun>-<4 characters>`.
 - `ago`: `span` (`under 1 min`, `4 min`, `3 h`, `2 d`), `since` (`just now`, `4 min ago`), `lease`
   (`12 min left`, `expired 5 min ago`), all clamped at zero.
-- `ranking`: `ready` (an open task, or a claim of another whose lease and `GRACE_SECONDS` (300) ran out, with every
-  blocker settled); `rank` (open before lapsed claims, priority, tasks unblocked, other agents in the area, age in
-  hours, creation); `reasons` (`p1 · unblocks 3 · b in area · 2 h old`); `live` and `stale` claims.
+- `states`: the one state of a task, from values: `state` takes the task and its `Facts` (the blockers and open parts
+  it holds on, the work run that holds it, whether its goals ended or are later, whether a run left it unfinished,
+  how many of its findings still wait for review) and answers one `TaskState` with its reason. Done is `Review(n)` while
+  `n` findings of it wait for review, else `Done`; dropped is `Dropped`; later is `Later`. Of an open or claimed task
+  the first that holds wins: a live claim or a work run (`Running(who)`), a later goal (`Later`), goals that ended
+  (`Moot`), an open question to the human among the unsettled blockers (`Stuck(question)`), unsettled blockers and
+  parts (`Waits(ids)`), a run that left it unfinished (`Planning`), else `Ready`; a lapsed claim leaves it ready.
+  `TaskState::name` is what the view reads.
+- `ranking`: `rank` (open before lapsed claims, priority, tasks unblocked, other agents in the area, age in
+  hours, creation); `reasons` (`p1 · unblocks 3 · b in area · 2 h old`); `live` and `stale` claims, `GRACE_SECONDS`
+  (300).
 - `worktrees`: `main_checkout` reads a worktree's `.git` file and returns the main checkout's folder.
 - `drive`: how a project is driven. The settings `ON`, `AGENTS`, `RUNS`, `SINCE`, `COMMAND`, `MODEL`, `SAID` and
   `SAID_AT` make a `Drive` (`drive`; a missing or non-numeric one takes the usual: off, 1 agent, 30 runs). `count`
@@ -200,8 +208,8 @@ store's health, and how answers and failures read.
   `created_seq` above the run's `ended_seq`), and no plan or rethink round that started after it (a number above the
   run's `ended_n`) has ended with a plan or none (`saw`): such a task goes to the planner, not to a worker, and once a
   round has left it whole, to a worker again. The order of events decides, never the clock, so events in one second
-  are told apart. `in_run` is true while a work job on the task has not ended and
-  its agent's run is among the live ones: the task waits for that run to settle. `reviews` counts the review runs of
+  are told apart. `run_of` names the agent of a work job on the task that has not ended
+  while its run is among the live ones: the task waits for that run to settle. `reviews` counts the review runs of
   a task that were given a finding (started at or after the change that made it: `started_seq` against
   `created_seq`) and are no longer running, and `awaits_review` is true while no review of the task runs and fewer
   than `MOST_REVIEWS` (2) have: reviewers check a finding until it is settled or two of them left it open.

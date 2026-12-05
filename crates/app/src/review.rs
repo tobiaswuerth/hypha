@@ -1,5 +1,7 @@
+use std::collections::BTreeMap;
+
 use hypha_domain::answers::Failure;
-use hypha_domain::jobs::{awaits_review, reviews};
+use hypha_domain::jobs::{MOST_REVIEWS, awaits_review, reviews};
 use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::render::jobs::under_review;
@@ -32,6 +34,20 @@ pub fn pending(ledger: &Ledger<'_>, now: i64) -> Result<Option<Pending>, Failure
         return Ok(Some(Pending { task, findings }));
     }
     Ok(None)
+}
+
+pub fn awaiting(ledger: &Ledger<'_>, live: &[String]) -> Result<BTreeMap<String, usize>, Failure> {
+    let mut counts = BTreeMap::new();
+    for finding in ledger.nodes(&of_kind(Kind::Finding, Some(Status::Stated)))? {
+        let tasks = settled(ledger, &finding)?;
+        if reviews(&finding, &jobs(ledger, &tasks)?, live) >= MOST_REVIEWS {
+            continue;
+        }
+        for task in tasks {
+            *counts.entry(task.id).or_default() += 1;
+        }
+    }
+    Ok(counts)
 }
 
 pub fn reviewed(ledger: &Ledger<'_>, finding: &Node, live: &[String]) -> Result<Option<usize>, Failure> {

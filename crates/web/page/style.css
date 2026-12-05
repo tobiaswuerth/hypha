@@ -334,6 +334,9 @@ h3 {
 .later {
   color: var(--muted);
 }
+.state {
+  font-weight: 600;
+}
 .settled {
   color: var(--settled);
 }

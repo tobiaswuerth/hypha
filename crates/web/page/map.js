@@ -155,8 +155,9 @@ function spotted(view, spot) {
   const outline =
     spot.shape === TASK
       ? [
-          shape(document, 'rect', { x: '-84', y: '-23', width: '168', height: '46', rx: '9' }),
-          shape(document, 'text', { y: '-5', class: 'key' }, spot.id),
+          shape(document, 'rect', { x: '-84', y: '-30', width: '168', height: '60', rx: '9' }),
+          shape(document, 'text', { y: '-14', class: 'key' }, spot.id),
+          shape(document, 'text', { y: '19', class: 'state' }, spot.caption),
         ]
       : [shape(document, 'circle', { r: String(spot.r) })];
   const drawn = [...outline, shape(document, 'text', { y: String(spot.drop) }, spot.label)];
