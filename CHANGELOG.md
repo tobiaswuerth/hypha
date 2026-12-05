@@ -4,6 +4,10 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The view costs `hypha serve` less with agents running: the processes of the machine are listed once every 2 s for
+  all open traces together, and a look at a project that did not change since the last one answers in a few bytes
+  instead of the whole project.
+
 ## 0.6.0 - 2026-12-05
 
 - Every task has one named state, computed once and shown in the view: ready, running (held by an agent or a live

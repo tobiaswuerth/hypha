@@ -120,6 +120,7 @@ export interface Snapshot {
   store: string;
   now: number;
   seq: number;
+  stamp: string;
   nodes: GraphNode[];
   links: Link[];
   agents: Agent[];

@@ -524,6 +524,7 @@
   ],
   "runs": [],
   "seq": 22,
+  "stamp": "0123456789abcdef",
   "states": {
     "t-cvzs": {
       "by": "",

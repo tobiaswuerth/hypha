@@ -1,3 +1,6 @@
+use core::hash::{Hash, Hasher};
+use std::hash::DefaultHasher;
+
 use hypha_app::{Arguments, Drive, Given, Role, Running, Snapshot, Spawned, Template, Traced};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::audit::Concern;
@@ -29,6 +32,31 @@ pub fn pictured(snapshot: &Snapshot) -> Value {
         "deciding": snapshot.deciding.iter().map(asked).collect::<Vec<Value>>(),
         "drive": drive(&snapshot.drive, snapshot.spent),
     })
+}
+
+const MINUTE: i64 = 60;
+
+#[must_use]
+pub fn stamped(look: &Value) -> String {
+    let mut shown = look.clone();
+    if let Some(now) = shown.get_mut("now") {
+        *now = json!(now.as_i64().map(|seconds| seconds / MINUTE));
+    }
+    if let Some(nodes) = shown.get_mut("nodes").and_then(Value::as_array_mut) {
+        for claim in nodes
+            .iter_mut()
+            .filter_map(|node| node.get_mut("claim"))
+            .filter_map(Value::as_object_mut)
+        {
+            claim.remove("leaseUntil");
+        }
+    }
+    if let Some(planner) = shown.get_mut("planner").and_then(Value::as_object_mut) {
+        planner.remove("until");
+    }
+    let mut hasher = DefaultHasher::new();
+    shown.to_string().hash(&mut hasher);
+    format!("{:016x}", hasher.finish())
 }
 
 fn node(node: &Node) -> Value {

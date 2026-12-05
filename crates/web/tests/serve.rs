@@ -20,7 +20,7 @@ fn entropy() -> u64 {
     42
 }
 
-fn listing(_pid: u32) -> Vec<Spawned> {
+fn listing() -> Vec<Spawned> {
     Vec::new()
 }
 

@@ -41,7 +41,7 @@ pub use hypha_domain::values::HUMAN;
 pub use hypha_store::{Trace, Traced, delist, enlist, known};
 pub use jobs::{Order, work};
 pub use perform::{admitted, outside, perform};
-pub use processes::{Spawned, descendants, processes};
+pub use processes::{CENSUS_SECONDS, Census, Spawned, descendants, processes};
 pub use proofs::{Check, Checked};
 pub use renew::{depart, integrity, renew};
 pub use roles::{Edit, keep, reset, roles};

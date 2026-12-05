@@ -42,8 +42,8 @@ MCP server, one job or the server of the view and the scheduler, writes the answ
   Windows and in a process group of its own elsewhere, and is killed when `Os` drops it, so that a `hypha work` that
   dies takes the processes of its command with it on Windows however it dies, and on Unix when it returns or
   unwinds, not when it is killed. Its process id is recorded in the run once it started. It refuses to run inside a run of a role.
-- Lists the processes of a run for the view: `listed` reads every process with `sysinfo` and gives app
-  `descendants` the list, and `hypha serve` passes it to the view with `now` and `entropy`.
+- Lists the processes of a run for the view: `listed` reads every process with `sysinfo`; app shares one reading among the calls of 2 s and picks
+  `descendants` of the run from it, and `hypha serve` passes it to the view with `now` and `entropy`.
 - `now` is the unix time in seconds; `entropy` hashes the nanoseconds since the epoch with a fresh `RandomState`.
 - Takes an empty `HYPHA_AGENT` or `HYPHA_ROLE` as not set: a command then acts as the human, without a role.
 

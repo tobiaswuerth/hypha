@@ -226,7 +226,7 @@ async function refresh(view) {
     return;
   }
   try {
-    const seen = await look(view, project);
+    const seen = await look(view, project, state.snapshot);
     if (project !== state.current || state.stopped) {
       return;
     }
