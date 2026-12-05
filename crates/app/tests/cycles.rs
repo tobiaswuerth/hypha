@@ -99,7 +99,8 @@ fn a_refused_add_creates_no_node_whichever_flag_closes_the_cycle() -> Result<(),
             .with("title", "Close the loop")
             .with("criterion", "it can be seen"),
     ))?;
-    assert!(message.contains("would close a cycle of waiting"), "{message}");
+    let stored_fix = format!("the newest with hypha update {first} --unlink blocks:{second}, or leave");
+    assert!(message.contains(&stored_fix), "{message}");
     untouched(&setting, &before)?;
     let by_blocks = Arguments::default()
         .with("after", list(&[&second]))

@@ -105,7 +105,9 @@ store's health, and how answers and failures read.
   blocker, a goal included) and a task or goal on its task parts (`Y part_of X` with `Y` a task and `X` a task or goal;
   a goal or question that is part of something makes nothing wait): the link runs from the holder to the waiter.
   `closing` refuses a new `blocks` or `part_of` link that would close a circle in it, counting every link whatever the
-  statuses, names the circle and the command that unlinks its newest link (`unlinking`), or leaving the new one out.
+  statuses, names the circle (its first and last `STEPS_AT_EACH_END` (3) steps and how many lie between) and the
+  command that unlinks its newest link that was stored before this call (`unlinking`; links newer than `kept` are the
+  call's own and vanish with the refusal), or else asks to leave one of the call's new links out.
   `deadlocks` finds the circles an older store may hold: only among nodes not settled, by pruning nodes without a way
   in or out and keeping the strongly connected rest, one `Deadlock` for each, with its members and its newest link to
   unlink (`command`). `unseen` says a circle has a link newer than a planning round (news that makes a round due) and

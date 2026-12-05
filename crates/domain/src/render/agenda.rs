@@ -203,7 +203,11 @@ fn plan(agenda: &Agenda) -> String {
         })
         .collect();
     let lists = [
-        ("DEADLOCK", deadlocks, "hypha find --kind task --status open"),
+        (
+            "DEADLOCK",
+            deadlocks,
+            "break these first, and the next round lists the rest",
+        ),
         ("GOALS", goals, "hypha find --kind goal --status open"),
         ("UNFINISHED", unfinished, "hypha find --kind task --status open"),
         ("QUESTIONS", questions, "hypha find --kind question --status open"),

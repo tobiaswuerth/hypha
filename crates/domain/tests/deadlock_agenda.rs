@@ -61,12 +61,15 @@ fn the_planner_is_told_each_cycle_of_waiting_before_anything_else_with_the_comma
 }
 
 #[test]
-fn a_planner_is_shown_at_most_five_cycles_and_where_to_list_the_rest() {
+fn a_planner_is_shown_at_most_five_cycles_and_that_the_next_round_lists_the_rest() {
     let many: Vec<Deadlock> = (0..7).map(|each| deadlock(&format!("t-{each}"), "t-9")).collect();
     let text = agenda(&Agenda {
         deadlocks: many,
         ..planning()
     });
     assert_eq!(text.matches("wait on each other").count(), 5, "{text}");
-    assert!(text.contains("2 more"), "{text}");
+    assert!(
+        text.contains("\n           2 more: break these first, and the next round lists the rest\n"),
+        "{text}"
+    );
 }

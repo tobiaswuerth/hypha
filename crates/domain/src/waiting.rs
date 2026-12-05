@@ -5,6 +5,8 @@ use crate::kinds::Kind;
 use crate::relations::Relation;
 use crate::values::{Lease, Link, Node};
 
+pub const STEPS_AT_EACH_END: usize = 3;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Deadlock {
     pub members: Vec<String>,
@@ -75,7 +77,7 @@ fn route<'a>(waits: &[&'a Link], from: &str, to: &str) -> Option<Vec<&'a Link>> 
     Some(path)
 }
 
-pub fn closing(nodes: &[Node], links: &[Link], new: &Link) -> Result<(), Failure> {
+pub fn closing(nodes: &[Node], links: &[Link], new: &Link, kept: i64) -> Result<(), Failure> {
     if waits(nodes, std::slice::from_ref(new)).is_empty() {
         return Ok(());
     }
@@ -86,17 +88,43 @@ pub fn closing(nodes: &[Node], links: &[Link], new: &Link) -> Result<(), Failure
         .iter()
         .map(|link| format!("{} {} {}", link.source, link.relation, link.target))
         .collect();
-    let newest = path.iter().copied().max_by_key(|link| newer(link));
-    let command = newest.map_or_else(String::new, unlinking);
+    let newest = path
+        .iter()
+        .copied()
+        .filter(|link| link.seq <= kept)
+        .max_by_key(|link| newer(link));
+    let fix = newest.map_or_else(
+        || "leave out one of the links this call adds".to_owned(),
+        |link| {
+            format!(
+                "unlink one of these first, the newest with {}, or leave the new link out",
+                unlinking(link)
+            )
+        },
+    );
     let message = format!(
         "{} {} {} would close a cycle of waiting, since {}: a task waits for what blocks it and a whole for its \
-         parts, so unlink one of these first, the newest with {command}, or leave the new link out",
+         parts, so {fix}",
         new.source,
         new.relation,
         new.target,
-        steps.join(", ")
+        told(&steps)
     );
     Err(Failure::new(Code::Refused, message))
+}
+
+fn told(steps: &[String]) -> String {
+    let hidden = steps.len().saturating_sub(STEPS_AT_EACH_END.saturating_mul(2));
+    if hidden == 0 {
+        return steps.join(", ");
+    }
+    let head = steps.iter().take(STEPS_AT_EACH_END).cloned();
+    let tail = steps
+        .iter()
+        .skip(steps.len().saturating_sub(STEPS_AT_EACH_END))
+        .cloned();
+    let shown: Vec<String> = head.chain([format!("{hidden} more")]).chain(tail).collect();
+    shown.join(", ")
 }
 
 #[must_use]

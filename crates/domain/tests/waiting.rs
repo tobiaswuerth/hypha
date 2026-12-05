@@ -25,8 +25,10 @@ fn linked(source: &str, relation: Relation, target: &str, seq: i64) -> Link {
     }
 }
 
+const KEPT: i64 = i64::MAX;
+
 fn refusal(nodes: &[Node], links: &[Link], new: &Link) -> Option<(Code, String)> {
-    closing(nodes, links, new)
+    closing(nodes, links, new, KEPT)
         .err()
         .map(|failure| (failure.code, failure.message))
 }
@@ -81,6 +83,44 @@ fn a_long_cycle_through_blocks_a_part_and_a_goal_is_refused_and_names_every_step
 }
 
 #[test]
+fn a_refusal_names_only_a_link_kept_before_this_call_and_else_asks_to_leave_a_new_one_out() {
+    let links = [
+        linked("t-1", Relation::Blocks, "t-2", 5),
+        linked("t-3", Relation::PartOf, "t-1", 7),
+    ];
+    let new = Link::new("t-2", Relation::Blocks, "t-3");
+    let told = |kept| {
+        closing(&world(), &links, &new, kept)
+            .err()
+            .map(|failure| failure.message)
+    };
+    let kept = told(5).unwrap_or_default();
+    assert!(
+        kept.contains("the newest with hypha update t-1 --unlink blocks:t-2, or leave the new link out"),
+        "{kept}"
+    );
+    let own = told(4).unwrap_or_default();
+    assert!(
+        own.ends_with("parts, so leave out one of the links this call adds"),
+        "{own}"
+    );
+}
+
+#[test]
+fn a_long_cycle_names_its_first_and_last_steps_and_counts_the_rest() {
+    let name = |at: i64| format!("t-{at}");
+    let nodes: Vec<Node> = (0..30).map(|at| node(&name(at), Kind::Task)).collect();
+    let links: Vec<Link> = (0..29)
+        .map(|at| linked(&name(at), Relation::Blocks, &name(at + 1), at))
+        .collect();
+    let message =
+        refusal(&nodes, &links, &Link::new("t-29", Relation::Blocks, "t-0")).map_or_default(|(_, message)| message);
+    let steps = "since t-0 blocks t-1, t-1 blocks t-2, t-2 blocks t-3, 23 more, t-26 blocks t-27, t-27 blocks t-28, \
+                 t-28 blocks t-29:";
+    assert!(message.contains(steps), "{message}");
+}
+
+#[test]
 fn the_shortest_way_back_names_the_cycle() {
     let links = [
         linked("t-1", Relation::Blocks, "t-2", 1),
@@ -100,7 +140,7 @@ fn a_chain_a_diamond_and_parts_that_block_in_order_pass() {
         linked("t-2", Relation::Blocks, "t-3", 2),
     ];
     assert_eq!(
-        closing(&nodes, &chain, &Link::new("t-1", Relation::Blocks, "t-3")),
+        closing(&nodes, &chain, &Link::new("t-1", Relation::Blocks, "t-3"), KEPT),
         Ok(())
     );
     let diamond = [
@@ -109,7 +149,7 @@ fn a_chain_a_diamond_and_parts_that_block_in_order_pass() {
         linked("t-2", Relation::PartOf, "g-1", 3),
     ];
     assert_eq!(
-        closing(&nodes, &diamond, &Link::new("t-3", Relation::PartOf, "g-1")),
+        closing(&nodes, &diamond, &Link::new("t-3", Relation::PartOf, "g-1"), KEPT),
         Ok(())
     );
     let ordered = [
@@ -117,10 +157,13 @@ fn a_chain_a_diamond_and_parts_that_block_in_order_pass() {
         linked("t-3", Relation::PartOf, "t-1", 2),
     ];
     assert_eq!(
-        closing(&nodes, &ordered, &Link::new("t-2", Relation::Blocks, "t-3")),
+        closing(&nodes, &ordered, &Link::new("t-2", Relation::Blocks, "t-3"), KEPT),
         Ok(())
     );
-    assert_eq!(closing(&nodes, &[], &Link::new("t-1", Relation::Blocks, "t-2")), Ok(()));
+    assert_eq!(
+        closing(&nodes, &[], &Link::new("t-1", Relation::Blocks, "t-2"), KEPT),
+        Ok(())
+    );
 }
 
 #[test]
@@ -136,7 +179,7 @@ fn a_link_that_makes_nothing_wait_is_never_refused() {
         Link::new("t-2", Relation::Relates, "t-1"),
         Link::new("g-1", Relation::Blocks, "ghost"),
     ] {
-        assert_eq!(closing(&nodes, &links, &new), Ok(()), "{new:?}");
+        assert_eq!(closing(&nodes, &links, &new, KEPT), Ok(()), "{new:?}");
     }
 }
 
@@ -152,7 +195,7 @@ fn a_goal_that_is_part_of_a_goal_does_not_wait_on_it() {
         linked("g-1", Relation::Blocks, "t-1", 2),
     ];
     assert_eq!(
-        closing(&nodes, &links, &Link::new("t-1", Relation::PartOf, "g-2")),
+        closing(&nodes, &links, &Link::new("t-1", Relation::PartOf, "g-2"), KEPT),
         Ok(())
     );
     assert_eq!(deadlocks(&nodes, &links), Vec::new());
@@ -329,7 +372,7 @@ fn random_requests_for_links_never_leave_a_cycle_and_refuse_exactly_the_ones_tha
             {
                 continue;
             }
-            let refused = closing(&nodes, &links, &new).is_err();
+            let refused = closing(&nodes, &links, &new, KEPT).is_err();
             let mut grown = links.clone();
             grown.push(new.clone());
             assert_eq!(

@@ -26,7 +26,7 @@ pub fn connect(ledger: &mut Ledger<'_>, call: &Call, source: &Node, item: &Item)
     if matches!(item.relation, Relation::Blocks | Relation::PartOf) {
         let mut waits = waits(ledger)?;
         waits.nodes.extend([source.clone(), target.clone()]);
-        closing(&waits.nodes, &waits.links, &link)?;
+        closing(&waits.nodes, &waits.links, &link, ledger.begun())?;
     }
     if !ledger.insert_link(&link)? {
         let message = format!("{} {} {} already: nothing to link", source.id, item.relation, target.id);
