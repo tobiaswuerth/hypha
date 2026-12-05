@@ -32,7 +32,8 @@ MCP server, one job or the server of the view and the scheduler, writes the answ
   whose seconds are up is killed with everything it started and answers no exit code; the others go on. `of` names
   the goals of a project whose check still runs.
 - Keeps the list of projects in the text file `projects` of the folder `HYPHA_HOME`, else of `.config/hypha` in the
-  user's home folder (`USERPROFILE` on Windows, `HOME` elsewhere).
+  user's home folder (`USERPROFILE` on Windows, `HOME` elsewhere). The file of command templates, `templates.txt`,
+  lies beside it.
 - Works one job with `hypha work <name> [--task <id>] [-- <command>]` through app `work` with `Os`, the process it
   starts with `std::process` and `process-wrap`, and one entropy value; without a command the project's own is used.
   The command gets `HYPHA_AGENT` set to the name and `HYPHA_ROLE` to the role of the job, its output goes to

@@ -6,7 +6,9 @@ use std::path::Path;
 use common::{NOW, PORT, act, answer, door, post, project, text};
 use hypha_app::{ADD, Arguments, CHECKPOINT, NEXT};
 use hypha_testkit::fresh;
-use hypha_web::{Asked, CALLS, DO, FORGET, HELLO, LOOK, OPEN, PAGES, QUIT, ROLE, ROLES, SHOW, TRACE, respond};
+use hypha_web::{
+    Asked, CALLS, DO, FORGET, HELLO, LOOK, OPEN, PAGES, QUIT, ROLE, ROLES, SHOW, TEMPLATES, TRACE, respond,
+};
 use serde_json::{Value, json};
 
 fn get(path: &str) -> Asked {
@@ -215,6 +217,9 @@ fn quit_answers_and_stops_the_view() -> Result<(), Box<dyn Error>> {
         text(&answer(&reply)?, "/text"),
         "stopped: run hypha serve to start the view again"
     );
-    assert_eq!(CALLS, [HELLO, LOOK, SHOW, OPEN, FORGET, DO, TRACE, ROLES, ROLE, QUIT]);
+    assert_eq!(
+        CALLS,
+        [HELLO, LOOK, SHOW, OPEN, FORGET, DO, TRACE, ROLES, ROLE, TEMPLATES, QUIT]
+    );
     Ok(())
 }

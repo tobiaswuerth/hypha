@@ -135,6 +135,15 @@ export interface Roles {
   roles: Role[];
 }
 
+export interface Template {
+  name: string;
+  command: string;
+}
+
+export interface Templates {
+  templates: Template[];
+}
+
 export interface Spawned {
   pid: number;
   parent: number;
@@ -207,6 +216,7 @@ export interface Drag {
 
 export interface Pane {
   run: number;
+  auto: boolean;
   next: number;
   raw: boolean;
   thinking: boolean;
@@ -248,9 +258,11 @@ export interface State {
   folds: Record<string, boolean>;
   side: Side;
   roles: Role[];
+  templates: Template[];
   role: string;
   asking: string;
   panes: Pane[];
+  following: boolean;
   dock: number;
   sizing: Sizing | null;
   places: Record<string, Place>;

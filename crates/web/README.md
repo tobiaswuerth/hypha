@@ -40,6 +40,9 @@ projects through `app`.
     ended and its run lives (pid, parent, name and the seconds it has run, the command first), else an empty list.
   - `/api/roles` with `folder`: the five roles of the project. `/api/role` with `folder`, `name` and the fields of a
     role keeps its file; with `reset: true` it drops the file.
+  - `/api/templates`: the command templates of the file `templates.txt` beside the registry file, as `templates`, a
+    list of `name` and `command`, through app `offered`; a malformed file is refused with its line and the fix.
+    The page's select of Setup is built from them, with other for a free command.
   - `/api/quit`: answers, then the view stops.
   A failure answers 422 with its message and code; the folder must be a full path.
 - Every reply closes its connection and forbids caching, sniffing, framing, and scripts or styles from elsewhere.
@@ -77,7 +80,9 @@ projects through `app`.
   an earlier one of its line, or a text that a call of its line was given, is left out. "as written" shows every line
   as it is, and a body opens on click. It follows the end while the reader is within 24 px of it and otherwise keeps its
   place and counts what came as "↓ N new". When `/api/trace` also answers `processes` (`pid`, `parent`, `name`,
-  `seconds`), the pane lists them as a tree under its head. Close all, beside the handle of the dock, closes every pane.
+  `seconds`), the pane lists them as a tree under its head. Close all, beside the handle of the dock, closes every pane. The toggle Follow live runs in the Agents panel
+  keeps a pane open for every live run and closes the panes it opened when their runs end (a pane opened by hand
+  stays until closed by hand); turning it off leaves the panes, and the browser remembers it in `hypha.follow`.
 - Every element is built from text, never from markup, so that nothing an agent writes runs in the browser.
 - Ids, commands and the first line of a change never break across lines; a long command scrolls. The human shows
   among the agents only while holding a task.
