@@ -42,6 +42,13 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   the only file of the repository that names any) when it is missing: it writes a sibling `templates.hypha-new` and
   renames it. It belongs to the user, who edits it by hand: Hypha never rewrites or removes it, and a file the user
   emptied stays empty. Domain `templates` parses it.
+- `playbook_names`, `playbook_file`, `playbook_exists`, `keep_playbook`, `default_playbook` and `set_default` keep
+  the playbooks in the `playbooks` folder of Hypha's home (the folder beside the registry file): `<name>.txt` for each,
+  written whole through a sibling file, and `default`, which holds the name of the default. They belong to the user,
+  who may edit or remove them by hand: Hypha writes a playbook when asked to export one and the default when asked to
+  set it, and never removes either. A name that is no plain word (domain `named`) is refused before it reaches a path,
+  an empty home keeps none (`missing`, with the fix, but a list of an empty home is empty), and a list leaves out
+  what is no `<word>.txt` file.
 - `project_arrangement`, `keep_project_arrangement` and `drop_project_arrangement` read, write and remove
   `.hypha/layout.json`, the layout of the view's panels for one project (`None` while there is none), and
   `default_arrangement` and `keep_default_arrangement` read and write `layout.json` beside the registry file, creating
@@ -71,8 +78,8 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   row and returns its number, `end_job` closes a row that is still open, and `jobs_of` lists the rows of one task,
   oldest first, `jobs_since` counts the rows started at or after a moment, `jobs_recent` lists the newest rows first,
   `numbered_job` finds one by its number, and `newest_job` gives the highest number (0 before any).
-- `LAYOUT` step 4: the table `setting`, a name and a value. `settings` lists them by name and `set` writes one, in
-  place when the name is there.
+- `LAYOUT` step 4: the table `setting`, a name and a value. `settings` lists them by name, `set` writes one, in
+  place when the name is there, and `unset` removes one (nothing happens when the name is not there).
 - `LAYOUT` step 5: the column `pid` of `run`, the process id of the run's command, 0 until `hypha work` has started
   it. `attach_run` sets it, `run_pid` reads it for a live run (0 for none), and `start_run` resets it when a run takes
   a name over. Any process that reads the store can find the command of a run by it.

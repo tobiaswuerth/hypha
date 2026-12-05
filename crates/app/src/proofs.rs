@@ -54,7 +54,13 @@ pub struct Checked {
     pub ending: Result<Option<i32>, String>,
 }
 
-pub fn proven<S: Starter>(setting: &Setting, now: i64, seconds: u64, starter: &mut S) -> Result<Vec<String>, Failure> {
+pub fn proven<S: Starter>(
+    setting: &Setting,
+    now: i64,
+    seconds: u64,
+    every: i64,
+    starter: &mut S,
+) -> Result<Vec<String>, Failure> {
     let site = find(&setting.directory)?;
     let mut said = Vec::new();
     for checked in starter.proved(&setting.directory) {
@@ -77,7 +83,9 @@ pub fn proven<S: Starter>(setting: &Setting, now: i64, seconds: u64, starter: &m
         let waiting: Vec<Proof> = ledger
             .proofs()?
             .into_iter()
-            .filter(|proof| open.contains(&proof.goal) && !running.contains(&proof.goal) && due(proof, newest, now))
+            .filter(|proof| {
+                open.contains(&proof.goal) && !running.contains(&proof.goal) && due(proof, newest, now, every)
+            })
             .collect();
         Ok((waiting, newest))
     })?;

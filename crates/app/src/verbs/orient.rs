@@ -38,6 +38,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         }
     }
     let survey = survey(ledger, actor, call.now)?;
+    let policy = survey.policy;
     let view = Orientation {
         project: context.site.project.display().to_string(),
         actor: actor.to_owned(),
@@ -48,11 +49,11 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         goals: goals(ledger)?,
         delta: context.delta.map(<[String]>::to_vec),
         others: busy(ledger, actor, call.now)?,
-        ready: candidates(ledger, actor, call.now)?,
+        ready: candidates(ledger, actor, call.now, &policy)?,
         concerns: audit(&survey),
         nodes: survey.nodes,
         observation: observation(context.site),
-        idle: idle(ledger, call)?,
+        idle: idle(ledger, call, &policy)?,
         session: call.session,
         now: call.now,
     };

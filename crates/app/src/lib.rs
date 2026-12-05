@@ -1,6 +1,7 @@
 mod arrangements;
 mod checks;
 mod decide;
+mod flowing;
 mod given;
 mod graph;
 mod holds;
@@ -10,6 +11,7 @@ mod lost;
 mod obstacles;
 mod perform;
 mod plan;
+mod playbooks;
 mod processes;
 mod proofs;
 mod ready;
@@ -37,10 +39,12 @@ use hypha_domain::leases::lease_until;
 use hypha_store::{Site, sqlite};
 
 pub use arrangements::{Arranged, arrange, arrange_default, arranged, unarrange};
+pub use flowing::{Flowing, MOST_HISTORY, flowing};
 pub use given::{Arguments, Given};
 pub use hypha_domain::answers::Failure;
 pub use hypha_domain::drive::Drive;
 pub use hypha_domain::leases::run_end;
+pub use hypha_domain::policy::Policy;
 pub use hypha_domain::profiles::Role;
 pub use hypha_domain::templates::Template;
 pub use hypha_domain::values::HUMAN;
@@ -67,6 +71,8 @@ pub use verbs::hint::HINT;
 pub use verbs::init::INIT;
 pub use verbs::next::NEXT;
 pub use verbs::orient::ORIENT;
+pub use verbs::playbook::PLAYBOOK;
+pub use verbs::policy::POLICY;
 pub use verbs::review::REVIEW;
 pub use verbs::show::SHOW;
 pub use verbs::status::STATUS;
@@ -79,8 +85,9 @@ pub const SERVE: &str = "serve";
 pub const WORK: &str = "work";
 pub const CLI_LEASE_SECONDS: i64 = 3_600;
 pub const MCP_LEASE_SECONDS: i64 = 900;
-pub const VERBS: [Verb; 14] = [
-    INIT, ORIENT, NEXT, SHOW, FIND, ADD, UPDATE, CHECKPOINT, CONCLUDE, REVIEW, STATUS, HINT, DRIVE, STOP,
+pub const VERBS: [Verb; 16] = [
+    INIT, ORIENT, NEXT, SHOW, FIND, ADD, UPDATE, CHECKPOINT, CONCLUDE, REVIEW, STATUS, HINT, DRIVE, POLICY, PLAYBOOK,
+    STOP,
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -90,6 +97,7 @@ pub struct Setting {
     pub role: Option<String>,
     pub lease: i64,
     pub run_end: Option<i64>,
+    pub home: PathBuf,
 }
 
 impl Setting {

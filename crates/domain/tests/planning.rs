@@ -1,7 +1,8 @@
-use hypha_domain::planning::{PLAN, PLAN_SECONDS, Turn, abandoned, closed, extended, fresh, turn};
+use hypha_domain::planning::{PLAN, Turn, abandoned, closed, extended, fresh, turn};
 use hypha_domain::values::{Change, Lease, Operation};
 
 const NOW: i64 = 10_000;
+const PLAN_SECONDS: i64 = 600;
 
 fn lease(owner: &str, until: i64, seq: i64) -> Lease {
     Lease {
@@ -26,22 +27,41 @@ fn change(entity: &str, operation: Operation) -> Change {
 #[test]
 fn a_free_lease_is_taken_and_the_planner_keeps_its_round() {
     let until = NOW + PLAN_SECONDS;
-    assert_eq!(turn(None, "a", NOW, 12, false), Turn::Plan(lease("a", until, 12)));
+    assert_eq!(
+        turn(None, "a", NOW, 12, false, PLAN_SECONDS),
+        Turn::Plan(lease("a", until, 12))
+    );
+    assert_eq!(
+        turn(None, "a", NOW, 12, false, 90),
+        Turn::Plan(lease("a", NOW + 90, 12))
+    );
     let mine = lease("a", NOW + 60, 5);
-    assert_eq!(turn(Some(&mine), "a", NOW, 12, false), Turn::Plan(lease("a", until, 5)));
+    assert_eq!(
+        turn(Some(&mine), "a", NOW, 12, false, PLAN_SECONDS),
+        Turn::Plan(lease("a", until, 5))
+    );
 }
 
 #[test]
 fn a_held_lease_is_busy_and_an_expired_one_is_offered_again_only_after_news() {
     let theirs = lease("b", NOW + 60, 5);
-    assert_eq!(turn(Some(&theirs), "a", NOW, 12, true), Turn::Busy(theirs));
+    assert_eq!(
+        turn(Some(&theirs), "a", NOW, 12, true, PLAN_SECONDS),
+        Turn::Busy(theirs)
+    );
     let expired = lease("b", NOW, 5);
     assert_eq!(
-        turn(Some(&expired), "a", NOW, 12, true),
+        turn(Some(&expired), "a", NOW, 12, true, PLAN_SECONDS),
         Turn::Plan(lease("a", NOW + PLAN_SECONDS, 12))
     );
-    assert_eq!(turn(Some(&expired), "a", NOW, 12, false), Turn::Idle(expired.clone()));
-    assert_eq!(turn(Some(&expired), "b", NOW, 12, false), Turn::Idle(expired));
+    assert_eq!(
+        turn(Some(&expired), "a", NOW, 12, false, PLAN_SECONDS),
+        Turn::Idle(expired.clone())
+    );
+    assert_eq!(
+        turn(Some(&expired), "b", NOW, 12, false, PLAN_SECONDS),
+        Turn::Idle(expired)
+    );
 }
 
 #[test]
@@ -88,6 +108,7 @@ fn a_round_closes_at_the_latest_change_of_its_planner() {
 #[test]
 fn a_round_that_goes_on_is_held_for_another_stretch() {
     let held = lease("a", NOW - 5, 5);
-    assert_eq!(extended(&held, NOW), lease("a", NOW + PLAN_SECONDS, 5));
-    assert_eq!(extended(&held, i64::MAX).until, i64::MAX);
+    assert_eq!(extended(&held, NOW, PLAN_SECONDS), lease("a", NOW + PLAN_SECONDS, 5));
+    assert_eq!(extended(&held, i64::MAX, PLAN_SECONDS).until, i64::MAX);
+    assert_eq!(extended(&held, NOW, 90), lease("a", NOW + 90, 5));
 }

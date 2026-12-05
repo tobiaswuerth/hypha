@@ -1,6 +1,6 @@
 use hypha_domain::decisions::{
-    Deciding, MOST_DECISIONS, MOST_RECENT, YOURS, addressed, awaits_decision, awaits_follow_up, busy, deciding,
-    decisions, latest, most, newest, reaches, yours,
+    Deciding, MOST_RECENT, YOURS, addressed, awaits_decision, awaits_follow_up, busy, deciding, decisions, latest,
+    most, newest, reaches, yours,
 };
 use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
@@ -81,16 +81,16 @@ fn a_question_reaches_the_human_when_it_is_theirs_and_while_driven_only_after_th
 
 #[test]
 fn a_question_the_human_left_to_the_deciders_gets_one_more_run() {
-    assert_eq!(MOST_DECISIONS, 2);
+    assert_eq!(most(&question(HUMAN, Status::Open), 5), 5);
     let asked = question(HUMAN, Status::Open);
     assert!(!yours(&asked));
-    assert_eq!(most(&asked), 2);
+    assert_eq!(most(&asked, 2), 2);
     let left = Node {
         tags: vec!["parser".to_owned(), YOURS.to_owned()],
         ..asked
     };
     assert!(yours(&left));
-    assert_eq!(most(&left), 3);
+    assert_eq!(most(&left, 2), 3);
 }
 
 #[test]
@@ -118,16 +118,18 @@ fn an_open_question_to_the_human_awaits_a_decision_until_enough_runs_left_it_ope
     let asked = question(HUMAN, Status::Open);
     let one = [run("c", "q-0001", 12, 40)];
     let two = [run("c", "q-0001", 12, 40), run("d", "q-0001", 13, 50)];
-    assert!(awaits_decision(&asked, &[]));
-    assert!(awaits_decision(&asked, &one));
-    assert!(!awaits_decision(&asked, &two));
+    assert!(awaits_decision(&asked, &[], 2));
+    assert!(awaits_decision(&asked, &one, 2));
+    assert!(!awaits_decision(&asked, &two, 2));
+    assert!(awaits_decision(&asked, &two, 3), "the policy allows a third run");
+    assert!(!awaits_decision(&asked, &[], 0), "the policy asks the human at once");
     let left = Node {
         tags: vec![YOURS.to_owned()],
         ..asked.clone()
     };
-    assert!(awaits_decision(&left, &two));
-    assert!(!awaits_decision(&question("b", Status::Open), &[]));
-    assert!(!awaits_decision(&question(HUMAN, Status::Answered), &[]));
+    assert!(awaits_decision(&left, &two, 2));
+    assert!(!awaits_decision(&question("b", Status::Open), &[], 2));
+    assert!(!awaits_decision(&question(HUMAN, Status::Answered), &[], 2));
 }
 
 #[test]
@@ -138,7 +140,7 @@ fn what_the_view_needs_to_know_of_a_question_is_its_runs_its_most_and_whether_it
     };
     let jobs = [run("c", "q-0001", 12, 40)];
     assert_eq!(
-        deciding(&left, &jobs),
+        deciding(&left, &jobs, 2),
         Deciding {
             question: "q-0001".to_owned(),
             runs: 1,
@@ -146,7 +148,8 @@ fn what_the_view_needs_to_know_of_a_question_is_its_runs_its_most_and_whether_it
             yours: true
         }
     );
-    assert_eq!(deciding(&question(HUMAN, Status::Open), &[]).most, 2);
+    assert_eq!(deciding(&question(HUMAN, Status::Open), &[], 2).most, 2);
+    assert_eq!(deciding(&question(HUMAN, Status::Open), &[], 4).most, 4);
     assert_eq!(
         latest(&[answer(HUMAN, 15), answer("b", 18)]).map(|node| node.created_seq),
         Some(18)
@@ -277,5 +280,5 @@ fn a_decide_run_that_was_lost_leaves_its_question_for_another_run() {
         ..run("a", "q-0001", 12, 40)
     };
     assert_eq!(decisions(&asked, std::slice::from_ref(&lost)), 0);
-    assert!(awaits_decision(&asked, &[lost.clone(), lost]));
+    assert!(awaits_decision(&asked, &[lost.clone(), lost], 2));
 }

@@ -2,6 +2,7 @@ mod acts;
 mod common;
 
 use std::error::Error;
+use std::path::PathBuf;
 
 use acts::{act, added, stored};
 use common::{NOW, claim, named, project, seed};
@@ -125,6 +126,7 @@ fn another_process_under_the_same_name_needs_the_fence() -> Result<(), Box<dyn E
         role: None,
         lease: MCP_LEASE_SECONDS,
         run_end: None,
+        home: PathBuf::new(),
         ..setting.clone()
     };
     let served = named(&mcp, "a", NOW).in_session(9, "unused");

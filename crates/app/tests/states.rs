@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::error::Error;
 
 use common::{NOW, claim, named, project, seed};
-use hypha_app::{Arguments, Call, Setting, UPDATE, begin, perform, snapshot};
+use hypha_app::{Arguments, Call, POLICY, Setting, UPDATE, begin, perform, snapshot};
 use hypha_domain::decisions::YOURS;
 use hypha_domain::drive::{ON, YES};
 use hypha_domain::kinds::Kind;
@@ -258,5 +258,47 @@ fn a_question_left_to_the_deciders_needs_a_third_run_and_one_to_all_asks_only_wh
     decided(&everyone, "q-0001")?;
     decided(&everyone, "q-0001")?;
     assert_eq!(of_the_task(&everyone)?, stuck);
+    Ok(())
+}
+
+fn limited(setting: &Setting, item: &str) -> Result<(), Box<dyn Error>> {
+    let arguments = Arguments::default().with("set", vec![item.to_owned()]);
+    perform(&POLICY, &Call::new(setting.clone(), NOW, 3, arguments))?;
+    Ok(())
+}
+
+#[test]
+fn a_project_that_allows_three_reviews_keeps_a_task_in_review_until_the_third_left_its_finding_open()
+-> Result<(), Box<dyn Error>> {
+    let setting = project("states-review-three")?;
+    seed(&setting, task("t-0001", Status::Done), "human")?;
+    let evidenced = Node {
+        refs: vec!["src/rules.rs".to_owned()],
+        ..Node::new("f-0001", Kind::Finding, "Tables need rules")
+    };
+    seed(&setting, evidenced, "human")?;
+    linked(&setting, &[("f-0001", Relation::DerivedFrom, "t-0001")])?;
+    limited(&setting, "reviews=3")?;
+    for _ in 0..2 {
+        reviewed(&setting, "t-0001")?;
+    }
+    assert_eq!(stated(&setting)?.get("t-0001"), Some(&TaskState::Review(1)));
+    reviewed(&setting, "t-0001")?;
+    assert_eq!(stated(&setting)?.get("t-0001"), Some(&TaskState::Done));
+    Ok(())
+}
+
+#[test]
+fn a_project_that_allows_one_decide_run_asks_the_human_after_the_first() -> Result<(), Box<dyn Error>> {
+    let setting = project("states-decisions-one")?;
+    asked(&setting, HUMAN, &[])?;
+    driven(&setting)?;
+    limited(&setting, "decisions=1")?;
+    assert_eq!(
+        of_the_task(&setting)?,
+        Some(TaskState::Waits(vec!["q-0001".to_owned()]))
+    );
+    decided(&setting, "q-0001")?;
+    assert_eq!(of_the_task(&setting)?, Some(TaskState::Stuck("q-0001".to_owned())));
     Ok(())
 }

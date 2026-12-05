@@ -1,5 +1,5 @@
 use hypha_domain::ago::{DAY, MINUTE};
-use hypha_domain::audit::{Concern, IDLE_SECONDS, Trouble};
+use hypha_domain::audit::{Concern, Trouble};
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::PLAN;
 use hypha_domain::ranking::Candidate;
@@ -10,6 +10,7 @@ use hypha_domain::statuses::Status;
 use hypha_domain::values::{Agent, Claim, EVERYONE, Lease, Node};
 
 const NOW: i64 = 1_000_000;
+const IDLE_SECONDS: i64 = 86_400;
 
 fn agent(name: &str, last_at: i64) -> Agent {
     Agent {
@@ -50,6 +51,7 @@ fn empty() -> Overview {
         concerns: Vec::new(),
         hints: Vec::new(),
         idle: None,
+        idle_seconds: IDLE_SECONDS,
         delta: None,
         now: NOW,
     }

@@ -1,4 +1,5 @@
 use std::error::Error;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 
@@ -106,6 +107,7 @@ fn project(name: &str, agent: Option<&str>) -> Result<Setting, Box<dyn Error>> {
         role: None,
         lease: CLI_LEASE_SECONDS,
         run_end: None,
+        home: PathBuf::new(),
     };
     perform(&INIT, &call(&setting, Arguments::default()))?;
     Ok(setting)
@@ -122,6 +124,7 @@ fn refused(arguments: Arguments) -> Result<String, Box<dyn Error>> {
         role: None,
         lease: CLI_LEASE_SECONDS,
         run_end: None,
+        home: PathBuf::new(),
     };
     let failure = perform(&PROBE, &call(&setting, arguments))
         .err()
@@ -348,6 +351,7 @@ fn a_verb_that_finds_its_project_fails_where_there_is_none() -> Result<(), Box<d
         role: None,
         lease: CLI_LEASE_SECONDS,
         run_end: None,
+        home: PathBuf::new(),
     };
     let failure = perform(&PROBE, &call(&setting, id())).err().ok_or("found a project")?;
     assert_eq!(failure.code, Code::Missing);

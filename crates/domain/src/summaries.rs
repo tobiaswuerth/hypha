@@ -5,7 +5,6 @@ use crate::kinds::Kind;
 use crate::statuses::Status;
 use crate::values::Node;
 
-pub const BEHIND_NODES: usize = 10;
 pub const SUMMARISING: &str = "summari";
 
 #[must_use]
@@ -32,10 +31,10 @@ pub fn lag<'a>(nodes: &'a [Node], area: &str) -> (Option<&'a Node>, usize) {
 }
 
 #[must_use]
-pub fn lagging(nodes: &[Node]) -> Vec<String> {
+pub fn lagging(nodes: &[Node], after: usize) -> Vec<String> {
     areas(nodes)
         .into_iter()
-        .filter(|area| overdue(nodes, area).is_some())
+        .filter(|area| overdue(nodes, area, after).is_some())
         .map(str::to_owned)
         .collect()
 }
@@ -56,11 +55,11 @@ pub fn summarising(area: &str) -> Node {
 }
 
 #[must_use]
-pub fn overdue<'a>(nodes: &'a [Node], area: &str) -> Option<(Option<&'a Node>, usize)> {
+pub fn overdue<'a>(nodes: &'a [Node], area: &str, after: usize) -> Option<(Option<&'a Node>, usize)> {
     let (summary, newer) = lag(nodes, area);
     let summarised = nodes.iter().any(|node| {
         let current = matches!(node.status, Status::Open | Status::Claimed);
         node.kind == Kind::Task && current && node.area == area && node.title.to_lowercase().starts_with(SUMMARISING)
     });
-    (newer >= BEHIND_NODES && !summarised).then_some((summary, newer))
+    (newer >= after && !summarised).then_some((summary, newer))
 }

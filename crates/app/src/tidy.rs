@@ -1,5 +1,6 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::Policy;
 use hypha_domain::relations::Relation;
 use hypha_domain::tidy::{Mess, changed, mess, messy};
 use hypha_domain::values::Node;
@@ -44,7 +45,7 @@ pub fn items(ledger: &Ledger<'_>, counted: &mut Counted) -> Result<usize, Failur
     Ok(items)
 }
 
-pub fn wanted(ledger: &Ledger<'_>, call: &Call) -> Result<Option<Mess>, Failure> {
+pub fn wanted(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<Option<Mess>, Failure> {
     let alone = live(ledger, call.now)?.iter().all(|name| *name == call.actor);
     if !alone {
         return Ok(None);
@@ -52,7 +53,7 @@ pub fn wanted(ledger: &Ledger<'_>, call: &Call) -> Result<Option<Mess>, Failure>
     if !due(ledger)? {
         return Ok(None);
     }
-    Ok(Some(scanned(ledger)?).filter(|found| messy(found.items())))
+    Ok(Some(scanned(ledger)?).filter(|found| messy(found.items(), policy.tidy_at)))
 }
 
 fn similar(ledger: &Ledger<'_>, nodes: &[Node]) -> Result<Vec<(String, String)>, Failure> {

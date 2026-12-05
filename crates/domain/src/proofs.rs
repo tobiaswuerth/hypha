@@ -1,7 +1,6 @@
 use crate::answers::{Code, Failure};
 
 pub const PROVER: &str = "hypha";
-pub const PROOF_SECONDS: i64 = 60;
 pub const MOST_COMMAND_CHARS: usize = 500;
 pub const MOST_SAID_CHARS: usize = 600;
 
@@ -42,8 +41,8 @@ pub fn failed_since(proofs: &[Proof], moment: i64) -> bool {
 }
 
 #[must_use]
-pub fn due(proof: &Proof, newest: i64, now: i64) -> bool {
-    proof.at == 0 || ((newest > proof.seq || started(proof)) && now.saturating_sub(proof.at) >= PROOF_SECONDS)
+pub fn due(proof: &Proof, newest: i64, now: i64, every: i64) -> bool {
+    proof.at == 0 || ((newest > proof.seq || started(proof)) && now.saturating_sub(proof.at) >= every)
 }
 
 pub fn command(text: &str) -> Result<String, Failure> {

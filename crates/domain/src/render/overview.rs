@@ -1,5 +1,5 @@
 use crate::ago::{lease, since};
-use crate::audit::{Concern, IDLE_SECONDS, Trouble};
+use crate::audit::{Concern, Trouble};
 use crate::ranking::Candidate;
 use crate::render::agenda::{Blocked, resting, waits};
 use crate::render::delta::recent;
@@ -41,6 +41,7 @@ pub struct Overview {
     pub concerns: Vec<Concern>,
     pub hints: Vec<Sent>,
     pub idle: Option<Lease>,
+    pub idle_seconds: i64,
     pub delta: Option<Vec<String>>,
     pub now: i64,
 }
@@ -64,7 +65,7 @@ fn agents(view: &Overview) -> String {
     let (present, quiet): (Vec<&Worker>, Vec<&Worker>) = view
         .workers
         .iter()
-        .partition(|worker| !worker.claims.is_empty() || now.saturating_sub(worker.agent.last_at) < IDLE_SECONDS);
+        .partition(|worker| !worker.claims.is_empty() || now.saturating_sub(worker.agent.last_at) < view.idle_seconds);
     let (mut lines, mut free) = (Vec::new(), Vec::new());
     for worker in present {
         let (name, called) = (&worker.agent.name, since(worker.agent.last_at, now));

@@ -3,6 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use hypha_domain::answers::Failure;
 use hypha_domain::jobs::unfinished;
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::Policy;
 use hypha_domain::ranking::{Candidate, rank};
 use hypha_domain::relations::Relation;
 use hypha_domain::render::agenda::Blocked;
@@ -20,8 +21,8 @@ pub fn live(ledger: &Ledger<'_>, now: i64) -> Result<Vec<String>, Failure> {
     Ok(ledger.runs(now)?.into_iter().map(|run| run.name).collect())
 }
 
-pub fn candidates(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Candidate>, Failure> {
-    candidates_in(ledger, actor, now, &states(ledger, now)?)
+pub fn candidates(ledger: &Ledger<'_>, actor: &str, now: i64, policy: &Policy) -> Result<Vec<Candidate>, Failure> {
+    candidates_in(ledger, actor, now, &states(ledger, now, policy)?)
 }
 
 pub fn candidates_in(

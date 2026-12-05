@@ -32,7 +32,7 @@ function mapTabs(window) {
 
 test('a project opens with the layout the server keeps for it', async () => {
   const page = await driven(stored(MOVED));
-  assert.deepEqual(mapTabs(page.window), ['Map', 'Goals']);
+  assert.deepEqual(mapTabs(page.window), ['Map', 'Flow', 'Goals']);
   assert.equal(page.window.document.getElementById('group-g2'), null);
   assert.deepEqual(page.sent('/api/arrangement'), [{ folder: SHOP }]);
   assert.equal(text(page.window, '#notice'), '');
@@ -40,13 +40,13 @@ test('a project opens with the layout the server keeps for it', async () => {
 
 test('without a stored layout the built-in one is used, and nothing is said', async () => {
   const page = await driven();
-  assert.deepEqual(mapTabs(page.window), ['Map']);
+  assert.deepEqual(mapTabs(page.window), ['Map', 'Flow']);
   assert.ok(needed(page.window, '#notice').hasAttribute('hidden'));
 });
 
 test('a stored layout that names no panel the page knows falls back to the built-in one with a message', async () => {
   const page = await driven(stored({ version: 7, root: {} }));
-  assert.deepEqual(mapTabs(page.window), ['Map']);
+  assert.deepEqual(mapTabs(page.window), ['Map', 'Flow']);
   assert.equal(
     text(page.window, '#notice'),
     'the stored layout names no panel this page knows: the built-in layout applies',
@@ -59,7 +59,7 @@ test('a layout from an older version of the page is mended: panels it lacks come
   old.root.children[0].children[2].panels = ['knowledge', 'shifts', 'nowhere'];
   const page = await driven(stored(old));
   assert.deepEqual(all(page.window, '#group-g5 [role="tab"]').slice(0, 3), ['Knowledge', 'Runs', 'Activity']);
-  assert.equal(all(page.window, '.group [role="tab"]').length, 11);
+  assert.equal(all(page.window, '.group [role="tab"]').length, 12);
 });
 
 test('the message of the server is shown, whether or not a layout came with it', async () => {
@@ -73,7 +73,7 @@ test('the message of the server is shown, whether or not a layout came with it',
 
 test('a layout that cannot be read from the server leaves the built-in one and says why', async () => {
   const page = await driven({ '/api/arrangement': () => FAILED });
-  assert.deepEqual(mapTabs(page.window), ['Map']);
+  assert.deepEqual(mapTabs(page.window), ['Map', 'Flow']);
   assert.ok(text(page.window, '#notice').startsWith('the layout is refused'));
 });
 
@@ -102,10 +102,10 @@ test('Reset layout drops what the project keeps and shows the default again', as
     ...stored(MOVED),
     '/api/arrangement-reset': () => ({ body: { layout: usual(), source: 'default', message: '' } }),
   });
-  assert.deepEqual(mapTabs(page.window), ['Map', 'Goals']);
+  assert.deepEqual(mapTabs(page.window), ['Map', 'Flow', 'Goals']);
   await click(page.window, '#layout-reset');
   assert.deepEqual(page.sent('/api/arrangement-reset'), [{ folder: SHOP }]);
-  assert.deepEqual(mapTabs(page.window), ['Map']);
+  assert.deepEqual(mapTabs(page.window), ['Map', 'Flow']);
   assert.equal(text(page.window, '#notice'), 'this project follows the default layout again');
   assert.ok(!needed(page.window, '#notice').classList.contains('failed'));
 });

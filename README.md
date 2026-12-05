@@ -108,12 +108,12 @@ the graph says which role a run gets:
 |---|---|---|
 | plan | a goal has no open task, or nothing is ready and there is news | `show`, `find`, `add`, `update` |
 | work | a task is ready | `show`, `find`, `add`, `conclude` |
-| review | a finding of a settled task is not verified yet, and fewer than two reviews left it open | `show`, `find`, `update` |
+| review | a finding of a settled task is not verified yet, and fewer reviews than the policy allows (`reviews`, 2 unless set) left it open | `show`, `find`, `update` |
 | rethink | every task of a goal is settled and the goal is still open | `show`, `find`, `add`, `update` |
-| tidy | the graph holds at least five items to tidy, nothing else is due and nothing runs, and the graph changed since the last tidy run | `show`, `find`, `add`, `update` |
-| decide | a question to you or to all is open and fewer than two decide runs left it open, or you answered one and no decide run has taken it up since; no decide run is live | `show`, `find`, `add`, `update` |
+| tidy | the graph holds at least `tidy_at` items to tidy (5 unless set), nothing else is due and nothing runs, and the graph changed since the last tidy run | `show`, `find`, `add`, `update` |
+| decide | a question to you or to all is open and fewer decide runs than the policy allows (`decisions`, 2 unless set) left it open, or you answered one and no decide run has taken it up since; no decide run is live | `show`, `find`, `add`, `update` |
 
-The planner adds at most three tasks at a time, each as much as one worker carries through in one run, and places each
+The planner adds at most `tasks` tasks at a time (3 unless set), each as much as one worker carries through in one run, and places each
 under what it follows from: the goal, or the findings of other tasks. A worker adds none. A task that does not fit its
 run goes back to the planner, who splits it into parts. The rethinker marks a goal met or finds other ways. The tidier works while nothing else is due, as the last resort
 before Hypha rests: it merges findings of one area that say the same into one finding that keeps the evidence of all,
@@ -133,6 +133,72 @@ A role is what its agent is told, the model it takes, further arguments for its 
 the minutes a run has. The Roles panel of the view shows the roles and edits them. An edited role is the file
 `.hypha/roles/<name>.md` in the project, with lines `model:`, `arguments:`, `actions:` and `minutes:`, a line `---`
 and the prompt below it; Reset removes the file.
+
+### Policy
+
+The limits and intervals that the scheduler and the roles keep are the project's policy. Each project starts with the
+defaults below and changes them with `hypha policy --set <key>=<value>`, as many keys in one call as you like;
+`hypha policy --reset <key>` returns one to its default, and `hypha policy` alone lists every key with its value,
+default, unit and bounds. The view answers the same list with each look, and sets values through the same command. A
+project keeps only the values that differ from the default, in its store, and every run, the scheduler and the view
+read the policy anew, so a change holds from the next run on. A value outside its bounds is refused with the bounds,
+and a call with one bad item changes nothing.
+
+| Key | Default | Bounds | Meaning |
+|---|---|---|---|
+| `reviews` | 2 | 0 to 10 | review runs a finding gets before it is left to you |
+| `decisions` | 2 | 0 to 10 | decide runs a question to you gets before it reaches you |
+| `obstacles` | 2 | 0 to 10 | goals that clear the way for a stuck task, one above the other, before you are asked |
+| `attempts` | 2 | 1 to 10 | runs of a task that end without a result before it asks for help |
+| `silent` | 3 | 1 to 20 | runs in a row that never call Hypha before the scheduler stops |
+| `tidy_at` | 5 | 1 to 100 | items to tidy that make a tidy run due |
+| `tidied` | 20 | 1 to 200 | nodes one tidy run may change |
+| `tasks` | 3 | 1 to 10 | tasks one plan, rethink or decide run may add |
+| `summary_after` | 10 | 1 to 1000 | nodes an area gains after its summary before a summary task is added |
+| `idle_seconds` | 86400 | 60 to 2592000 | time an open task or an agent may lie untouched before it is called idle |
+| `long_seconds` | 7200 | 60 to 604800 | time a claim may be held before it is called long |
+| `plan_seconds` | 600 | 30 to 86400 | time a planning round holds the planner's lease |
+| `proof_seconds` | 60 | 1 to 3600 | time between two runs of a goal's check |
+
+The number of agents, the runs per start and the seconds a check may run are the leash below, set with `hypha drive`.
+The prompts of a role may name `{tasks}` and `{tidied}`, which a run's brief fills with the policy's values.
+
+### Playbooks
+
+A playbook is a project's setup without its graph: its policy, its drive settings but the command (the agents at once,
+the runs per start, the seconds a check may run and the model) and its edited roles. A setup that worked is worth
+using again, so `hypha playbook --export <name>` saves the project's as a playbook (it refuses a name that is taken
+unless `--replace` comes with it), `hypha playbook --apply <name>` writes a playbook into a project, and `hypha
+playbook` alone lists them. `hypha playbook --default <name>` makes one the default, which `hypha init` applies to a
+new project and says so. An applied playbook changes only what it lists, so a playbook of three lines is a patch;
+one that is broken is refused, with its line and the fix, before anything is written.
+
+A playbook is a file `playbooks/<name>.txt` in Hypha's home folder (the folder `HYPHA_HOME` names, else
+`~/.config/hypha`), beside `projects` and `templates.txt`; the file `playbooks/default` holds the name of the default.
+Both belong to you: Hypha writes a playbook only for `--export` and the default only for `--default`, and never
+removes either. The format is lines of `key = value` under `[policy]` (the keys of the table above) and `[drive]`
+(`agents`, `runs`, `check_seconds` and `model`), and a `[role <name>]` section for each edited role, whose lines are
+the lines of its file, each indented by two spaces. Lines that start with `#` are comments.
+
+```
+[policy]
+reviews = 3
+tasks = 5
+
+[drive]
+agents = 2
+runs = 60
+check_seconds = 300
+
+[role work]
+  model:
+  arguments:
+  actions: show, find, add, conclude
+  minutes: 10
+  ---
+  HOW TO WORK
+  - Do this one task and nothing beyond it.
+```
 
 ### The scheduler and its leash
 
@@ -154,17 +220,17 @@ When runs go wrong, the scheduler stops rather than spends. A task that a run le
 until a planning round has seen it. A worker that cannot go on until something else holds hands its task back with
 `--blocked "<what must hold first>"`: that becomes a goal the task waits on, under the task's goals, which a planner
 plans like any other, and the task is ready again once that goal is met or dropped. After every second run that
-leaves a task open, a driven project does the same with a goal that clears the way for the task and keeps what those
-runs left; only when two such goals did not help, or the task lies two such goals deep, does the task wait on a
-question to you that says why. After three runs in a row whose agent never called Hypha, the scheduler stops starting
-agents and says what to check.
+leaves a task open (`attempts`), a driven project does the same with a goal that clears the way for the task and keeps
+what those runs left; only when two such goals (`obstacles`) did not help, or the task lies that many such goals deep,
+does the task wait on a question to you that says why. After three runs in a row (`silent`) whose agent never called
+Hypha, the scheduler stops starting agents and says what to check.
 
 ### Goal checks and review
 
 A goal can carry a check: a command of one line whose exit code tells whether the goal is reached, such as the
 project's tests. You set it with `--check "<command>"` when you add the goal, or with `hypha update <goal>`; agents
 can neither set it nor mark a goal with a check met. While the project is on, the server runs the check of every open
-goal in the project's folder, first when it is set and again once the graph has changed and a minute has passed. Exit
+goal in the project's folder, first when it is set and again once the graph has changed and `proof_seconds` (a minute unless set) have passed. Exit
 code 0 marks the goal met. Otherwise the planner reads what the check said, and a check that failed after the last
 planning round starts the next one. The check runs without a shell, so a script runs through its interpreter, as in
 `bash check.sh`, and has 120 seconds, or what `hypha drive --check-seconds` sets, at most 3600; then the server ends it
@@ -176,12 +242,12 @@ reviewer until it is one or the other.
 ### What needs you
 
 The server asks you only for what no agent can settle: a question addressed to you, a task that runs keep leaving
-unfinished, and a finding that two reviews left open. The view lists these in Needs you with a form to answer, and
+unfinished, and a finding that the reviews the policy allows (two unless set) left open. The view lists these in Needs you with a form to answer, and
 `hypha status` and `hypha orient` say the same on the command line. Answer a question by adding the answer linked to
 it, and tell agents what to look at with `hypha hint`.
 
-While a project is on, a question to you reaches Needs you only after two decide runs left it open, and its line says
-so. Answer it with a few words: one more decide run turns the answer into tasks or a goal, so you never type commands.
+While a project is on, a question to you reaches Needs you only after the decide runs the policy allows (two unless
+set) left it open, and its line says so. Answer it with a few words: one more decide run turns the answer into tasks or a goal, so you never type commands.
 Decide yourself hands the question back with the choice left to the decide runs, who get one more run and must choose.
 In a project that is off, a question to you is listed at once.
 
@@ -206,7 +272,10 @@ on top and, below it, panels that tile the window, which you arrange yourself.
   Stop for the server.
 - The panels: Needs you, Goals and Agents (each with the time of its run as a bar, Stop and Trace), the Map (the goal
   from its start at the top to its target at the bottom, with each task below what it follows from; drag a node, pan and
-  zoom, click a node to read it, press Tidy to lay it out again), Knowledge by kind, Runs with how each ended, Activity
+  zoom, click a node to read it, press Tidy to lay it out again), the Flow beside it (the scheduler as a chart of its
+  states, roles, actions and effects, with every limit and interval on its node or edge as a chip you click to change,
+  the runs, live agents and endings of each role, who followed whom, and the playbooks to export, apply or make the
+  default for new projects), Knowledge by kind, Runs with how each ended, Activity
   with every change as it happens, the Scheduler, the Roles, the Node you opened, and the Traces (a Trace opens as a pane
   with one line for each thing an agent said, called or got back, which opens on click).
 - Drag a panel by its tab: onto the middle of another area to join its tabs, onto an edge of it to dock beside it, above
@@ -224,7 +293,7 @@ on top and, below it, panels that tile the window, which you arrange yourself.
 
 | Command | Answers | For |
 |---|---|---|
-| `hypha init` | Create the project's store in the current folder | you |
+| `hypha init` | Create the project's store in the current folder, with the default playbook's setup when there is one | you |
 | `hypha orient` | Where am I, and does anything need my attention? | agents and you |
 | `hypha next` | What should I work on next? With --claim, take it | agents and you |
 | `hypha show` | What does this node hold, and how is it linked? | agents and you |
@@ -237,6 +306,8 @@ on top and, below it, panels that tile the window, which you arrange yourself.
 | `hypha status` | What are the agents doing, and what needs me? | you |
 | `hypha hint` | Tell one agent or all of them what to look at | you |
 | `hypha drive` | Start or pause this project's agents, and set how many work at once and with which command | you |
+| `hypha policy` | Show or change the limits and intervals that this project's scheduler and roles keep | you |
+| `hypha playbook` | List the playbooks, save this project's setup as one, apply one to it, or make one the default for new projects | you |
 | `hypha stop` | End the command of an agent that hypha work started | you |
 
 `hypha serve` prints its address, such as `http://127.0.0.1:53124/#<token>`. It answers no address but `127.0.0.1` and

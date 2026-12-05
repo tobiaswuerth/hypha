@@ -8,11 +8,12 @@ use hypha_app::{
     perform,
 };
 use hypha_testkit::fresh;
-use hypha_web::{Asked, Door, LOOK, respond};
+use hypha_web::{Asked, Door, FLOW, LOOK, respond};
 use serde_json::{Value, json};
 
 const NOW: i64 = 1_767_225_600;
 const FIXTURE: &str = "page/tests/fixture.json";
+const FLOW_FIXTURE: &str = "tests/flowing.json";
 const ACCEPT: &str = "HYPHA_ACCEPT";
 const PROJECT: &str = "/home/me/shop";
 const STORE: &str = "/home/me/shop/.hypha/store.db";
@@ -37,6 +38,7 @@ fn act(verb: &Verb, folder: &Path, agent: Option<&str>, arguments: Arguments) ->
         role: None,
         lease: CLI_LEASE_SECONDS,
         run_end: None,
+        home: PathBuf::new(),
     };
     Ok(perform(verb, &Call::new(setting, NOW, entropy(), arguments))?)
 }
@@ -61,8 +63,8 @@ fn goals(folder: &Path) -> Result<String, Box<dyn Error>> {
     Ok(goal)
 }
 
-fn scenario() -> Result<PathBuf, Box<dyn Error>> {
-    let folder = fresh!("fixture")?;
+fn scenario(name: &str) -> Result<PathBuf, Box<dyn Error>> {
+    let folder = fresh!(name)?;
     act(&INIT, &folder, None, Arguments::default())?;
     let goal = goals(&folder)?;
     let under = || {
@@ -157,12 +159,13 @@ fn scenario() -> Result<PathBuf, Box<dyn Error>> {
     Ok(folder)
 }
 
-fn looked(folder: &Path) -> Result<Value, Box<dyn Error>> {
+fn asked(folder: &Path, path: &str) -> Result<Value, Box<dyn Error>> {
     let door = Door {
         directory: folder.to_path_buf(),
         registry: folder.join("projects"),
         port: 4000,
         token: "t".to_owned(),
+        beat: 3,
         clock,
         entropy,
         census: Census::default(),
@@ -172,9 +175,13 @@ fn looked(folder: &Path) -> Result<Value, Box<dyn Error>> {
         host: Some("127.0.0.1:4000".to_owned()),
         token: Some("Bearer t".to_owned()),
         body: Some(json!({ "folder": folder })),
-        ..Asked::new("POST", LOOK)
+        ..Asked::new("POST", path)
     };
-    let mut seen: Value = serde_json::from_str(&respond(&asked, &door).body)?;
+    Ok(serde_json::from_str(&respond(&asked, &door).body)?)
+}
+
+fn looked(folder: &Path) -> Result<Value, Box<dyn Error>> {
+    let mut seen = asked(folder, LOOK)?;
     let fields = seen.as_object_mut().ok_or("the look answered no object")?;
     fields.insert("project".to_owned(), json!(PROJECT));
     fields.insert("store".to_owned(), json!(STORE));
@@ -183,21 +190,36 @@ fn looked(folder: &Path) -> Result<Value, Box<dyn Error>> {
     Ok(seen)
 }
 
-#[test]
-fn the_page_fixture_is_what_a_look_at_the_sample_project_answers() -> Result<(), Box<dyn Error>> {
-    let seen = looked(&scenario()?)?;
-    assert_eq!(seen.get("now"), Some(&json!(NOW)));
-    let written = format!("{}\n", serde_json::to_string_pretty(&seen)?);
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(FIXTURE);
+fn matches(fixture: &str, seen: &Value, call: &str) -> Result<(), Box<dyn Error>> {
+    let written = format!(
+        "{}
+",
+        serde_json::to_string_pretty(seen)?
+    );
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(fixture);
     if env::var_os(ACCEPT).is_some() {
         fs::write(&path, &written)?;
     }
     let kept = fs::read_to_string(&path).unwrap_or_default();
     assert!(
         kept == written,
-        "{} is not what a look at the sample project answers now: check the change, then accept it with \
-         {ACCEPT}=1 cargo test -p hypha-web --test contract\n{written}",
+        "{} is not what {call} at the sample project answers now: check the change, then accept it with          {ACCEPT}=1 cargo test -p hypha-web --test contract
+{written}",
         path.display()
     );
     Ok(())
+}
+
+#[test]
+fn the_page_fixture_is_what_a_look_at_the_sample_project_answers() -> Result<(), Box<dyn Error>> {
+    let seen = looked(&scenario("fixture")?)?;
+    assert_eq!(seen.get("now"), Some(&json!(NOW)));
+    matches(FIXTURE, &seen, "a look")
+}
+
+#[test]
+fn the_flow_fixture_is_what_the_flow_route_answers_for_the_sample_project() -> Result<(), Box<dyn Error>> {
+    let seen = asked(&scenario("fixture-flow")?, FLOW)?;
+    assert!(seen.get("flow").is_some());
+    matches(FLOW_FIXTURE, &seen, "the flow route")
 }

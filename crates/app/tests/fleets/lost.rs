@@ -5,12 +5,12 @@ use hypha_domain::kinds::Kind;
 use hypha_domain::planning::PLAN;
 use hypha_domain::relations::Relation;
 use hypha_domain::render::runs::{LOST_AFTER_SECONDS, RUN_SECONDS};
-use hypha_domain::schedule::{Limits, Tick};
+use hypha_domain::schedule::Tick;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Job, Lease, Link, Node};
 use hypha_store::{find, read, write};
 
-use super::{Fleet, driven, goal, task};
+use super::{Fleet, driven, goal, limits, task};
 use crate::common::{NOW, claim, project, seed};
 
 pub const LOST_AT: i64 = NOW + RUN_SECONDS + LOST_AFTER_SECONDS + 1;
@@ -213,7 +213,7 @@ fn reviewed_by(setting: &Setting, result: &str) -> Result<Tick, Box<dyn Error>> 
     })?;
     ended(setting, "a1", "review", result)?;
     ended(setting, "a2", "review", result)?;
-    let limits = Limits { workers: 1, runs: 10 };
+    let limits = limits(1, 10);
     Ok(tick(setting, NOW + 2, NOW, &limits, &mut Counted::default())?)
 }
 

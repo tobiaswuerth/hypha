@@ -144,3 +144,35 @@ fn a_failure_goes_to_the_error_stream_and_fails_the_command() -> Result<(), Box<
     assert!(complained.ends_with("[missing]\n"));
     Ok(())
 }
+
+#[test]
+fn a_playbook_saved_in_one_project_is_listed_and_applied_by_the_init_of_the_next() -> Result<(), Box<dyn Error>> {
+    let (first, second) = (fresh!("playbook-first")?, fresh!("playbook-second")?);
+    assert!(hypha(&first, None).arg("init").output()?.status.success());
+    let tuned = hypha(&first, None).args(["policy", "--set", "reviews=5"]).output()?;
+    assert!(tuned.status.success());
+    let (saved, told, _) = said(&hypha(&first, None).args(["playbook", "--export", "mine"]).output()?);
+    assert!(
+        saved && told.starts_with("saved this project's setup as playbook mine: 13 limits"),
+        "{told}"
+    );
+    assert!(common::home(&first).join("playbooks").join("mine.txt").is_file());
+    let (made, told, _) = said(&hypha(&first, None).args(["playbook", "--default", "mine"]).output()?);
+    assert!(made && told.starts_with("playbook mine is now the default"), "{told}");
+    let (listed, told, _) = said(&hypha(&first, None).arg("playbook").output()?);
+    assert!(listed && told.contains("mine (default) · 13 limits"), "{told}");
+    let next = |verb: &str| {
+        hypha(&second, None)
+            .env("HYPHA_HOME", common::home(&first))
+            .arg(verb)
+            .output()
+    };
+    let (created, told, _) = said(&next("init")?);
+    assert!(
+        created && told.contains("\napplied the default playbook mine: 13 limits"),
+        "{told}"
+    );
+    let (_, shown, _) = said(&next("policy")?);
+    assert!(shown.starts_with("POLICY     reviews 5 count"), "{shown}");
+    Ok(())
+}

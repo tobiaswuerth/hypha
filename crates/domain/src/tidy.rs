@@ -7,9 +7,6 @@ use crate::relations::Relation;
 use crate::statuses::Status;
 use crate::values::{Job, Link, Node, Operation};
 
-pub const TIDY_AT: usize = 5;
-pub const MOST_TIDIED: usize = 20;
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Mess {
     pub duplicates: Vec<Vec<Node>>,
@@ -25,8 +22,8 @@ impl Mess {
 }
 
 #[must_use]
-pub const fn messy(items: usize) -> bool {
-    items >= TIDY_AT
+pub const fn messy(items: usize, at: usize) -> bool {
+    items >= at
 }
 
 #[must_use]

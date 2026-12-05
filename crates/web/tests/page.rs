@@ -36,7 +36,7 @@ fn every_file_of_the_page_but_its_types_is_served() -> Result<(), Box<dyn Error>
 fn the_page_loads_its_entry_module_its_style_and_its_icon_and_every_module_is_served() {
     assert!(INDEX.contains("<script type=\"module\" src=\"main.js\"></script>"));
     assert!(INDEX.contains("<link rel=\"stylesheet\" href=\"style.css\">"));
-    for sheet in ["shell.css", "board.css", "dock.css"] {
+    for sheet in ["shell.css", "board.css", "dock.css", "flow.css"] {
         assert!(
             INDEX.contains(&format!("<link rel=\"stylesheet\" href=\"{sheet}\">")),
             "{sheet}"

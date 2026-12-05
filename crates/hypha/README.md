@@ -11,7 +11,8 @@ MCP server, one job or the server of the view and the scheduler, writes the answ
 
 ## Core functionality
 
-- Reads the environment once into a `Setting` and passes it down, with the claim length of the interface:
+- Reads the environment once into a `Setting` and passes it down, with Hypha's home folder (`HYPHA_HOME`, else
+  `.config/hypha` of the user's home) and the claim length of the interface:
   `CLI_LEASE_SECONDS` for a command, `MCP_LEASE_SECONDS` for the server.
 - Runs a verb through `perform` with a `Call` of the time and one entropy value, or serves MCP (`hypha mcp`) with the
   two functions `now` and `entropy`: the server calls both for every tool call, and `now` for every heartbeat.
@@ -33,7 +34,7 @@ MCP server, one job or the server of the view and the scheduler, writes the answ
   the goals of a project whose check still runs.
 - Keeps the list of projects in the text file `projects` of the folder `HYPHA_HOME`, else of `.config/hypha` in the
   user's home folder (`USERPROFILE` on Windows, `HOME` elsewhere). The file of command templates, `templates.txt`,
-  lies beside it.
+  lies beside it, and the `playbooks` folder too.
 - Works one job with `hypha work <name> [--task <id>] [-- <command>]` through app `work` with `Os`, the process it
   starts with `std::process` and `process-wrap`, and one entropy value; without a command the project's own is used.
   The command gets `HYPHA_AGENT` set to the name, `HYPHA_ROLE` to the role of the job and `HYPHA_RUN_END` to the second its minutes end (the tools file of `{tools}` carries all three to `hypha mcp`), its output goes to

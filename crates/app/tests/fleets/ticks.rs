@@ -3,7 +3,6 @@ use std::error::Error;
 use hypha_app::{Arguments, Call, Counted, NEXT, Setting, begin, perform, tick};
 use hypha_domain::answers::Code;
 use hypha_domain::kinds::Kind;
-use hypha_domain::planning::PLAN_SECONDS;
 use hypha_domain::relations::Relation;
 use hypha_domain::schedule::Tick;
 use hypha_domain::statuses::Status;
@@ -15,6 +14,8 @@ use super::{goal, limits, ran, start, task};
 use crate::common::{NOW, claim, named, project, seed};
 use crate::mess::messy;
 use crate::twins::{twins, unlogged};
+
+const PLAN_SECONDS: i64 = 600;
 
 #[test]
 fn a_tick_starts_an_agent_for_each_ready_task_that_a_free_slot_can_take() -> Result<(), Box<dyn Error>> {

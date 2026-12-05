@@ -1,6 +1,7 @@
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
 /** @typedef {{ unchanged: true, seq: number }} Unchanged */
+/** @typedef {import('./types.js').Flowing} Flowing */
 /** @typedef {import('./types.js').Refusal} Refusal */
 
 class Refused extends Error {
@@ -48,4 +49,12 @@ async function look(view, folder, held) {
   return 'unchanged' in answer ? /** @type {Snapshot} */ (held) : answer;
 }
 
-export { call, look, Refused };
+/**
+ * @param {View} view
+ * @param {string} folder
+ */
+async function flowing(view, folder) {
+  return /** @type {Flowing} */ (await call(view, '/api/flow', { folder }));
+}
+
+export { call, flowing, look, Refused };

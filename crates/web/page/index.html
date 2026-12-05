@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="board.css">
 <link rel="stylesheet" href="dock.css">
+<link rel="stylesheet" href="flow.css">
 <script type="module" src="main.js"></script>
 </head>
 <body>
@@ -102,6 +103,33 @@
       <span class="key later">later</span>
       <button type="button" id="tidy" title="Put every node back where the layout places it">Tidy</button>
     </p>
+  </section>
+  <section id="flow" class="panel">
+    <div class="flow-tools small">
+      <button type="button" id="flow-follows" aria-pressed="false"
+              title="Draw which role followed which, with how often and how long after">Who follows whom</button>
+      <span class="flow-books">
+        <select id="flow-playbook" aria-label="Playbook"></select>
+        <button type="button" id="flow-apply" title="Write the chosen playbook into this project">Apply</button>
+        <button type="button" id="flow-default" title="Apply the chosen playbook to every new project">Set as default</button>
+        <input id="flow-name" aria-label="Name to save this setup as" maxlength="40" spellcheck="false" placeholder="name to save as">
+        <button type="button" id="flow-export" title="Save this project's setup as a playbook of that name">Export</button>
+      </span>
+      <span id="flow-playbook-line" class="muted"></span>
+    </div>
+    <form id="flow-editing" class="stacked small" autocomplete="off" novalidate hidden>
+      <strong id="flow-title" class="grow"></strong>
+      <label for="flow-value">Value</label>
+      <input id="flow-value" name="value" type="number" step="1">
+      <span class="buttons">
+        <button type="submit" id="flow-save">Save</button>
+        <button type="button" id="flow-reset" title="Return the limit to its default">Reset</button>
+        <button type="button" id="flow-cancel">Cancel</button>
+      </span>
+      <p id="flow-help" class="muted grow"></p>
+      <p id="flow-fault" class="grow" role="alert"></p>
+    </form>
+    <div class="body" id="flow-body"></div>
   </section>
   <section id="knowledge" class="panel">
     <div class="body" id="knowledge-body"></div>

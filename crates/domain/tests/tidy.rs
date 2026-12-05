@@ -4,7 +4,7 @@ use hypha_domain::profiles::TIDY;
 use hypha_domain::relations::Relation;
 use hypha_domain::render::tidy::{MOST_LISTED, matter};
 use hypha_domain::statuses::Status;
-use hypha_domain::tidy::{MOST_TIDIED, Mess, TIDY_AT, changed, duplicates, mess, messy, moot, parked, tidies};
+use hypha_domain::tidy::{Mess, changed, duplicates, mess, messy, moot, parked, tidies};
 use hypha_domain::values::{Job, Link, Node, Operation};
 
 fn finding(id: &str, status: Status, area: &str) -> Node {
@@ -192,12 +192,12 @@ fn the_mess_counts_each_set_each_moot_task_and_each_contradicted_node_once() {
 }
 
 #[test]
-fn the_graph_is_messy_from_five_items_on() {
-    assert_eq!(TIDY_AT, 5);
-    assert_eq!(MOST_TIDIED, 20);
-    assert!(!messy(TIDY_AT - 1));
-    assert!(messy(TIDY_AT));
-    assert!(messy(TIDY_AT + 1));
+fn the_graph_is_messy_from_as_many_items_as_the_policy_asks() {
+    assert!(!messy(4, 5));
+    assert!(messy(5, 5));
+    assert!(messy(6, 5));
+    assert!(!messy(1, 2));
+    assert!(messy(2, 2));
 }
 
 #[test]

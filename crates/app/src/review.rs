@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
 
 use hypha_domain::answers::Failure;
-use hypha_domain::jobs::{MOST_REVIEWS, awaits_review, reviews};
+use hypha_domain::jobs::{awaits_review, reviews};
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::Policy;
 use hypha_domain::relations::Relation;
 use hypha_domain::render::jobs::under_review;
 use hypha_domain::statuses::Status;
@@ -19,14 +20,14 @@ pub struct Pending {
     pub findings: Vec<Node>,
 }
 
-pub fn pending(ledger: &Ledger<'_>, now: i64) -> Result<Option<Pending>, Failure> {
+pub fn pending(ledger: &Ledger<'_>, now: i64, policy: &Policy) -> Result<Option<Pending>, Failure> {
     let live = live(ledger, now)?;
     for finding in ledger.nodes(&of_kind(Kind::Finding, Some(Status::Stated)))? {
         let tasks = settled(ledger, &finding)?;
         let Some(task) = tasks.first().cloned() else {
             continue;
         };
-        if !awaits_review(&finding, &jobs(ledger, &tasks)?, &live) {
+        if !awaits_review(&finding, &jobs(ledger, &tasks)?, &live, policy.reviews) {
             continue;
         }
         let mut findings = inward(ledger, &task.id, Relation::DerivedFrom)?;
@@ -36,11 +37,11 @@ pub fn pending(ledger: &Ledger<'_>, now: i64) -> Result<Option<Pending>, Failure
     Ok(None)
 }
 
-pub fn awaiting(ledger: &Ledger<'_>) -> Result<BTreeMap<String, usize>, Failure> {
+pub fn awaiting(ledger: &Ledger<'_>, policy: &Policy) -> Result<BTreeMap<String, usize>, Failure> {
     let mut counts = BTreeMap::new();
     for finding in ledger.nodes(&of_kind(Kind::Finding, Some(Status::Stated)))? {
         let tasks = settled(ledger, &finding)?;
-        if reviews(&finding, &jobs(ledger, &tasks)?) >= MOST_REVIEWS {
+        if reviews(&finding, &jobs(ledger, &tasks)?) >= policy.reviews {
             continue;
         }
         for task in tasks {

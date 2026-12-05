@@ -2,6 +2,7 @@ use std::error::Error;
 
 use hypha_app::{Counted, tick, work};
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::USUAL;
 use hypha_domain::schedule::{Limits, Tick};
 use hypha_domain::values::Node;
 use hypha_store::{find, read};
@@ -9,7 +10,11 @@ use hypha_store::{find, read};
 use super::{Act, kept, lease, order, tables, worker};
 use crate::common::{NOW, project, seed};
 
-const LIMITS: Limits = Limits { workers: 1, runs: 10 };
+const LIMITS: Limits = Limits {
+    workers: 1,
+    runs: 10,
+    policy: USUAL,
+};
 
 #[test]
 fn a_run_that_never_calls_hypha_hands_its_task_back_as_it_was_for_the_next_worker() -> Result<(), Box<dyn Error>> {

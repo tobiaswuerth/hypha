@@ -1,6 +1,6 @@
 use std::error::Error;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use hypha_app::{Arguments, BRIEFED, CLI_LEASE_SECONDS, Call, INIT, INSTRUCTIONS, SETUP, Setting, perform};
 use hypha_domain::answers::Code;
@@ -15,6 +15,7 @@ fn setting(name: &str) -> Result<Setting, Box<dyn Error>> {
         role: None,
         lease: CLI_LEASE_SECONDS,
         run_end: None,
+        home: PathBuf::new(),
     })
 }
 

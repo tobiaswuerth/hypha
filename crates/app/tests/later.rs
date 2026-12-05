@@ -7,6 +7,7 @@ use acts::{act, added, stored};
 use common::{NOW, claim, named, project, seed};
 use hypha_app::{Arguments, Counted, NEXT, Setting, UPDATE, begin, finish, snapshot, tick};
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::USUAL;
 use hypha_domain::relations::Relation;
 use hypha_domain::schedule::{Limits, Tick};
 use hypha_domain::statuses::Status;
@@ -150,7 +151,11 @@ fn a_planner_is_told_what_waits_as_later_and_how_to_take_it_up() -> Result<(), B
 #[test]
 fn with_only_later_items_left_the_scheduler_starts_a_planner_and_no_worker() -> Result<(), Box<dyn Error>> {
     let (setting, goal) = goal_with_task("later-tick")?;
-    let limits = Limits { workers: 3, runs: 10 };
+    let limits = Limits {
+        workers: 3,
+        runs: 10,
+        policy: USUAL,
+    };
     let started = |setting: &Setting| tick(setting, NOW, NOW, &limits, &mut Counted::default());
     begin(&setting, "b", "agent", NOW)?;
     move_to(&setting, "t-0001", "later")?;

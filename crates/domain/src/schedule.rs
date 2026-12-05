@@ -1,18 +1,19 @@
 use crate::ago::lease;
 use crate::planning::Turn;
+use crate::policy::Policy;
 use crate::states::TaskState;
 use crate::tidy::messy;
 
 pub const AGENT: &str = "a";
 pub const WORK: &str = "work";
 pub const AFTER: &str = "--";
-pub const MOST_SILENT: usize = 3;
 pub const MOST_HELD: usize = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
     pub workers: usize,
     pub runs: usize,
+    pub policy: Policy,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -56,10 +57,10 @@ pub fn names(picture: &Picture, count: usize) -> Vec<String> {
 
 #[must_use]
 pub fn schedule(picture: &Picture, limits: &Limits) -> Tick {
-    if picture.silent >= MOST_SILENT {
+    if picture.silent >= limits.policy.silent {
         return Tick::Silenced;
     }
-    let tidying = picture.quiet() && messy(picture.messy);
+    let tidying = picture.quiet() && messy(picture.messy, limits.policy.tidy_at);
     let demand = picture.ready
         + usize::from(picture.plannable)
         + usize::from(picture.reviewable)
@@ -99,9 +100,9 @@ pub fn paused(limits: &Limits) -> String {
 }
 
 #[must_use]
-pub fn silenced() -> String {
+pub fn silenced(silent: usize) -> String {
     format!(
-        "stopped: the last {MOST_SILENT} runs ended without one call to Hypha, so their agents did not get their brief \
+        "stopped: the last {silent} runs ended without one call to Hypha, so their agents did not get their brief \
          or could not reach Hypha. Read a run's trace in the view, fix the command (it passes the brief best as \
          {{brief}}), then press Start"
     )

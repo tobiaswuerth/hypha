@@ -1,4 +1,5 @@
 use std::error::Error;
+use std::path::PathBuf;
 
 use hypha_app::{
     ADD, Arguments, CLI_LEASE_SECONDS, Call, Edit, INIT, ORIENT, SHOW, STATUS, Setting, admitted, keep, outside,
@@ -17,6 +18,7 @@ fn project(name: &str) -> Result<Setting, Box<dyn Error>> {
         role: None,
         lease: CLI_LEASE_SECONDS,
         run_end: None,
+        home: PathBuf::new(),
     };
     perform(&INIT, &Call::new(setting.clone(), NOW, 1, Arguments::default()))?;
     Ok(setting)

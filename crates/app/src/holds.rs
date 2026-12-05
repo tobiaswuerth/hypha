@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 
 use hypha_domain::answers::Failure;
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::Policy;
 use hypha_domain::relations::Relation;
 use hypha_domain::schedule::{holding, holds, planning_hold};
 use hypha_domain::statuses::Status;
@@ -12,7 +13,7 @@ use crate::plan::round;
 use crate::states::states;
 use crate::{Arguments, Call, Setting};
 
-pub fn held(setting: &Setting, now: i64) -> Result<Vec<String>, Failure> {
+pub fn held(setting: &Setting, now: i64, policy: &Policy) -> Result<Vec<String>, Failure> {
     let site = find(&setting.directory)?;
     read(&site, |ledger| {
         let goals: BTreeSet<String> = ledger
@@ -26,12 +27,12 @@ pub fn held(setting: &Setting, now: i64) -> Result<Vec<String>, Failure> {
             .filter(|link| goals.contains(&link.target))
             .map(|link| link.source)
             .collect();
-        let states = states(ledger, now)?;
+        let states = states(ledger, now, policy)?;
         let tasks = parts
             .iter()
             .filter_map(|id| states.get(id).and_then(|state| holds(id, state)))
             .collect();
         let call = Call::new(setting.clone(), now, 0, Arguments::default());
-        Ok(holding(tasks, planning_hold(&round(ledger, &call)?, now)))
+        Ok(holding(tasks, planning_hold(&round(ledger, &call, policy)?, now)))
     })
 }

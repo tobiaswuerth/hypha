@@ -35,7 +35,9 @@ projects through `app`.
     live runs (each with the minutes of its role), the recent jobs, `deciding` (for each open question to the human or
     to all: `question`, the decide `runs` that took it up, the `most` it gets and whether the human left it to them as
     `yours`; the nodes carry their `tags`) and the drive (whether agents are started, how many, with which command, what the
-    scheduler last said).
+    scheduler last said) and the `policy`: an array in the order of the policy table, each row a `key` with its `value`,
+    its `default`, its `unit` (`count` or `seconds`), its `meaning` and its `least` and `most`. `/api/do` with the verb
+    `policy` and the arguments `set` or `reset` (lists of strings) changes it.
   - `/api/show` with `folder` and `id`: what `hypha show <id> --provenance` answers.
   - `/api/open` with `folder`: puts the project on the list of projects (the registry file of `Door`); answers the
     project and the list. `/api/forget` takes it off and answers the list.
@@ -59,6 +61,22 @@ projects through `app`.
     project's file and answers like `/api/arrangement`. A layout is accepted when it is `{version: 1, root}` of splits
     (`split` row or column, 2 to 16 children, one positive size for each) and groups (`panels`, an `active` one of them
     and `folded`), every area with a plain `id`, at most 16 deep and 64 areas; anything else is refused with the fix.
+  - `/api/flow` with `folder`: the flow of the project, for the page's flow tab, which fetches it only while it is open
+    (it is no part of `/api/look`). It answers `flow` (`nodes`: `kind`, `id`, `label`, `detail` lines and `limits`;
+    `edges`: `from`, `to`, `label`, `order` and `limits`), `stats` (`jobs`; `roles`: `role`, `runs`, `live`, `endings`
+    as `result` and `count`, `meanSeconds`, `medianSeconds`; `transitions`: `from`, `to`, `count`, `meanGapSeconds`),
+    `policy` (as in `/api/look`), `drive` (`on`, `agents`, `runs`, `spent`, `checkSeconds`, `model`) and `playbooks`
+    (`name`, `default`, `problem`, `policy` as keys to values, `drive` with `agents`, `runs`, `checkSeconds` and
+    `model` or null, `roles` as names). A node `id` is `<kind>:<name>` with the kind `state`, `role`, `action`, `effect`
+    or `rest`. A limit (`key`, `value`, `unit`, `source`, `editable`, `least`, `most`, `meaning`) bounds a node or an
+    edge: edit a `policy` one with `/api/do` and the verb `policy` (`set`), a `drive` one (`agents`, `runs`,
+    `check_seconds`) with the verb `drive` (`agents`, `runs`, `check-seconds`), a `role` one (`minutes`) with
+    `/api/role`; a `fixed` one (the scheduler's beat, which is what `hypha serve --every` set and 0 without a
+    scheduler, the beat of a job, how long a run stays listed, the claim lease) has `editable` false. An edge's `order`
+    numbers the attempts of a job's assignment, 1 first (`otherwise` edges carry that of the last attempt of the
+    state they leave), and is 0 elsewhere. `/api/do` with the verb `playbook` and `export`, `apply` or `default` (and
+    `replace`) saves, applies and defaults the playbooks of the folder beside the registry file.
+    `tests/flowing.json` is what the route answers for the sample project of `tests/contract.rs`, for the page's tests.
   - `/api/quit`: answers, then the view stops.
   A failure answers 422 with its message and code; the folder must be a full path.
 - Every reply closes its connection and forbids caching, sniffing, framing, and scripts or styles from elsewhere.
@@ -72,14 +90,14 @@ projects through `app`.
   `tiles.js` the tree of the layout, without the DOM; `digest.js` turns the lines of a trace into events and the events into
   milestones, also without it.
   `style.css` holds the colors and the basic elements, `shell.css` the layout of the window, `board.css` the map and
-  the lists, `dock.css` the dock; `icon.svg` marks the tab.
+  the lists, `dock.css` the dock, `flow.css` the flow chart; `icon.svg` marks the tab.
 - The page is a command bar and, under it, panels that tile the window and never scroll as a whole, each with its own
   scroll and `overscroll-behavior: contain`. The command bar stays: the projects (a "+" shows the form to open or create
   one), the scheduler's state, its agents at once, its runs spent, Start and Pause, the live status, Save as default,
   Reset layout and Stop. The panels are Needs you, Goals, Agents, Map (with its legend and Tidy on one line over its
-  foot), Knowledge, Runs, Activity, Scheduler (the form for the command, the model and the runs), Roles, Node (the
+  foot), Flow (a tab of the Map's area), Knowledge, Runs, Activity, Scheduler (the form for the command, the model and the runs), Roles, Node (the
   node or id you opened, empty until then, with its close button) and Traces (the dock, folded until the first trace
-  opens). Each is an element with the id of its panel (`needs`, `goals`, `workers`, `map`, `knowledge`, `shifts`,
+  opens). Each is an element with the id of its panel (`needs`, `goals`, `workers`, `map`, `flow`, `knowledge`, `shifts`,
   `activity`, `drive`, `roles`, `detail`, `traces`) that is moved and never rebuilt.
 - The layout is a tree that `tiles.js` decides with pure functions: a split (`row` or `column`, with one size for each
   child, the sizes summing to 1) holds two or more areas, and a group holds panels as tabs, the active one and whether
@@ -108,6 +126,25 @@ projects through `app`.
   (`deciding`) left it open, which its line says; a question to all is listed then too. Decide yourself calls `update`
   with `to` set to `all` and the tag `yours` added to the question's tags, which hands it back to the decide runs for
   one more run, and is offered only before that. `model.js` decides it all from the snapshot.
+- The Flow panel draws the answer of `/api/flow` as a chart. `figures.js` words what the chart shows (a limit as a chip
+  such as `reviews 2` or `plan 10 min`, a time as `3 min 20 s`, a role's runs and endings, a playbook as what it
+  holds), `boxes.js` places the boxes in four columns (states in the order the scheduler tries them, roles, effects,
+  actions) with the rests below them, each column ordered by the mean height of its neighbours in the column before,
+  and gives every limit a seat inside its box, and `lanes.js` joins them: a state to a role is a numbered curve, a
+  write or a call runs right, and an effect returns to the state it causes by a curve that rises above every box and
+  comes in from the left, each in a lane of its own; it also draws the arcs of the follows overlay at the right of the
+  role boxes. None knows the DOM. `flowchart.js` builds the SVG with `el`-style calls: the wires lie under the boxes, a
+  click on a role's name opens its editor in the Roles panel, and a click or Enter on an editable chip opens the editor
+  strip under the bar (a fixed chip is greyed and opens none). `flow.js` draws that strip and the playbook bar,
+  `flowacts.js` fetches and saves: a policy limit is `/api/do` with `policy` and `set`, the agents, runs and check
+  seconds of the scheduler go with `drive`, a role's minutes to `/api/role`, Reset is `policy` with `reset`, and the
+  playbook buttons use `playbook`; after each save the flow is fetched again.
+- The Flow costs nothing while it is hidden: `/api/flow` is asked for only while its tab shows and the window is
+  visible, on the first look after it opens and then at most once in five seconds of the server's time, once more
+  after a save, and never twice at the same time. The chart is built again only when the flow changed; the figures of a
+  role (runs, times, endings, live runs) are drawn again only when they changed, each in its own group, and the
+  follows arcs only when their data or the toggle changed. The live runs come from every look of the project, not from
+  the flow. Its only animation is the pulse of a live run by opacity, off for a reader who prefers reduced motion.
 - The map of a goal flows top down: the start at the top, the target at the bottom, a task one row below the last task
   that blocks it, the tasks of a row side by side and ordered by the mean place of the tasks that block them. A step
   with more tasks than fit across the map body wraps into rows, each further row staggered by half a column, and the
@@ -175,7 +212,8 @@ projects through `app`.
 - The only crate that opens the network, held by `cargo xtask shape`. It reads projects with `app`'s `snapshot` and
   `detail`, which write nothing, so the view never moves an agent's cursor or takes a claim.
 - `tests/contract.rs` holds `page/tests/fixture.json` to what `/api/look` answers for a sample project, with its
-  folder written as `/home/me/shop`; `HYPHA_ACCEPT=1` writes the fixture anew.
+  folder written as `/home/me/shop`, and `tests/flowing.json` to what `/api/flow` answers for it (outside `page/`, whose formatter would rewrite it);
+  `HYPHA_ACCEPT=1` writes the fixtures anew.
 - The page's own tests in `page/tests/` run in Node against a fake window (`fake.js`) and reach every line, branch
   and function of it; `browser.e2e.js` drives the built binary in Chrome or Edge.
 - The view keeps nothing between runs but the layouts: `.hypha/layout.json` of a project (written by

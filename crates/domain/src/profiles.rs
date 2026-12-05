@@ -1,6 +1,7 @@
 use crate::answers::{Code, Failure};
 use crate::drive::words;
 use crate::json::quoted;
+use crate::policy::{Policy, numbered};
 
 mod settling;
 
@@ -24,7 +25,7 @@ pub struct Profile {
     pub rules: &'static [&'static str],
     pub endings: &'static [&'static str],
     pub actions: &'static [&'static str],
-    pub tasks: usize,
+    pub adds: bool,
 }
 
 pub const WORK: Profile = Profile {
@@ -50,7 +51,7 @@ pub const WORK: Profile = Profile {
          must hold before this task can go on>\": it becomes a goal that this task waits on",
     ],
     actions: &["show", "find", "add", "conclude"],
-    tasks: 0,
+    adds: false,
 };
 
 pub const PLAN: Profile = Profile {
@@ -63,7 +64,7 @@ pub const PLAN: Profile = Profile {
         "Plan only: add the next steps as tasks, each with a criterion, and do none of the work yourself.",
         "A task is as much as one worker carries through in one run, as HOW says. Where the way is unknown, make it \
          an experiment: what to try, and which result would tell.",
-        "Add only tasks that can start now, at most three; say with --after which task waits for which. Later rounds \
+        "Add only tasks that can start now, at most {tasks}; say with --after which task waits for which. Later rounds \
          plan on from what these find.",
         "Place each task where it comes from: --from names the findings and tasks that led to it, several when \
          several did, or the goal when it follows from nothing done yet.",
@@ -84,7 +85,7 @@ pub const PLAN: Profile = Profile {
         "cannot plan: hypha add question \"<what only the human can tell>\" --to human",
     ],
     actions: &["show", "find", "add", "update"],
-    tasks: 3,
+    adds: true,
 };
 
 pub const RETHINK: Profile = Profile {
@@ -99,7 +100,7 @@ pub const RETHINK: Profile = Profile {
         "Reached? Mark it: hypha update <goal> --status met. A goal with a check is marked met by Hypha once its \
          check passes: for one, add a finding with what should make the check pass.",
         "Not reached? Say what is missing, name at least three different ways to get there that the settled tasks \
-         did not try, and add the most promising as tasks, at most three, each as much as one worker carries through \
+         did not try, and add the most promising as tasks, at most {tasks}, each as much as one worker carries through \
          in one run, with a criterion, and with --from the findings and tasks that led to it.",
         "Read before you decide: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
          project knows.",
@@ -111,7 +112,7 @@ pub const RETHINK: Profile = Profile {
         "cannot tell: hypha add question \"<what only the human can tell>\" --to human",
     ],
     actions: &["show", "find", "add", "update"],
-    tasks: 3,
+    adds: true,
 };
 
 pub use settling::{DECIDE, REVIEW, TIDY};
@@ -261,7 +262,7 @@ pub fn barred(role: &Role, verb: &str) -> Failure {
 }
 
 #[must_use]
-pub fn brief(role: &Role, name: &str, matter: &str) -> String {
+pub fn brief(role: &Role, policy: &Policy, name: &str, matter: &str) -> String {
     format!(
         "You are {name}. Hypha started you for one job on this project, and this brief is all you start with: nothing \
          from earlier runs carries over. What you record in Hypha is your result; nobody reads your chat. You have {} \
@@ -272,7 +273,7 @@ pub fn brief(role: &Role, name: &str, matter: &str) -> String {
         role.actions.join(", "),
         role.profile.heading,
         matter.trim_end(),
-        role.prompt
+        numbered(&role.prompt, policy)
     )
 }
 

@@ -5,11 +5,9 @@ use crate::render::jobs::leftovers;
 use crate::values::{Checkpoint, Node};
 use crate::work::Ending;
 
-pub const MOST_OBSTACLES: usize = 2;
-
 #[must_use]
-pub const fn exhausted(depth: usize, made: usize) -> bool {
-    depth + made >= MOST_OBSTACLES
+pub const fn exhausted(depth: usize, made: usize, most: usize) -> bool {
+    depth + made >= most
 }
 
 #[must_use]

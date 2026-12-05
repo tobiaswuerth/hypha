@@ -10,7 +10,7 @@ use hypha_store::{Filter, find, read, write};
 use super::{ADDED, Act, kept, order, task, worker};
 use crate::common::{NOW, named, project, seed};
 
-fn goal_with_task(setting: &Setting) -> Result<(), Box<dyn Error>> {
+pub(super) fn goal_with_task(setting: &Setting) -> Result<(), Box<dyn Error>> {
     let goal = Node {
         criterion: "imports take under a second".to_owned(),
         body: "The importer reads ten tables from a folder.".to_owned(),

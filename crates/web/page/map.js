@@ -1,4 +1,4 @@
-import { dress, element, empty, icon, unchanged } from './draw.js';
+import { element, empty, icon, shape, unchanged } from './draw.js';
 import { chart, marked, room, TASK } from './graph.js';
 import { aims, holders } from './model.js';
 
@@ -8,10 +8,7 @@ import { aims, holders } from './model.js';
 /** @typedef {import('./types.js').Place} Place */
 /** @typedef {import('./graph.js').Spot} Spot */
 /** @typedef {import('./graph.js').Wire} Wire */
-/** @typedef {import('./draw.js').Props} Props */
-/** @typedef {import('./draw.js').Child} Child */
 
-const SVG = 'http://www.w3.org/2000/svg';
 const PLACES = 'hypha.places:';
 const ZOOM_IN = 0.85;
 const ZOOM_OUT = 1.18;
@@ -24,16 +21,6 @@ const RING = { class: 'ring', x: '-90', y: '-36', width: '180', height: '72', rx
 const BADGE_AT = { x: '62', y: '-29' };
 const NO_GOAL =
   'No goal yet: add one under Goals, saying what to reach, how to tell that it is reached and where the project stands, then press Start.';
-
-/**
- * @param {Document} document
- * @param {string} tag
- * @param {Props} props
- * @param {...(Child | Child[])} children
- */
-function shape(document, tag, props, ...children) {
-  return dress(document.createElementNS(SVG, tag), props, children);
-}
 
 /**
  * @param {Storage} storage

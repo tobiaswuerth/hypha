@@ -1,6 +1,7 @@
 mod cycles;
 mod deciding;
 mod lost;
+mod policy;
 mod proofs;
 mod rounds;
 mod standing;
@@ -13,6 +14,7 @@ use std::path::{Path, PathBuf};
 
 use hypha_app::{Arguments, Call, Check, Checked, DRIVE, Setting, Starter, UPDATE, perform};
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::USUAL;
 use hypha_domain::schedule::{Limits, Tick};
 use hypha_domain::values::{Job, Node};
 use hypha_store::{find, write};
@@ -20,7 +22,11 @@ use hypha_store::{find, write};
 use crate::common::seed;
 
 fn limits(workers: usize, runs: usize) -> Limits {
-    Limits { workers, runs }
+    Limits {
+        workers,
+        runs,
+        policy: USUAL,
+    }
 }
 
 fn start(names: &[&str]) -> Tick {

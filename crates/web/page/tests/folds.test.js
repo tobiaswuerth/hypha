@@ -23,13 +23,13 @@ test('the usual layout has six areas, one of them the folded traces, and every p
     'Needs you',
     'Goals',
     'Agents',
-    'Map',
+    'Map+Flow',
     'Knowledge+Runs+Activity+Scheduler+Roles+Node',
     'Traces',
   ]);
   assert.deepEqual(folded(page.window), [false, false, false, false, false, true]);
   const placed = all(page.window, '.group-panels > .panel').length;
-  assert.equal(placed, 11);
+  assert.equal(placed, 12);
   assert.equal(needed(page.window, '#shelf').children.length, 0);
 });
 

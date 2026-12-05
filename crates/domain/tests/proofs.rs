@@ -1,13 +1,13 @@
 use hypha_domain::answers::Code;
-use hypha_domain::proofs::{
-    MOST_COMMAND_CHARS, MOST_SAID_CHARS, PROOF_SECONDS, Proof, command, due, failed_since, outcome, started,
-};
+use hypha_domain::proofs::{MOST_COMMAND_CHARS, MOST_SAID_CHARS, Proof, command, due, failed_since, outcome, started};
 use hypha_domain::render::proofs::{failed, held_back, met, not_a_goal, only_human, set, told};
+
+const EVERY: i64 = 60;
 
 #[test]
 fn a_check_runs_when_set_and_again_once_something_changed_and_a_minute_passed() {
     let fresh = Proof::new("g-0001", "cargo test");
-    assert!(due(&fresh, 5, 1_000));
+    assert!(due(&fresh, 5, 1_000, EVERY));
     let begun = Proof {
         seq: 5,
         at: 1_000,
@@ -19,11 +19,16 @@ fn a_check_runs_when_set_and_again_once_something_changed_and_a_minute_passed() 
         ..begun.clone()
     };
     assert!(!started(&run));
-    assert!(!due(&run, 5, 9_000));
-    assert!(!due(&run, 6, 1_000 + PROOF_SECONDS - 1));
-    assert!(due(&run, 6, 1_000 + PROOF_SECONDS));
-    assert!(!due(&begun, 5, 1_000 + PROOF_SECONDS - 1));
-    assert!(due(&begun, 5, 1_000 + PROOF_SECONDS));
+    assert!(!due(&run, 5, 9_000, EVERY));
+    assert!(!due(&run, 6, 1_000 + EVERY - 1, EVERY));
+    assert!(due(&run, 6, 1_000 + EVERY, EVERY));
+    assert!(!due(&begun, 5, 1_000 + EVERY - 1, EVERY));
+    assert!(due(&begun, 5, 1_000 + EVERY, EVERY));
+    assert!(
+        due(&run, 6, 1_000 + 10, 10),
+        "the policy asks for a check every ten seconds"
+    );
+    assert!(!due(&run, 6, 1_000 + 10, 11));
 }
 
 #[test]
