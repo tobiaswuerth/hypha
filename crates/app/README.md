@@ -65,7 +65,8 @@ from or held to.
   one when an open goal has tasks and all are settled. When the name holds nothing, no command starts and the answer
   says why. It writes the brief and the tools file, fills the command (the order's, else the project's), starts it
   with a trace, watches it and settles the job: a task that its agent ended stays as the agent left it, a task still
-  claimed is handed back through ``conclude --release`` with a checkpoint; a review counts the verified and
+  claimed is handed back through ``conclude --release`` with a checkpoint, run in the store and not as a call of the
+  agent, so that it neither counts as one nor shows as the agent's last call; a review counts the verified and
   retracted findings of the name; a planning round counts the nodes added and the statuses changed and closes the
   planning lease at the planner's own last change. The brief and tools files go once the job is settled. Each job is
   kept in the store from its assignment (``start_job``) and closed with how the command ended and what the run yielded

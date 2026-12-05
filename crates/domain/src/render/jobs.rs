@@ -36,7 +36,9 @@ pub fn settled(name: &str, id: &str, yielded: Yield) -> String {
         Yield::Concluded => format!("{name} concluded {id}\n"),
         Yield::Dropped => format!("{name} dropped {id}\n"),
         Yield::Nothing => format!("{name} left {id} without a result: it is handed back with a checkpoint\n"),
-        Yield::Silent => format!("{name} never called Hypha, so {id} goes back as it was: its trace says why\n"),
+        Yield::Silent => {
+            format!("{name} never called Hypha, so the run does not count against {id}: its trace says why\n")
+        }
         Yield::Returned | Yield::Planned | Yield::Unplanned | Yield::Reviewed | Yield::Unreviewed => {
             format!("{name} handed {id} back\n")
         }
