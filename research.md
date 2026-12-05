@@ -187,7 +187,8 @@ plan-and-execute. [doi:10.18653/v1/2024.findings-naacl.264](https://doi.org/10.1
 
 **Hypha:** a planner makes each task as much as one worker carries through in one run, and splits only what a run
 left unfinished: such a task goes to the planner instead of the next worker, and waits on its parts, then is ready
-again to check its own criterion. Workers split nothing themselves.
+again to check its own criterion. A task the planner leaves whole goes to a worker again once that round ends.
+Workers split nothing themselves.
 
 ### Towards a science of scaling agent systems (Kim et al., 2025)
 

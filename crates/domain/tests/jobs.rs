@@ -135,14 +135,14 @@ fn a_task_whose_last_run_left_it_unfinished_waits_for_parts_that_came_after_that
         },
         running,
     ];
-    assert!(unfinished("t-0001", &failed, &[]));
-    assert!(unfinished("t-0001", &failed, &[made(159)]));
-    assert!(!unfinished("t-0001", &failed, &[made(159), made(160)]));
+    assert!(unfinished("t-0001", &failed, &[], &[]));
+    assert!(unfinished("t-0001", &failed, &[made(159)], &[]));
+    assert!(!unfinished("t-0001", &failed, &[made(159), made(160)], &[]));
     let returned = [Job {
         n: 1,
         ..job("t-0001", Yield::Returned)
     }];
-    assert!(unfinished("t-0001", &returned, &[]));
+    assert!(unfinished("t-0001", &returned, &[], &[]));
     let finished = [
         Job {
             n: 1,
@@ -153,8 +153,49 @@ fn a_task_whose_last_run_left_it_unfinished_waits_for_parts_that_came_after_that
             ..job("t-0001", Yield::Concluded)
         },
     ];
-    assert!(!unfinished("t-0001", &finished, &[]));
-    assert!(!unfinished("t-0002", &failed, &[]));
+    assert!(!unfinished("t-0001", &finished, &[], &[]));
+    assert!(!unfinished("t-0002", &failed, &[], &[]));
+}
+
+#[test]
+fn a_task_left_unfinished_waits_only_until_a_planning_or_rethinking_round_that_saw_it_has_ended() {
+    let returned = [Job {
+        n: 1,
+        ..job("t-0001", Yield::Returned)
+    }];
+    let round = |started_at: i64, ended_at: i64, result: Yield| Job {
+        n: 2,
+        profile: "plan".to_owned(),
+        node: String::new(),
+        started_at,
+        ended_at,
+        ..job("", result)
+    };
+    assert!(!unfinished(
+        "t-0001",
+        &returned,
+        &[],
+        &[round(160, 190, Yield::Unplanned)]
+    ));
+    assert!(!unfinished(
+        "t-0001",
+        &returned,
+        &[],
+        &[round(170, 190, Yield::Planned)]
+    ));
+    assert!(unfinished("t-0001", &returned, &[], &[round(150, 190, Yield::Planned)]));
+    assert!(unfinished("t-0001", &returned, &[], &[round(170, 0, Yield::Planned)]));
+    assert!(unfinished("t-0001", &returned, &[], &[round(170, 190, Yield::Silent)]));
+    let rethought = Job {
+        profile: "rethink".to_owned(),
+        ..round(170, 190, Yield::Planned)
+    };
+    assert!(!unfinished("t-0001", &returned, &[], &[rethought]));
+    let earlier = Job {
+        n: 0,
+        ..round(160, 160, Yield::Unplanned)
+    };
+    assert!(unfinished("t-0001", &returned, &[], &[earlier]));
 }
 
 #[test]

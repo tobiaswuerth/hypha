@@ -147,7 +147,8 @@ keeps what the command writes in `.hypha/runs/<number>.log`, and settles the job
 agent concluded or handed back stays as the agent left it, and one it left without a result goes back open with a
 checkpoint that says how the run ended. A run has the minutes of its role: every answer from Hypha says how much time
 is left and, once a fifth is left, to end now; when the time is up, Hypha ends the command. A task that a run left
-unfinished goes to no other worker until the planner has split it into parts or dropped it. A run whose agent never
+unfinished goes to no other worker until a planning round has seen it: the planner splits it into parts, drops it,
+or leaves it whole, and then a worker tries it again. A run whose agent never
 called Hypha failed to start rather than at its task: its task goes back as it was, and after three such runs in a
 row the scheduler stops starting agents and says what to check. After every second run
 that leaves a task open, handed back or not, the task waits on a question to you that says what those runs left as the

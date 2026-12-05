@@ -88,9 +88,10 @@ from or held to.
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain
   render them. When it hears the delta, it acknowledges the hints to the actor that `HINTS` lists (domain `listed`).
 - A task is held by its unsettled blockers and by its unsettled parts (tasks `part_of` it): `candidates`, `blocked`
-  and `holders_of` read both. A task a run left unfinished (domain `unfinished`, `left_unfinished`) is no candidate:
-  the planner's agenda lists it under `UNFINISHED` with what the last checkpoint left, and a handed-back task is news
-  that starts a planning round. Nor is a task while a work run on it lives (domain `in_run`, over the store's live
+  and `holders_of` read both. A task a run left unfinished (domain `unfinished`, `left_unfinished`) is no candidate
+  until a planning round that started after that run has ended (the store's jobs without a node): the planner's
+  agenda lists it under `UNFINISHED` with what the last checkpoint left, and a handed-back task is news that starts a
+  planning round. Nor is a task while a work run on it lives (domain `in_run`, over the store's live
   runs): an agent that hands its task back while its command still runs keeps it from others until the run settles.
 - `next` lists the ranked ready tasks, filtered by area. With `claim` and no area, an open goal with no open task
   (domain `unplanned`) is planned first when the planning turn is free for the actor (`due`), and the answer counts

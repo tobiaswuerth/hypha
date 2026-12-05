@@ -61,7 +61,8 @@ pub const PLAN: Profile = Profile {
          an experiment: what to try, and which result would tell.",
         "Add only tasks that can start now, at most three; say with --after which task waits for which. Later rounds \
          plan on from what these find.",
-        "An UNFINISHED task did not fit one run: split what remains into parts with --parent <task>, or drop it.",
+        "An UNFINISHED task did not fit one run: split what remains into parts with --parent <task>, drop it, or leave \
+         it whole to have a worker try it again once this round ends.",
         "Read before you plan: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
          project knows.",
         "Claim no task: Hypha hands the tasks to workers.",
