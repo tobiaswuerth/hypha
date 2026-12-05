@@ -4,7 +4,7 @@ use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::render::jobs::under_review;
 use hypha_domain::statuses::Status;
-use hypha_domain::values::Node;
+use hypha_domain::values::{Job, Node};
 use hypha_store::Ledger;
 
 use crate::graph::{inward, of_kind, outward};
@@ -20,24 +20,34 @@ pub struct Pending {
 pub fn pending(ledger: &Ledger<'_>, now: i64) -> Result<Option<Pending>, Failure> {
     let live = live(ledger, now)?;
     for finding in ledger.nodes(&of_kind(Kind::Finding, Some(Status::Stated)))? {
-        for task in settled(ledger, &finding)? {
-            if !awaits_review(&finding, &ledger.jobs_of(&task.id)?, &live) {
-                continue;
-            }
-            let mut findings = inward(ledger, &task.id, Relation::DerivedFrom)?;
-            findings.retain(|each| each.kind == Kind::Finding && each.status == Status::Stated);
-            return Ok(Some(Pending { task, findings }));
+        let tasks = settled(ledger, &finding)?;
+        let Some(task) = tasks.first().cloned() else {
+            continue;
+        };
+        if !awaits_review(&finding, &jobs(ledger, &tasks)?, &live) {
+            continue;
         }
+        let mut findings = inward(ledger, &task.id, Relation::DerivedFrom)?;
+        findings.retain(|each| each.kind == Kind::Finding && each.status == Status::Stated);
+        return Ok(Some(Pending { task, findings }));
     }
     Ok(None)
 }
 
 pub fn reviewed(ledger: &Ledger<'_>, finding: &Node, live: &[String]) -> Result<Option<usize>, Failure> {
-    let mut counts = Vec::new();
-    for task in settled(ledger, finding)? {
-        counts.push(reviews(finding, &ledger.jobs_of(&task.id)?, live));
+    let tasks = settled(ledger, finding)?;
+    if tasks.is_empty() {
+        return Ok(None);
     }
-    Ok(counts.into_iter().min())
+    Ok(Some(reviews(finding, &jobs(ledger, &tasks)?, live)))
+}
+
+fn jobs(ledger: &Ledger<'_>, tasks: &[Node]) -> Result<Vec<Job>, Failure> {
+    let mut all = Vec::new();
+    for task in tasks {
+        all.extend(ledger.jobs_of(&task.id)?);
+    }
+    Ok(all)
 }
 
 pub fn matter(ledger: &Ledger<'_>, pending: &Pending, now: i64) -> Result<String, Failure> {
