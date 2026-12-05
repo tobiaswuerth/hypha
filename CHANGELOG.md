@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The target of a goal floats below its plan while the goal is open; once it is met, wires run into it only from the
+  done tasks that no other done task follows from.
+
 ## 0.4.0 - 2026-12-05
 
 - A planner places each task it adds where it comes from: `--from` names the findings and tasks that led to it,
