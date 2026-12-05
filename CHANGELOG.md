@@ -6,6 +6,9 @@ What changed for users, newest first.
 
 - A trace shows what an agent got back once: a harness that writes a copy of each result, or of a call's input,
   next to it no longer doubles the line, and a call's input no longer shows as something the agent said.
+- Needs you scrolls with the rest of the sidebar instead of staying pinned above it.
+- The dock of traces has a Close all button that closes every open trace.
+- Each panel of the sidebar folds and unfolds on a click of its heading, and Hypha remembers which are folded.
 - While a project is driven, its reviewers verify the findings of settled tasks themselves: a finding goes back to a
   reviewer until it is verified or retracted, also when a review ran out of time or left it open, and Needs you asks
   you to verify one only after two reviews left it open, saying so. A project nobody drives still lists such findings

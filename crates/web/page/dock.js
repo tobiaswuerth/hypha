@@ -315,6 +315,9 @@ export function listenDock(view) {
   const { document, state, host } = view;
   const [dock, grip] = [element(document, 'dock'), element(document, 'dock-grip')];
   const keep = () => host.localStorage.setItem(KEPT, String(state.dock));
+  element(document, 'dock-all').addEventListener('click', () =>
+    Promise.all(state.panes.map((pane) => view.acts.trace(pane.run))),
+  );
   grip.addEventListener('mousedown', (event) => {
     state.sizing = { y: event.clientY, height: dock.offsetHeight };
     event.preventDefault();

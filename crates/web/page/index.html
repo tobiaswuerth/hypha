@@ -43,8 +43,8 @@
     <section id="knowledge"><h2>Knowledge</h2><div class="body" id="knowledge-body"></div></section>
   </div>
   <div class="side">
-    <section id="needs">
-      <h2>Needs you</h2>
+    <details id="needs" class="fold" open>
+      <summary><h2>Needs you</h2></summary>
       <div class="body" id="needs-body"></div>
       <form id="answering" class="stacked" autocomplete="off" hidden>
         <strong id="asked" class="grow"></strong>
@@ -59,11 +59,17 @@
           <button type="button" id="unask">Cancel</button>
         </span>
       </form>
-    </section>
-    <section id="workers"><h2>Agents</h2><div class="body" id="agents-body"></div></section>
-    <section id="shifts"><h2>Runs</h2><div class="body" id="runs-body"></div></section>
-    <section id="goals">
-      <h2>Goals</h2>
+    </details>
+    <details id="workers" class="fold" open>
+      <summary><h2>Agents</h2></summary>
+      <div class="body" id="agents-body"></div>
+    </details>
+    <details id="shifts" class="fold" open>
+      <summary><h2>Runs</h2></summary>
+      <div class="body" id="runs-body"></div>
+    </details>
+    <details id="goals" class="fold" open>
+      <summary><h2>Goals</h2></summary>
       <div class="body" id="goals-body"></div>
       <details id="goaling-fold" class="inner">
         <summary>Add a goal</summary>
@@ -81,7 +87,7 @@
           <span class="buttons"><button type="submit">Add the goal</button></span>
         </form>
       </details>
-    </section>
+    </details>
     <details id="drive" class="fold" open>
       <summary><h2>Scheduler</h2><span id="drive-state" class="small muted"></span></summary>
       <div class="body" id="drive-body"></div>
@@ -138,7 +144,10 @@
         </span>
       </form>
     </details>
-    <section id="activity"><h2>Activity</h2><div class="body" id="activity-body"></div></section>
+    <details id="activity" class="fold" open>
+      <summary><h2>Activity</h2></summary>
+      <div class="body" id="activity-body"></div>
+    </details>
   </div>
 </main>
 <aside id="detail" hidden>
@@ -150,7 +159,10 @@
 </aside>
 </div>
 <section id="dock" aria-label="Traces" hidden>
-  <button type="button" id="dock-grip" title="Drag to resize, or use the up and down arrow keys" aria-label="Resize the traces"></button>
+  <div id="dock-bar">
+    <button type="button" id="dock-grip" title="Drag to resize, or use the up and down arrow keys" aria-label="Resize the traces"></button>
+    <button type="button" id="dock-all" title="Close every open trace">Close all</button>
+  </div>
   <div id="panes"></div>
 </section>
 </body>

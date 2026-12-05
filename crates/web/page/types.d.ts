@@ -238,6 +238,7 @@ export interface State {
   goal: string;
   filled: boolean;
   folded: boolean;
+  folds: Record<string, boolean>;
   roles: Role[];
   role: string;
   asking: string;
