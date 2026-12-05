@@ -64,7 +64,7 @@ fn a_manual_move_is_logged_with_its_reason_and_the_rest_name_their_verb() -> Res
         first(act(&UPDATE, &call, to("g-0001", "bogus"))),
         Some((
             Code::Argument,
-            "a goal has no status bogus: use one of open, met, dropped".to_owned()
+            "a goal has no status bogus: use one of open, met, dropped, later".to_owned()
         ))
     );
     let reasoned = act(

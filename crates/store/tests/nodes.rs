@@ -61,7 +61,7 @@ fn every_kind_in_every_status_reads_back_as_it_was_written() -> Result<(), Box<d
             Ok(())
         })
     })?;
-    assert_eq!(written.len(), 25);
+    assert_eq!(written.len(), 27);
     for node in &written {
         assert_eq!(read(&site, |ledger| ledger.node(&node.id))?.as_ref(), Some(node));
     }

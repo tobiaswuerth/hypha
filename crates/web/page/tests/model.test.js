@@ -86,7 +86,7 @@ test('a kind reads in its plural', () => {
 });
 
 test('a status reads as settled, holding or in work', () => {
-  assert.deepEqual(['done', 'verified', 'open'].map(tone), ['settled', 'ready', 'working']);
+  assert.deepEqual(['done', 'verified', 'open', 'later'].map(tone), ['settled', 'ready', 'working', 'later']);
 });
 
 test('a folder is named by its last part', () => {
@@ -216,6 +216,7 @@ test('a task stands in the lane its status and blockers give', () => {
   const blocked = new Set(['t-z88t']);
   const lanes = ['t-cvzs', 't-wy7d', 't-z88t', 't-tdsh'].map((id) => lane(node(sample, id), blocked));
   assert.deepEqual(lanes, ['settled', 'working', 'blocked', 'ready']);
+  assert.equal(lane({ ...node(sample, 't-tdsh'), status: 'later' }, blocked), 'later');
 });
 
 test('a card says who holds the task, what it waits on, its priority and its area', () => {

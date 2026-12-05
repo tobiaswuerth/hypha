@@ -92,7 +92,8 @@ from or held to.
   ``Start`` has the ``Starter`` run
   ``hypha work a<N>`` in the project's folder, saying who started and who did not; what it said is kept in the
   settings (``said``, ``said_at``). ``tick`` reads the live runs, the ready tasks (``candidates`` leaves out a
-  moot one, domain ``tidy::moot``: open, and part only of goals that are met or dropped), whether a review is pending, whether
+  moot one, domain ``tidy::moot``: open, and part only of goals that are met or dropped, and a parked one, domain
+  ``tidy::parked``: part of a later goal; a later task is no candidate either), whether a review is pending, whether
   planning is due (``plannable``: a goal without an open task, or, with nothing ready, no review pending and no run
   live, news since the last round: a change that prompts planning, or a goal's check that failed after the round
   ended, domain ``failed_since``), the items to tidy (``tidy::items``, counted only while nothing else is due and
@@ -113,7 +114,7 @@ from or held to.
   since the claim, questions to the actor, active hints, open goals with their tasks, live claims of others with
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain
   render them. When it hears the delta, it acknowledges the hints to the actor that `HINTS` lists (domain `listed`).
-- A task is held by its unsettled blockers and by its unsettled parts (tasks `part_of` it): `candidates`, `blocked`
+- A task is held by its unsettled blockers and by its unsettled parts (tasks `part_of` it, a later one too): `candidates`, `blocked`
   and `holders_of` read both. A task a run left unfinished (domain `unfinished`, `left_unfinished`) is no candidate
   until a planning round that started after that run has ended (the store's jobs without a node): the planner's
   agenda lists it under `UNFINISHED` with what the last checkpoint left, and a handed-back task is news that starts a

@@ -4,7 +4,7 @@ use hypha_domain::profiles::TIDY;
 use hypha_domain::relations::Relation;
 use hypha_domain::render::tidy::{MOST_LISTED, matter};
 use hypha_domain::statuses::Status;
-use hypha_domain::tidy::{MOST_TIDIED, Mess, TIDY_AT, changed, duplicates, mess, messy, moot, tidies};
+use hypha_domain::tidy::{MOST_TIDIED, Mess, TIDY_AT, changed, duplicates, mess, messy, moot, parked, tidies};
 use hypha_domain::values::{Job, Link, Node, Operation};
 
 fn finding(id: &str, status: Status, area: &str) -> Node {
@@ -123,6 +123,33 @@ fn an_open_task_of_a_goal_that_is_met_or_dropped_is_moot() {
         Link::new("t-0007", Relation::Blocks, "g-0001"),
     ];
     assert_eq!(names(&moot(&nodes, &parts)), ["t-0001", "t-0002"]);
+}
+
+#[test]
+fn an_open_task_of_a_later_goal_is_parked_with_it_and_never_moot() {
+    let nodes = [
+        step("g-0001", Kind::Goal, Status::Later),
+        step("g-0002", Kind::Goal, Status::Open),
+        step("g-0003", Kind::Goal, Status::Met),
+        step("t-0001", Kind::Task, Status::Open),
+        step("t-0002", Kind::Task, Status::Open),
+        step("t-0003", Kind::Task, Status::Open),
+        step("t-0004", Kind::Task, Status::Done),
+        step("t-0005", Kind::Task, Status::Open),
+        step("t-0006", Kind::Task, Status::Open),
+    ];
+    let parts = [
+        Link::new("t-0001", Relation::PartOf, "g-0001"),
+        Link::new("t-0002", Relation::PartOf, "g-0001"),
+        Link::new("t-0002", Relation::PartOf, "g-0002"),
+        Link::new("t-0003", Relation::PartOf, "g-0001"),
+        Link::new("t-0003", Relation::PartOf, "g-0003"),
+        Link::new("t-0004", Relation::PartOf, "g-0001"),
+        Link::new("t-0005", Relation::PartOf, "g-0003"),
+        Link::new("t-0006", Relation::PartOf, "t-0001"),
+    ];
+    assert_eq!(names(&parked(&nodes, &parts)), ["t-0001", "t-0003"]);
+    assert_eq!(names(&moot(&nodes, &parts)), ["t-0005"]);
 }
 
 #[test]

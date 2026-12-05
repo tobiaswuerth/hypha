@@ -227,6 +227,14 @@ marker path {
   color: var(--blocked);
 }
 
+.spot.later {
+  color: var(--muted);
+}
+
+.spot.later rect {
+  stroke-dasharray: 5 3;
+}
+
 .spot.target circle {
   stroke-width: 5;
 }

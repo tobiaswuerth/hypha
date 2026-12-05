@@ -22,9 +22,10 @@ pub enum Status {
     Acknowledged,
     Expired,
     Current,
+    Later,
 }
 
-pub const STATUSES: [Status; 16] = [
+pub const STATUSES: [Status; 17] = [
     Status::Open,
     Status::Met,
     Status::Dropped,
@@ -41,6 +42,7 @@ pub const STATUSES: [Status; 16] = [
     Status::Acknowledged,
     Status::Expired,
     Status::Current,
+    Status::Later,
 ];
 
 impl Status {
@@ -63,6 +65,7 @@ impl Status {
             Self::Acknowledged => "acknowledged",
             Self::Expired => "expired",
             Self::Current => "current",
+            Self::Later => "later",
         }
     }
 
@@ -121,14 +124,18 @@ pub enum Transition {
     Freeing,
 }
 
-pub const TRANSITIONS: [(Kind, Status, Status); 23] = [
+pub const TRANSITIONS: [(Kind, Status, Status); 27] = [
     (Kind::Goal, Status::Open, Status::Met),
     (Kind::Goal, Status::Met, Status::Open),
     (Kind::Goal, Status::Open, Status::Dropped),
     (Kind::Goal, Status::Dropped, Status::Open),
+    (Kind::Goal, Status::Open, Status::Later),
+    (Kind::Goal, Status::Later, Status::Open),
     (Kind::Task, Status::Open, Status::Dropped),
     (Kind::Task, Status::Dropped, Status::Open),
     (Kind::Task, Status::Done, Status::Open),
+    (Kind::Task, Status::Open, Status::Later),
+    (Kind::Task, Status::Later, Status::Open),
     (Kind::Question, Status::Open, Status::Answered),
     (Kind::Question, Status::Answered, Status::Open),
     (Kind::Question, Status::Open, Status::Dropped),

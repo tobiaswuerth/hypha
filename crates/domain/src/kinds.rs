@@ -83,8 +83,14 @@ impl Kind {
     #[must_use]
     pub const fn statuses(self) -> &'static [Status] {
         match self {
-            Self::Goal => &[Status::Open, Status::Met, Status::Dropped],
-            Self::Task => &[Status::Open, Status::Claimed, Status::Done, Status::Dropped],
+            Self::Goal => &[Status::Open, Status::Met, Status::Dropped, Status::Later],
+            Self::Task => &[
+                Status::Open,
+                Status::Claimed,
+                Status::Done,
+                Status::Dropped,
+                Status::Later,
+            ],
             Self::Question => &[Status::Open, Status::Answered, Status::Dropped],
             Self::Hypothesis => &[Status::Open, Status::Supported, Status::Refuted, Status::Dropped],
             Self::Finding => &[Status::Stated, Status::Verified, Status::Superseded, Status::Retracted],

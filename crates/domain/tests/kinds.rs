@@ -22,10 +22,16 @@ fn every_kind_has_its_name_and_prefix() {
 #[test]
 fn every_kind_has_its_statuses_and_starts_at_the_first() {
     let expected: [(Kind, &[Status]); 8] = [
-        (Kind::Goal, &[Status::Open, Status::Met, Status::Dropped]),
+        (Kind::Goal, &[Status::Open, Status::Met, Status::Dropped, Status::Later]),
         (
             Kind::Task,
-            &[Status::Open, Status::Claimed, Status::Done, Status::Dropped],
+            &[
+                Status::Open,
+                Status::Claimed,
+                Status::Done,
+                Status::Dropped,
+                Status::Later,
+            ],
         ),
         (Kind::Question, &[Status::Open, Status::Answered, Status::Dropped]),
         (

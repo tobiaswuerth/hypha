@@ -7,7 +7,7 @@ use hypha_domain::ranking::{Candidate, rank, ready};
 use hypha_domain::relations::Relation;
 use hypha_domain::render::agenda::Blocked;
 use hypha_domain::statuses::Status;
-use hypha_domain::tidy::moot;
+use hypha_domain::tidy::{moot, parked};
 use hypha_domain::values::{Link, Node};
 use hypha_store::{Filter, Ledger};
 
@@ -26,7 +26,7 @@ pub fn candidates(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Cand
     let claimed = ledger.nodes(&tasks(Status::Claimed))?;
     let blocks = ledger.blocks()?;
     let parts = ledger.links_by(Relation::PartOf)?;
-    let unsettled: Vec<Node> = open.iter().chain(&claimed).cloned().collect();
+    let unsettled = unsettled(ledger, &open, &claimed)?;
     let mooted = mooted(ledger, &open, &parts)?;
     let blockers = holders(&blocks, &parts, &unsettled);
     let unblocking = unblocking(&blocks, &open);
@@ -52,10 +52,16 @@ pub fn candidates(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Cand
     Ok(rank(candidates, now))
 }
 
+fn unsettled(ledger: &Ledger<'_>, open: &[Node], claimed: &[Node]) -> Result<Vec<Node>, Failure> {
+    let later = ledger.nodes(&tasks(Status::Later))?;
+    Ok(open.iter().chain(claimed).chain(&later).cloned().collect())
+}
+
 fn mooted(ledger: &Ledger<'_>, open: &[Node], parts: &[Link]) -> Result<BTreeSet<String>, Failure> {
     let mut nodes = ledger.nodes(&of_kind(Kind::Goal, None))?;
     nodes.extend(open.iter().cloned());
-    Ok(moot(&nodes, parts).into_iter().map(|task| task.id).collect())
+    let idle = moot(&nodes, parts).into_iter().chain(parked(&nodes, parts));
+    Ok(idle.map(|task| task.id).collect())
 }
 
 fn withheld(ledger: &Ledger<'_>, task: &str, live: &[String]) -> Result<bool, Failure> {
@@ -117,11 +123,8 @@ pub fn blocked(ledger: &Ledger<'_>) -> Result<Vec<Blocked>, Failure> {
     let blocks = ledger.blocks()?;
     let parts = ledger.links_by(Relation::PartOf)?;
     let open = ledger.nodes(&tasks(Status::Open))?;
-    let unsettled: Vec<Node> = open
-        .iter()
-        .cloned()
-        .chain(ledger.nodes(&tasks(Status::Claimed))?)
-        .collect();
+    let claimed = ledger.nodes(&tasks(Status::Claimed))?;
+    let unsettled = unsettled(ledger, &open, &claimed)?;
     let blockers = holders(&blocks, &parts, &unsettled);
     let mut blocked = Vec::new();
     for task in open {

@@ -4,6 +4,11 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A task or goal can wait as `later`: `hypha update <id> --status later` parks it, and `--status open` takes it up
+  again. A later task is not ready and no worker is started for it, the tasks of a later goal are not ready, and a
+  goal whose tasks are all settled or later is planned again. A planner sees what waits under `LATER`, with the goals
+  each task serves, and takes up the one that serves an open goal best when nothing is ready.
+
 - A tidy run keeps the graph clean when it gets messy: once five items are to tidy, nothing else is due and nothing
   runs, an agent merges findings of one area that say the same into one that keeps their evidence, drops the open
   tasks of a goal that is met or dropped and settles the nodes that current nodes both support and oppose, then rests

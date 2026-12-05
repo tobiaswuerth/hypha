@@ -101,6 +101,9 @@ export function tone(status) {
   if (CLOSED.includes(status)) {
     return 'settled';
   }
+  if (status === 'later') {
+    return 'later';
+  }
   return HELD.includes(status) ? 'ready' : 'working';
 }
 
@@ -262,6 +265,9 @@ export function lane(task, blocked) {
   }
   if (task.status === 'claimed') {
     return 'working';
+  }
+  if (task.status === 'later') {
+    return 'later';
   }
   return blocked.has(task.id) ? 'blocked' : 'ready';
 }

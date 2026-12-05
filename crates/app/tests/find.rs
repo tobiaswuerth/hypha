@@ -193,7 +193,7 @@ fn a_status_no_node_or_kind_has_is_refused() -> Result<(), Box<dyn Error>> {
     assert_eq!(
         lacking.map(|failure| failure.message.lines().next().map(str::to_owned)),
         Some(Some(
-            "a goal has no status claimed: use one of open, met, dropped".to_owned()
+            "a goal has no status claimed: use one of open, met, dropped, later".to_owned()
         ))
     );
     let area = act(&FIND, &call, by("area", "in gest")).err();

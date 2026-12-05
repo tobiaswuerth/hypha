@@ -17,7 +17,7 @@ use hypha_domain::render::tidy::matter as tidy_matter;
 use hypha_domain::statuses::Status;
 use hypha_domain::tidy::tidies;
 use hypha_domain::values::{Job, Node, Operation};
-use hypha_domain::work::stalled;
+use hypha_domain::work::complete;
 use hypha_store::{Ledger, Site, Trace, drop_brief, find, keep_brief, keep_tools, open_trace, read, write};
 
 use crate::checks::checked as typed;
@@ -217,7 +217,7 @@ fn tidying(
 
 fn rethinks(ledger: &Ledger<'_>) -> Result<bool, Failure> {
     for goal in ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))? {
-        if stalled(&progress(ledger, goal)?) {
+        if complete(&progress(ledger, goal)?) {
             return Ok(true);
         }
     }
