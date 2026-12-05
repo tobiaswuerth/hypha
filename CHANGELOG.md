@@ -4,6 +4,12 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A goal can carry a check, a command whose exit code 0 shows that the goal is reached, set by you with
+  `--check "<command>"` on `hypha add goal` or `hypha update`. While the project is on, `hypha serve` runs it between
+  runs and marks the goal met once it passes; until then the planner sees what it said. Agents can neither set a
+  check nor mark a goal with one met. `hypha drive --check-seconds` sets how long a check may run, 120 seconds unless
+  set.
+
 - On Windows, `hypha serve` opens no terminal window for the agents it starts, also when it runs without a console
   of its own, and stopping or killing it ends every agent it started. Before, a serve started without a console
   opened a window for each run that stayed open after it, and agents outlived a serve that was killed.

@@ -6,9 +6,9 @@ use hypha_domain::fields::{
 };
 use hypha_domain::kinds::{KIND_NAMES, Kind, kind_of};
 use hypha_domain::profiles::{profile, room};
-use hypha_domain::render::proofs::set;
 use hypha_domain::relations::{Item, Relation, answering, item};
 use hypha_domain::render::outcomes::{Outcome, claimed, linked, new_area, no_area, no_goal, outcome, split, two_tasks};
+use hypha_domain::render::proofs::set;
 use hypha_domain::render::show::unproven;
 use hypha_domain::rules::alike;
 use hypha_domain::statuses::Status;

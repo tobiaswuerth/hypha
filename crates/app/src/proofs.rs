@@ -67,7 +67,11 @@ pub fn proven<S: Starter>(setting: &Setting, now: i64, seconds: u64, starter: &m
             ..proof
         };
         if write(&site, |ledger| settled(ledger, &ran, now))? {
-            said.push(if passed { met(&ran.goal) } else { failed(&ran.goal, &ran.said) });
+            said.push(if passed {
+                met(&ran.goal)
+            } else {
+                failed(&ran.goal, &ran.said)
+            });
         }
     }
     Ok(said)

@@ -4,7 +4,7 @@ use std::io::Write;
 use hypha_domain::kinds::Kind;
 use hypha_domain::proofs::Proof;
 use hypha_domain::values::Node;
-use hypha_store::{CHECKS, create, open_proof_log, read_proof_log, read, write};
+use hypha_store::{CHECKS, create, open_proof_log, read, read_proof_log, write};
 use hypha_testkit::fresh;
 
 #[test]
@@ -14,7 +14,10 @@ fn a_goal_keeps_its_check_and_the_last_result_of_that_check() -> Result<(), Box<
         ledger.insert_node(&Node::new("g-0001", Kind::Goal, "Tables load"))?;
         ledger.set_check("g-0001", "cargo test")
     })?;
-    assert_eq!(read(&site, |ledger| ledger.proofs())?, [Proof::new("g-0001", "cargo test")]);
+    assert_eq!(
+        read(&site, |ledger| ledger.proofs())?,
+        [Proof::new("g-0001", "cargo test")]
+    );
     let ran = Proof {
         seq: 4,
         at: 900,

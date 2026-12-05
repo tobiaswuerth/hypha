@@ -63,7 +63,10 @@ fn a_check_runs_with_a_console_of_its_own_without_a_window() -> Result<(), Box<d
     let mut view = serve(&folder)?;
     let heard = heard_until(&mut view, &format!("the check of {goal} "))?;
     let told = heard.last().ok_or("serve said nothing of the check")?;
-    assert!(told.contains(&format!("the check of {goal} passed, so it is met")), "{told}");
+    assert!(
+        told.contains(&format!("the check of {goal} passed, so it is met")),
+        "{told}"
+    );
     quit(view)?;
     Ok(())
 }

@@ -84,6 +84,13 @@ store's health, and how answers and failures read.
   holds `--agents` and `--runs` to 1 up to a most (`MOST_AGENTS` 16, `MOST_RUNS` 10,000). `words` splits a command at
   blanks, a double quote grouping what it holds. `agent_name` takes 1 to `MOST_NAME_CHARS` (32) letters, digits, `-`
   and `_`, and not `all`, so that a name reaches no shell unquoted; `startable` refuses a drive without a command.
+  `CHECK_SECONDS` holds the seconds a goal's check may run, 120 unless set, at most 3,600.
+- `proofs`: a goal's check. A `Proof` is the goal, its command, the `seq` of the newest change and the time `at` when
+  it last ran, whether it passed and what it said. `command` takes one line of at most `MOST_COMMAND_CHARS` (500).
+  `due` runs a check that never ran, or once the graph changed after it and `PROOF_SECONDS` (60) passed. `outcome`
+  turns an exit code, or none when the time ran out, and the output into passed and `said`: `exit <n>` or
+  `ran out of time`, then the last `MOST_SAID_CHARS` (600) characters of the output. `PROVER` (`hypha`) is the actor
+  of the change that marks a goal met.
 - `render`: `line` (`<id> <kind> <status> <area> "<title>"` and markers such as `[review]` or
   `[claimed by b, 12 min left]`), `header` (with `v<version>` and `p<priority>`), `cut` (`N more: <call>`),
   `section` (a label column of width 9, wider for a longer label), `number` and `tally` (`1 task, 3 findings`),
@@ -116,6 +123,10 @@ store's health, and how answers and failures read.
   hypotheses, blocked tasks, live claims, how to add a task (`MOST_PLANNED` (5) each) and `how`: each task as much
   as a worker carries through in the minutes of a run, work that builds on itself in one task, at most `PLAN.tasks`
   at a time, unfinished tasks split into parts; `resting` says what starts the next planning round while it idles.
+  A goal with a check shows it under the goal: not run yet, passed, or failed with what it said.
+- `render::proofs`: what is said about checks: `told` (a goal's check and its last outcome), `set`, `met` and
+  `failed` (the notices of `hypha serve`), and the refusals `held_back` (an agent marking a goal with a check met),
+  `only_human` and `not_a_goal`, each naming the way forward.
 - `render::work`: a saved checkpoint with the lease left, and a `Conclusion`: the findings, tasks now ready,
   hypotheses to settle, goals to check (these three at most `MOST_DELTA` (8) each) and findings without evidence.
 - `render::review`: the audit's concerns by trouble, each with its total, at most `MOST_REVIEW` (5) and a command;

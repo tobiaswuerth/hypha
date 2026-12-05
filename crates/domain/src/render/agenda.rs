@@ -2,9 +2,9 @@ use crate::ago::lease;
 use crate::planning::Turn;
 use crate::profiles::PLAN;
 use crate::proofs::Proof;
-use crate::render::proofs::told;
 use crate::render::lists::{DOT, brief, cut, more, number, section};
 use crate::render::orient::Progress;
+use crate::render::proofs::told;
 use crate::values::{Checkpoint, Node};
 use crate::work::complete;
 

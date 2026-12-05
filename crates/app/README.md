@@ -41,7 +41,7 @@ from or held to.
   Hypha started for a job.
 - ``drive`` keeps the project's settings in the store: how many agents work at once (``--agents``), how many runs one
   start may spend (``--runs``), the ``--command`` that starts an agent for one job (it needs ``{brief}`` or
-  ``{file}``) and the ``--model`` for ``{model}``. ``--start`` needs a command that every role can fill, drops a
+  ``{file}``), the ``--model`` for ``{model}`` and the ``--check-seconds`` a goal's check may run. ``--start`` needs a command that every role can fill, drops a
   lapsed planning lease and starts the count of runs afresh; ``--pause`` stops further starts; both together are
   refused. The answer is the state, the command, the model and what the scheduler said last.
 - A role is the built-in profile (domain ``profiles``) unless ``.hypha/roles/<name>.md`` exists: ``roles`` lists them,
@@ -78,11 +78,19 @@ from or held to.
 - ``round`` is one beat of the scheduler of ``hypha serve``: it has the ``Starter`` reap what ended, then ``cycle`` for
   every project of the registry (``known``, ``enlist``, ``delist``), and says each notice once in ``Rounds.last``. A
   project whose store is missing is taken off the list; any other failure is only said. ``cycle`` reads the
-  project's ``Drive`` (off means nothing), takes the ``tick`` and for a ``Start`` has the ``Starter`` run
+  project's ``Drive`` (off means nothing), runs the checks that are due (``proven``), takes the ``tick`` and for a
+  ``Start`` has the ``Starter`` run
   ``hypha work a<N>`` in the project's folder, saying who started and who did not; what it said is kept in the
   settings (``said``, ``said_at``). ``tick`` reads the live runs, the ready tasks, whether a review is pending, whether
   planning is due (``plannable``: a goal without an open task, or, with nothing ready, no review pending and no run
   live, news since the last round) and the runs since the start, and lets domain ``schedule`` decide.
+- ``proofs`` holds goals' checks. ``asked`` takes ``--check`` of ``add`` and ``update``: on a goal only, from the
+  human only, one line (domain ``command``); the store's ``set_check`` keeps it. ``guarded`` refuses anyone but the
+  human marking a goal with a check met. ``proven`` reads the open goals whose check is due (domain ``due``) and,
+  outside any transaction, has the ``Starter`` ``prove`` each: its words (domain ``words``, no shell) in the project's
+  folder with its output in the check's log and the ``Drive``'s seconds. Then it records the outcome (domain
+  ``outcome``) and, when the check passed and the goal is still open, marks the goal met in a change by domain
+  ``PROVER``, and says ``met`` or ``failed``. The planner's agenda shows each goal's check with its last outcome.
 - `orient` reads the actor's claims with their last checkpoint (late ones aside) and the nodes derived from them
   since the claim, questions to the actor, active hints, open goals with their tasks, live claims of others with
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain

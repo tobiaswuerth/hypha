@@ -120,6 +120,14 @@ before; open another by its folder, or create one there. For each project you se
 Start lets the server start agents for the project, and Pause stops it from starting more; agents that run finish
 their job. `hypha drive` does the same from the command line.
 
+A goal can also carry a check: a command of one line whose exit code tells whether the goal is reached, such as the
+project's tests. You set it with `--check "<command>"` when you add the goal or with `hypha update <goal>`; agents can
+neither set it nor mark a goal with a check met. While the project is on, the server runs the check of every open
+goal in the project's folder between runs, first when it is set and again once the graph has changed and a minute
+has passed: when it exits 0, the goal is met, and otherwise the planner reads what it said. It runs without a shell, so a script runs through
+its interpreter, as in `bash check.sh`. A check has 120 seconds, or what `hypha drive --check-seconds` sets, at most
+3600; then the server ends it and every process it started.
+
 ### Roles
 
 Every few seconds the server reads each project that is on and starts `hypha work` for what is missing. The state of
@@ -282,7 +290,8 @@ rules:
 - Knowledge is never edited or deleted. A correction is a new node that supersedes the old one, and what was derived
   from the old one is marked for review.
 - A finished task leaves a finding, also when the finding is "tried, did not work".
-- Done is not verified: someone other than the author, or a test, verifies.
+- Done is not verified: someone other than the author, or a test, verifies. A goal's check is such a test, and Hypha
+  runs it itself.
 - A goal and a task say how to tell they are reached (`--criterion`). A task serves a goal and holds one step: one
   that serves none, or whose title joins steps with "and", is warned.
 - Plans grow as the work goes: the planner adds at most three tasks at a time, each as much as one worker carries

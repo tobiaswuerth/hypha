@@ -4,8 +4,8 @@ use hypha_domain::fields::{
 };
 use hypha_domain::relations::item;
 use hypha_domain::render::delta::freed;
-use hypha_domain::render::proofs::set;
 use hypha_domain::render::outcomes::{Outcome, freed_from, linked, outcome, was_retracted};
+use hypha_domain::render::proofs::set;
 use hypha_domain::rules::{companions, moved_for, retraction, seize, verification, versioned};
 use hypha_domain::statuses::{Status, Transition, moved, status_of, transition};
 use hypha_domain::values::{Node, Operation};

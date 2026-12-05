@@ -82,9 +82,7 @@ fn a_planner_sees_under_each_goal_what_its_check_said_last() {
     };
     let text = agenda(&view);
     assert!(
-        text.contains(
-            "\n           check `python -m unittest` failed 3 min ago: exit 1: budget warns on add FAILED\n"
-        ),
+        text.contains("\n           check `python -m unittest` failed 3 min ago: exit 1: budget warns on add FAILED\n"),
         "{text}"
     );
     assert!(!text.contains("`true`"), "{text}");

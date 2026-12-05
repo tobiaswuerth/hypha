@@ -7,7 +7,7 @@ use std::error::Error;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use hypha_app::{Arguments, Call, DRIVE, Setting, Starter, Trace, perform};
+use hypha_app::{Arguments, Call, DRIVE, Setting, Starter, Trace, UPDATE, perform};
 use hypha_domain::kinds::Kind;
 use hypha_domain::schedule::{Limits, Tick};
 use hypha_domain::values::{Job, Node};
@@ -66,6 +66,7 @@ struct Fleet {
     says: String,
     unprovable: bool,
     limit: u64,
+    meanwhile: Option<Call>,
 }
 
 impl Starter for Fleet {
@@ -87,7 +88,12 @@ impl Starter for Fleet {
         }
         self.limit = seconds;
         self.proved.push((argv.join(" "), folder.to_path_buf()));
-        log.file.write_all(self.says.as_bytes()).map_err(|error| error.to_string())?;
+        if let Some(call) = self.meanwhile.take() {
+            perform(&UPDATE, &call).map_err(|failure| failure.message)?;
+        }
+        log.file
+            .write_all(self.says.as_bytes())
+            .map_err(|error| error.to_string())?;
         Ok(self.exit)
     }
 }
