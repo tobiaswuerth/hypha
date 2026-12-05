@@ -1,3 +1,4 @@
+use core::str;
 use std::fs::{self, File};
 #[cfg(unix)]
 use std::os::unix::fs::FileExt;
@@ -16,6 +17,9 @@ pub const TRACES: &str = "runs";
 pub const MOST_TRACES: i64 = 200;
 pub const MOST_TRACE_BYTES: u64 = 65_536;
 const NEW: &str = "hypha-new";
+const LONGEST_CHARACTER: usize = 4;
+const CONTINUATION_MASK: u8 = 0b1100_0000;
+const CONTINUATION: u8 = 0b1000_0000;
 
 #[derive(Debug)]
 pub struct Trace {
@@ -101,13 +105,26 @@ pub fn read_trace(site: &Site, job: i64, from: u64) -> Result<Traced, Failure> {
     let whole = bytes.iter().rposition(|byte| *byte == b'\n').map(|at| at + 1);
     let kept = match whole {
         Some(end) if more => bytes.get(..end).unwrap_or_default(),
-        _ => bytes.as_slice(),
+        _ => bytes.get(..complete(&bytes)).unwrap_or_default(),
     };
     Ok(Traced {
         text: String::from_utf8_lossy(kept).into_owned(),
         next: from + wide(kept.len()),
         more,
     })
+}
+
+fn complete(bytes: &[u8]) -> usize {
+    let start = bytes.len().saturating_sub(LONGEST_CHARACTER);
+    let tail = bytes.get(start..).unwrap_or_default();
+    let lead = tail
+        .iter()
+        .rposition(|byte| byte & CONTINUATION_MASK != CONTINUATION)
+        .map_or(bytes.len(), |at| start + at);
+    match str::from_utf8(bytes.get(lead..).unwrap_or_default()) {
+        Err(cut) if cut.error_len().is_none() => lead,
+        _ => bytes.len(),
+    }
 }
 
 fn wide(count: usize) -> u64 {

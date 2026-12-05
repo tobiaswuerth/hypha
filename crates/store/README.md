@@ -31,7 +31,8 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
 - `open_trace` creates `.hypha/runs/<job>.log`, where the command of a job writes its output (`Trace` holds the path
   and the file; `twin` clones the handle, so that stdout and stderr share it), and removes the trace of the job
   `MOST_TRACES` (200) before it. `read_trace` reads a trace from a byte offset in chunks of at most `MOST_TRACE_BYTES`
-  (65,536), cut at the last line end unless the chunk is the last; `Traced` carries the text, the next offset and
+  (65,536), cut at the last line end unless the chunk is the last, and otherwise never inside a character: the bytes
+  of one the command has not finished writing wait for the next read. `Traced` carries the text, the next offset and
   whether more follows. A job without a trace reads as an empty one.
 - `known`, `enlist` and `delist` read and change a registry: a text file with one project folder per line, written
   whole through a sibling file. A folder that resolves to one already listed, spelled another way, is not listed
