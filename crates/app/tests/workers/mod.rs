@@ -1,6 +1,7 @@
 mod commands;
 mod fillings;
 mod leash;
+mod obstacles;
 mod planning;
 mod reviews;
 mod silent;

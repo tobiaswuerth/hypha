@@ -55,6 +55,11 @@ store's health, and how answers and failures read.
   and `no_result_title` hold `--finding` and `--nothing` to one title and say how to fit them; `last_checkpoint` (the
   newest that is not late) and `claimed_since` (the seq of the last claim); `complete` tells a goal whose tasks are
   all settled, `unplanned` one with no open task, and `stalled` one with tasks of which none is open.
+- `obstacles`: what a task waits on when it cannot go on. `blockable` lets only a hand-back name what blocks it,
+  `obstacle` makes the goal for it from `conclude --blocked` (one line, its criterion the same, its body naming the
+  task), `clearing` the goal that clears the way for a task without a result after every second run (its body what
+  those runs left), and `obstructed` says that the task waits on it. `exhausted` says a task has had
+  `MOST_OBSTACLES` (2) such goals, counting those above it, so that the human is asked instead.
 - `planning`: the project's planning lease `PLAN` for `PLAN_SECONDS` (600). `turn` says whether the caller plans
   (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
   last round (`Idle`); `fresh` says whether goals, questions, findings, decisions or hints were added since; `abandoned` says
@@ -209,7 +214,7 @@ store's health, and how answers and failures read.
   statuses changed), `reviewed`, `traced` (where the command's output is
   kept), `under_review` (the settled task whose findings a reviewer gets), `unfinished`, the checkpoint note of a
   run without a result, cut at `MOST_UNFINISHED_CHARS` (400), and for a task that asks the human `stuck_title`,
-  `stuck` (what the last runs left as the reason, each cut at `MOST_LEFT_CHARS` (400)) and `waits`.
+  `stuck` (what the last runs left as the reason, `leftovers`, each cut at `MOST_LEFT_CHARS` (400)) and `waits`.
 - `health`: compares SQLite's version with `LEAST_SQLITE` (3.51.3) and the journal mode with `JOURNAL` (`wal`).
 - `answers`: each `Failure` has a `Code` (`exists`, `missing`, `storage`, `protocol`, `argument`, `refused`,
   `conflict`, `similar`), printed after the first line of its message.

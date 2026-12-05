@@ -181,6 +181,14 @@ rather than a longer one.
 
 ## Planning as the work goes
 
+### Handling obstacles in goal-oriented requirements engineering (van Lamsweerde and Letier, 2000)
+
+Treats what keeps a goal from being reached as an obstacle and resolves it at the level of goals, by new goals that
+prevent or mitigate it. [doi:10.1109/32.879820](https://doi.org/10.1109/32.879820)
+
+**Hypha:** what blocks a task becomes a goal that the task waits on, from a worker's `--blocked` or, in a driven
+project, after two runs without a result; a planner plans it and the block lifts once it is met or dropped.
+
 ### IDEAgent: agentic quality-diversity search for research idea generation (Gumma et al., 2026)
 
 Searching for ideas that are good and also differ from those already tried or rejected yielded almost four times as

@@ -2,6 +2,7 @@ use hypha_domain::answers::Failure;
 use hypha_domain::drive::{Drive, agent_name, drive, startable, words};
 use hypha_domain::jobs::{FRUITLESS, Yield, asks, ending, fruitless, judges, of_plan, of_review, of_task, told};
 use hypha_domain::kinds::Kind;
+use hypha_domain::obstacles::clearing;
 use hypha_domain::planning::{PLAN, closed as rounded_off};
 use hypha_domain::profiles::{Occasion, Profile, REVIEW, brief, briefed, filled, fitting, tools_file};
 use hypha_domain::ranking::live;
@@ -17,6 +18,7 @@ use hypha_store::{Ledger, Site, Trace, drop_brief, find, keep_brief, keep_tools,
 use crate::checks::checked as typed;
 use crate::graph::{create, known, of_kind};
 use crate::links::connect;
+use crate::obstacles::{obstruct, spent};
 use crate::plan::progress;
 use crate::review::{matter, pending};
 use crate::roles::{fillable, filling, role_of};
@@ -310,9 +312,14 @@ fn closed(
     if !asks(runs) || known(ledger, &task.id)?.status != Status::Open {
         return Ok(String::new());
     }
+    let checkpoints = ledger.checkpoints(&task.id)?;
+    let left = told(&checkpoints);
+    if drive(&ledger.settings()?).on && !spent(ledger, &task.id)? {
+        return obstruct(ledger, call, task, &clearing(task, &left));
+    }
     let draft = Node {
         recipient: HUMAN.to_owned(),
-        body: stuck(&told(&ledger.checkpoints(&task.id)?)),
+        body: stuck(&left),
         area: task.area.clone(),
         ..Node::new("", Kind::Question, &stuck_title(&task.id, runs))
     };

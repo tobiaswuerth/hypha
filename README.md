@@ -160,9 +160,12 @@ is left and, once a fifth is left, to end now; when the time is up, Hypha ends t
 unfinished goes to no other worker until a planning round has seen it: the planner splits it into parts, drops it,
 or leaves it whole, and then a worker tries it again. A run whose agent never
 called Hypha failed to start rather than at its task: its task goes back as it was, and after three such runs in a
-row the scheduler stops starting agents and says what to check. After every second run
-that leaves a task open, handed back or not, the task waits on a question to you that says what those runs left as the
-reason, so that no task is tried without end. `hypha stop <name>` ends a run's command from anywhere, within seconds,
+row the scheduler stops starting agents and says what to check. A worker that cannot go on until something else holds
+hands its task back with `--blocked "<what must hold first>"`: that becomes a goal the task waits on, part of the
+task's goals, which a planner plans like any other, and the task is ready again once the goal is met or dropped.
+After every second run that leaves a task open, handed back or not, a driven project does the same with a goal that
+clears the way for the task and keeps what those runs left; only when two such goals did not help, or the task lies
+two such goals deep, does the task wait on a question to you, so that no task is tried without end. `hypha stop <name>` ends a run's command from anywhere, within seconds,
 as Stop in the view does. Another command than the project's follows `--`.
 
 The server keeps no state of its own, so it can stop and start at any moment. It keeps the list of your projects in
