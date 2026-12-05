@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.8.1 - 2026-12-05
+
 - A driven project no longer stands still with work left and nothing running. Two causes are gone: a run whose `hypha work`
   died (the server ended it, a crash, the machine slept) kept its task and the planning turn until their leases lapsed,
   so it is now reclaimed a minute and a half after its last beat and its job ends `lost` (not a try, not a silent run, not
