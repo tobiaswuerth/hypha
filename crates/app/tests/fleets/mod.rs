@@ -1,7 +1,9 @@
 mod cycles;
 mod deciding;
+mod lost;
 mod proofs;
 mod rounds;
+mod standing;
 mod tending;
 mod ticks;
 

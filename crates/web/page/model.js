@@ -37,7 +37,7 @@ export const CLOCK_DIGITS = 2;
 export const USUAL_PRIORITY = 2;
 export const HUES = 8;
 export const BLOCKED_BY = 'blocked by';
-export const FRUITLESS = ['returned', 'nothing', 'unplanned', 'unreviewed', 'untidied', 'silent'];
+export const FRUITLESS = ['returned', 'nothing', 'unplanned', 'unreviewed', 'untidied', 'silent', 'lost'];
 export const KINDS = ['finding', 'hypothesis', 'decision', 'question', 'summary', 'hint'];
 export const CLOSED = [
   'met',

@@ -4,6 +4,13 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A driven project no longer stands still with work left and nothing running. Two causes are gone: a run whose `hypha work`
+  died (the server ended it, a crash, the machine slept) kept its task and the planning turn until their leases lapsed,
+  so it is now reclaimed a minute and a half after its last beat and its job ends `lost` (not a try, not a silent run, not
+  a review); and the summary step reused the same 8 ids, then failed on every beat before any run started, so ids now
+  come from the entropy of each beat and a failing step is said in the view without holding up the others. A scheduler
+  that waits says what holds each open goal, and stale and long claims show under Needs you again.
+
 - The view costs `hypha serve` less with agents running: the processes of the machine are listed once every 2 s for
   all open traces together, and a look at a project that did not change since the last one answers in a few bytes
   instead of the whole project.

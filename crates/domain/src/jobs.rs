@@ -21,9 +21,10 @@ pub enum Yield {
     Untidied,
     Decided,
     Left,
+    Lost,
 }
 
-pub const YIELDS: [Yield; 13] = [
+pub const YIELDS: [Yield; 14] = [
     Yield::Concluded,
     Yield::Dropped,
     Yield::Returned,
@@ -37,6 +38,7 @@ pub const YIELDS: [Yield; 13] = [
     Yield::Untidied,
     Yield::Decided,
     Yield::Left,
+    Yield::Lost,
 ];
 
 pub const FRUITLESS: [Yield; 2] = [Yield::Nothing, Yield::Returned];
@@ -58,6 +60,7 @@ impl Yield {
             Self::Untidied => "untidied",
             Self::Decided => "decided",
             Self::Left => "left",
+            Self::Lost => "lost",
         }
     }
 }
@@ -135,16 +138,16 @@ fn saw(round: &Job, run: &Job) -> bool {
 }
 
 #[must_use]
-pub fn reviews(finding: &Node, jobs: &[Job], live: &[String]) -> usize {
+pub fn reviews(finding: &Node, jobs: &[Job]) -> usize {
     jobs.iter()
-        .filter(|job| job.profile == REVIEW.name && job.started_seq >= finding.created_seq && !running(job, live))
+        .filter(|job| job.profile == REVIEW.name && job.started_seq >= finding.created_seq && finished(job))
         .count()
 }
 
 #[must_use]
 pub fn awaits_review(finding: &Node, jobs: &[Job], live: &[String]) -> bool {
     let reviewing = jobs.iter().any(|job| job.profile == REVIEW.name && running(job, live));
-    !reviewing && reviews(finding, jobs, live) < MOST_REVIEWS
+    !reviewing && reviews(finding, jobs) < MOST_REVIEWS
 }
 
 #[must_use]
@@ -152,6 +155,11 @@ pub fn run_of<'a>(task: &str, jobs: &'a [Job], live: &[String]) -> Option<&'a st
     jobs.iter()
         .find(|job| job.node == task && job.profile == WORK.name && running(job, live))
         .map(|job| job.name.as_str())
+}
+
+#[must_use]
+pub fn finished(job: &Job) -> bool {
+    job.ended_at > 0 && job.result != Yield::Lost.name()
 }
 
 #[must_use]

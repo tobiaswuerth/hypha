@@ -2,6 +2,7 @@ use crate::ago::since;
 use crate::values::Run;
 
 pub const RUN_SECONDS: i64 = 30;
+pub const LOST_AFTER_SECONDS: i64 = 60;
 
 #[must_use]
 pub fn running(name: &str, command: &str) -> String {

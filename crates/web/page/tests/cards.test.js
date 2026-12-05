@@ -172,6 +172,7 @@ test('every ending that leaves the task as it was is a cross, and every other en
     'unreviewed',
     'untidied',
     'silent',
+    'lost',
   ];
   const jobs = ends.map((result, at) => ({ ...ENDED, n: 20 + at, name: `e${at}`, startedAt: NOW - 800 + at, result }));
   const seen = like({ runs: [], jobs });
@@ -183,7 +184,7 @@ test('every ending that leaves the task as it was is a cross, and every other en
   );
   assert.deepEqual(
     shown.map((one) => one.state),
-    [...Array(7).fill('done'), ...Array(6).fill('failed')],
+    [...Array(7).fill('done'), ...Array(7).fill('failed')],
   );
 });
 

@@ -5,7 +5,8 @@ use hypha_domain::profiles::{
     BRIEF, DECIDE, FILE, Occasion, PLAN, PROFILES, RETHINK, REVIEW, TIDY, WORK, brief, briefed, fitting, profile,
 };
 use hypha_domain::render::jobs::{
-    REMAINING, assigned, decided, idle, planned, reviewed, settled, silent, tidied, traced, under_review, unfinished,
+    LOST_HOW, REMAINING, assigned, decided, idle, planned, reclaimed, reviewed, settled, silent, taken_back, tidied,
+    traced, under_review, unfinished,
 };
 use hypha_domain::tidy::MOST_TIDIED;
 use hypha_domain::values::Node;
@@ -330,4 +331,25 @@ fn a_run_without_a_result_leaves_a_note_that_fits_a_checkpoint() {
     let long = unfinished(&"x".repeat(900));
     assert_eq!(long.chars().count(), 400);
     assert!(REMAINING.starts_with("see what the run left"), "{REMAINING}");
+}
+
+#[test]
+fn a_run_that_was_lost_says_what_was_freed_and_how_it_ended() {
+    assert_eq!(
+        reclaimed("a3", &["t-0001".to_owned(), "t-0002".to_owned()], true),
+        "a3's run stopped before it was settled: t-0001 is open again, t-0002 is open again, planning is free again"
+    );
+    assert_eq!(
+        reclaimed("a3", &[], true),
+        "a3's run stopped before it was settled: planning is free again"
+    );
+    assert_eq!(reclaimed("a3", &[], false), "a3's run stopped before it was settled");
+    assert!(
+        LOST_HOW.starts_with("the run stopped before Hypha settled it"),
+        "{LOST_HOW}"
+    );
+    assert_eq!(
+        taken_back("a3"),
+        "a3's run was reclaimed before its command ended: Hypha settled it then\n"
+    );
 }

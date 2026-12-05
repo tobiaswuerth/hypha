@@ -24,8 +24,8 @@ pub fn states(ledger: &Ledger<'_>, now: i64) -> Result<BTreeMap<String, TaskStat
     let live = live(ledger, now)?;
     let holders = holders(&blocks, &parts, &unsettled(&tasks));
     let (mooted, shelved) = standing(ledger, &tasks, &parts)?;
-    let reviewing = awaiting(ledger, &live)?;
-    let reached = reached(ledger, &blocks, now)?;
+    let reviewing = awaiting(ledger)?;
+    let reached = reached(ledger, &blocks)?;
     let mut states = BTreeMap::new();
     for task in &tasks {
         let active = matches!(task.status, Status::Open | Status::Claimed);
@@ -50,9 +50,9 @@ pub fn states(ledger: &Ledger<'_>, now: i64) -> Result<BTreeMap<String, TaskStat
     Ok(states)
 }
 
-fn reached(ledger: &Ledger<'_>, blocks: &[(Link, Node)], now: i64) -> Result<BTreeSet<String>, Failure> {
+fn reached(ledger: &Ledger<'_>, blocks: &[(Link, Node)]) -> Result<BTreeSet<String>, Failure> {
     let driven = drive(&ledger.settings()?).on;
-    let counts: BTreeMap<String, Deciding> = deciding(ledger, now)?
+    let counts: BTreeMap<String, Deciding> = deciding(ledger)?
         .into_iter()
         .map(|count| (count.question.clone(), count))
         .collect();

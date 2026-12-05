@@ -83,7 +83,7 @@ pub fn snapshot(directory: &Path, now: i64) -> Result<Snapshot, Failure> {
             planner: ledger.lease(PLAN)?,
             runs: running(&site, ledger, now)?,
             jobs: ledger.jobs_recent(MOST_JOBS)?,
-            deciding: awaiting(ledger, now)?,
+            deciding: awaiting(ledger)?,
             spent: ledger.jobs_since(driving.since)?,
             drive: driving,
         })

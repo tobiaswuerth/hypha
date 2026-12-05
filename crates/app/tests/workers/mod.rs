@@ -3,6 +3,7 @@ mod deciding;
 mod fillings;
 mod leases;
 mod leash;
+mod lost;
 mod obstacles;
 mod planning;
 mod reviews;

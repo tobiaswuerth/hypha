@@ -6,6 +6,8 @@ use crate::values::{Checkpoint, Node};
 pub const MOST_UNFINISHED_CHARS: usize = 400;
 pub const MOST_LEFT_CHARS: usize = 400;
 pub const REMAINING: &str = "see what the run left in the working tree, then go on from it or start over";
+pub const LOST_HOW: &str = "the run stopped before Hypha settled it: its beat lapsed, as when hypha serve ended with \
+                            it, or the machine slept or crashed";
 const ASKED: &str = "Answer with what should change, split the task into parts, or drop it: the task waits until this \
                      question is settled.";
 
@@ -47,7 +49,8 @@ pub fn settled(name: &str, id: &str, yielded: Yield) -> String {
         | Yield::Tidied
         | Yield::Untidied
         | Yield::Decided
-        | Yield::Left => {
+        | Yield::Left
+        | Yield::Lost => {
             format!("{name} handed {id} back\n")
         }
     }
@@ -145,4 +148,21 @@ pub fn under_review(task: &Node) -> String {
          when: {}\n",
         task.id, task.title, task.criterion
     )
+}
+
+#[must_use]
+pub fn reclaimed(name: &str, tasks: &[String], planning: bool) -> String {
+    let mut freed: Vec<String> = tasks.iter().map(|id| format!("{id} is open again")).collect();
+    if planning {
+        freed.push("planning is free again".to_owned());
+    }
+    if freed.is_empty() {
+        return format!("{name}'s run stopped before it was settled");
+    }
+    format!("{name}'s run stopped before it was settled: {}", freed.join(", "))
+}
+
+#[must_use]
+pub fn taken_back(name: &str) -> String {
+    format!("{name}'s run was reclaimed before its command ended: Hypha settled it then\n")
 }

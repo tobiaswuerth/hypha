@@ -79,14 +79,7 @@ fn every_trouble_has_a_label_and_counts_one_and_many() {
 
 #[test]
 fn a_driven_project_asks_the_human_only_what_no_role_or_rule_settles() {
-    let handled = [
-        Trouble::Stale,
-        Trouble::Long,
-        Trouble::Settled,
-        Trouble::Untested,
-        Trouble::Behind,
-        Trouble::Idle,
-    ];
+    let handled = [Trouble::Settled, Trouble::Untested, Trouble::Behind, Trouble::Idle];
     let kept: Vec<Trouble> = TROUBLES.into_iter().filter(|trouble| !trouble.handled()).collect();
     assert_eq!(
         kept,
@@ -95,7 +88,9 @@ fn a_driven_project_asks_the_human_only_what_no_role_or_rule_settles() {
             Trouble::Unproven,
             Trouble::Unverified,
             Trouble::SelfVerified,
-            Trouble::Contradicted
+            Trouble::Contradicted,
+            Trouble::Stale,
+            Trouble::Long
         ]
     );
     assert!(handled.iter().all(|trouble| trouble.handled()));

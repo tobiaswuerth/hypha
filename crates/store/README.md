@@ -65,7 +65,7 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
 - `LAYOUT` step 2: the table `run`, one row per agent that `hypha work` watches: name, command, start, the time its
   record lasts until (`until`) and whether it was asked to stop. `start_run` takes a name that is free or whose record
   ran out, `beat_run` extends a record and answers its stop flag (`None` once it is gone), `stop_run` sets the flag
-  of a live run, `end_run` removes it, and `runs` lists the live ones.
+  of a live run, `end_run` removes it, `runs` lists the live ones and `lapsed_runs` those whose record ran out before a time.
 - `LAYOUT` step 3: the table `job`, one row per run of `hypha work`: its number, the worker's name, the profile, the
   task (empty for a planning run), start and end, how the command ended and what the run yielded. `start_job` adds a
   row and returns its number, `end_job` closes a row that is still open, and `jobs_of` lists the rows of one task,

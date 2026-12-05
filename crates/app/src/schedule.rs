@@ -6,13 +6,15 @@ use hypha_domain::drive::{Drive, SAID, SAID_AT, drive};
 use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
 use hypha_domain::schedule::{
-    Limits, MOST_SILENT, Picture, Tick, names, paused, schedule, silenced, started, still, unstarted, worker,
+    Limits, MOST_SILENT, Picture, Tick, failed, names, paused, schedule, silenced, started, still, unstarted, worker,
 };
 use hypha_domain::statuses::Status;
 use hypha_store::{Ledger, delist, find, known, read, write};
 
 use crate::decide::pending as undecided;
 use crate::graph::of_kind;
+use crate::holds::held;
+use crate::lost::reclaimed;
 use crate::plan::plannable;
 use crate::proofs::{Check, Checked, proven};
 use crate::ready::{candidates, live};
@@ -37,7 +39,7 @@ pub struct Rounds {
     pub counted: BTreeMap<PathBuf, Counted>,
 }
 
-pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, starter: &mut S) -> Vec<String> {
+pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, entropy: u64, starter: &mut S) -> Vec<String> {
     starter.reap();
     let projects = match known(&rounds.registry) {
         Ok(projects) => projects,
@@ -53,7 +55,7 @@ pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, starter: &mut S) -> Vec<
             run_end: None,
         };
         let counted = rounds.counted.entry(project.clone()).or_default();
-        let notice = match cycle(&setting, now, &rounds.hypha, starter, counted) {
+        let notice = match cycle(&setting, now, entropy, &rounds.hypha, starter, counted) {
             Ok(notice) => notice,
             Err(failure) if failure.code != Code::Missing => Some(failure.to_string()),
             Err(failure) => {
@@ -76,6 +78,7 @@ pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, starter: &mut S) -> Vec<
 pub fn cycle<S: Starter>(
     setting: &Setting,
     now: i64,
+    entropy: u64,
     hypha: &str,
     starter: &mut S,
     counted: &mut Counted,
@@ -90,13 +93,14 @@ pub fn cycle<S: Starter>(
         runs: driving.runs,
     };
     let seconds = u64::try_from(driving.check_seconds).unwrap_or(u64::MAX);
-    let mut said = proven(setting, now, seconds, starter)?;
-    said.extend(tended(setting, now)?);
+    let mut said = attempted("the check of goals", proven(setting, now, seconds, starter));
+    said.extend(attempted("the reclaim of lost runs", reclaimed(setting, now)));
+    said.extend(attempted("the summary of areas", tended(setting, now, entropy)));
     let notice = match tick(setting, now, driving.since, &limits, counted)? {
         Tick::Start(names) => launched(setting, hypha, starter, &names),
         Tick::Rest if said.is_empty() => return Ok(None),
         Tick::Rest => String::new(),
-        Tick::Still(open) => still(open),
+        Tick::Still(open) => still(open, &held(setting, now)?),
         Tick::Paused => paused(&limits),
         Tick::Silenced => silenced(),
     };
@@ -105,6 +109,10 @@ pub fn cycle<S: Starter>(
     let notice = said.join("; ");
     noted(setting, &driving, now, &notice)?;
     Ok(Some(notice))
+}
+
+fn attempted(step: &str, outcome: Result<Vec<String>, Failure>) -> Vec<String> {
+    outcome.unwrap_or_else(|failure| vec![failed(step, &failure.to_string())])
 }
 
 pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &mut Counted) -> Result<Tick, Failure> {

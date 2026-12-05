@@ -1,9 +1,13 @@
+use crate::ago::lease;
+use crate::planning::Turn;
+use crate::states::TaskState;
 use crate::tidy::messy;
 
 pub const AGENT: &str = "a";
 pub const WORK: &str = "work";
 pub const AFTER: &str = "--";
 pub const MOST_SILENT: usize = 3;
+pub const MOST_HELD: usize = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
@@ -109,11 +113,59 @@ pub fn unstarted(name: &str, error: &str) -> String {
 }
 
 #[must_use]
-pub fn still(open: usize) -> String {
+pub fn still(open: usize, holding: &[String]) -> String {
     if open == 0 {
         return "no goal is open: add the next one in the view, or with hypha add goal".to_owned();
     }
-    "waits for you: no task is ready and no planning is due. Answer what the view lists under Needs you, give a hint, or \
-     press Start to plan anew"
-        .to_owned()
+    if holding.is_empty() {
+        return "waits, though nothing holds the open goals: that is a fault of Hypha, not of your project. Report it \
+                with the output of hypha status"
+            .to_owned();
+    }
+    format!(
+        "waits for you: {}. Answer what the view lists under Needs you, give a hint, or press Start to plan anew",
+        holding.join(", ")
+    )
+}
+
+#[must_use]
+pub fn holds(id: &str, state: &TaskState) -> Option<String> {
+    match state {
+        TaskState::Running(name) => Some(format!("{id} is held by {name}")),
+        TaskState::Waits(ids) => Some(format!("{id} waits on {}", ids.join(" and "))),
+        TaskState::Stuck(question) => Some(format!("{id} waits on {question} (a question to you)")),
+        TaskState::Planning => Some(format!("{id} waits for a planner to split it")),
+        TaskState::Moot => Some(format!("{id} is moot")),
+        TaskState::Later => Some(format!("{id} is later")),
+        TaskState::Ready | TaskState::Review(_) | TaskState::Done | TaskState::Dropped => None,
+    }
+}
+
+#[must_use]
+pub fn planning_hold(turn: &Turn, now: i64) -> Option<String> {
+    match turn {
+        Turn::Busy(held) => Some(format!(
+            "planning is held by {} ({})",
+            held.owner,
+            lease(held.until, now)
+        )),
+        Turn::Idle(_) => Some("planning has nothing new since its last round".to_owned()),
+        Turn::Plan(_) => None,
+    }
+}
+
+#[must_use]
+pub fn holding(tasks: Vec<String>, planning: Option<String>) -> Vec<String> {
+    let more = tasks.len().saturating_sub(MOST_HELD);
+    let mut lines: Vec<String> = tasks.into_iter().take(MOST_HELD).collect();
+    if more > 0 {
+        lines.push(format!("and {more} more"));
+    }
+    lines.extend(planning);
+    lines
+}
+
+#[must_use]
+pub fn failed(step: &str, error: &str) -> String {
+    format!("{step} failed: {error}")
 }

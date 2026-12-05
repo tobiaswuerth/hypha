@@ -105,6 +105,7 @@ fn a_run_that_begins_answers_in_full() -> Result<(), Box<dyn Error>> {
         agent: None,
         role: None,
         lease: 60,
+        run_end: None,
     };
     begin(&setting, "a", "agent", NOW)?;
     let after = looked(&folder, &door, Some(&before))?;
