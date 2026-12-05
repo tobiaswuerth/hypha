@@ -84,6 +84,30 @@ fn a_store_of_layout_four_gains_the_pid_of_its_runs_and_keeps_them() -> Result<(
 }
 
 #[test]
+fn a_store_of_layout_six_orders_its_ended_jobs_by_the_clock_and_counts_a_tie_as_before() -> Result<(), Box<dyn Error>> {
+    let project = scaffold("order-upgrade")?;
+    let store = project.join(FOLDER).join(FILE);
+    let connection = Connection::open(&store)?;
+    for step in LAYOUT.iter().take(6) {
+        connection.execute_batch(step)?;
+    }
+    connection.execute_batch(
+        "INSERT INTO change (at, actor, entity, op) VALUES (150, 'a', 't-0001', 'add'), (160, 'a', 't-0002', 'add'),
+           (161, 'a', 't-0003', 'add');
+         INSERT INTO job (name, profile, node, started_at, ended_at, result) VALUES
+           ('a', 'work', 't-0001', 100, 160, 'nothing'), ('p', 'plan', '', 160, 170, 'planned'),
+           ('b', 'work', 't-0002', 161, 0, '');",
+    )?;
+    connection.pragma_update(None, "user_version", 6)?;
+    drop(connection);
+    let site = find(&project)?;
+    let jobs = read(&site, |ledger| ledger.jobs_recent(5))?;
+    let order: Vec<(i64, i64, i64)> = jobs.iter().map(|job| (job.n, job.ended_seq, job.ended_n)).collect();
+    assert_eq!(order, [(3, 0, 0), (2, 3, 3), (1, 2, 2)]);
+    Ok(())
+}
+
+#[test]
 fn opening_a_store_of_this_layout_writes_nothing() -> Result<(), Box<dyn Error>> {
     let site = create(&fresh!("current")?)?;
     let watcher = Connection::open(&site.store)?;

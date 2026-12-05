@@ -179,10 +179,11 @@ store's health, and how answers and failures read.
   `judges` tells the operations (`verify`, `retract`) that settle a finding. `ending` keeps how the command ended,
   cut at `MOST_ENDING_CHARS` (400). `fruitless` counts the runs that left a task open (`FRUITLESS`: left without a result, or handed back), `asks` is
   true at every multiple of `MOST_ATTEMPTS` (2), and `told` picks the checkpoints of the last two such runs.
-  `unfinished` is true while a task's last ended run left it open, no part has been added since that run ended, and
-  no plan or rethink round that started after it (in a later second, or in the same second as a later job) has ended
-  with a plan or none (`saw`): such a task goes to the planner, not to a worker, and once a round has left it whole,
-  to a worker again. `in_run` is true while a work job on the task has not ended and
+  `unfinished` is true while a task's last ended run left it open, no part has been added since that run ended (a
+  `created_seq` above the run's `ended_seq`), and no plan or rethink round that started after it (a number above the
+  run's `ended_n`) has ended with a plan or none (`saw`): such a task goes to the planner, not to a worker, and once a
+  round has left it whole, to a worker again. The order of events decides, never the clock, so events in one second
+  are told apart. `in_run` is true while a work job on the task has not ended and
   its agent's run is among the live ones: the task waits for that run to settle.
 - `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count
   of ready tasks, whether planning or a review is due, the runs spent, the jobs so far, the open goals, the silent runs

@@ -194,19 +194,9 @@ fn the_answer_counts_the_runs_since_the_start_and_repeats_what_the_scheduler_sai
             .with("start", true),
     )?;
     let site = find(&setting.directory)?;
-    let job = |started_at: i64| Job {
-        n: 0,
-        name: "a1".to_owned(),
-        profile: "work".to_owned(),
-        node: "t-0001".to_owned(),
-        started_at,
-        ended_at: 0,
-        ending: String::new(),
-        result: String::new(),
-    };
     write(&site, |ledger| {
-        ledger.start_job(&job(NOW - 5))?;
-        ledger.start_job(&job(NOW + 1))?;
+        ledger.start_job(&Job::new("a1", "work", "t-0001", NOW - 5))?;
+        ledger.start_job(&Job::new("a1", "work", "t-0001", NOW + 1))?;
         ledger.set(SAID, "started a2")?;
         ledger.set(SAID_AT, &NOW.to_string())
     })?;

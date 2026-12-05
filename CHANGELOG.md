@@ -4,6 +4,10 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- Whether a task that a run left unfinished still waits for the planner follows the order of events, not the clock:
+  a part added, or a planning round begun, in the same second as the run's end counts only when it came after it.
+  A store upgrades itself and keeps its jobs.
+
 ## 0.3.0 - 2026-12-05
 
 - A goal can carry a check, a command whose exit code 0 shows that the goal is reached, set by you with
