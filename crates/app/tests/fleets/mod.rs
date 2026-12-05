@@ -1,6 +1,7 @@
 mod cycles;
 mod proofs;
 mod rounds;
+mod tending;
 mod ticks;
 
 use std::error::Error;

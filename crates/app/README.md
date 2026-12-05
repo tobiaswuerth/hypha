@@ -80,7 +80,9 @@ from or held to.
 - ``round`` is one beat of the scheduler of ``hypha serve``: it has the ``Starter`` reap what ended, then ``cycle`` for
   every project of the registry (``known``, ``enlist``, ``delist``), and says each notice once in ``Rounds.last``. A
   project whose store is missing is taken off the list; any other failure is only said. ``cycle`` reads the
-  project's ``Drive`` (off means nothing), runs the checks that are due (``proven``), takes the ``tick`` and for a
+  project's ``Drive`` (off means nothing), runs the checks that are due (``proven``), adds as ``hypha`` the task that
+  summarises each area behind its summary (``tended``, domain ``summaries::lagging``; it writes only when one is
+  behind), takes the ``tick`` and for a
   ``Start`` has the ``Starter`` run
   ``hypha work a<N>`` in the project's folder, saying who started and who did not; what it said is kept in the
   settings (``said``, ``said_at``). ``tick`` reads the live runs, the ready tasks, whether a review is pending, whether

@@ -6,12 +6,13 @@ use std::error::Error;
 use acts::{act, added, stored};
 use common::{NOW, claim, named, project, seed};
 use hypha_app::{Arguments, CONCLUDE, NEXT, REVIEW, UPDATE};
-use hypha_domain::audit::{BEHIND_NODES, IDLE_SECONDS};
+use hypha_domain::audit::IDLE_SECONDS;
 use hypha_domain::drive::{ON, YES};
 use hypha_domain::jobs::MOST_REVIEWS;
 use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
+use hypha_domain::summaries::BEHIND_NODES;
 use hypha_domain::values::{Job, Link, Node};
 use hypha_store::{find, write};
 

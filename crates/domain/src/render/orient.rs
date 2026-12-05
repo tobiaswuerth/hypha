@@ -3,7 +3,7 @@ use core::slice;
 use std::collections::BTreeMap;
 
 use crate::ago::{lease, since};
-use crate::audit::{Concern, lag};
+use crate::audit::Concern;
 use crate::health::{Observation, concerns, dotted};
 use crate::kinds::Kind;
 use crate::ranking::Candidate;
@@ -13,6 +13,7 @@ use crate::render::lists::{BAR, DOT, brief, cut, more, number, section, tally};
 use crate::render::next::{PARTED, parted, ranked, rest};
 use crate::render::review::attention;
 use crate::render::show::notes;
+use crate::summaries::lag;
 use crate::values::{Checkpoint, Lease, Node};
 
 pub const MOST_CLAIMS: usize = 3;
