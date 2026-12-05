@@ -1,9 +1,11 @@
-import { cell } from './cells.js';
+import { cell, shrunk } from './cells.js';
 
 /** @typedef {import('./cells.js').Arc} Arc */
 /** @typedef {{ total: number, mass: number, count: number }} Block */
 
 export const SWEEPS = 10;
+export const PLACE_WORK = 3000;
+export const SOLVE_WORK = 3000;
 const HALF = 2;
 export const PULLS = [0.001, 2, 8, 32];
 
@@ -129,7 +131,7 @@ export function placed({ rows, arcs, cells, chains }, centre) {
       x[node] = cell(shifts, at) - cell(shifts, row.length - 1) / HALF;
     }
   }
-  for (let sweep = 0; sweep < SWEEPS; sweep += 1) {
+  for (let sweep = 0; sweep < shrunk(SWEEPS, cells.length, PLACE_WORK); sweep += 1) {
     for (const row of rows) {
       squeeze(row, { cells, x, near }, centre);
     }

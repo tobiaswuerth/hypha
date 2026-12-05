@@ -1,4 +1,4 @@
-import { cell } from './cells.js';
+import { cell, shrunk } from './cells.js';
 
 /** @typedef {import('./cells.js').Arc} Arc */
 /** @typedef {{ rows: number[][], crossings: number, sweeps: number }} Ordered */
@@ -6,6 +6,8 @@ import { cell } from './cells.js';
 export const MOST_SWEEPS = 12;
 export const PATIENCE = 3;
 export const MOST_SWAPS = 4;
+export const SWEEP_WORK = 6000;
+export const SWAP_WORK = 3000;
 const NONE = -1;
 const PAIR = 2;
 
@@ -130,14 +132,15 @@ function apart(near, at, left, right) {
  * @param {number[][]} rows
  * @param {number[][]} above
  * @param {number[][]} below
+ * @param {number} passes
  * @returns {number[][]}
  */
-export function transposed(rows, above, below) {
+export function transposed(rows, above, below, passes) {
   const result = rows.map((row) => [...row]);
   const at = slots(result);
   const cost = (/** @type {number} */ left, /** @type {number} */ right) =>
     apart(above, at, left, right) + apart(below, at, left, right);
-  for (let pass = 0; pass < MOST_SWAPS; pass += 1) {
+  for (let pass = 0; pass < passes; pass += 1) {
     let swapped = false;
     for (const row of result) {
       for (let place = 0; place + 1 < row.length; place += 1) {
@@ -172,10 +175,12 @@ export function ordered(rows, arcs, count) {
   let best = { rows, crossings: crossings(rows, below) };
   let current = rows;
   let [stale, sweeps] = [0, 0];
-  while (sweeps < MOST_SWEEPS && best.crossings > 0 && stale < PATIENCE) {
+  const most = shrunk(MOST_SWEEPS, count, SWEEP_WORK);
+  const passes = shrunk(MOST_SWAPS, count, SWAP_WORK);
+  while (sweeps < most && best.crossings > 0 && stale < PATIENCE) {
     sweeps += 1;
     const down = sweeps % PAIR === 1;
-    current = transposed(swept(current, down ? above : below, down), above, below);
+    current = transposed(swept(current, down ? above : below, down), above, below, passes);
     const found = crossings(current, below);
     stale = found < best.crossings ? 0 : stale + 1;
     best = found < best.crossings ? { rows: current, crossings: found } : best;

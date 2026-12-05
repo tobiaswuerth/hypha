@@ -1,6 +1,6 @@
-import { around, cell } from './cells.js';
+import { around, cell, shrunk } from './cells.js';
 import { ordered } from './order.js';
-import { placed, PULLS } from './place.js';
+import { placed, PULLS, SOLVE_WORK } from './place.js';
 import { ranks } from './rank.js';
 
 /** @typedef {import('./cells.js').Arc} Arc */
@@ -121,13 +121,15 @@ function chained(arcs, rowOf, cells) {
 
 /**
  * @param {number} budget
+ * @param {number} count
  * @param {(at: number[]) => number} extent
  * @param {(centre: number) => number[]} solve
  * @returns {number[]}
  */
-function narrowest(budget, extent, solve) {
+function narrowest(budget, count, extent, solve) {
+  const tries = shrunk(PULLS.length, count, SOLVE_WORK);
   let x = solve(cell(PULLS, 0));
-  for (const centre of PULLS.slice(1)) {
+  for (const centre of PULLS.slice(PULLS.length - tries + 1)) {
     if (extent(x) <= budget) {
       break;
     }
@@ -167,7 +169,9 @@ export function layout(boxes, arcs, budget, foot) {
     cell(at, node) + (side * cell(boxes, node).wide) / HALF;
   const extent = (/** @type {number[]} */ at) =>
     Math.max(...real.map((node) => reach(at, node, 1))) - Math.min(...real.map((node) => reach(at, node, -1)));
-  const x = narrowest(budget, extent, (centre) => placed({ rows: order.rows, arcs: links, cells, chains }, centre));
+  const x = narrowest(budget, cells.length, extent, (centre) =>
+    placed({ rows: order.rows, arcs: links, cells, chains }, centre),
+  );
   const { y, height } = heights(rows, boxes);
   const others = real.filter((node) => node !== foot);
   const left = Math.min(...others.map((node) => reach(x, node, -1)));

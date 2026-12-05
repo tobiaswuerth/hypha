@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { crossings, median, MOST_SWEEPS, ordered, transposed } from '../order.js';
+import { crossings, median, MOST_SWAPS, MOST_SWEEPS, ordered, transposed } from '../order.js';
 
 /**
  * @param {[number, number][]} pairs
@@ -44,6 +44,7 @@ test('two neighbours that stand the wrong way round are swapped by a transpositi
         ],
         above,
         lower,
+        MOST_SWAPS,
       ),
       lower,
     ),
@@ -57,6 +58,7 @@ test('two neighbours that stand the wrong way round are swapped by a transpositi
       ],
       above,
       lower,
+      MOST_SWAPS,
     ),
     [
       [0, 1],
