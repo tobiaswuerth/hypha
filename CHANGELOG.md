@@ -7,6 +7,9 @@ What changed for users, newest first.
 - Needs you scrolls with the rest of the sidebar instead of staying pinned above it.
 - The dock of traces has a Close all button that closes every open trace.
 - Each panel of the sidebar folds and unfolds on a click of its heading, and Hypha remembers which are folded.
+- Whether a task that a run left unfinished still waits for the planner follows the order of events, not the clock:
+  a part added, or a planning round begun, in the same second as the run's end counts only when it came after it.
+  A store upgrades itself and keeps its jobs.
 
 ## 0.3.0 - 2026-12-05
 

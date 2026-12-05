@@ -211,16 +211,8 @@ fn begun(
     seq: i64,
 ) -> Result<Assignment, Failure> {
     let profile = fitting(occasion);
-    let mut job = Job {
-        n: 0,
-        name: call.actor.clone(),
-        profile: profile.name.to_owned(),
-        node: node.as_ref().map_or_else(String::new, |node| node.id.clone()),
-        started_at: call.now,
-        ended_at: 0,
-        ending: String::new(),
-        result: String::new(),
-    };
+    let task = node.as_ref().map_or("", |node| node.id.as_str());
+    let mut job = Job::new(&call.actor, profile.name, task, call.now);
     job.n = ledger.start_job(&job)?;
     Ok(Assignment {
         profile,

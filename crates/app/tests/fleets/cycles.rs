@@ -140,14 +140,10 @@ fn a_cycle_after_three_runs_that_never_called_hypha_starts_nothing_and_says_what
     let site = hypha_store::find(&setting.directory)?;
     for name in ["a1", "a2", "a3"] {
         let job = hypha_domain::values::Job {
-            n: 0,
-            name: name.to_owned(),
-            profile: "work".to_owned(),
-            node: "t-0001".to_owned(),
-            started_at: NOW,
             ended_at: NOW + 1,
             ending: format!("{name} ended with exit code 0"),
             result: "silent".to_owned(),
+            ..hypha_domain::values::Job::new(name, "work", "t-0001", NOW)
         };
         hypha_store::write(&site, |ledger| {
             let n = ledger.start_job(&job)?;
