@@ -16,9 +16,9 @@ starts your agent for one job, and press Start. The same from the command line:
 $ hypha add goal "Cut the import time below 2 s" --criterion "a 10k-row import takes under 2 s" --body "The importer reads 10k rows in 9 s."
 added g-8e13 goal open v1 p2 "Cut the import time below 2 s"
 
-$ hypha drive --command "<your agent's harness> \"Read {file} and do what it says\"" --agents 2 --start
+$ hypha drive --command "<your agent's harness> {brief}" --agents 2 --start
 DRIVE      on: 2 agents at once, 0 of 30 runs spent since the start
-COMMAND    <your agent's harness> "Read {file} and do what it says"
+COMMAND    <your agent's harness> {brief}
 MODEL      none: a role names its own, or the command needs none
 
 $ hypha serve
@@ -108,7 +108,9 @@ before; open another by its folder, or create one there. For each project you se
 
 - the target, how to tell that it is reached, and the starting point: a goal with its criterion and its body;
 - the command that starts your agent's harness for one job. It gets the brief in place of `{brief}` in its words,
-  or the path of a file that holds it in place of `{file}`; a command with neither is refused. `{model}` takes the
+  or the path of a file that holds it in place of `{file}`; a command with neither is refused. Prefer `{brief}`: a
+  harness that guards against instructions hidden in files may refuse a prompt like "read this file and do what it
+  says", and its agent then never sees its brief. `{model}` takes the
   model of the run's role, `{arguments}` the role's further arguments, and `{mcp}` the path of a file that names
   Hypha as the run's MCP server, for a harness that takes such a file;
 - how many agents work at once, 1 unless set, and how many runs one start may spend, 30 unless set, so that a loop
@@ -145,7 +147,9 @@ keeps what the command writes in `.hypha/runs/<number>.log`, and settles the job
 agent concluded or handed back stays as the agent left it, and one it left without a result goes back open with a
 checkpoint that says how the run ended. A run has the minutes of its role: every answer from Hypha says how much time
 is left and, once a fifth is left, to end now; when the time is up, Hypha ends the command. A task that a run left
-unfinished goes to no other worker until the planner has split it into parts or dropped it. After every second run
+unfinished goes to no other worker until the planner has split it into parts or dropped it. A run whose agent never
+called Hypha failed to start rather than at its task: its task goes back as it was, and after three such runs in a
+row the scheduler stops starting agents and says what to check. After every second run
 that leaves a task open, handed back or not, the task waits on a question to you that says what those runs left as the
 reason, so that no task is tried without end. `hypha stop <name>` ends a run's command from anywhere, within seconds,
 as Stop in the view does. Another command than the project's follows `--`.

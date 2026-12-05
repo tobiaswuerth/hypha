@@ -14,9 +14,10 @@ pub enum Yield {
     Unplanned,
     Reviewed,
     Unreviewed,
+    Silent,
 }
 
-pub const YIELDS: [Yield; 8] = [
+pub const YIELDS: [Yield; 9] = [
     Yield::Concluded,
     Yield::Dropped,
     Yield::Returned,
@@ -25,6 +26,7 @@ pub const YIELDS: [Yield; 8] = [
     Yield::Unplanned,
     Yield::Reviewed,
     Yield::Unreviewed,
+    Yield::Silent,
 ];
 
 pub const FRUITLESS: [Yield; 2] = [Yield::Nothing, Yield::Returned];
@@ -41,6 +43,7 @@ impl Yield {
             Self::Unplanned => "unplanned",
             Self::Reviewed => "reviewed",
             Self::Unreviewed => "unreviewed",
+            Self::Silent => "silent",
         }
     }
 }

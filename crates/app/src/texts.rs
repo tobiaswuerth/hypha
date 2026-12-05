@@ -18,7 +18,7 @@ In the view, say where the project starts and what its target is, set the comman
 and press Start. The same from the command line:
 
   hypha add goal \"<the target>\" --criterion \"<how to tell that it is reached>\" --body \"<where things stand>\"
-  hypha drive --command \"<your agent's command> \\\"Read {file} and do what it says\\\"\" --start
+  hypha drive --command \"<your agent's command> {brief}\" --start
 
 hypha serve gives a fresh agent one job at a time, with the role the project needs next: plan, work, review or rethink.
 ";

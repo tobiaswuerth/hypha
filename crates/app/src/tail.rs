@@ -9,21 +9,35 @@ use hypha_store::{Filter, Ledger};
 
 use crate::{Call, MCP_LEASE_SECONDS};
 
+pub fn contact(ledger: &mut Ledger<'_>, call: &Call) -> Result<(Agent, bool), Failure> {
+    let known = ledger.agent(&call.actor)?;
+    let first = known.is_none();
+    let agent = match known {
+        Some(agent) => agent,
+        None => Agent {
+            name: call.actor.clone(),
+            seen: ledger.newest()?,
+            last_at: call.now,
+            session: call.session,
+        },
+    };
+    if first {
+        ledger.register(&agent)?;
+    }
+    Ok((agent, first))
+}
+
+pub fn met(ledger: &mut Ledger<'_>, call: &Call) -> Result<(), Failure> {
+    contact(ledger, call)?;
+    ledger.record(&call.actor, call.session, call.now)?;
+    Ok(())
+}
+
 pub fn tail(ledger: &mut Ledger<'_>, call: &Call) -> Result<Vec<String>, Failure> {
     let actor = call.actor.as_str();
     ledger.renew(actor, call.session, call.now.saturating_add(call.setting.lease))?;
     let newest = ledger.newest()?;
-    let known = ledger.agent(actor)?;
-    let first = known.is_none();
-    let agent = known.unwrap_or_else(|| Agent {
-        name: actor.to_owned(),
-        seen: newest,
-        last_at: call.now,
-        session: call.session,
-    });
-    if first {
-        ledger.register(&agent)?;
-    }
+    let (agent, first) = contact(ledger, call)?;
     let crowded = agent.crowded(call.session, call.now, MCP_LEASE_SECONDS);
     ledger.record(actor, call.session, call.now)?;
     let changes = ledger.changes(agent.seen)?;

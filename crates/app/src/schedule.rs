@@ -3,10 +3,13 @@ use std::path::{Path, PathBuf};
 
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::drive::{Drive, SAID, SAID_AT, drive};
+use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
-use hypha_domain::schedule::{Limits, Picture, Tick, names, paused, schedule, started, still, unstarted, worker};
+use hypha_domain::schedule::{
+    Limits, MOST_SILENT, Picture, Tick, names, paused, schedule, silenced, started, still, unstarted, worker,
+};
 use hypha_domain::statuses::Status;
-use hypha_store::{delist, find, known, read, write};
+use hypha_store::{Ledger, delist, find, known, read, write};
 
 use crate::graph::of_kind;
 use crate::plan::plannable;
@@ -75,6 +78,7 @@ pub fn cycle<S: Starter>(setting: &Setting, now: i64, hypha: &str, starter: &mut
         Tick::Rest => return Ok(None),
         Tick::Still(open) => still(open),
         Tick::Paused => paused(&limits),
+        Tick::Silenced => silenced(),
     };
     noted(setting, &driving, now, &notice)?;
     Ok(Some(notice))
@@ -92,6 +96,7 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits) -> Result<
             spent: ledger.jobs_since(since)?,
             jobs: ledger.newest_job()?,
             open: ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?.len(),
+            silent: hushed(ledger, since)?,
         };
         let scout = Setting {
             agent: names(&picture, 1).into_iter().next(),
@@ -103,6 +108,16 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits) -> Result<
         picture.plannable = plannable(ledger, &call, busy)?;
         Ok(schedule(&picture, limits))
     })
+}
+
+fn hushed(ledger: &Ledger<'_>, since: i64) -> Result<usize, Failure> {
+    let most = i64::try_from(MOST_SILENT).unwrap_or(i64::MAX);
+    Ok(ledger
+        .jobs_recent(most)?
+        .iter()
+        .filter(|job| job.started_at >= since)
+        .take_while(|job| job.result == Yield::Silent.name())
+        .count())
 }
 
 fn launched<S: Starter>(setting: &Setting, hypha: &str, starter: &mut S, names: &[String]) -> String {

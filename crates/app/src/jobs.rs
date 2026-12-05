@@ -7,7 +7,7 @@ use hypha_domain::profiles::{Occasion, Profile, REVIEW, brief, briefed, filled, 
 use hypha_domain::ranking::live;
 use hypha_domain::relations::{Item, Relation};
 use hypha_domain::render::jobs::{
-    REMAINING, assigned, idle, planned, reviewed, settled, stuck, stuck_title, traced, unfinished, waits,
+    REMAINING, assigned, idle, planned, reviewed, settled, silent, stuck, stuck_title, traced, unfinished, waits,
 };
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Job, Node, Operation};
@@ -124,7 +124,9 @@ impl Shift<'_> {
             self.order.entropy,
             Arguments::default(),
         );
-        let settled = settle(site, &after, &assignment, &how)?;
+        let silent =
+            read(site, |ledger| ledger.agent(name))?.is_none_or(|agent| agent.last_at < assignment.job.started_at);
+        let settled = settle(site, &after, &assignment, &how, silent)?;
         drop_brief(site, name)?;
         ended.map(|how| how + &settled)
     }
@@ -227,18 +229,24 @@ fn begun(
     })
 }
 
-fn settle(site: &Site, call: &Call, assignment: &Assignment, how: &str) -> Result<String, Failure> {
+fn settle(site: &Site, call: &Call, assignment: &Assignment, how: &str, silent: bool) -> Result<String, Failure> {
     let reviews = assignment.profile.name == REVIEW.name;
-    let (yielded, said) = match &assignment.node {
-        Some(_) if reviews => write(site, |ledger| checked(ledger, call, assignment.seq))?,
-        Some(task) => handed(site, call, &task.id, how)?,
-        None => write(site, |ledger| rounded(ledger, call, assignment.seq))?,
+    let (yielded, said) = match (&assignment.node, silent) {
+        (Some(task), _) if !reviews => handed(site, call, &task.id, how, silent)?,
+        (_, true) => write(site, |ledger| hushed(ledger, call))?,
+        (Some(_), false) => write(site, |ledger| checked(ledger, call, assignment.seq))?,
+        (None, false) => write(site, |ledger| rounded(ledger, call, assignment.seq))?,
     };
     let asked = write(site, |ledger| closed(ledger, call, assignment, how, yielded))?;
     Ok(said + &asked)
 }
 
-fn handed(site: &Site, call: &Call, id: &str, how: &str) -> Result<(Yield, String), Failure> {
+fn hushed(ledger: &mut Ledger<'_>, call: &Call) -> Result<(Yield, String), Failure> {
+    ledger.drop_lease(PLAN, &call.actor)?;
+    Ok((Yield::Silent, silent(&call.actor)))
+}
+
+fn handed(site: &Site, call: &Call, id: &str, how: &str, silent: bool) -> Result<(Yield, String), Failure> {
     let name = call.actor.as_str();
     let now = read(site, |ledger| known(ledger, id))?;
     let held = now.claim.as_ref().is_some_and(|claim| claim.owner == name);
@@ -254,7 +262,7 @@ fn handed(site: &Site, call: &Call, id: &str, how: &str) -> Result<(Yield, Strin
         };
         perform(&CONCLUDE, &release)?;
     }
-    let yielded = of_task(&now, held);
+    let yielded = if silent { Yield::Silent } else { of_task(&now, held) };
     Ok((yielded, settled(name, id, yielded)))
 }
 
