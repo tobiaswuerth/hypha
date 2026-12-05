@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.9.0 - 2026-12-05
+
 - A Flow tab beside the Map draws the scheduler as a state flow chart: the states it tries in order (numbered, left),
   the roles they call (middle, each with its runs, those live now in the colours of their agents, mean and median
   duration and a bar of how its runs ended), what the roles write and may call (right), the places it rests in (below),
