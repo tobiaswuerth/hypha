@@ -1,3 +1,4 @@
+mod arrangements;
 mod changes;
 mod claims;
 mod files;
@@ -19,6 +20,10 @@ use std::path::{Path, PathBuf};
 use hypha_domain::answers::{Code, Failure};
 use rusqlite::TransactionBehavior;
 
+pub use arrangements::{
+    ARRANGEMENT, default_arrangement, drop_project_arrangement, keep_default_arrangement, keep_project_arrangement,
+    project_arrangement,
+};
 pub use claims::Grab;
 pub use files::{
     BRIEFS, CHECKS, MOST_PROOF_BYTES, MOST_TRACE_BYTES, MOST_TRACES, ROLES, TRACES, Trace, Traced, drop_brief,

@@ -8,7 +8,8 @@ use hypha_app::{ADD, Arguments, CHECKPOINT, NEXT, snapshot};
 use hypha_domain::states::TaskState;
 use hypha_testkit::fresh;
 use hypha_web::{
-    Asked, CALLS, DO, FORGET, HELLO, LOOK, OPEN, PAGES, QUIT, ROLE, ROLES, SHOW, TEMPLATES, TRACE, pictured, respond,
+    ARRANGEMENT_DEFAULT, ARRANGEMENT_KEEP, ARRANGEMENT_RESET, ARRANGEMENTS, Asked, CALLS, DO, FORGET, HELLO, LOOK,
+    OPEN, PAGES, QUIT, ROLE, ROLES, SHOW, TEMPLATES, TRACE, pictured, respond,
 };
 use serde_json::{Value, json};
 
@@ -262,7 +263,23 @@ fn quit_answers_and_stops_the_view() -> Result<(), Box<dyn Error>> {
     );
     assert_eq!(
         CALLS,
-        [HELLO, LOOK, SHOW, OPEN, FORGET, DO, TRACE, ROLES, ROLE, TEMPLATES, QUIT]
+        [
+            HELLO,
+            LOOK,
+            SHOW,
+            OPEN,
+            FORGET,
+            DO,
+            TRACE,
+            ROLES,
+            ROLE,
+            TEMPLATES,
+            ARRANGEMENTS,
+            ARRANGEMENT_KEEP,
+            ARRANGEMENT_DEFAULT,
+            ARRANGEMENT_RESET,
+            QUIT
+        ]
     );
     Ok(())
 }
