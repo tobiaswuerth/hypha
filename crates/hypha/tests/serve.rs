@@ -1,6 +1,7 @@
 mod calls;
 mod common;
 mod projects;
+mod tree;
 
 use std::error::Error;
 use std::fs;
@@ -13,7 +14,8 @@ use calls::{call, exchange};
 use common::{home, hypha, said};
 use hypha_testkit::fresh;
 use projects::{goal, shown, step};
-use serde_json::json;
+use serde_json::{Value, json};
+use tree::Tree;
 
 const HYPHA: &str = env!("CARGO_BIN_EXE_hypha");
 const MOST_LINES: usize = 400;
@@ -55,16 +57,18 @@ fn serve(folder: &Path) -> Result<View, Box<dyn Error>> {
 }
 
 fn heard_until(view: &mut View, wanted: &str) -> Result<Vec<String>, Box<dyn Error>> {
-    let mut heard = Vec::new();
+    heard_all(view, &[wanted])
+}
+
+fn heard_all(view: &mut View, wanted: &[&str]) -> Result<Vec<String>, Box<dyn Error>> {
+    let mut heard: Vec<String> = Vec::new();
     for line in view.told.by_ref().lines().take(MOST_LINES) {
-        let line = line?;
-        let done = line.contains(wanted);
-        heard.push(line);
-        if done {
+        heard.push(line?);
+        if wanted.iter().all(|text| heard.iter().any(|line| line.contains(text))) {
             return Ok(heard);
         }
     }
-    Err(format!("{wanted:?} did not come in {heard:?}").into())
+    Err(format!("{wanted:?} did not all come in {heard:?}").into())
 }
 
 fn quit(mut view: View) -> Result<String, Box<dyn Error>> {
@@ -157,7 +161,7 @@ fn serve_starts_a_fresh_agent_for_each_job_and_pauses_when_its_runs_are_spent() 
     let task = step(&folder, &goal)?;
     driven(&folder, "2")?;
     let mut view = serve(&folder)?;
-    let heard = heard_until(&mut view, "a2 settled")?;
+    let heard = heard_all(&mut view, &["a2 settled", "paused after 2 runs, "])?;
     let spelled = heard
         .iter()
         .find_map(|line| line.strip_prefix("hypha serve: ")?.strip_suffix(": started a1"))
@@ -211,6 +215,51 @@ fn serve_starts_nobody_for_a_project_whose_scheduler_is_off() -> Result<(), Box<
     let port = view.port;
     assert_eq!(quit(view)?, format!("stopped the web view on port {port}\n"));
     assert!(shown(&folder, &task)?.starts_with(&format!("{task} task open ")));
+    Ok(())
+}
+
+#[test]
+fn the_view_lists_the_processes_of_a_running_command_until_it_ends() -> Result<(), Box<dyn Error>> {
+    let (folder, goal) = goal("serve-processes")?;
+    step(&folder, &goal)?;
+    let mut tree = Tree::start(&folder)?;
+    let view = serve(&folder)?;
+    let trace = || {
+        call(
+            view.port,
+            &view.token,
+            "/api/trace",
+            &json!({ "folder": folder, "run": 1 }),
+        )
+    };
+    let (status, live) = trace()?;
+    assert_eq!(status, 200);
+    let listed = live
+        .get("processes")
+        .and_then(Value::as_array)
+        .ok_or("the trace lists no processes")?;
+    assert!(listed.len() >= 2, "{live}");
+    let pids: Vec<Option<u64>> = listed
+        .iter()
+        .map(|one| one.get("pid").and_then(Value::as_u64))
+        .collect();
+    for (at, one) in listed.iter().enumerate() {
+        let parent = one.get("parent").and_then(Value::as_u64);
+        assert!(pids.contains(&parent) == (at > 0), "{live}");
+        assert!(
+            one.get("name")
+                .and_then(Value::as_str)
+                .is_some_and(|name| !name.is_empty())
+        );
+        assert!(one.get("seconds").is_some_and(Value::is_u64), "{live}");
+    }
+    let (asked, told, _) = said(&hypha(&folder, None).args(["stop", "a"]).output()?);
+    assert!(asked, "{told}");
+    assert_eq!(tree.rest()?, Vec::<String>::new());
+    assert!(tree.finish()?.status.success());
+    let (status, ended) = trace()?;
+    assert_eq!((status, ended.get("processes")), (200, Some(&json!([]))));
+    quit(view)?;
     Ok(())
 }
 

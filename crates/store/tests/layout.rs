@@ -63,6 +63,27 @@ fn a_scaffold_store_without_tables_is_migrated_when_found() -> Result<(), Box<dy
 }
 
 #[test]
+fn a_store_of_layout_four_gains_the_pid_of_its_runs_and_keeps_them() -> Result<(), Box<dyn Error>> {
+    let project = scaffold("pid-upgrade")?;
+    let store = project.join(FOLDER).join(FILE);
+    let connection = Connection::open(&store)?;
+    for step in LAYOUT.iter().take(4) {
+        connection.execute_batch(step)?;
+    }
+    connection.execute(
+        "INSERT INTO run (name, command, started_at, until) VALUES ('a', 'agent', 100, 900)",
+        [],
+    )?;
+    connection.pragma_update(None, "user_version", 4)?;
+    drop(connection);
+    let site = find(&project)?;
+    assert_eq!(version(&site.store)?, i64::try_from(LAYOUT.len())?);
+    let kept = read(&site, |ledger| Ok((ledger.runs(200)?.len(), ledger.run_pid("a", 200)?)))?;
+    assert_eq!(kept, (1, 0));
+    Ok(())
+}
+
+#[test]
 fn opening_a_store_of_this_layout_writes_nothing() -> Result<(), Box<dyn Error>> {
     let site = create(&fresh!("current")?)?;
     let watcher = Connection::open(&site.store)?;

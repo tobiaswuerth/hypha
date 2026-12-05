@@ -76,6 +76,26 @@ fn a_job_is_kept_from_its_start_and_gains_how_it_ended_once() -> Result<(), Box<
 }
 
 #[test]
+fn a_job_is_found_by_its_number() -> Result<(), Box<dyn Error>> {
+    let site = site("jobs-numbered")?;
+    let n = write(&site, |ledger| ledger.start_job(&job("a", "t-0001", 100)))?;
+    let found = read(&site, |ledger| {
+        Ok([ledger.numbered_job(n)?, ledger.numbered_job(n + 1)?])
+    })?;
+    assert_eq!(
+        found,
+        [
+            Some(Job {
+                n,
+                ..job("a", "t-0001", 100)
+            }),
+            None
+        ]
+    );
+    Ok(())
+}
+
+#[test]
 fn the_newest_jobs_come_first_and_the_newest_number_is_zero_before_any() -> Result<(), Box<dyn Error>> {
     let site = site("jobs-recent")?;
     assert_eq!(read(&site, |ledger| ledger.newest_job())?, 0);

@@ -6,8 +6,9 @@ use hypha_domain::kinds::Kind;
 use hypha_domain::render::jobs::REMAINING;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::Node;
+use hypha_store::{find, read};
 
-use super::{Act, LINGERS, order, worker};
+use super::{Act, LINGERS, PID, order, worker};
 use super::{checkpoints, free, kept, tables, task};
 use crate::common::{NOW, claim, project, seed};
 
@@ -174,6 +175,18 @@ fn a_command_that_runs_a_while_is_watched_and_its_claims_are_kept_alive() -> Res
     assert_eq!(hand.clock.get(), NOW + i64::from(LINGERS) - 1);
     assert!(!hand.ended.get());
     free(&setting, &hand)
+}
+
+#[test]
+fn the_pid_of_the_command_is_in_the_store_while_the_run_lives_and_gone_with_it() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-pid")?;
+    tables(&setting)?;
+    let hand = worker(&setting, Act::Lingers);
+    work(&setting, &order("a"), &hand)?;
+    assert_eq!(*hand.pids.borrow(), vec![PID; usize::try_from(LINGERS)?]);
+    let site = find(&setting.directory)?;
+    assert_eq!(read(&site, |ledger| ledger.run_pid("a", NOW))?, 0);
+    Ok(())
 }
 
 #[test]

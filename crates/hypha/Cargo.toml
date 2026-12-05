@@ -13,6 +13,8 @@ hypha-app = { workspace = true }
 hypha-cli = { workspace = true }
 hypha-mcp = { workspace = true }
 hypha-web = { workspace = true }
+process-wrap = { workspace = true }
+sysinfo = { workspace = true }
 
 [dev-dependencies]
 hypha-testkit = { workspace = true }

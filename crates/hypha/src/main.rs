@@ -1,5 +1,6 @@
 mod fleet;
 mod launch;
+mod listing;
 mod supervise;
 
 use std::env;
@@ -18,6 +19,7 @@ use hypha_cli::{Exit, Hosting, Invocation, Message, answer, parse};
 use hypha_mcp::serve;
 use hypha_web::open;
 use launch::this;
+use listing::listed;
 use supervise::Os;
 
 const AGENT: &str = "HYPHA_AGENT";
@@ -63,7 +65,7 @@ fn hosted(hosting: &Hosting) -> Result<String, Failure> {
     if let Ok(seen) = snapshot(&human.directory, now()) {
         enlist(&registry, &seen.project)?;
     }
-    let web = open(human.directory, registry.clone(), hosting.port, now, entropy)?;
+    let web = open(human.directory, registry.clone(), hosting.port, now, entropy, listed)?;
     announce(&format!(
         "hypha serve: open {} in your browser; stop it there or with Ctrl+C\n",
         web.address()
