@@ -12,6 +12,8 @@ use hypha_web::{LOOPBACK, Pulse, open};
 
 type Answered = Result<(u16, String), String>;
 
+const DEADLINE: Duration = Duration::from_secs(120);
+
 fn clock() -> i64 {
     100_000
 }
@@ -32,6 +34,9 @@ fn port_of(address: &str) -> Result<u16, Box<dyn Error>> {
 
 fn exchange(port: u16, parts: &[&str], half: bool) -> Answered {
     let mut stream = TcpStream::connect((LOOPBACK, port)).map_err(|error| error.to_string())?;
+    stream
+        .set_read_timeout(Some(DEADLINE))
+        .map_err(|error| error.to_string())?;
     for part in parts {
         stream.write_all(part.as_bytes()).map_err(|error| error.to_string())?;
         stream.flush().map_err(|error| error.to_string())?;
@@ -136,7 +141,7 @@ fn a_pulse_beats_again_and_again_while_the_view_serves() -> Result<(), Box<dyn E
     let token = address.split_once("/#").ok_or("no token in the address")?.1.to_owned();
     let (beats, heard) = mpsc::channel();
     let asking = thread::spawn(move || {
-        let waited: Vec<bool> = (0..3).map(|_| heard.recv().is_ok()).collect();
+        let waited: Vec<bool> = (0..3).map(|_| heard.recv_timeout(DEADLINE).is_ok()).collect();
         (waited, quit(port, &token))
     });
     let pulse = Pulse {

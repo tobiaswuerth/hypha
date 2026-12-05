@@ -1,20 +1,24 @@
 mod calls;
 mod common;
+mod hearing;
+mod listening;
 mod projects;
 mod tree;
 mod views;
 
 use std::error::Error;
 use std::fs;
-#[cfg(windows)]
-use std::io::{BufRead, BufReader};
 use std::net::TcpListener;
 use std::path::Path;
 use std::process::Stdio;
 
 use calls::{call, exchange};
 use common::{home, hypha, said};
+#[cfg(windows)]
+use hearing::{DEADLINE, Heard};
 use hypha_testkit::fresh;
+#[cfg(windows)]
+use listening::accepted;
 use projects::{goal, shown, step};
 use serde_json::{Value, json};
 use tree::Tree;
@@ -201,7 +205,7 @@ fn the_view_lists_the_processes_of_a_running_command_until_it_ends() -> Result<(
     let (asked, told, _) = said(&hypha(&folder, None).args(["stop", "a"]).output()?);
     assert!(asked, "{told}");
     assert_eq!(tree.rest()?, Vec::<String>::new());
-    assert!(tree.finish()?.status.success());
+    assert!(tree.finish()?.0);
     let (status, ended) = trace()?;
     assert_eq!((status, ended.get("processes")), (200, Some(&json!([]))));
     quit(view)?;
@@ -253,12 +257,14 @@ fn an_agent_that_serve_starts_has_a_console_of_its_own_without_a_window() -> Res
         "1",
     )?;
     let view = serve(&folder)?;
-    let (stream, _) = listener.accept()?;
-    let mut lines = BufReader::new(stream).lines();
-    let window = lines.next().ok_or("the agent told no window")??;
-    let attached = lines.next().ok_or("the agent told no console")??;
+    let stream = accepted(&listener, "the agent to connect", DEADLINE)?;
+    let mut told = Heard::new(stream, DEADLINE);
+    let lines = told.collect("the agent to tell its window and console", |lines| lines.len() >= 2)?;
+    let [window, attached] = lines.as_slice() else {
+        return Err("the agent told more than its window and console".into());
+    };
     let server = view.server.id().to_string();
-    assert_eq!(window, "window 0", "{attached}");
+    assert_eq!(window.as_str(), "window 0", "{attached}");
     assert!(
         !attached.split_whitespace().any(|pid| pid == server),
         "the agent shares the console of serve: {attached}"

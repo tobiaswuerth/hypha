@@ -1,19 +1,18 @@
 use std::error::Error;
-use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
-use std::process::{Child, ChildStdout, Stdio};
+use std::process::{Child, Stdio};
 
 use serde_json::json;
 
 use crate::calls::call;
 use crate::common::hypha;
+use crate::hearing::{DEADLINE, Heard};
 
 pub const HYPHA: &str = env!("CARGO_BIN_EXE_hypha");
-const MOST_LINES: usize = 400;
 
 pub struct View {
     pub server: Child,
-    told: BufReader<ChildStdout>,
+    told: Heard,
     pub port: u16,
     pub token: String,
 }
@@ -25,9 +24,9 @@ impl Drop for View {
 }
 
 pub fn view(mut server: Child) -> Result<View, Box<dyn Error>> {
-    let mut told = BufReader::new(server.stdout.take().ok_or("the server has no output")?);
-    let mut line = String::new();
-    told.read_line(&mut line)?;
+    let mut told = Heard::new(server.stdout.take().ok_or("the server has no output")?, DEADLINE);
+    let heard = told.collect("the address of the view", |lines| !lines.is_empty())?;
+    let line = heard.first().ok_or("the server told no address")?;
     let address = line
         .split_whitespace()
         .find(|word| word.starts_with("http://"))
@@ -57,21 +56,15 @@ pub fn heard_until(view: &mut View, wanted: &str) -> Result<Vec<String>, Box<dyn
 }
 
 pub fn heard_all(view: &mut View, wanted: &[&str]) -> Result<Vec<String>, Box<dyn Error>> {
-    let mut heard: Vec<String> = Vec::new();
-    for line in view.told.by_ref().lines().take(MOST_LINES) {
-        heard.push(line?);
-        if wanted.iter().all(|text| heard.iter().any(|line| line.contains(text))) {
-            return Ok(heard);
-        }
-    }
-    Err(format!("{wanted:?} did not all come in {heard:?}").into())
+    view.told.collect(&format!("{wanted:?} from the view"), |heard| {
+        wanted.iter().all(|text| heard.iter().any(|line| line.contains(text)))
+    })
 }
 
 pub fn quit(mut view: View) -> Result<String, Box<dyn Error>> {
     let (status, _) = call(view.port, &view.token, "/api/quit", &json!({}))?;
     assert_eq!(status, 200);
-    let mut rest = String::new();
-    view.told.read_to_string(&mut rest)?;
+    let rest = view.told.text("the view to stop")?;
     assert!(view.server.wait()?.success());
     assert!(
         rest.ends_with(&format!("stopped the web view on port {}\n", view.port)),
