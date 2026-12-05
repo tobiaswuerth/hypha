@@ -35,7 +35,7 @@ pub fn met(ledger: &mut Ledger<'_>, call: &Call) -> Result<(), Failure> {
 
 pub fn tail(ledger: &mut Ledger<'_>, call: &Call) -> Result<Vec<String>, Failure> {
     let actor = call.actor.as_str();
-    ledger.renew(actor, call.session, call.now.saturating_add(call.setting.lease))?;
+    ledger.renew(actor, call.session, call.setting.lease_until(call.now))?;
     let newest = ledger.newest()?;
     let (agent, first) = contact(ledger, call)?;
     let crowded = agent.crowded(call.session, call.now, MCP_LEASE_SECONDS);

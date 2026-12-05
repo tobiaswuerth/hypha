@@ -61,6 +61,7 @@ store's health, and how answers and failures read.
   task), `clearing` the goal that clears the way for a task without a result after every second run (its body what
   those runs left), and `obstructed` says that the task waits on it. `exhausted` says a task has had
   `MOST_OBSTACLES` (2) such goals, counting those above it, so that the human is asked instead.
+- `leases`: `lease_until` says when a claim or its renewal lapses: `lease` seconds after `now` for a call by hand, the end of the run it is made in and `RUN_GRACE_SECONDS` (60: time for the last beat and the release after the command ended, little enough that a dead run frees its task at once) for a call of a run; `run_end` reads the `HYPHA_RUN_END` the binary was given, refusing what is no positive whole number of seconds with the fix.
 - `planning`: the project's planning lease `PLAN` for `PLAN_SECONDS` (600). `turn` says whether the caller plans
   (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
   last round (`Idle`); `fresh` says whether goals, questions, findings, decisions or hints were added since; `abandoned` says

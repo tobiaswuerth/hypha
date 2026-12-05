@@ -30,11 +30,13 @@ mod work;
 use std::path::PathBuf;
 
 use hypha_domain::health::Observation;
+use hypha_domain::leases::lease_until;
 use hypha_store::{Site, sqlite};
 
 pub use given::{Arguments, Given};
 pub use hypha_domain::answers::Failure;
 pub use hypha_domain::drive::Drive;
+pub use hypha_domain::leases::run_end;
 pub use hypha_domain::profiles::Role;
 pub use hypha_domain::templates::Template;
 pub use hypha_domain::values::HUMAN;
@@ -82,6 +84,14 @@ pub struct Setting {
     pub agent: Option<String>,
     pub role: Option<String>,
     pub lease: i64,
+    pub run_end: Option<i64>,
+}
+
+impl Setting {
+    #[must_use]
+    pub const fn lease_until(&self, now: i64) -> i64 {
+        lease_until(now, self.lease, self.run_end)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

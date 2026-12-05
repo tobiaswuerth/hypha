@@ -13,6 +13,7 @@ pub fn project(name: &str) -> Result<Setting, Box<dyn Error>> {
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
+        run_end: None,
     };
     perform(&INIT, &Call::new(setting.clone(), NOW, 1, Arguments::default()))?;
     Ok(setting)

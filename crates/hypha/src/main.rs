@@ -14,7 +14,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use fleet::pulse;
 use hypha_app::{
     CLI_LEASE_SECONDS, Call, Failure, MCP_LEASE_SECONDS, Order, SERVE, Setting, WORK, enlist, outside, perform,
-    snapshot, work,
+    run_end, snapshot, work,
 };
 use hypha_cli::{Exit, Hosting, Invocation, Message, answer, parse};
 use hypha_mcp::serve;
@@ -25,6 +25,7 @@ use supervise::Os;
 
 const AGENT: &str = "HYPHA_AGENT";
 const ROLE: &str = "HYPHA_ROLE";
+const RUN_END: &str = "HYPHA_RUN_END";
 const HOME: &str = "HYPHA_HOME";
 #[cfg(windows)]
 const USER: &str = "USERPROFILE";
@@ -38,7 +39,7 @@ fn main() -> ExitCode {
         .collect();
     let message = match parse(&arguments) {
         Invocation::Say(message) => message,
-        Invocation::Mcp => answer(serve(setting(MCP_LEASE_SECONDS), now, entropy).map(|()| "")),
+        Invocation::Mcp => answer(setting(MCP_LEASE_SECONDS).and_then(|mcp| serve(mcp, now, entropy).map(|()| ""))),
         Invocation::Host(hosting) => answer(hosted(&hosting)),
         Invocation::Work(name, task, command) => {
             let order = Order {
@@ -48,19 +49,21 @@ fn main() -> ExitCode {
                 hypha: this(),
                 entropy: entropy(),
             };
-            let human = setting(CLI_LEASE_SECONDS);
-            answer(outside(&human, WORK).and_then(|()| work(&human, &order, &Os::default())))
+            answer(setting(CLI_LEASE_SECONDS).and_then(|human| {
+                outside(&human, WORK)?;
+                work(&human, &order, &Os::default())
+            }))
         }
-        Invocation::Run(verb, given) => {
-            let call = Call::new(setting(CLI_LEASE_SECONDS), now(), entropy(), given);
-            answer(perform(verb, &call))
-        }
+        Invocation::Run(verb, given) => answer(setting(CLI_LEASE_SECONDS).and_then(|human| {
+            let call = Call::new(human, now(), entropy(), given);
+            perform(verb, &call)
+        })),
     };
     say(&message)
 }
 
 fn hosted(hosting: &Hosting) -> Result<String, Failure> {
-    let human = setting(CLI_LEASE_SECONDS);
+    let human = setting(CLI_LEASE_SECONDS)?;
     outside(&human, SERVE)?;
     let registry = registry();
     if let Ok(seen) = snapshot(&human.directory, now()) {
@@ -86,14 +89,15 @@ fn announce(text: &str) {
     drop(told);
 }
 
-fn setting(lease: i64) -> Setting {
+fn setting(lease: i64) -> Result<Setting, Failure> {
     let named = |variable: &str| env::var(variable).ok().filter(|value| !value.is_empty());
-    Setting {
+    Ok(Setting {
         directory: env::current_dir().unwrap_or_default(),
         agent: named(AGENT),
         role: named(ROLE),
         lease,
-    }
+        run_end: run_end(named(RUN_END).as_deref())?,
+    })
 }
 
 fn since_epoch() -> Duration {

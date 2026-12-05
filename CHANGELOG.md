@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A claim made for a run, and each renewal of it by the run's agent, lasts until the run's end and a minute of grace, not an hour or a quarter of one; claims by hand keep their lease.
+
 ## 0.6.0 - 2026-12-05
 
 - Every task has one named state, computed once and shown in the view: ready, running (held by an agent or a live

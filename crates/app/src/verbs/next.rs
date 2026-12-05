@@ -114,7 +114,7 @@ fn grab(ledger: &mut Ledger<'_>, call: &Call, task: &Node, force: bool) -> Resul
         owner: &call.actor,
         session: call.session,
         now: call.now,
-        until: call.now.saturating_add(call.setting.lease),
+        until: call.setting.lease_until(call.now),
         force,
     };
     let raced = Failure::new(

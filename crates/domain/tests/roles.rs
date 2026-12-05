@@ -252,9 +252,9 @@ fn a_command_that_names_a_model_when_none_is_set_is_refused_with_the_way_to_set_
 #[test]
 fn the_tools_file_names_the_server_the_agent_and_its_role() {
     assert_eq!(
-        tools_file("/bin/hypha", "a1", "work"),
+        tools_file("/bin/hypha", "a1", "work", 1_300),
         "{\"mcpServers\":{\"hypha\":{\"command\":\"/bin/hypha\",\"args\":[\"mcp\"],\"env\":{\"HYPHA_AGENT\":\"a1\",\
-         \"HYPHA_ROLE\":\"work\"}}}}\n"
+         \"HYPHA_ROLE\":\"work\",\"HYPHA_RUN_END\":\"1300\"}}}}\n"
     );
 }
 

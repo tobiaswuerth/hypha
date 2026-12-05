@@ -6,7 +6,7 @@ use hypha_app::{BEAT_MILLISECONDS, Process, Trace};
 use process_wrap::std::{ChildWrapper, CommandWrap, KillOnDrop};
 
 use crate::launch::told;
-use crate::{AGENT, ROLE, announce, now};
+use crate::{AGENT, ROLE, RUN_END, announce, now};
 
 #[derive(Debug, Default)]
 pub struct Os {
@@ -27,7 +27,14 @@ pub fn contain(command: &mut CommandWrap) {
 impl Process for Os {
     type Child = Box<dyn ChildWrapper>;
 
-    fn start(&self, name: &str, role: &str, command: &[String], trace: Trace) -> Result<Self::Child, String> {
+    fn start(
+        &self,
+        name: &str,
+        role: &str,
+        ends: i64,
+        command: &[String],
+        trace: Trace,
+    ) -> Result<Self::Child, String> {
         let program = command.first().map_or("", String::as_str);
         let arguments = command.get(1..).unwrap_or_default();
         let errors = trace.twin().map_err(told())?;
@@ -36,6 +43,7 @@ impl Process for Os {
             .args(arguments)
             .env(AGENT, name)
             .env(ROLE, role)
+            .env(RUN_END, ends.to_string())
             .stdin(Stdio::null())
             .stdout(Stdio::from(trace.file))
             .stderr(Stdio::from(errors));

@@ -50,6 +50,7 @@ pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, starter: &mut S) -> Vec<
             agent: None,
             role: None,
             lease: CLI_LEASE_SECONDS,
+            run_end: None,
         };
         let counted = rounds.counted.entry(project.clone()).or_default();
         let notice = match cycle(&setting, now, &rounds.hypha, starter, counted) {

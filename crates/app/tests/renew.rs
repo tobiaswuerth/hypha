@@ -114,6 +114,7 @@ fn renewal_without_a_project_fails_as_missing() -> Result<(), Box<dyn Error>> {
         agent: Some("a".to_owned()),
         role: None,
         lease: MCP_LEASE_SECONDS,
+        run_end: None,
     };
     let failure = renew(&away, "a", 5, NOW).err().ok_or("renewed without a project")?;
     assert_eq!(failure.code, Code::Missing);

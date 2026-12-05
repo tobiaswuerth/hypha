@@ -34,6 +34,7 @@ fn act(verb: &Verb, folder: &Path, agent: Option<&str>, arguments: Arguments) ->
         agent: agent.map(str::to_owned),
         role: None,
         lease: CLI_LEASE_SECONDS,
+        run_end: None,
     };
     Ok(perform(verb, &Call::new(setting, NOW, entropy(), arguments))?)
 }

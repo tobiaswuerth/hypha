@@ -14,7 +14,7 @@ struct Done;
 impl Process for Done {
     type Child = ();
 
-    fn start(&self, _name: &str, _role: &str, _command: &[String], _trace: Trace) -> Result<(), String> {
+    fn start(&self, _name: &str, _role: &str, _ends: i64, _command: &[String], _trace: Trace) -> Result<(), String> {
         Ok(())
     }
 
@@ -47,7 +47,7 @@ struct Probe<'folder> {
 impl Process for Probe<'_> {
     type Child = ();
 
-    fn start(&self, _name: &str, _role: &str, _command: &[String], _trace: Trace) -> Result<(), String> {
+    fn start(&self, _name: &str, _role: &str, _ends: i64, _command: &[String], _trace: Trace) -> Result<(), String> {
         Ok(())
     }
 
@@ -93,6 +93,7 @@ fn driven(name: &str) -> Result<(PathBuf, String, Setting, Order), Box<dyn Error
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
+        run_end: None,
     };
     let order = Order {
         name: "a".to_owned(),
@@ -135,7 +136,7 @@ struct Looking {
 impl Process for Looking {
     type Child = ();
 
-    fn start(&self, _name: &str, _role: &str, _command: &[String], _trace: Trace) -> Result<(), String> {
+    fn start(&self, _name: &str, _role: &str, _ends: i64, _command: &[String], _trace: Trace) -> Result<(), String> {
         Ok(())
     }
 
@@ -184,6 +185,7 @@ fn a_look_while_an_agent_works_gives_its_run_the_minutes_of_its_role() -> Result
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
+        run_end: None,
     };
     let order = Order {
         name: "a".to_owned(),

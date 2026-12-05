@@ -14,6 +14,7 @@ fn setting(name: &str) -> Result<Setting, Box<dyn Error>> {
         agent: Some("a".to_owned()),
         role: None,
         lease: CLI_LEASE_SECONDS,
+        run_end: None,
     })
 }
 
