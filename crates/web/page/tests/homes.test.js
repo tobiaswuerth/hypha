@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { meter } from '../cells.js';
 import { aimsOf, homes, LOOSE, NOGOAL, running, subgoals, under } from '../homes.js';
 import { like, sample } from './fake.js';
 
@@ -111,6 +112,10 @@ test('a goal that is part of another is its sub-goal, and the tasks under it cou
   );
 });
 
+test('a goal with no task under it has none', () => {
+  assert.deepEqual(under(sample, found('g-wy7d')), []);
+});
+
 test('goals that are part of each other in a loop do not hang the walk up', () => {
   const snapshot = with_(
     [made('g-z88t', 'g-loop1', 1), made('g-z88t', 'g-loop2', 2), made('t-tdsh', 't-loop', 3)],
@@ -165,4 +170,50 @@ test('the goals are the real ones first and a goal for what has none last, and o
   const bare = like({ nodes: sample.nodes.filter((one) => one.kind !== 'goal'), links: [] });
   assert.equal(aimsOf(bare, '').chosen, LOOSE);
   assert.equal(aimsOf(like({ nodes: [], links: [] }), '').chosen, null);
+});
+
+/** @param {number} count */
+function derivedChain(count) {
+  const tasks = Array.from({ length: count }, (_, at) => made('t-tdsh', `t-${String(at).padStart(4, '0')}`, at));
+  const links = tasks.slice(1).map((one, at) => ['t-' + String(at).padStart(4, '0'), 'derived_from', one.id]);
+  return with_(tasks, [...links, [tasks.at(-1)?.id ?? '', 'part_of', 'g-z88t']]);
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @returns {number}
+ */
+function steps(snapshot) {
+  const before = meter.homes;
+  homes(snapshot);
+  return meter.homes - before;
+}
+
+test('the homes of a long chain of tasks that follow each other grow in work with the chain, not with its square', () => {
+  const small = steps(derivedChain(250));
+  const large = steps(derivedChain(1000));
+  assert.ok(small > 0);
+  assert.ok(large <= 5 * small);
+  assert.equal(homes(derivedChain(40)).get('t-0000'), 'g-z88t');
+});
+
+test('the homes of a plan are found once, however many goals, sub-goals and tasks ask for them', () => {
+  const nodes = Array.from({ length: 60 }, (_, at) => made('g-z88t', `g-${String(at).padStart(4, '0')}`, at));
+  const tasks = nodes.map((_, at) => made('t-tdsh', `t-${String(at).padStart(4, '0')}`, 100 + at));
+  const links = [
+    ...nodes.map((one) => [one.id, 'part_of', 'g-z88t']),
+    ...tasks.map((one, at) => [one.id, 'part_of', nodes[at]?.id ?? '']),
+  ];
+  const snapshot = with_([...nodes, ...tasks], links);
+  const top = found('g-z88t');
+  const before = meter.homes;
+  homes(snapshot);
+  const once = meter.homes - before;
+  for (const sub of subgoals(snapshot, top)) {
+    under(snapshot, sub);
+  }
+  running(snapshot);
+  aimsOf(snapshot, '');
+  assert.equal(meter.homes - before, once);
+  assert.equal(homes(snapshot), homes(snapshot));
 });

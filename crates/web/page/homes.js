@@ -1,3 +1,4 @@
+import { meter } from './cells.js';
 import { aims, goalOf, stateOf } from './model.js';
 
 /** @typedef {import('./types.js').Snapshot} Snapshot */
@@ -26,60 +27,18 @@ export const LOOSE = {
   claim: null,
 };
 
-/**
- * @param {Snapshot} snapshot
- * @returns {{ nodes: Map<string, GraphNode>, parents: Map<string, string> }}
- */
-function tree(snapshot) {
-  const nodes = new Map(snapshot.nodes.map((node) => [node.id, node]));
-  const parts = snapshot.links.filter((link) => link.relation === 'part_of');
-  return { nodes, parents: new Map(parts.map((link) => [link.source, link.target])) };
-}
+/** @typedef {{ nodes: Map<string, GraphNode>, parents: Map<string, string>, homes: Map<string, string>, members: Map<string, GraphNode[]> }} Held */
+
+/** @type {WeakMap<Snapshot, Held>} */
+const held = new WeakMap();
 
 /**
- * @param {Snapshot} snapshot
- * @returns {Map<string, string>}
- */
-export function homes(snapshot) {
-  const { nodes, parents } = tree(snapshot);
-  const origins = snapshot.links.filter((link) => link.relation === 'derived_from');
-  const home = new Map(
-    snapshot.nodes.filter((node) => node.kind === 'task').map((task) => [task.id, goalOf(task.id, parents, nodes)]),
-  );
-  const reached = (/** @type {string} */ id) => {
-    const seen = new Set();
-    for (let at = id; at !== '' && !seen.has(at); at = origins.find((link) => link.source === at)?.target ?? '') {
-      seen.add(at);
-      if (nodes.get(at)?.kind === 'goal') {
-        return at;
-      }
-      if (home.get(at)) {
-        return String(home.get(at));
-      }
-    }
-    return '';
-  };
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const task of [...home.keys()].filter((id) => home.get(id) === '')) {
-      const found = origins.filter((link) => link.source === task).map((link) => reached(link.target));
-      const goal = found.find((id) => id !== '');
-      if (goal !== undefined) {
-        home.set(task, goal);
-        changed = true;
-      }
-    }
-  }
-  return new Map([...home].map(([task, goal]) => [task, goal === '' ? NOGOAL : goal]));
-}
-
-/**
- * @param {ReturnType<typeof tree>} held
+ * @param {Map<string, GraphNode>} nodes
+ * @param {Map<string, string>} parents
  * @param {string} id
  * @returns {string[]}
  */
-function above({ nodes, parents }, id) {
+function above(nodes, parents, id) {
   const chain = /** @type {string[]} */ ([]);
   for (let at = id; at !== '' && !chain.includes(at); at = goalOf(at, parents, nodes)) {
     chain.push(at);
@@ -89,11 +48,79 @@ function above({ nodes, parents }, id) {
 
 /**
  * @param {Snapshot} snapshot
+ * @param {Map<string, GraphNode>} nodes
+ * @param {Map<string, string>} parents
+ * @returns {Map<string, string>}
+ */
+function settled(snapshot, nodes, parents) {
+  const value = new Map(
+    snapshot.nodes
+      .filter((node) => node.kind === 'goal')
+      .map((goal) => /** @type {[string, string]} */ ([goal.id, goal.id])),
+  );
+  const tasks = snapshot.nodes.filter((node) => node.kind === 'task');
+  for (const task of tasks) {
+    const goal = goalOf(task.id, parents, nodes);
+    if (goal !== '') {
+      value.set(task.id, goal);
+    }
+  }
+  const sources = Map.groupBy(
+    snapshot.links.filter((link) => link.relation === 'derived_from'),
+    (link) => link.target,
+  );
+  const queue = [...value.keys()];
+  for (const at of queue) {
+    meter.homes += 1;
+    for (const link of sources.get(at) ?? []) {
+      if (!value.has(link.source) && nodes.get(link.source)?.kind !== 'goal') {
+        value.set(link.source, String(value.get(at)));
+        queue.push(link.source);
+      }
+    }
+  }
+  return new Map(tasks.map((task) => [task.id, value.get(task.id) ?? NOGOAL]));
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @returns {Held}
+ */
+function holding(snapshot) {
+  const kept = held.get(snapshot);
+  if (kept !== undefined) {
+    return kept;
+  }
+  const nodes = new Map(snapshot.nodes.map((node) => [node.id, node]));
+  const parts = snapshot.links.filter((link) => link.relation === 'part_of');
+  const parents = new Map(parts.map((link) => [link.source, link.target]));
+  const homes = settled(snapshot, nodes, parents);
+  /** @type {Map<string, GraphNode[]>} */
+  const members = new Map();
+  for (const [task, home] of homes) {
+    for (const goal of above(nodes, parents, home)) {
+      members.set(goal, [...(members.get(goal) ?? []), /** @type {GraphNode} */ (nodes.get(task))]);
+    }
+  }
+  const made = { nodes, parents, homes, members };
+  held.set(snapshot, made);
+  return made;
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @returns {Map<string, string>}
+ */
+export function homes(snapshot) {
+  return holding(snapshot).homes;
+}
+/**
+ * @param {Snapshot} snapshot
  * @param {GraphNode} goal
  * @returns {GraphNode[]}
  */
 export function subgoals(snapshot, goal) {
-  const { nodes, parents } = tree(snapshot);
+  const { nodes, parents } = holding(snapshot);
   return snapshot.nodes
     .filter((node) => node.kind === 'goal' && goalOf(node.id, parents, nodes) === goal.id)
     .sort((one, other) => one.createdSeq - other.createdSeq);
@@ -105,10 +132,7 @@ export function subgoals(snapshot, goal) {
  * @returns {GraphNode[]}
  */
 export function under(snapshot, goal) {
-  const held = tree(snapshot);
-  return [...homes(snapshot)]
-    .filter(([, home]) => above(held, home).includes(goal.id))
-    .map(([task]) => /** @type {GraphNode} */ (held.nodes.get(task)));
+  return holding(snapshot).members.get(goal.id) ?? [];
 }
 
 /**
@@ -116,18 +140,15 @@ export function under(snapshot, goal) {
  * @returns {Map<string, number>}
  */
 export function running(snapshot) {
-  const held = tree(snapshot);
   const counts = new Map();
-  for (const [task, home] of homes(snapshot)) {
-    if (stateOf(snapshot, /** @type {GraphNode} */ (held.nodes.get(task))).name === 'running') {
-      for (const goal of above(held, home)) {
-        counts.set(goal, (counts.get(goal) ?? 0) + 1);
-      }
+  for (const [goal, tasks] of holding(snapshot).members) {
+    const live = tasks.filter((task) => stateOf(snapshot, task).name === 'running').length;
+    if (live > 0) {
+      counts.set(goal, live);
     }
   }
   return counts;
 }
-
 /**
  * @param {Snapshot} snapshot
  * @param {string} wanted
