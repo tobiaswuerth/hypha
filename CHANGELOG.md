@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.9.1 - 2026-12-05
+
 - Several servers on one project can reclaim the same lost run without one of them failing: a run's claims are freed
   in one step, so each is freed once. The scheduler's line for a task held by a run that went quiet now says when it
   is free again ("t-0001 is held by a4, whose run went quiet: free again in about 45 s") instead of telling you to
