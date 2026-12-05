@@ -7,10 +7,12 @@ use acts::{act, added, stored};
 use common::{NOW, claim, named, project, seed};
 use hypha_app::{Arguments, CONCLUDE, NEXT, REVIEW, UPDATE};
 use hypha_domain::audit::{BEHIND_NODES, IDLE_SECONDS};
+use hypha_domain::drive::{ON, YES};
+use hypha_domain::jobs::MOST_REVIEWS;
 use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
-use hypha_domain::values::{Link, Node};
+use hypha_domain::values::{Job, Link, Node};
 use hypha_store::{find, write};
 
 const LATER: i64 = NOW + IDLE_SECONDS;
@@ -62,6 +64,48 @@ fn troubles(own: &str) -> Vec<String> {
          1 d: hypha next --task t-0001\n"
             .to_owned(),
     ]
+}
+
+#[test]
+fn a_driven_project_asks_the_human_to_verify_a_finding_once_the_reviews_of_each_of_its_tasks_left_it_open()
+-> Result<(), Box<dyn Error>> {
+    let setting = project("reviewed-out")?;
+    for id in ["t-0001", "t-0002"] {
+        let done = Node {
+            status: Status::Done,
+            ..Node::new(id, Kind::Task, "Parse tables")
+        };
+        seed(&setting, done, "human")?;
+    }
+    seed(&setting, evidenced("f-0001", "Tables need lines"), "c")?;
+    let site = find(&setting.directory)?;
+    let reviewed = |task: &str| {
+        write(&site, |ledger| {
+            for _ in 0..MOST_REVIEWS {
+                let n = ledger.start_job(&Job::new("r", "review", task, NOW))?;
+                let ended = Job {
+                    n,
+                    ended_at: NOW,
+                    result: "unreviewed".to_owned(),
+                    ..Job::new("r", "review", task, NOW)
+                };
+                ledger.end_job(&ended)?;
+            }
+            Ok(())
+        })
+    };
+    write(&site, |ledger| {
+        ledger.set(ON, YES)?;
+        ledger.insert_link(&Link::new("f-0001", Relation::DerivedFrom, "t-0001"))?;
+        ledger.insert_link(&Link::new("f-0001", Relation::DerivedFrom, "t-0002"))
+    })?;
+    let human = named(&setting, "human", NOW);
+    let asks = || act(&REVIEW, &human, Arguments::default()).map(|answer| answer.contains("VERIFY"));
+    reviewed("t-0001")?;
+    assert!(!asks()?, "t-0002 has had no review yet");
+    reviewed("t-0002")?;
+    assert!(asks()?);
+    Ok(())
 }
 
 #[test]

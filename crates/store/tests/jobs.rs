@@ -45,6 +45,28 @@ fn a_job_that_ends_records_the_newest_change_and_the_newest_job_whatever_it_is_g
     Ok(())
 }
 
+#[test]
+fn a_job_that_starts_records_the_newest_change_whatever_it_is_given() -> Result<(), Box<dyn Error>> {
+    let site = site("jobs-start-order")?;
+    let told = Job {
+        started_seq: 99,
+        ..job("a", "t-0001", 100)
+    };
+    let started = write(&site, |ledger| {
+        let first = ledger.start_job(&told)?;
+        ledger.append(&change("t-0002"))?;
+        ledger.append(&change("t-0003"))?;
+        let second = ledger.start_job(&told)?;
+        Ok([ledger.numbered_job(first)?, ledger.numbered_job(second)?])
+    })?;
+    let seqs: Vec<Option<i64>> = started
+        .iter()
+        .map(|job| job.as_ref().map(|job| job.started_seq))
+        .collect();
+    assert_eq!(seqs, [Some(0), Some(2)]);
+    Ok(())
+}
+
 fn site(name: &str) -> Result<Site, Box<dyn Error>> {
     Ok(create(&fresh!(name)?)?)
 }

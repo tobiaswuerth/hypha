@@ -105,7 +105,7 @@ pub const RETHINK: Profile = Profile {
 pub const REVIEW: Profile = Profile {
     name: "review",
     summary: "Checks the findings of other runs against their evidence",
-    when: "a finding of a settled task is not verified yet",
+    when: "a finding of a settled task is not verified yet, and fewer than two reviews left it open",
     doing: "reviews findings",
     heading: "WHAT TO REVIEW",
     rules: &[

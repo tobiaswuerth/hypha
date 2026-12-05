@@ -70,7 +70,9 @@ store's health, and how answers and failures read.
   `BEHIND_NODES` (10) nodes past their summary or without one (unless a `Summarise <area>` task is open or claimed),
   and ready tasks untouched for `IDLE_SECONDS` (a day). `lag` gives an area's newest current summary and how many
   nodes of the area came after it, for `review` and `MAP` alike. For the human (`Survey::human`) a stale claim says
-  `hypha update <id> --status open` and an idle task `HYPHA_AGENT=human hypha next --task <id>`.
+  `hypha update <id> --status open` and an idle task `HYPHA_AGENT=human hypha next --task <id>`. While the project is
+  driven (`Survey::driven`), a finding of a done task is the reviewers' and reaches the human only once
+  `MOST_REVIEWS` review runs given it (`Survey::reviews`) left it open, which its subject says.
 - `ids`: `mint` makes `<prefix>-<4 characters>` from splitmix64 over entropy, ordinal and attempt, and refuses after
   `MOST_ID_ATTEMPTS` (8); `nickname` makes `<adjective>-<noun>-<4 characters>`.
 - `ago`: `span` (`under 1 min`, `4 min`, `3 h`, `2 d`), `since` (`just now`, `4 min ago`), `lease`
@@ -184,7 +186,10 @@ store's health, and how answers and failures read.
   run's `ended_n`) has ended with a plan or none (`saw`): such a task goes to the planner, not to a worker, and once a
   round has left it whole, to a worker again. The order of events decides, never the clock, so events in one second
   are told apart. `in_run` is true while a work job on the task has not ended and
-  its agent's run is among the live ones: the task waits for that run to settle.
+  its agent's run is among the live ones: the task waits for that run to settle. `reviews` counts the review runs of
+  a task that were given a finding (started at or after the change that made it: `started_seq` against
+  `created_seq`) and are no longer running, and `awaits_review` is true while no review of the task runs and fewer
+  than `MOST_REVIEWS` (2) have: reviewers check a finding until it is settled or two of them left it open.
 - `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count
   of ready tasks, whether planning or a review is due, the runs spent, the jobs so far, the open goals, the silent runs
   in a row) and the `Limits` (workers, runs): `Silenced` once `MOST_SILENT` (3) runs in a row never called Hypha,
