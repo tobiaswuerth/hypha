@@ -5,7 +5,7 @@ use hypha_domain::profiles::{
     BRIEF, FILE, Occasion, PLAN, PROFILES, RETHINK, REVIEW, WORK, brief, briefed, fitting, profile,
 };
 use hypha_domain::render::jobs::{
-    REMAINING, assigned, idle, planned, reviewed, settled, traced, under_review, unfinished,
+    REMAINING, assigned, idle, planned, reviewed, settled, silent, traced, under_review, unfinished,
 };
 use hypha_domain::values::Node;
 
@@ -146,6 +146,14 @@ fn the_terminal_hears_what_a_run_is_for_and_how_it_was_settled() {
     assert_eq!(
         settled("a", "t-0001", Yield::Nothing),
         "a left t-0001 without a result: it is handed back with a checkpoint\n"
+    );
+    assert_eq!(
+        settled("a", "t-0001", Yield::Silent),
+        "a never called Hypha, so t-0001 goes back as it was: its trace says why\n"
+    );
+    assert_eq!(
+        silent("a"),
+        "a never called Hypha, so nothing was planned or reviewed: its trace says why\n"
     );
 }
 

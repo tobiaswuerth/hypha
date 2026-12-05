@@ -69,7 +69,10 @@ from or held to.
   planning lease at the planner's own last change. The brief and tools files go once the job is settled. Each job is
   kept in the store from its assignment (``start_job``) and closed with how the command ended and what the run yielded
   (``end_job``, domain ``jobs``). When domain ``asks`` says so, after every second run that left the task without a
-  result, it adds a question to the human that blocks the task, unless another agent holds the task by then.
+  result, it adds a question to the human that blocks the task, unless another agent holds the task by then. A run
+  whose agent never called Hypha (no call of the name since the job started) yields ``silent``: its task is handed
+  back but not counted as tried, and a silent planning round drops its lease so the next run plans again. ``tick``
+  counts the silent runs in a row since the start, and domain ``schedule`` stops at ``MOST_SILENT``.
 - ``round`` is one beat of the scheduler of ``hypha serve``: it has the ``Starter`` reap what ended, then ``cycle`` for
   every project of the registry (``known``, ``enlist``, ``delist``), and says each notice once in ``Rounds.last``. A
   project whose store is missing is taken off the list; any other failure is only said. ``cycle`` reads the

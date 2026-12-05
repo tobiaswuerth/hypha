@@ -130,3 +130,33 @@ fn a_cycle_outside_a_project_fails_as_missing() -> Result<(), Box<dyn Error>> {
     assert_eq!(failure.code, Code::Missing);
     Ok(())
 }
+
+#[test]
+fn a_cycle_after_three_runs_that_never_called_hypha_starts_nothing_and_says_what_to_check() -> Result<(), Box<dyn Error>>
+{
+    let setting = project("cycle-silenced")?;
+    task(&setting, "t-0001")?;
+    driven(&setting, NOW, 2, 10)?;
+    let site = hypha_store::find(&setting.directory)?;
+    for name in ["a1", "a2", "a3"] {
+        let job = hypha_domain::values::Job {
+            n: 0,
+            name: name.to_owned(),
+            profile: "work".to_owned(),
+            node: "t-0001".to_owned(),
+            started_at: NOW,
+            ended_at: NOW + 1,
+            ending: format!("{name} ended with exit code 0"),
+            result: "silent".to_owned(),
+        };
+        hypha_store::write(&site, |ledger| {
+            let n = ledger.start_job(&job)?;
+            ledger.end_job(&hypha_domain::values::Job { n, ..job.clone() })
+        })?;
+    }
+    let mut fleet = Fleet::default();
+    let notice = cycle(&setting, NOW + 2, "/bin/hypha", &mut fleet)?;
+    assert_eq!(notice, Some(hypha_domain::schedule::silenced()));
+    assert_eq!(fleet.started, Vec::<(Vec<String>, PathBuf)>::new());
+    Ok(())
+}

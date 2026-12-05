@@ -46,7 +46,7 @@ fn init_names_the_project_and_its_store_and_says_how_to_put_an_agent_to_work() -
     assert_eq!(answer, head);
     assert!(SETUP.contains("\n  hypha serve\n"));
     assert!(SETUP.contains("\n  hypha add goal \"<the target>\" --criterion \"<how to tell that it is reached>\""));
-    assert!(SETUP.contains("\n  hypha drive --command "));
+    assert!(SETUP.contains("\n  hypha drive --command \"<your agent's command> {brief}\" --start\n"));
     assert_eq!(written(&setting.directory)?, [".hypha"]);
     Ok(())
 }

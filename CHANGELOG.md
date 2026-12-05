@@ -4,6 +4,12 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A run whose agent never called Hypha, because its harness did not pass it the brief, refused it or could not
+  reach Hypha, now says so and counts against no task: the task goes back as it was, and a planning round that
+  heard nothing is planned again. After three such runs in a row the scheduler stops starting agents and says what
+  to check. The setup and the README now suggest passing the brief as `{brief}`: a harness that guards against
+  instructions in files may refuse "read this file and do what it says".
+
 - A run has 5 minutes, or the minutes its role sets (`minutes:` in `.hypha/roles/<name>.md`, or Minutes per run in the
   view). Every answer from Hypha says how much time is left and, once a fifth is left, to end now; when the time is
   up, Hypha ends the command.

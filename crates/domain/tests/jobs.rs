@@ -47,9 +47,11 @@ fn every_yield_has_a_name_of_its_own() {
             "planned",
             "unplanned",
             "reviewed",
-            "unreviewed"
+            "unreviewed",
+            "silent"
         ]
     );
+    assert!(!FRUITLESS.contains(&Yield::Silent));
 }
 
 #[test]

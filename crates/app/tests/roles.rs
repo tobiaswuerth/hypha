@@ -5,6 +5,7 @@ use hypha_app::{
     perform, reset, roles,
 };
 use hypha_domain::answers::Code;
+use hypha_store::{find, read};
 use hypha_testkit::fresh;
 
 const NOW: i64 = 100_000;
@@ -150,6 +151,26 @@ fn a_run_with_a_role_may_call_only_what_the_role_names() -> Result<(), Box<dyn E
     perform(&ORIENT, &call(&work, Arguments::default()))?;
     let failure = perform(&ADD, &call(&work, shown)).err().ok_or("a barred verb ran")?;
     assert_eq!(failure.code, Code::Refused);
+    Ok(())
+}
+
+#[test]
+fn a_refused_call_still_counts_as_its_agent_reaching_hypha() -> Result<(), Box<dyn Error>> {
+    let setting = project("roles-contact")?;
+    let site = find(&setting.directory)?;
+    assert_eq!(read(&site, |ledger| ledger.agent("a"))?, None);
+    let review = within(&setting, "review");
+    let failure = perform(&STATUS, &call(&review, Arguments::default()))
+        .err()
+        .ok_or("a barred verb ran")?;
+    assert_eq!(failure.code, Code::Refused);
+    let met = read(&site, |ledger| ledger.agent("a"))?.ok_or("the refused call left no trace")?;
+    assert_eq!(met.last_at, NOW);
+    let unnamed = Setting { agent: None, ..review };
+    perform(&STATUS, &call(&unnamed, Arguments::default()))
+        .err()
+        .ok_or("a barred verb ran")?;
+    assert_eq!(read(&site, |ledger| ledger.agent("human"))?, None);
     Ok(())
 }
 

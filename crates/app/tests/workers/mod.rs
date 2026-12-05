@@ -3,6 +3,7 @@ mod fillings;
 mod leash;
 mod planning;
 mod reviews;
+mod silent;
 mod tasks;
 
 use std::cell::{Cell, RefCell};
@@ -11,7 +12,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use hypha_app::{
-    ADD, Arguments, CONCLUDE, Call, DRIVE, ORIENT, Order, Process, SHOW, STOP, Setting, UPDATE, Verb, perform,
+    ADD, Arguments, CONCLUDE, Call, DRIVE, FIND, ORIENT, Order, Process, SHOW, STOP, Setting, UPDATE, Verb, perform,
 };
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::Kind;
@@ -40,6 +41,7 @@ pub enum Act {
     Looks,
     Adds,
     Yields,
+    Mute,
 }
 
 pub const ADDED: [&str; 4] = [
@@ -140,9 +142,12 @@ impl Process for Worker {
                 .replace(std::fs::read_to_string(file).map_err(|error| error.to_string())?);
         }
         let given = Arguments::default();
+        if !matches!(self.act, Act::Absent | Act::Mute) {
+            self.does(name, role, &FIND, Arguments::default())?;
+        }
         match self.act {
             Act::Absent => Err("no such program".to_owned()),
-            Act::Leaves | Act::Lingers | Act::Hangs => Ok(0),
+            Act::Leaves | Act::Lingers | Act::Hangs | Act::Mute => Ok(0),
             Act::Looks => self.looks(name, role),
             Act::Adds => Ok(self.adds(name, role)),
             Act::Yields => {
