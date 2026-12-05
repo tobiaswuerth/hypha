@@ -63,8 +63,8 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   row and returns its number, `end_job` closes a row that is still open, and `jobs_of` lists the rows of one task,
   oldest first, `jobs_since` counts the rows started at or after a moment, `jobs_recent` lists the newest rows first,
   `numbered_job` finds one by its number, and `newest_job` gives the highest number (0 before any).
-- `LAYOUT` step 4: the table `setting`, a name and a value. `settings` lists them by name and `set` writes one, in
-  place when the name is there.
+- `LAYOUT` step 4: the table `setting`, a name and a value. `settings` lists them by name, `set` writes one, in
+  place when the name is there, and `unset` removes one (nothing happens when the name is not there).
 - `LAYOUT` step 5: the column `pid` of `run`, the process id of the run's command, 0 until `hypha work` has started
   it. `attach_run` sets it, `run_pid` reads it for a live run (0 for none), and `start_run` resets it when a run takes
   a name over. Any process that reads the store can find the command of a run by it.

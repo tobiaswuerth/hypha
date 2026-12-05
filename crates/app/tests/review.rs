@@ -6,16 +6,15 @@ use std::error::Error;
 use acts::{act, added, stored};
 use common::{NOW, claim, named, project, seed};
 use hypha_app::{Arguments, CONCLUDE, NEXT, REVIEW, UPDATE};
-use hypha_domain::audit::IDLE_SECONDS;
 use hypha_domain::drive::{ON, YES};
-use hypha_domain::jobs::MOST_REVIEWS;
 use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
-use hypha_domain::summaries::BEHIND_NODES;
 use hypha_domain::values::{Job, Link, Node};
 use hypha_store::{find, write};
 
+const IDLE_SECONDS: i64 = 86_400;
+const BEHIND_NODES: usize = 10;
 const LATER: i64 = NOW + IDLE_SECONDS;
 
 fn evidenced(id: &str, title: &str) -> Node {
@@ -99,7 +98,7 @@ fn a_driven_project_asks_the_human_to_verify_a_finding_once_two_reviews_of_any_o
     })?;
     let human = named(&setting, "human", NOW);
     let asks = || act(&REVIEW, &human, Arguments::default()).map(|answer| answer.contains("VERIFY"));
-    assert_eq!(MOST_REVIEWS, 2);
+
     reviewed("t-0001")?;
     assert!(!asks()?, "one review so far");
     reviewed("t-0002")?;

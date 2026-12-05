@@ -3,7 +3,7 @@ use crate::profiles::Profile;
 pub const REVIEW: Profile = Profile {
     name: "review",
     summary: "Checks the findings of other runs against their evidence",
-    when: "a finding of a settled task is not verified yet, and fewer than two reviews left it open",
+    when: "a finding of a settled task is not verified yet, and fewer review runs than the policy allows (reviews) left it open",
     doing: "reviews findings",
     heading: "WHAT TO REVIEW",
     rules: &[
@@ -15,13 +15,14 @@ pub const REVIEW: Profile = Profile {
     ],
     endings: &["reviewed: stop once every finding above is verified or retracted"],
     actions: &["show", "find", "update"],
-    tasks: 0,
+    adds: false,
 };
 
 pub const TIDY: Profile = Profile {
     name: "tidy",
     summary: "Merges duplicate findings, drops moot tasks and settles contradictions when the graph gets messy",
-    when: "the graph holds five items to tidy, nothing else is due and the graph changed since the last tidy run",
+    when: "the graph holds as many items to tidy as the policy asks (tidy_at), nothing else is due and the graph changed \
+     since the last tidy run",
     doing: "tidies the graph",
     heading: "WHAT TO TIDY",
     rules: &[
@@ -32,7 +33,7 @@ pub const TIDY: Profile = Profile {
         "A moot task: hypha update <task> --status dropped --reason \"<why it is moot>\".",
         "A contradiction: read both sides and their refs, and retract the one that the evidence does not hold: hypha \
          update <id> --status retracted --reason \"<what the evidence shows>\". Leave it when you are unsure.",
-        "Change at most 20 nodes in one run, and never retract or supersede a node you did not read: the next run \
+        "Change at most {tidied} nodes in one run, and never retract or supersede a node you did not read: the next run \
          lists what is left. Each change goes through these commands, so Hypha keeps it and it can be undone.",
         "Add no task, and do none of the work of a task.",
     ],
@@ -41,14 +42,14 @@ pub const TIDY: Profile = Profile {
         "nothing to tidy: stop when none of the items listed holds up when you read it",
     ],
     actions: &["show", "find", "add", "update"],
-    tasks: 0,
+    adds: false,
 };
 
 pub const DECIDE: Profile = Profile {
     name: "decide",
     summary: "Answers a question to the human itself, and turns an answer of the human into work",
-    when: "a question to the human or to all is open and fewer than two decide runs left it open, or the human answered \
-     one and no decide run has taken it up since",
+    when: "a question to the human or to all is open and fewer decide runs than the policy allows (decisions) left it \
+     open, or the human answered one and no decide run has taken it up since",
     doing: "decides",
     heading: "WHAT TO DECIDE",
     rules: &[
@@ -75,5 +76,5 @@ pub const DECIDE: Profile = Profile {
          the options you see>\"",
     ],
     actions: &["show", "find", "add", "update"],
-    tasks: 3,
+    adds: true,
 };

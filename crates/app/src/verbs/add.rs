@@ -6,6 +6,7 @@ use hypha_domain::fields::{
 };
 use hypha_domain::kinds::{KIND_NAMES, Kind, kind_of};
 use hypha_domain::planning::{room, sourced};
+use hypha_domain::policy::policy;
 use hypha_domain::profiles::profile;
 use hypha_domain::relations::{Item, Relation, answering, item};
 use hypha_domain::render::outcomes::{Outcome, claimed, linked, new_area, no_area, no_goal, outcome, split, two_tasks};
@@ -165,7 +166,7 @@ fn leashed(ledger: &Ledger<'_>, call: &Call) -> Result<(), Failure> {
         .iter()
         .filter(|task| task.author == call.actor && task.created_at >= job.started_at)
         .count();
-    room(profile(name)?, added)
+    room(profile(name)?, added, policy(&ledger.settings()?).tasks)
 }
 
 fn addition(ledger: &Ledger<'_>, call: &Call) -> Result<Addition, Failure> {

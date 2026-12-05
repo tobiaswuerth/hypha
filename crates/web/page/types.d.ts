@@ -115,6 +115,16 @@ export interface Drive {
   saidAt: number;
 }
 
+export interface Limit {
+  key: string;
+  value: number;
+  default: number;
+  unit: string;
+  meaning: string;
+  least: number;
+  most: number;
+}
+
 export interface Snapshot {
   project: string;
   store: string;
@@ -134,6 +144,7 @@ export interface Snapshot {
   jobs: Job[];
   deciding: Deciding[];
   drive: Drive;
+  policy: Limit[];
 }
 
 export interface Role {

@@ -6,6 +6,7 @@ use hypha_domain::jobs::{
 use hypha_domain::kinds::Kind;
 use hypha_domain::obstacles::clearing;
 use hypha_domain::planning::{PLAN, closed as rounded_off};
+use hypha_domain::policy::{Policy, policy};
 use hypha_domain::profiles::{DECIDE, Occasion, Profile, TIDY, WORK, brief, briefed, filled, fitting, tools_file};
 use hypha_domain::ranking::live;
 use hypha_domain::relations::{Item, Relation};
@@ -55,7 +56,10 @@ pub fn work<P: Process>(setting: &Setting, order: &Order, process: &P) -> Result
     let name = order.name.as_str();
     agent_name(name)?;
     let site = find(&setting.directory)?;
-    let mut driving = read(&site, |ledger| Ok(drive(&ledger.settings()?)))?;
+    let (mut driving, rules) = read(&site, |ledger| {
+        let settings = ledger.settings()?;
+        Ok((drive(&settings), policy(&settings)))
+    })?;
     if !order.command.is_empty() {
         driving.command = order.command.join(" ");
     }
@@ -78,6 +82,7 @@ pub fn work<P: Process>(setting: &Setting, order: &Order, process: &P) -> Result
         worker: &worker,
         order,
         driving: &driving,
+        policy: &rules,
         command: &command,
     };
     let outcome = shift.run(process, &started);
@@ -90,6 +95,7 @@ struct Shift<'a> {
     worker: &'a Setting,
     order: &'a Order,
     driving: &'a Drive,
+    policy: &'a Policy,
     command: &'a [String],
 }
 
@@ -144,7 +150,7 @@ impl Shift<'_> {
     fn launched(&self, assignment: &Assignment, matter: &str) -> Result<(Vec<String>, Trace, u32), Failure> {
         let (site, name) = (self.site, self.order.name.as_str());
         let role = role_of(site, assignment.profile.name)?;
-        let text = brief(&role, name, matter);
+        let text = brief(&role, self.policy, name, matter);
         let file = keep_brief(site, name, &text)?.display().to_string();
         let tools = tools_file(&self.order.hypha, name, role.profile.name);
         let tools = keep_tools(site, name, &tools)?.display().to_string();
@@ -165,15 +171,16 @@ fn assign(
         .find(|held| held.claim.as_ref().is_some_and(|mine| live(mine, call.now)));
     let wanted = task.map(str::to_owned).or(held.map(|held| held.id));
     let seq = ledger.newest()?;
+    let rules = policy(&ledger.settings()?);
     if wanted.is_none()
-        && let Some(found) = pending(ledger, call.now)?
+        && let Some(found) = pending(ledger, call.now, &rules)?
     {
         let shown = matter(ledger, &found, call.now)?;
         let assignment = begun(ledger, call, Occasion::Review, Some(found.task), seq)?;
         return Ok((shown, Some(assignment)));
     }
     if wanted.is_none()
-        && let Some(found) = undecided(ledger, call.now)?
+        && let Some(found) = undecided(ledger, call.now, &rules)?
     {
         let shown = settling(ledger, &found, call.now)?;
         let assignment = begun(ledger, call, Occasion::Decide, Some(found.question), seq)?;
@@ -204,7 +211,7 @@ fn assign(
         (Some(_), _) => Occasion::Task,
         (None, true) if rethinks(ledger)? => Occasion::Rethink,
         (None, true) => Occasion::Plan,
-        (None, false) => return tidying(ledger, call, matter, seq),
+        (None, false) => return tidying(ledger, call, matter, seq, &rules),
     };
     let assignment = begun(ledger, call, occasion, task, seq)?;
     Ok((matter, Some(assignment)))
@@ -215,8 +222,9 @@ fn tidying(
     call: &Call,
     matter: String,
     seq: i64,
+    rules: &Policy,
 ) -> Result<(String, Option<Assignment>), Failure> {
-    let Some(mess) = tidy_wanted(ledger, call)? else {
+    let Some(mess) = tidy_wanted(ledger, call, rules)? else {
         return Ok((matter, None));
     };
     let assignment = begun(ledger, call, Occasion::Tidy, None, seq)?;
@@ -353,12 +361,14 @@ fn closed(
         return Ok(String::new());
     };
     let runs = fruitless(&ledger.jobs_of(&task.id)?, &task.id);
-    if !asks(runs) || known(ledger, &task.id)?.status != Status::Open {
+    let settings = ledger.settings()?;
+    let (driving, rules) = (drive(&settings), policy(&settings));
+    if !asks(runs, rules.attempts) || known(ledger, &task.id)?.status != Status::Open {
         return Ok(String::new());
     }
     let checkpoints = ledger.checkpoints(&task.id)?;
-    let left = told(&checkpoints);
-    if drive(&ledger.settings()?).on && !spent(ledger, &task.id)? {
+    let left = told(&checkpoints, rules.attempts);
+    if driving.on && !spent(ledger, &task.id, &rules)? {
         return obstruct(ledger, call, task, &clearing(task, &left));
     }
     let draft = Node {

@@ -32,7 +32,9 @@ projects through `app`.
     live runs (each with the minutes of its role), the recent jobs, `deciding` (for each open question to the human or
     to all: `question`, the decide `runs` that took it up, the `most` it gets and whether the human left it to them as
     `yours`; the nodes carry their `tags`) and the drive (whether agents are started, how many, with which command, what the
-    scheduler last said).
+    scheduler last said) and the `policy`: an array in the order of the policy table, each row a `key` with its `value`,
+    its `default`, its `unit` (`count` or `seconds`), its `meaning` and its `least` and `most`. `/api/do` with the verb
+    `policy` and the arguments `set` or `reset` (lists of strings) changes it.
   - `/api/show` with `folder` and `id`: what `hypha show <id> --provenance` answers.
   - `/api/open` with `folder`: puts the project on the list of projects (the registry file of `Door`); answers the
     project and the list. `/api/forget` takes it off and answers the list.

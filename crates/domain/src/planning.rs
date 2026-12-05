@@ -4,7 +4,6 @@ use crate::profiles::Profile;
 use crate::values::{Change, Lease, Operation};
 
 pub const PLAN: &str = "plan";
-pub const PLAN_SECONDS: i64 = 600;
 pub const PROMPTING: [Kind; 5] = [Kind::Goal, Kind::Question, Kind::Finding, Kind::Decision, Kind::Hint];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,11 +14,11 @@ pub enum Turn {
 }
 
 #[must_use]
-pub fn turn(lease: Option<&Lease>, actor: &str, now: i64, newest: i64, fresh: bool) -> Turn {
+pub fn turn(lease: Option<&Lease>, actor: &str, now: i64, newest: i64, fresh: bool, seconds: i64) -> Turn {
     let taken = Lease {
         name: PLAN.to_owned(),
         owner: actor.to_owned(),
-        until: now.saturating_add(PLAN_SECONDS),
+        until: now.saturating_add(seconds),
         seq: newest,
     };
     match lease {
@@ -57,15 +56,15 @@ pub fn closed(owner: &str, now: i64, begun: i64, since: &[Change]) -> Lease {
 }
 
 #[must_use]
-pub fn extended(held: &Lease, now: i64) -> Lease {
+pub fn extended(held: &Lease, now: i64, seconds: i64) -> Lease {
     Lease {
-        until: now.saturating_add(PLAN_SECONDS),
+        until: now.saturating_add(seconds),
         ..held.clone()
     }
 }
 
 pub fn sourced(profile: &Profile, parent: Option<Kind>, from: &[String]) -> Result<(), Failure> {
-    if profile.tasks == 0 || !from.is_empty() || parent == Some(Kind::Task) {
+    if !profile.adds || !from.is_empty() || parent == Some(Kind::Task) {
         return Ok(());
     }
     let message = "say where this task comes from: --from names the findings and tasks it follows from, several when \
@@ -73,21 +72,21 @@ pub fn sourced(profile: &Profile, parent: Option<Kind>, from: &[String]) -> Resu
     Err(Failure::new(Code::Argument, message.to_owned()))
 }
 
-pub fn room(profile: &Profile, added: usize) -> Result<(), Failure> {
-    if added < profile.tasks {
+pub fn room(profile: &Profile, added: usize, most: usize) -> Result<(), Failure> {
+    if profile.adds && added < most {
         return Ok(());
     }
-    let message = if profile.tasks == 0 {
+    let message = if profile.adds {
+        format!(
+            "this {} run added {} tasks, the most one run adds: stop here, and the next round plans on from their \
+             results",
+            profile.name, most
+        )
+    } else {
         format!(
             "a {} run adds no tasks: if your task is too big, end with hypha conclude --release --remaining \"<its \
              parts>\", and the planner splits it",
             profile.name
-        )
-    } else {
-        format!(
-            "this {} run added {} tasks, the most one run adds: stop here, and the next round plans on from their \
-             results",
-            profile.name, profile.tasks
         )
     };
     Err(Failure::new(Code::Refused, message))

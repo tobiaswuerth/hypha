@@ -4,6 +4,16 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A project has a policy: the limits and intervals its scheduler and roles keep, which were fixed numbers before, are
+  now thirteen settings of the project, each with a default equal to the old number and bounds. `hypha policy` lists
+  them with value, default, unit and meaning; `hypha policy --set reviews=3` changes one (as many as you like in one
+  call, and a call with a bad item changes nothing) and `hypha policy --reset reviews` returns it to its default. They
+  are: `reviews`, `decisions`, `obstacles` and `attempts` (how many runs come before Hypha asks you), `silent`
+  (runs that never call Hypha before the scheduler stops), `tidy_at` and `tidied` (when a tidy run is due and how many
+  nodes it may change), `tasks` (tasks one planning run may add), `summary_after` (nodes behind a summary),
+  `idle_seconds` and `long_seconds` (what the audit calls idle and long), `plan_seconds` (the planning lease) and
+  `proof_seconds` (between two runs of a check). The view's look carries the list, and the view sets it through the
+  same command. A role's prompt may name `{tasks}` and `{tidied}`, which each brief fills.
 - Every task has one named state, computed once and shown in the view: ready, running (held by an agent or a live
   run), waits on the nodes it waits for, waits for planning (a run left it unfinished), stuck on a question to you (once Needs you lists it: while a project is driven, after the decide runs left it open), moot
   (its goals ended), later, in review (done, with findings not verified yet) and done or dropped. A task on the map

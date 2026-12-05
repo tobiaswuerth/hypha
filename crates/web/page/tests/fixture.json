@@ -518,6 +518,125 @@
   ],
   "now": 1767225600,
   "planner": null,
+  "policy": [
+    {
+      "default": 2,
+      "key": "reviews",
+      "least": 0,
+      "meaning": "review runs a finding gets before it is left to you",
+      "most": 10,
+      "unit": "count",
+      "value": 2
+    },
+    {
+      "default": 2,
+      "key": "decisions",
+      "least": 0,
+      "meaning": "decide runs a question to you gets before it reaches you",
+      "most": 10,
+      "unit": "count",
+      "value": 2
+    },
+    {
+      "default": 2,
+      "key": "obstacles",
+      "least": 0,
+      "meaning": "goals that clear the way for a stuck task, one above the other, before you are asked",
+      "most": 10,
+      "unit": "count",
+      "value": 2
+    },
+    {
+      "default": 2,
+      "key": "attempts",
+      "least": 1,
+      "meaning": "runs of a task that end without a result before it asks for help",
+      "most": 10,
+      "unit": "count",
+      "value": 2
+    },
+    {
+      "default": 3,
+      "key": "silent",
+      "least": 1,
+      "meaning": "runs in a row that never call Hypha before the scheduler stops",
+      "most": 20,
+      "unit": "count",
+      "value": 3
+    },
+    {
+      "default": 5,
+      "key": "tidy_at",
+      "least": 1,
+      "meaning": "items to tidy that make a tidy run due",
+      "most": 100,
+      "unit": "count",
+      "value": 5
+    },
+    {
+      "default": 20,
+      "key": "tidied",
+      "least": 1,
+      "meaning": "nodes one tidy run may change",
+      "most": 200,
+      "unit": "count",
+      "value": 20
+    },
+    {
+      "default": 3,
+      "key": "tasks",
+      "least": 1,
+      "meaning": "tasks one plan, rethink or decide run may add",
+      "most": 10,
+      "unit": "count",
+      "value": 3
+    },
+    {
+      "default": 10,
+      "key": "summary_after",
+      "least": 1,
+      "meaning": "nodes an area gains after its summary before a summary task is added",
+      "most": 1000,
+      "unit": "count",
+      "value": 10
+    },
+    {
+      "default": 86400,
+      "key": "idle_seconds",
+      "least": 60,
+      "meaning": "time an open task or an agent may lie untouched before it is called idle",
+      "most": 2592000,
+      "unit": "seconds",
+      "value": 86400
+    },
+    {
+      "default": 7200,
+      "key": "long_seconds",
+      "least": 60,
+      "meaning": "time a claim may be held before it is called long",
+      "most": 604800,
+      "unit": "seconds",
+      "value": 7200
+    },
+    {
+      "default": 600,
+      "key": "plan_seconds",
+      "least": 30,
+      "meaning": "time a planning round holds the planner's lease",
+      "most": 86400,
+      "unit": "seconds",
+      "value": 600
+    },
+    {
+      "default": 60,
+      "key": "proof_seconds",
+      "least": 1,
+      "meaning": "time between two runs of a goal's check",
+      "most": 3600,
+      "unit": "seconds",
+      "value": 60
+    }
+  ],
   "project": "/home/me/shop",
   "ready": [
     "t-tdsh"

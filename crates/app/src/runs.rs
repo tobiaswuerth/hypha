@@ -1,6 +1,7 @@
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::fields::caller;
 use hypha_domain::planning::{PLAN, extended};
+use hypha_domain::policy::{policy, seconds};
 use hypha_domain::render::runs::{RUN_SECONDS, busy, deadline, ended, out_of_time, running, stopped};
 use hypha_domain::values::Run;
 use hypha_store::{Ledger, Trace, find, write};
@@ -43,7 +44,8 @@ pub fn beat(setting: &Setting, name: &str, now: i64) -> Result<bool, Failure> {
     let stop = write(&site, |ledger| {
         ledger.renew(name, 0, now.saturating_add(setting.lease))?;
         if let Some(held) = ledger.lease(PLAN)?.filter(|held| held.owner == name) {
-            ledger.take_lease(&extended(&held, now), now)?;
+            let plan = seconds(policy(&ledger.settings()?).plan_seconds);
+            ledger.take_lease(&extended(&held, now, plan), now)?;
         }
         ledger.beat_run(name, now.saturating_add(RUN_SECONDS))
     })?;

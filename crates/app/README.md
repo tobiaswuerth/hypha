@@ -44,6 +44,18 @@ from or held to.
   ``{file}``), the ``--model`` for ``{model}`` and the ``--check-seconds`` a goal's check may run. ``--start`` needs a command that every role can fill, drops a
   lapsed planning lease and starts the count of runs afresh; ``--pause`` stops further starts; both together are
   refused. The answer is the state, the command, the model and what the scheduler said last.
+- ``policy`` keeps the project's policy (domain ``policy``) in the settings of the store, under ``policy.<key>``, and
+  only the keys whose value differs from the default: ``--set key=value`` (a list) changes keys, ``--reset key`` (a
+  list) removes them, and a value equal to the default is removed too. Every item is parsed and checked before any is
+  written, a key named by both lists is refused, and the answer is the list of every key with its value, default, unit,
+  bounds and meaning (domain ``render::policy``). It is not for agents (``agents: false``). Whoever decides with a
+  limit reads the policy from the same settings where it reads the drive, once per call, and passes it down:
+  ``work`` (the briefs fill ``{tasks}`` and ``{tidied}``), ``assign`` and the settling of a job (``attempts``,
+  ``obstacles``), ``cycle`` (``Limits`` holds the policy for ``tick``, which gives it to the review, decide, tidy and
+  planning checks, to ``tended`` as ``summary_after`` and to ``proven`` as ``proof_seconds``), ``beat`` (``plan_seconds``
+  of the planner's lease), ``next`` (the planning round and its ``tasks``), ``add`` (the ``tasks`` of a run), the
+  ``survey`` (``Survey::policy`` for the audit), ``status`` (``idle_seconds``), ``states`` and the ``Snapshot``, which
+  carries the ``policy`` for the view.
 - ``offered`` gives the command templates of the user's file in Hypha's home (store ``templates_file``, which creates
   it with the defaults when missing), parsed by domain ``templates``; a malformed file is refused with its line and fix.
 - A role is the built-in profile (domain ``profiles``) unless ``.hypha/roles/<name>.md`` exists: ``roles`` lists them,
@@ -62,10 +74,10 @@ from or held to.
   refuses a name that cannot name a file, a command without ``{brief}`` or ``{file}``, and a command that a role
   cannot fill, then takes the name as ``begin`` does. In one write transaction it assigns the job: a pending review
   (``review::pending``: a stated finding of a settled task that awaits review, domain ``awaits_review`` over the jobs
-  of all its settled tasks and the live runs, given to a reviewer with the first of those tasks) unless the order names a task or the name holds a live claim, then in a driven project a question to decide (``decide::pending``: no decide run is live; first an answered question whose newest answer the human gave and that no decide run took up since, domain ``awaits_follow_up``, then the oldest open question to the human or to all that domain ``awaits_decision`` says has fewer than ``MOST_DECISIONS`` runs, one more once the human tagged it ``yours``), whose brief is domain ``render::decisions::matter`` over ``show``, else the verb ``next``: the task given, the
+  of all its settled tasks and the live runs, given to a reviewer with the first of those tasks) unless the order names a task or the name holds a live claim, then in a driven project a question to decide (``decide::pending``: no decide run is live; first an answered question whose newest answer the human gave and that no decide run took up since, domain ``awaits_follow_up``, then the oldest open question to the human or to all that domain ``awaits_decision`` says has fewer than the policy's ``decisions`` runs, one more once the human tagged it ``yours``), whose brief is domain ``render::decisions::matter`` over ``show``, else the verb ``next``: the task given, the
   claim the name holds, the best ready task, or the planning lease, which makes a planning round, or a rethinking
   one when an open goal has tasks and all are settled; and when none of that is due, a tidy run if ``tidy::wanted`` says
-  so: the name is the only live run, the graph changed since the last tidy run ended and it holds ``TIDY_AT`` items to
+  so: the name is the only live run, the graph changed since the last tidy run ended and it holds the policy's ``tidy_at`` items to
   tidy (the store's check for similar nodes pairs the findings, domain ``tidy::mess`` decides), the brief's matter being
   domain ``render::tidy::matter``. When the name holds nothing, no command starts and the answer
   says why. It writes the brief and the tools file, fills the command (the order's, else the project's), starts it
@@ -75,14 +87,14 @@ from or held to.
   retracted findings of the name; a planning round counts the nodes added and the statuses changed and closes the
   planning lease at the planner's own last change; a tidy run counts the nodes its name retired (domain ``tidies``); a decide run yields ``decided`` when its question is answered by its end, else ``left``. The brief and tools files go once the job is settled. Each job is
   kept in the store from its assignment (``start_job``) and closed with how the command ended and what the run yielded
-  (``end_job``, domain ``jobs``). When domain ``asks`` says so, after every second run that left the task without a
+  (``end_job``, domain ``jobs``). When domain ``asks`` says so, after every run that is a multiple of the policy's ``attempts`` (2) in the count of those that left the task without a
   result, and unless another agent holds the task by then, a driven project adds the goal that clears the way for the
   task (domain ``obstacles::clearing``) through ``obstacles::obstruct``, as ``conclude --blocked`` does, until
-  ``obstacles::spent`` says the task has had ``MOST_OBSTACLES`` such goals or lies that deep in them; then, and in a
+  ``obstacles::spent`` says the task has had the policy's ``obstacles`` such goals or lies that deep in them; then, and in a
   project nobody drives, it adds a question to the human that blocks the task. A run
   whose agent never called Hypha (no call of the name since the job started) yields ``silent``: its task is handed
   back but not counted as tried, and a silent planning round drops its lease so the next run plans again. ``tick``
-  counts the silent runs in a row since the start, and domain ``schedule`` stops at ``MOST_SILENT``.
+  counts the silent runs in a row since the start, and domain ``schedule`` stops at the policy's ``silent``.
 - ``round`` is one beat of the scheduler of ``hypha serve``: it has the ``Starter`` reap what ended, then ``cycle`` for
   every project of the registry (``known``, ``enlist``, ``delist``), and says each notice once in ``Rounds.last``. ``Rounds.counted`` keeps, for each project, the count of the items to
   tidy with the newest change seq it was made at (``Counted``), which ``cycle`` passes to ``tick``: the duplicate scan

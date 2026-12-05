@@ -165,7 +165,7 @@ fn a_cycle_after_three_runs_that_never_called_hypha_starts_nothing_and_says_what
     }
     let mut fleet = Fleet::default();
     let notice = cycle(&setting, NOW + 2, "/bin/hypha", &mut fleet, &mut Counted::default())?;
-    assert_eq!(notice, Some(hypha_domain::schedule::silenced()));
+    assert_eq!(notice, Some(hypha_domain::schedule::silenced(3)));
     assert_eq!(fleet.started, Vec::<(Vec<String>, PathBuf)>::new());
     Ok(())
 }

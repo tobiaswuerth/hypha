@@ -9,7 +9,7 @@ use hypha_store::{find, write};
 use super::{Act, driven, order, tables, task, worker};
 use crate::common::{NOW, project, seed};
 
-fn on(task: &str) -> Order {
+pub(super) fn on(task: &str) -> Order {
     Order {
         task: Some(task.to_owned()),
         ..order("a")
@@ -25,7 +25,7 @@ fn twice(setting: &hypha_app::Setting) -> Result<String, Box<dyn Error>> {
     stuck(setting, "t-0001")
 }
 
-fn below(setting: &hypha_app::Setting, id: &str, goal: &str) -> Result<(), Box<dyn Error>> {
+pub(super) fn below(setting: &hypha_app::Setting, id: &str, goal: &str) -> Result<(), Box<dyn Error>> {
     seed(setting, Node::new(id, Kind::Task, "Check in the samples"), "human")?;
     let site = find(&setting.directory)?;
     write(&site, |ledger| {
@@ -34,7 +34,7 @@ fn below(setting: &hypha_app::Setting, id: &str, goal: &str) -> Result<(), Box<d
     Ok(())
 }
 
-fn obstacles(setting: &hypha_app::Setting) -> Result<Vec<Node>, Box<dyn Error>> {
+pub(super) fn obstacles(setting: &hypha_app::Setting) -> Result<Vec<Node>, Box<dyn Error>> {
     let seen = snapshot(&setting.directory, NOW)?;
     let blocking: Vec<&str> = seen
         .links
@@ -49,7 +49,7 @@ fn obstacles(setting: &hypha_app::Setting) -> Result<Vec<Node>, Box<dyn Error>> 
         .collect())
 }
 
-fn met(setting: &hypha_app::Setting, goal: &str) -> Result<(), Box<dyn Error>> {
+pub(super) fn met(setting: &hypha_app::Setting, goal: &str) -> Result<(), Box<dyn Error>> {
     let arguments = Arguments::default().with("id", goal).with("status", "met");
     perform(&UPDATE, &Call::new(setting.clone(), NOW, 4, arguments))?;
     Ok(())

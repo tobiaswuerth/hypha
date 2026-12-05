@@ -4,6 +4,7 @@ use hypha_domain::answers::Failure;
 use hypha_domain::audit::{Concern, Survey, audit};
 use hypha_domain::drive::drive;
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::policy;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Change, Operation};
@@ -33,6 +34,7 @@ pub fn survey(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Survey, Fail
     for relation in SURVEYED {
         links.extend(ledger.links_by(relation)?);
     }
+    let settings = ledger.settings()?;
     let mut causes = BTreeMap::new();
     let mut verified = BTreeMap::new();
     let mut checkpoints = BTreeMap::new();
@@ -62,7 +64,8 @@ pub fn survey(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Survey, Fail
         reviews,
         actor: actor.to_owned(),
         human: actor == HUMAN,
-        driven: drive(&ledger.settings()?).on,
+        driven: drive(&settings).on,
+        policy: policy(&settings),
         now,
     })
 }

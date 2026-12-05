@@ -7,7 +7,7 @@ use acts::{act, added, stored};
 use common::{NOW, claim, named, project, seed};
 use hypha_app::{Arguments, Call, HINT, NEXT, ORIENT, STATUS, Setting, perform};
 use hypha_domain::kinds::Kind;
-use hypha_domain::planning::{PLAN, PLAN_SECONDS};
+use hypha_domain::planning::PLAN;
 use hypha_domain::relations::Relation;
 use hypha_domain::render::agenda::resting;
 use hypha_domain::render::orient::NOTHING_READY;
@@ -15,6 +15,7 @@ use hypha_domain::statuses::Status;
 use hypha_domain::values::{Lease, Link, Node};
 use hypha_store::{find, read, write};
 
+const PLAN_SECONDS: i64 = 600;
 const LATER: i64 = NOW + 7_200;
 
 fn planning() -> Arguments {

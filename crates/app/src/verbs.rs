@@ -7,6 +7,7 @@ pub mod hint;
 pub mod init;
 pub mod next;
 pub mod orient;
+pub mod policy;
 pub mod review;
 pub mod show;
 pub mod status;

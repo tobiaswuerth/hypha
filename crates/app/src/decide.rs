@@ -2,6 +2,7 @@ use hypha_domain::answers::Failure;
 use hypha_domain::decisions::{Deciding, addressed, awaits_decision, awaits_follow_up, busy, deciding, latest, newest};
 use hypha_domain::drive::drive;
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::Policy;
 use hypha_domain::relations::Relation;
 use hypha_domain::render::decisions::matter as rendered;
 use hypha_domain::statuses::Status;
@@ -18,7 +19,7 @@ pub struct Undecided {
     pub answer: Option<Node>,
 }
 
-pub fn pending(ledger: &Ledger<'_>, now: i64) -> Result<Option<Undecided>, Failure> {
+pub fn pending(ledger: &Ledger<'_>, now: i64, policy: &Policy) -> Result<Option<Undecided>, Failure> {
     if !drive(&ledger.settings()?).on {
         return Ok(None);
     }
@@ -34,19 +35,24 @@ pub fn pending(ledger: &Ledger<'_>, now: i64) -> Result<Option<Undecided>, Failu
         }
     }
     for question in questions(ledger, Status::Open)? {
-        if awaits_decision(&question, &ledger.jobs_of(&question.id)?, &live) {
+        if awaits_decision(&question, &ledger.jobs_of(&question.id)?, &live, policy.decisions) {
             return Ok(Some(Undecided { question, answer: None }));
         }
     }
     Ok(None)
 }
 
-pub fn awaiting(ledger: &Ledger<'_>, now: i64) -> Result<Vec<Deciding>, Failure> {
+pub fn awaiting(ledger: &Ledger<'_>, now: i64, policy: &Policy) -> Result<Vec<Deciding>, Failure> {
     let live = live(ledger, now)?;
     let mut waiting = Vec::new();
     for question in questions(ledger, Status::Open)? {
         if addressed(&question) {
-            waiting.push(deciding(&question, &ledger.jobs_of(&question.id)?, &live));
+            waiting.push(deciding(
+                &question,
+                &ledger.jobs_of(&question.id)?,
+                &live,
+                policy.decisions,
+            ));
         }
     }
     Ok(waiting)

@@ -677,7 +677,8 @@ Models a human reviewer who tires as escalations grow: past a point, more escala
 
 **Hypha:** a stuck task asks the human once for every two runs without a result, in one question that says what
 happened and what the choices are. A driven project adds its summary tasks itself, and Needs you leaves out what a
-role or a rule settles.
+role or a rule settles. These counts are defaults of a
+per-project policy (`hypha policy`): the attention to spare differs between projects.
 
 ### Careful judge: safe and efficient human-AI collaborative decision making (Zhang et al., 2026)
 

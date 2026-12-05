@@ -64,6 +64,53 @@ fn a_verb_runs_as_the_human_with_its_arguments() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+fn the_policy_is_set_through_the_policy_verb_and_comes_back_in_the_look() -> Result<(), Box<dyn Error>> {
+    let folder = project("policy")?;
+    let looked = |folder: &std::path::Path| {
+        answer(&respond(
+            &post("/api/look", &json!({ "folder": folder })),
+            &door(folder),
+        ))
+    };
+    let before = looked(&folder)?;
+    assert_eq!(
+        before.pointer("/policy/0"),
+        Some(&json!({
+            "key": "reviews",
+            "value": 2,
+            "default": 2,
+            "unit": "count",
+            "meaning": "review runs a finding gets before it is left to you",
+            "least": 0,
+            "most": 10,
+        }))
+    );
+    assert_eq!(
+        before.pointer("/policy").and_then(Value::as_array).map(Vec::len),
+        Some(13)
+    );
+    let set = done(&folder, "policy", &json!({ "set": ["reviews=3", "plan_seconds=900"] }));
+    assert_eq!(set.status, 200, "{}", set.body);
+    assert!(text(&answer(&set)?, "/text").contains("reviews 3 count · default 2"));
+    let after = looked(&folder)?;
+    assert_eq!(after.pointer("/policy/0/value"), Some(&json!(3)));
+    assert_eq!(after.pointer("/policy/0/default"), Some(&json!(2)));
+    let seconds = after
+        .pointer("/policy")
+        .and_then(Value::as_array)
+        .and_then(|rows| rows.iter().find(|row| row.get("key") == Some(&json!("plan_seconds"))))
+        .and_then(|row| row.get("value"));
+    assert_eq!(seconds, Some(&json!(900)));
+    let refused = done(&folder, "policy", &json!({ "set": ["reviews=11"] }));
+    assert_eq!(refused.status, 422);
+    assert!(text(&answer(&refused)?, "/error").starts_with("reviews=11 is not allowed"));
+    let reset = done(&folder, "policy", &json!({ "reset": ["reviews", "plan_seconds"] }));
+    assert_eq!(reset.status, 200, "{}", reset.body);
+    assert_eq!(looked(&folder)?.pointer("/policy/0/value"), Some(&json!(2)));
+    Ok(())
+}
+
+#[test]
 fn a_list_of_strings_is_an_argument_and_no_arguments_is_none() -> Result<(), Box<dyn Error>> {
     let folder = project("lists")?;
     let task = done(

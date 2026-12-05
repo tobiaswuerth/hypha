@@ -1,6 +1,6 @@
 use hypha_domain::jobs::{
-    FRUITLESS, MOST_ATTEMPTS, MOST_ENDING_CHARS, MOST_REVIEWS, YIELDS, Yield, asks, awaits_review, ending, fruitless,
-    judges, of_decision, of_plan, of_review, of_task, of_tidy, reviews, run_of, told, unfinished,
+    FRUITLESS, MOST_ENDING_CHARS, YIELDS, Yield, asks, awaits_review, ending, fruitless, judges, of_decision, of_plan,
+    of_review, of_task, of_tidy, reviews, run_of, told, unfinished,
 };
 use hypha_domain::kinds::Kind;
 use hypha_domain::render::jobs::{MOST_LEFT_CHARS, stuck, stuck_title, waits};
@@ -113,8 +113,9 @@ fn a_task_asks_the_human_after_every_second_run_that_left_it_open_handed_back_or
     assert_eq!(fruitless(&jobs, "t-0001"), 3);
     assert_eq!(fruitless(&jobs, "t-0002"), 1);
     assert_eq!(fruitless(&jobs, "t-0003"), 0);
-    assert_eq!(MOST_ATTEMPTS, 2);
-    let asked: Vec<bool> = (0..=4).map(asks).collect();
+    assert!(!asks(0, 1) && asks(1, 1) && asks(2, 1));
+    assert!(!asks(2, 3) && asks(3, 3) && asks(6, 3));
+    let asked: Vec<bool> = (0..=4).map(|runs| asks(runs, 2)).collect();
     assert_eq!(asked, [false, false, true, false, true]);
 }
 
@@ -234,25 +235,26 @@ fn a_finding_awaits_review_until_two_review_runs_that_were_given_it_have_ended_a
         ..job("t-0001", Yield::Unreviewed)
     };
     let live = ["a".to_owned()];
-    assert_eq!(MOST_REVIEWS, 2);
-    assert!(awaits_review(&finding, &[], &live));
-    assert!(awaits_review(&finding, &[review(10, 160)], &live));
-    assert!(!awaits_review(&finding, &[review(10, 160), review(12, 170)], &live));
+    assert!(awaits_review(&finding, &[], &live, 2));
+    assert!(awaits_review(&finding, &[review(10, 160)], &live, 2));
+    assert!(!awaits_review(&finding, &[review(10, 160), review(12, 170)], &live, 2));
     assert!(
-        awaits_review(&finding, &[review(9, 160), review(12, 170)], &live),
+        awaits_review(&finding, &[review(9, 160), review(12, 170)], &live, 2),
         "a run begun before it never saw it"
     );
     assert!(
-        !awaits_review(&finding, &[review(12, 0)], &live),
+        !awaits_review(&finding, &[review(12, 0)], &live, 2),
         "one reviewer at a time"
     );
-    assert!(awaits_review(&finding, &[review(12, 0)], &[]), "a lapsed run ended");
-    assert!(!awaits_review(&finding, &[review(12, 0), review(10, 160)], &[]));
+    assert!(awaits_review(&finding, &[review(12, 0)], &[], 2), "a lapsed run ended");
+    assert!(!awaits_review(&finding, &[review(12, 0), review(10, 160)], &[], 2));
     let worked = Job {
         started_seq: 12,
         ..job("t-0001", Yield::Concluded)
     };
-    assert!(awaits_review(&finding, &[worked.clone(), worked], &live));
+    assert!(awaits_review(&finding, &[worked.clone(), worked], &live, 2));
+    assert!(awaits_review(&finding, &[review(10, 160), review(12, 170)], &live, 3));
+    assert!(!awaits_review(&finding, &[], &live, 0), "the policy asks for no review");
     assert_eq!(
         reviews(&finding, &[review(9, 160), review(10, 160), review(12, 0)], &live),
         1
@@ -275,25 +277,27 @@ fn a_stuck_task_asks_what_should_change_with_what_its_last_runs_left_and_says_th
         note(3, "a", "", "an older run"),
         note(5, "b", "the header row", "no permission to run the check\n"),
     ];
-    let last: Vec<(i64, &str)> = told(&notes)
+    let last: Vec<(i64, &str)> = told(&notes, 2)
         .iter()
         .map(|left| (left.seq, left.agent.as_str()))
         .collect();
     assert_eq!(last, [(5, "b"), (7, "c")]);
+    assert_eq!(told(&notes, 3).len(), 3);
+    assert_eq!(told(&notes, 1).iter().map(|left| left.seq).collect::<Vec<i64>>(), [7]);
     assert_eq!(
-        stuck(&told(&notes)),
+        stuck(&told(&notes, 2)),
         "No run finished this task. What the last runs left:\n- b: no permission to run the check\n- c: the header \
          row\nAnswer with what should change, split the task into parts, or drop it: the task waits until this \
          question is settled."
     );
     let wordy = note(1, "a", "", &"x".repeat(900));
     let silent = note(2, "b", " ", "");
-    let said = stuck(&told(&[wordy, silent]));
+    let said = stuck(&told(&[wordy, silent], 2));
     assert!(
         said.contains(&format!("\n- a: {}…\n- b: nothing\n", "x".repeat(MOST_LEFT_CHARS))),
         "{said}"
     );
-    assert_eq!(told(&[]), Vec::<&Checkpoint>::new());
+    assert_eq!(told(&[], 2), Vec::<&Checkpoint>::new());
     assert_eq!(
         waits("t-0001", "q-0001"),
         "t-0001 now waits on q-0001, which asks you what should change\n"

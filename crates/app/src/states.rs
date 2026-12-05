@@ -5,6 +5,7 @@ use hypha_domain::decisions::{Deciding, reaches};
 use hypha_domain::drive::drive;
 use hypha_domain::jobs::run_of;
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::Policy;
 use hypha_domain::relations::Relation;
 use hypha_domain::states::{Facts, TaskState, state};
 use hypha_domain::statuses::Status;
@@ -17,15 +18,15 @@ use crate::graph::of_kind;
 use crate::ready::{holders, left_unfinished, live, unsettled};
 use crate::review::awaiting;
 
-pub fn states(ledger: &Ledger<'_>, now: i64) -> Result<BTreeMap<String, TaskState>, Failure> {
+pub fn states(ledger: &Ledger<'_>, now: i64, policy: &Policy) -> Result<BTreeMap<String, TaskState>, Failure> {
     let tasks = ledger.nodes(&of_kind(Kind::Task, None))?;
     let blocks = ledger.blocks()?;
     let parts = ledger.links_by(Relation::PartOf)?;
     let live = live(ledger, now)?;
     let holders = holders(&blocks, &parts, &unsettled(&tasks));
     let (mooted, shelved) = standing(ledger, &tasks, &parts)?;
-    let reviewing = awaiting(ledger, &live)?;
-    let reached = reached(ledger, &blocks, now)?;
+    let reviewing = awaiting(ledger, &live, policy)?;
+    let reached = reached(ledger, &blocks, now, policy)?;
     let mut states = BTreeMap::new();
     for task in &tasks {
         let active = matches!(task.status, Status::Open | Status::Claimed);
@@ -50,9 +51,14 @@ pub fn states(ledger: &Ledger<'_>, now: i64) -> Result<BTreeMap<String, TaskStat
     Ok(states)
 }
 
-fn reached(ledger: &Ledger<'_>, blocks: &[(Link, Node)], now: i64) -> Result<BTreeSet<String>, Failure> {
+fn reached(
+    ledger: &Ledger<'_>,
+    blocks: &[(Link, Node)],
+    now: i64,
+    policy: &Policy,
+) -> Result<BTreeSet<String>, Failure> {
     let driven = drive(&ledger.settings()?).on;
-    let counts: BTreeMap<String, Deciding> = deciding(ledger, now)?
+    let counts: BTreeMap<String, Deciding> = deciding(ledger, now, policy)?
         .into_iter()
         .map(|count| (count.question.clone(), count))
         .collect();

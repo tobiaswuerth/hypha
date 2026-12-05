@@ -1,6 +1,7 @@
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::fields::{area, within};
 use hypha_domain::planning::PLAN;
+use hypha_domain::policy::policy;
 use hypha_domain::profiles::WORK;
 use hypha_domain::ranking::{Candidate, live};
 use hypha_domain::render::delta::took_over;
@@ -66,15 +67,17 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
             return Ok(holding(&held, call.session, call.now));
         }
     }
-    let (inside, beyond): (Vec<Candidate>, Vec<Candidate>) = candidates(ledger, &call.actor, call.now)?
+    let policy = policy(&ledger.settings()?);
+    let (inside, beyond): (Vec<Candidate>, Vec<Candidate>) = candidates(ledger, &call.actor, call.now, &policy)?
         .into_iter()
         .partition(|candidate| place.is_empty() || within(&candidate.task.area, &place));
     let minutes = role_of(context.site, WORK.name)?.minutes;
-    if claim && place.is_empty() && !inside.is_empty() && due(ledger, call)? {
+    if claim && place.is_empty() && !inside.is_empty() && due(ledger, call, &policy)? {
         let asked = Wanted {
             claim,
             ready: inside.len(),
             minutes,
+            policy,
         };
         return plan(ledger, call, &asked);
     }
@@ -88,6 +91,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
                 claim,
                 ready: 0,
                 minutes,
+                policy,
             },
         ),
         None => Ok(outside(&place, beyond.len())),

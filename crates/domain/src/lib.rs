@@ -11,6 +11,7 @@ pub mod json;
 pub mod kinds;
 pub mod obstacles;
 pub mod planning;
+pub mod policy;
 pub mod profiles;
 pub mod proofs;
 pub mod ranking;

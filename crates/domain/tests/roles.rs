@@ -3,7 +3,8 @@ use hypha_domain::json::quoted;
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{room, sourced};
 use hypha_domain::profiles::{
-    Filling, MINUTES, PLAN, RETHINK, REVIEW, WORK, allows, barred, filled, named, role, tools_file, usual, written,
+    DECIDE, Filling, MINUTES, PLAN, RETHINK, REVIEW, TIDY, WORK, allows, barred, filled, named, role, tools_file,
+    usual, written,
 };
 
 fn words(line: &[&str]) -> Vec<String> {
@@ -129,15 +130,27 @@ fn a_run_has_five_minutes_unless_the_file_of_its_role_sets_other_minutes() -> Re
 
 #[test]
 fn only_the_roles_that_plan_add_tasks_and_only_a_few_in_one_run() -> Result<(), String> {
-    assert_eq!((PLAN.tasks, RETHINK.tasks, WORK.tasks, REVIEW.tasks), (3, 3, 0, 0));
-    assert_eq!(room(&PLAN, 2), Ok(()));
-    let full = room(&PLAN, 3).err().ok_or("a fourth task was let in")?;
+    assert_eq!(
+        (PLAN.adds, RETHINK.adds, DECIDE.adds, WORK.adds, REVIEW.adds, TIDY.adds),
+        (true, true, true, false, false, false)
+    );
+    assert_eq!(room(&PLAN, 2, 3), Ok(()));
+    assert_eq!(room(&PLAN, 4, 5), Ok(()));
+    assert_eq!(
+        room(&RETHINK, 5, 5).err().map(|failure| failure.message),
+        Some(
+            "this rethink run added 5 tasks, the most one run adds: stop here, and the next round plans on from their \
+             results"
+                .to_owned()
+        )
+    );
+    let full = room(&PLAN, 3, 3).err().ok_or("a fourth task was let in")?;
     assert_eq!(full.code, Code::Refused);
     assert_eq!(
         full.message,
         "this plan run added 3 tasks, the most one run adds: stop here, and the next round plans on from their results"
     );
-    let worker = room(&WORK, 0).err().ok_or("a worker added a task")?;
+    let worker = room(&WORK, 0, 3).err().ok_or("a worker added a task")?;
     assert_eq!(
         worker.message,
         "a work run adds no tasks: if your task is too big, end with hypha conclude --release --remaining \"<its \

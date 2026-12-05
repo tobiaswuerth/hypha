@@ -2,6 +2,7 @@ use hypha_app::{Arguments, Drive, Given, Role, Running, Snapshot, Spawned, Templ
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::audit::Concern;
 use hypha_domain::decisions::Deciding;
+use hypha_domain::policy::{KEYS, Policy};
 use hypha_domain::render::agenda::Blocked;
 use hypha_domain::states::TaskState;
 use hypha_domain::values::{Agent, Change, Checkpoint, Claim, Job, Lease, Link, Node};
@@ -28,6 +29,7 @@ pub fn pictured(snapshot: &Snapshot) -> Value {
         "jobs": snapshot.jobs.iter().map(job).collect::<Vec<Value>>(),
         "deciding": snapshot.deciding.iter().map(asked).collect::<Vec<Value>>(),
         "drive": drive(&snapshot.drive, snapshot.spent),
+        "policy": policy(&snapshot.policy),
     })
 }
 
@@ -170,6 +172,23 @@ fn drive(drive: &Drive, spent: usize) -> Value {
         "said": drive.said,
         "saidAt": drive.said_at,
     })
+}
+
+fn policy(policy: &Policy) -> Vec<Value> {
+    KEYS.iter()
+        .map(|key| {
+            let limit = key.limit();
+            json!({
+                "key": limit.name,
+                "value": policy.get(*key),
+                "default": limit.usual(),
+                "unit": limit.unit.name(),
+                "meaning": limit.summary,
+                "least": limit.least,
+                "most": limit.most,
+            })
+        })
+        .collect()
 }
 
 #[must_use]
