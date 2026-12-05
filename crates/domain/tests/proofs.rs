@@ -1,5 +1,7 @@
 use hypha_domain::answers::Code;
-use hypha_domain::proofs::{MOST_COMMAND_CHARS, MOST_SAID_CHARS, PROOF_SECONDS, Proof, command, due, outcome, started};
+use hypha_domain::proofs::{
+    MOST_COMMAND_CHARS, MOST_SAID_CHARS, PROOF_SECONDS, Proof, command, due, failed_since, outcome, started,
+};
 use hypha_domain::render::proofs::{failed, held_back, met, not_a_goal, only_human, set, told};
 
 #[test]
@@ -22,6 +24,27 @@ fn a_check_runs_when_set_and_again_once_something_changed_and_a_minute_passed() 
     assert!(due(&run, 6, 1_000 + PROOF_SECONDS));
     assert!(!due(&begun, 5, 1_000 + PROOF_SECONDS - 1));
     assert!(due(&begun, 5, 1_000 + PROOF_SECONDS));
+}
+
+#[test]
+fn a_check_that_failed_since_a_moment_is_news_and_one_that_passed_or_runs_is_not() {
+    let failed = Proof {
+        seq: 5,
+        at: 1_000,
+        said: "exit 1".to_owned(),
+        ..Proof::new("g-0001", "cargo test")
+    };
+    assert!(failed_since(std::slice::from_ref(&failed), 1_000));
+    assert!(!failed_since(std::slice::from_ref(&failed), 1_001));
+    let passed = Proof {
+        passed: true,
+        ..failed.clone()
+    };
+    let running = Proof {
+        said: String::new(),
+        ..failed
+    };
+    assert!(!failed_since(&[passed, running, Proof::new("g-0002", "true")], 0));
 }
 
 #[test]

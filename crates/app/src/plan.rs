@@ -1,6 +1,7 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{PLAN, Turn, fresh, turn};
+use hypha_domain::proofs::failed_since;
 use hypha_domain::relations::Relation;
 use hypha_domain::render::agenda::{Agenda, Left, Waiting, agenda};
 use hypha_domain::render::orient::Progress;
@@ -100,7 +101,7 @@ pub fn idle(ledger: &Ledger<'_>, call: &Call) -> Result<Option<Lease>, Failure> 
 fn round(ledger: &Ledger<'_>, call: &Call) -> Result<Turn, Failure> {
     let lease = ledger.lease(PLAN)?;
     let news = match &lease {
-        Some(held) => fresh(&ledger.changes(held.seq)?),
+        Some(held) => fresh(&ledger.changes(held.seq)?) || failed_since(&ledger.proofs()?, held.until),
         None => true,
     };
     Ok(turn(lease.as_ref(), &call.actor, call.now, ledger.newest()?, news))
