@@ -1,3 +1,5 @@
+use crate::tidy::messy;
+
 pub const AGENT: &str = "a";
 pub const WORK: &str = "work";
 pub const AFTER: &str = "--";
@@ -19,6 +21,14 @@ pub struct Picture {
     pub jobs: usize,
     pub open: usize,
     pub silent: usize,
+    pub messy: usize,
+}
+
+impl Picture {
+    #[must_use]
+    pub fn quiet(&self) -> bool {
+        self.ready == 0 && !self.plannable && !self.reviewable && self.live.is_empty()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,7 +54,9 @@ pub fn schedule(picture: &Picture, limits: &Limits) -> Tick {
     if picture.silent >= MOST_SILENT {
         return Tick::Silenced;
     }
-    let demand = picture.ready + usize::from(picture.plannable) + usize::from(picture.reviewable);
+    let tidying = picture.quiet() && messy(picture.messy);
+    let demand =
+        picture.ready + usize::from(picture.plannable) + usize::from(picture.reviewable) + usize::from(tidying);
     let left = limits.runs.saturating_sub(picture.spent);
     if demand > 0 && left == 0 {
         return Tick::Paused;

@@ -38,7 +38,7 @@ projects through `app`.
   - `/api/trace` with `folder`, `run` and `from`: the text of `.hypha/runs/<run>.log` from byte `from`, the byte to
     continue from and whether more follows; and `processes`, the processes of the run's command while its job has not
     ended and its run lives (pid, parent, name and the seconds it has run, the command first), else an empty list.
-  - `/api/roles` with `folder`: the four roles of the project. `/api/role` with `folder`, `name` and the fields of a
+  - `/api/roles` with `folder`: the five roles of the project. `/api/role` with `folder`, `name` and the fields of a
     role keeps its file; with `reset: true` it drops the file.
   - `/api/templates`: the command templates of the file `templates.txt` beside the registry file, as `templates`, a
     list of `name` and `command`, through app `offered`; a malformed file is refused with its line and the fix.

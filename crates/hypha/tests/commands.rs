@@ -42,7 +42,7 @@ fn init_creates_the_store_and_says_how_to_start_the_agents() -> Result<(), Box<d
     assert_eq!(fs::canonicalize(named)?, fs::canonicalize(&folder)?);
     assert!(told.contains("\n  hypha serve\n"), "{told}");
     assert!(told.contains("\n  hypha drive --command \""), "{told}");
-    assert!(told.ends_with("plan, work, review or rethink.\n"), "{told}");
+    assert!(told.ends_with("plan, work, review, rethink or tidy.\n"), "{told}");
     assert!(!folder.join("AGENTS.md").exists());
     Ok(())
 }

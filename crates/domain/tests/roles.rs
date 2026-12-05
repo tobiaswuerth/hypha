@@ -1,9 +1,9 @@
 use hypha_domain::answers::Code;
+use hypha_domain::json::quoted;
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{room, sourced};
 use hypha_domain::profiles::{
-    Filling, MINUTES, PLAN, RETHINK, REVIEW, WORK, allows, barred, filled, named, quoted, role, tools_file, usual,
-    written,
+    Filling, MINUTES, PLAN, RETHINK, REVIEW, WORK, allows, barred, filled, named, role, tools_file, usual, written,
 };
 
 fn words(line: &[&str]) -> Vec<String> {

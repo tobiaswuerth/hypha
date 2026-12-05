@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use hypha_app::{ADD, Arguments, Call, tick, work};
+use hypha_app::{ADD, Arguments, Call, Counted, tick, work};
 use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::schedule::{Limits, Tick};
@@ -70,7 +70,10 @@ fn a_round_that_added_nothing_is_not_repeated_until_there_is_news() -> Result<()
     let round = lease(&setting)?.ok_or("the round left no trace")?;
     assert_eq!((round.owner.as_str(), round.until), ("a", NOW));
     let limits = Limits { workers: 1, runs: 10 };
-    assert_eq!(tick(&setting, NOW + 1, NOW, &limits)?, Tick::Still(1));
+    assert_eq!(
+        tick(&setting, NOW + 1, NOW, &limits, &mut Counted::default())?,
+        Tick::Still(1)
+    );
     let question = Arguments::default()
         .with("kind", "question")
         .with("title", "Which parser?")
@@ -81,7 +84,7 @@ fn a_round_that_added_nothing_is_not_repeated_until_there_is_news() -> Result<()
     };
     hypha_app::perform(&ADD, &asked)?;
     assert_eq!(
-        tick(&setting, NOW + 3, NOW, &limits)?,
+        tick(&setting, NOW + 3, NOW, &limits, &mut Counted::default())?,
         Tick::Start(vec!["a2".to_owned()])
     );
     free(&setting, &hand)

@@ -6,6 +6,7 @@ mod planning;
 mod reviews;
 mod silent;
 mod tasks;
+mod tidying;
 
 use std::cell::{Cell, RefCell};
 use std::error::Error;
@@ -46,6 +47,7 @@ pub enum Act {
     Yields,
     Mute,
     HandsBack,
+    Tidies,
 }
 
 pub const ADDED: [&str; 4] = [
@@ -91,6 +93,34 @@ impl Worker {
             self.heard.borrow_mut().push(heard);
         }
         Ok(0)
+    }
+
+    fn tidies(&self, name: &str, role: &str) -> Result<u32, String> {
+        for id in ["t-0001", "t-0002", "t-0003"] {
+            let dropped = Arguments::default()
+                .with("id", id)
+                .with("status", "dropped")
+                .with("reason", "its goal is met");
+            self.does(name, role, &UPDATE, dropped)?;
+        }
+        let merged = Arguments::default()
+            .with("kind", "finding")
+            .with("title", "Tables parse well")
+            .with(
+                "refs",
+                vec!["src/f-0001.rs#L1".to_owned(), "src/f-0002.rs#L1".to_owned()],
+            )
+            .with("area", "parser")
+            .with(
+                "link",
+                vec!["supersedes:f-0001".to_owned(), "supersedes:f-0002".to_owned()],
+            );
+        self.does(name, role, &ADD, merged)?;
+        let retracted = Arguments::default()
+            .with("id", "f-0005")
+            .with("status", "retracted")
+            .with("reason", "the disk benchmark shows it cold");
+        self.does(name, role, &UPDATE, retracted)
     }
 
     fn adds(&self, name: &str, role: &str) -> u32 {
@@ -197,6 +227,7 @@ impl Process for Worker {
                     .with("finding", vec!["Tables parse".to_owned()])
                     .with("refs", vec!["src/tables.rs".to_owned()]),
             ),
+            Act::Tidies => self.tidies(name, role),
             Act::Plans => self.does(
                 name,
                 role,

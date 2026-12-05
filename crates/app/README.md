@@ -64,13 +64,16 @@ from or held to.
   (``review::pending``: a stated finding of a settled task that awaits review, domain ``awaits_review`` over the jobs
   of all its settled tasks and the live runs, given to a reviewer with the first of those tasks) unless the order names a task or the name holds a live claim, else the verb ``next``: the task given, the
   claim the name holds, the best ready task, or the planning lease, which makes a planning round, or a rethinking
-  one when an open goal has tasks and all are settled. When the name holds nothing, no command starts and the answer
+  one when an open goal has tasks and all are settled; and when none of that is due, a tidy run if ``tidy::wanted`` says
+  so: the name is the only live run, the graph changed since the last tidy run ended and it holds ``TIDY_AT`` items to
+  tidy (the store's check for similar nodes pairs the findings, domain ``tidy::mess`` decides), the brief's matter being
+  domain ``render::tidy::matter``. When the name holds nothing, no command starts and the answer
   says why. It writes the brief and the tools file, fills the command (the order's, else the project's), starts it
   with a trace, watches it and settles the job: a task that its agent ended stays as the agent left it, a task still
   claimed is handed back through ``conclude --release`` with a checkpoint, run in the store and not as a call of the
   agent, so that it neither counts as one nor shows as the agent's last call; a review counts the verified and
   retracted findings of the name; a planning round counts the nodes added and the statuses changed and closes the
-  planning lease at the planner's own last change. The brief and tools files go once the job is settled. Each job is
+  planning lease at the planner's own last change; a tidy run counts the nodes its name retired (domain ``tidies``). The brief and tools files go once the job is settled. Each job is
   kept in the store from its assignment (``start_job``) and closed with how the command ended and what the run yielded
   (``end_job``, domain ``jobs``). When domain ``asks`` says so, after every second run that left the task without a
   result, and unless another agent holds the task by then, a driven project adds the goal that clears the way for the
@@ -81,17 +84,21 @@ from or held to.
   back but not counted as tried, and a silent planning round drops its lease so the next run plans again. ``tick``
   counts the silent runs in a row since the start, and domain ``schedule`` stops at ``MOST_SILENT``.
 - ``round`` is one beat of the scheduler of ``hypha serve``: it has the ``Starter`` reap what ended, then ``cycle`` for
-  every project of the registry (``known``, ``enlist``, ``delist``), and says each notice once in ``Rounds.last``. A
+  every project of the registry (``known``, ``enlist``, ``delist``), and says each notice once in ``Rounds.last``. ``Rounds.counted`` keeps, for each project, the count of the items to
+  tidy with the newest change seq it was made at (``Counted``), which ``cycle`` passes to ``tick``: the duplicate scan
+  runs again only when that seq moved, and the count is derived state that the server can rebuild. A
   project whose store is missing is taken off the list; any other failure is only said. ``cycle`` reads the
   project's ``Drive`` (off means nothing), runs the checks that are due (``proven``), adds as ``hypha`` the task that
   summarises each area behind its summary (``tended``, domain ``summaries::lagging``; it writes only when one is
   behind), takes the ``tick`` and for a
   ``Start`` has the ``Starter`` run
   ``hypha work a<N>`` in the project's folder, saying who started and who did not; what it said is kept in the
-  settings (``said``, ``said_at``). ``tick`` reads the live runs, the ready tasks, whether a review is pending, whether
+  settings (``said``, ``said_at``). ``tick`` reads the live runs, the ready tasks (``candidates`` leaves out a
+  moot one, domain ``tidy::moot``: open, and part only of goals that are met or dropped), whether a review is pending, whether
   planning is due (``plannable``: a goal without an open task, or, with nothing ready, no review pending and no run
   live, news since the last round: a change that prompts planning, or a goal's check that failed after the round
-  ended, domain ``failed_since``) and the runs since the start, and lets domain ``schedule`` decide.
+  ended, domain ``failed_since``), the items to tidy (``tidy::items``, counted only while nothing else is due and
+  nothing runs) and the runs since the start, and lets domain ``schedule`` decide.
 - ``proofs`` holds goals' checks. ``asked`` takes ``--check`` of ``add`` and ``update``: on a goal only, from the
   human only, one line (domain ``command``); the store's ``set_check`` keeps it. ``guarded`` refuses anyone but the
   human marking a goal with a check met. A check runs beside the beats and never holds one up. ``proven`` first takes

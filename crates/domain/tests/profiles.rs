@@ -2,11 +2,12 @@ use hypha_domain::answers::Code;
 use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
 use hypha_domain::profiles::{
-    BRIEF, FILE, Occasion, PLAN, PROFILES, RETHINK, REVIEW, WORK, brief, briefed, fitting, profile,
+    BRIEF, FILE, Occasion, PLAN, PROFILES, RETHINK, REVIEW, TIDY, WORK, brief, briefed, fitting, profile,
 };
 use hypha_domain::render::jobs::{
-    REMAINING, assigned, idle, planned, reviewed, settled, silent, traced, under_review, unfinished,
+    REMAINING, assigned, idle, planned, reviewed, settled, silent, tidied, traced, under_review, unfinished,
 };
+use hypha_domain::tidy::MOST_TIDIED;
 use hypha_domain::values::Node;
 
 fn words(line: &[&str]) -> Vec<String> {
@@ -19,6 +20,7 @@ fn the_state_of_the_project_picks_the_profile_of_a_run() {
     assert_eq!(fitting(Occasion::Review), &REVIEW);
     assert_eq!(fitting(Occasion::Plan), &PLAN);
     assert_eq!(fitting(Occasion::Rethink), &RETHINK);
+    assert_eq!(fitting(Occasion::Tidy), &TIDY);
 }
 
 #[test]
@@ -28,14 +30,17 @@ fn a_profile_is_found_by_its_name_and_a_wrong_name_lists_the_right_ones() -> Res
     }
     let refused = profile("coach").err().ok_or("found a profile")?;
     assert_eq!(refused.code, Code::Argument);
-    assert_eq!(refused.message, "no role coach: use one of plan, work, review, rethink");
+    assert_eq!(
+        refused.message,
+        "no role coach: use one of plan, work, review, rethink, tidy"
+    );
     Ok(())
 }
 
 #[test]
 fn every_profile_has_a_name_of_its_own_and_says_how_to_work_and_to_end() {
     let names: Vec<&str> = PROFILES.iter().map(|profile| profile.name).collect();
-    assert_eq!(names, ["plan", "work", "review", "rethink"]);
+    assert_eq!(names, ["plan", "work", "review", "rethink", "tidy"]);
     for profile in PROFILES {
         assert!(!profile.summary.is_empty(), "{}", profile.name);
         assert!(!profile.when.is_empty(), "{}", profile.name);
@@ -168,11 +173,14 @@ fn the_terminal_hears_what_a_run_is_for_and_how_it_was_settled() {
         "a works on t-0001 \"Parse tables\"\n"
     );
     assert_eq!(assigned("a", &PLAN, None), "a plans what comes next\n");
+    assert_eq!(assigned("a", &TIDY, None), "a tidies the graph\n");
     assert_eq!(idle("a", "nothing ready\n"), "nothing for a to do\nnothing ready\n");
     assert_eq!(settled("a", "t-0001", Yield::Concluded), "a concluded t-0001\n");
     assert_eq!(settled("a", "t-0001", Yield::Dropped), "a dropped t-0001\n");
     assert_eq!(settled("a", "t-0001", Yield::Returned), "a handed t-0001 back\n");
     assert_eq!(settled("a", "t-0001", Yield::Reviewed), "a handed t-0001 back\n");
+    assert_eq!(settled("a", "t-0001", Yield::Tidied), "a handed t-0001 back\n");
+    assert_eq!(settled("a", "t-0001", Yield::Untidied), "a handed t-0001 back\n");
     assert_eq!(
         settled("a", "t-0001", Yield::Nothing),
         "a left t-0001 without a result: it is handed back with a checkpoint\n"
@@ -183,7 +191,7 @@ fn the_terminal_hears_what_a_run_is_for_and_how_it_was_settled() {
     );
     assert_eq!(
         silent("a"),
-        "a never called Hypha, so nothing was planned or reviewed: its trace says why\n"
+        "a never called Hypha, so nothing was planned, reviewed or tidied: its trace says why\n"
     );
 }
 
@@ -196,6 +204,35 @@ fn a_planner_and_a_reviewer_are_heard_by_what_they_changed() {
     assert_eq!(reviewed("a", 0), "a settled no finding\n");
     assert_eq!(reviewed("a", 1), "a reviewed: 1 finding settled\n");
     assert_eq!(reviewed("a", 2), "a reviewed: 2 findings settled\n");
+}
+
+#[test]
+fn a_tidier_is_heard_by_the_nodes_it_retired() {
+    assert_eq!(tidied("a", 0), "a retired no node\n");
+    assert_eq!(tidied("a", 1), "a tidied: 1 node retired\n");
+    assert_eq!(tidied("a", 4), "a tidied: 4 nodes retired\n");
+}
+
+#[test]
+fn the_tidy_role_merges_drops_and_retracts_through_the_usual_verbs_and_concludes_nothing() {
+    assert_eq!(TIDY.name, "tidy");
+    assert_eq!(TIDY.actions, ["show", "find", "add", "update"]);
+    assert_eq!(TIDY.tasks, 0);
+    assert_eq!(TIDY.heading, "WHAT TO TIDY");
+    let text = brief(&hypha_domain::profiles::usual(&TIDY), "b", "3 items to tidy\n");
+    for wanted in [
+        "\n\nWHAT TO TIDY\n3 items to tidy\n\n",
+        "hypha add finding \"<merged title>\" --refs <the refs of all of them> --link supersedes:<each of them>",
+        "hypha update <task> --status dropped --reason \"<why it is moot>\"",
+        "--status retracted --reason \"<what the evidence shows>\"",
+        "never retract or supersede a node you did not read",
+        "at most 20 nodes in one run",
+        "tidied: stop once each set is merged",
+        "nothing to tidy: stop",
+    ] {
+        assert!(text.contains(wanted), "{wanted}\n{text}");
+    }
+    assert_eq!(MOST_TIDIED, 20);
 }
 
 #[test]

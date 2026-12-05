@@ -1,0 +1,51 @@
+use crate::render::line::line;
+use crate::render::lists::{DOT, more, number};
+use crate::tidy::Mess;
+use crate::values::Node;
+
+pub const MOST_LISTED: usize = 10;
+const REST: &str = "the next tidy run lists them";
+const DUPLICATES: &str = "DUPLICATES  findings of one area that say the same: merge each set into one finding";
+const MOOT: &str = "MOOT TASKS  open tasks of a goal that is met or dropped";
+const CONTRADICTED: &str = "CONTRADICTED  current nodes that current nodes both support and oppose";
+
+#[must_use]
+pub fn matter(mess: &Mess) -> String {
+    let sets: Vec<String> = mess
+        .duplicates
+        .iter()
+        .enumerate()
+        .map(|(index, set)| set_text(index + 1, set))
+        .collect();
+    let moot: Vec<String> = mess.moot.iter().map(|node| row(node, false)).collect();
+    let contradicted: Vec<String> = mess.contradicted.iter().map(|node| row(node, false)).collect();
+    let mut parts = vec![format!("{} to tidy\n", number(mess.items(), "item", "items"))];
+    for (label, rows) in [(DUPLICATES, sets), (MOOT, moot), (CONTRADICTED, contradicted)] {
+        if !rows.is_empty() {
+            parts.push(listed(label, rows));
+        }
+    }
+    parts.join("\n")
+}
+
+fn listed(label: &str, rows: Vec<String>) -> String {
+    let hidden = rows.len().saturating_sub(MOST_LISTED);
+    let mut shown: Vec<String> = rows.into_iter().take(MOST_LISTED).collect();
+    if hidden > 0 {
+        shown.push(format!("- {}", more(hidden, REST)));
+    }
+    format!("{label}\n{}\n", shown.join("\n"))
+}
+
+fn set_text(number: usize, set: &[Node]) -> String {
+    let rows: Vec<String> = set.iter().map(|node| row(node, true)).collect();
+    format!("set {number}\n{}", rows.join("\n"))
+}
+
+fn row(node: &Node, refs: bool) -> String {
+    let said = line(node, &[]);
+    if refs && !node.refs.is_empty() {
+        return format!("- {said}{DOT}refs {}", node.refs.join(", "));
+    }
+    format!("- {said}")
+}

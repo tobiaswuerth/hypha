@@ -110,10 +110,14 @@ the graph says which role a run gets:
 | work | a task is ready | `show`, `find`, `add`, `conclude` |
 | review | a finding of a settled task is not verified yet, and fewer than two reviews left it open | `show`, `find`, `update` |
 | rethink | every task of a goal is settled and the goal is still open | `show`, `find`, `add`, `update` |
+| tidy | the graph holds at least five items to tidy, nothing else is due and nothing runs, and the graph changed since the last tidy run | `show`, `find`, `add`, `update` |
 
 The planner adds at most three tasks at a time, each as much as one worker carries through in one run, and places each
 under what it follows from: the goal, or the findings of other tasks. A worker adds none. A task that does not fit its
-run goes back to the planner, who splits it into parts. The rethinker marks a goal met or finds other ways.
+run goes back to the planner, who splits it into parts. The rethinker marks a goal met or finds other ways. The tidier works while nothing else is due, as the last resort
+before Hypha rests: it merges findings of one area that say the same into one finding that keeps the evidence of all,
+drops the open tasks of a goal that is met or dropped, and settles the nodes that current nodes both support and
+oppose. Each change goes through the usual commands, so the ledger keeps it and it can be undone.
 
 A run may call only its role's actions: its MCP server lists no other tool, and the command line refuses the others,
 as it refuses every command that is yours alone, so that an agent cannot change the scheduler it runs under.
