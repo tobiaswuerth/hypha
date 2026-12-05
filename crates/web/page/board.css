@@ -171,6 +171,10 @@ svg.map {
   stroke: var(--blocked);
 }
 
+.wire.derived {
+  stroke-dasharray: 6 4;
+}
+
 .wire.settled {
   stroke: var(--settled);
 }

@@ -61,6 +61,11 @@ projects through `app`.
   its close button; and the dock. The side panel folds to a strip with one button; below 1100 px it lies over the
   map, and below 760 px everything stacks in one column that scrolls. The scheduler and the roles start closed once
   the project has a command.
+- The map of a goal flows top down: the start at the top, the target at the bottom, a task one row below the last task
+  that blocks it, the tasks of a row side by side and ordered by the mean place of the tasks that block them. A step
+  with more tasks than fit across the map body wraps into rows, each further row staggered by half a column, and the
+  notes of a task hang below it. The least frame of the map is the size of its body, so a small plan is drawn at full
+  size and a large one scales down; Tidy clears the places kept for the nodes so that this layout applies again.
 - It polls `/api/look` every second while it is visible, redraws only when the project changed and moves the time bars
   of the runs on each look, counting from the view's clock. It keeps the folders of the projects you opened, and the
   height of the dock, which panels are folded, and whether the side panel is folded and which of its tabs is
