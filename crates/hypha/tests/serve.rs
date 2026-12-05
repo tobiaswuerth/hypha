@@ -25,6 +25,7 @@ use views::drive;
 use views::{driven, heard_all, heard_until, quit, serve, view};
 
 const PROJECTS: &str = "projects";
+const MOST_LOOKS: usize = 500;
 
 #[test]
 fn serve_prints_its_address_serves_the_page_and_stops_when_asked() -> Result<(), Box<dyn Error>> {
@@ -165,8 +166,19 @@ fn the_view_lists_the_processes_of_a_running_command_until_it_ends() -> Result<(
             &json!({ "folder": folder, "run": 1 }),
         )
     };
-    let (status, live) = trace()?;
-    assert_eq!(status, 200);
+    let mut live = Value::Null;
+    for _ in 0..MOST_LOOKS {
+        let (status, seen) = trace()?;
+        assert_eq!(status, 200);
+        live = seen;
+        if live
+            .get("processes")
+            .and_then(Value::as_array)
+            .is_some_and(|listed| listed.len() >= 2)
+        {
+            break;
+        }
+    }
     let listed = live
         .get("processes")
         .and_then(Value::as_array)
