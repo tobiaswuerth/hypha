@@ -5,18 +5,12 @@ import {
   edit,
   enrol,
   enroll,
-  follow,
-  followKept,
   leave,
   offer,
   perform,
   plan,
-  pull,
   save,
-  showFollow,
   step,
-  toggleFollow,
-  trace,
   unask,
   unedit,
 } from './acts.js';
@@ -30,6 +24,7 @@ import { flow, limit, restore, shelve } from './flowacts.js';
 import { arrange, closeNode, listenFrame, openNode, showForm, showPanel } from './frame.js';
 import { drawMap, placed, tidy, unplace } from './map.js';
 import { clock, pieces, signature, within } from './model.js';
+import { follow, followKept, pull, showFollow, toggleFollow, trace } from './traces.js';
 import { chooseTemplate, drawPanels } from './panels.js';
 import { usual } from './tiles.js';
 
