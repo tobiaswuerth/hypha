@@ -19,6 +19,7 @@ mod table;
 mod tail;
 mod tend;
 mod texts;
+mod tidy;
 pub mod verbs;
 mod view;
 mod work;

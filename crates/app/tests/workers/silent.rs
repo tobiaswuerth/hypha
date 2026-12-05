@@ -44,7 +44,7 @@ fn a_planning_run_that_never_calls_hypha_leaves_the_planning_to_the_next_run() -
     )?;
     assert_eq!(
         work(&setting, &order("a"), &worker(&setting, Act::Mute))?,
-        "a ended with exit code 0\na never called Hypha, so nothing was planned or reviewed: its trace says why\n"
+        "a ended with exit code 0\na never called Hypha, so nothing was planned, reviewed or tidied: its trace says why\n"
     );
     assert_eq!(lease(&setting)?, None);
     assert_eq!(

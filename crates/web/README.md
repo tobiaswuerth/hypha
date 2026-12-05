@@ -38,7 +38,7 @@ projects through `app`.
   - `/api/trace` with `folder`, `run` and `from`: the text of `.hypha/runs/<run>.log` from byte `from`, the byte to
     continue from and whether more follows; and `processes`, the processes of the run's command while its job has not
     ended and its run lives (pid, parent, name and the seconds it has run, the command first), else an empty list.
-  - `/api/roles` with `folder`: the four roles of the project. `/api/role` with `folder`, `name` and the fields of a
+  - `/api/roles` with `folder`: the five roles of the project. `/api/role` with `folder`, `name` and the fields of a
     role keeps its file; with `reset: true` it drops the file.
   - `/api/quit`: answers, then the view stops.
   A failure answers 422 with its message and code; the folder must be a full path.

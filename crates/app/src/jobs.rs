@@ -1,16 +1,21 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::drive::{Drive, agent_name, drive, startable, words};
-use hypha_domain::jobs::{FRUITLESS, Yield, asks, ending, fruitless, judges, of_plan, of_review, of_task, told};
+use hypha_domain::jobs::{
+    FRUITLESS, Yield, asks, ending, fruitless, judges, of_plan, of_review, of_task, of_tidy, told,
+};
 use hypha_domain::kinds::Kind;
 use hypha_domain::obstacles::clearing;
 use hypha_domain::planning::{PLAN, closed as rounded_off};
-use hypha_domain::profiles::{Occasion, Profile, REVIEW, brief, briefed, filled, fitting, tools_file};
+use hypha_domain::profiles::{Occasion, Profile, REVIEW, TIDY, brief, briefed, filled, fitting, tools_file};
 use hypha_domain::ranking::live;
 use hypha_domain::relations::{Item, Relation};
 use hypha_domain::render::jobs::{
-    REMAINING, assigned, idle, planned, reviewed, settled, silent, stuck, stuck_title, traced, unfinished, waits,
+    REMAINING, assigned, idle, planned, reviewed, settled, silent, stuck, stuck_title, tidied, traced, unfinished,
+    waits,
 };
+use hypha_domain::render::tidy::matter as tidy_matter;
 use hypha_domain::statuses::Status;
+use hypha_domain::tidy::tidies;
 use hypha_domain::values::{Job, Node, Operation};
 use hypha_domain::work::stalled;
 use hypha_store::{Ledger, Site, Trace, drop_brief, find, keep_brief, keep_tools, open_trace, read, write};
@@ -24,6 +29,7 @@ use crate::review::{matter, pending};
 use crate::roles::{fillable, filling, role_of};
 use crate::runs::{Process, Watch, attach, begin, finish, unwatched, watch};
 use crate::table::Context;
+use crate::tidy::wanted as tidy_wanted;
 use crate::verbs::conclude::CONCLUDE;
 use crate::verbs::next::NEXT;
 use crate::{Arguments, Call, HUMAN, Setting};
@@ -190,10 +196,23 @@ fn assign(
         (Some(_), _) => Occasion::Task,
         (None, true) if rethinks(ledger)? => Occasion::Rethink,
         (None, true) => Occasion::Plan,
-        (None, false) => return Ok((matter, None)),
+        (None, false) => return tidying(ledger, call, matter, seq),
     };
     let assignment = begun(ledger, call, occasion, task, seq)?;
     Ok((matter, Some(assignment)))
+}
+
+fn tidying(
+    ledger: &mut Ledger<'_>,
+    call: &Call,
+    matter: String,
+    seq: i64,
+) -> Result<(String, Option<Assignment>), Failure> {
+    let Some(mess) = tidy_wanted(ledger, call)? else {
+        return Ok((matter, None));
+    };
+    let assignment = begun(ledger, call, Occasion::Tidy, None, seq)?;
+    Ok((tidy_matter(&mess), Some(assignment)))
 }
 
 fn rethinks(ledger: &Ledger<'_>) -> Result<bool, Failure> {
@@ -226,10 +245,12 @@ fn begun(
 
 fn settle(site: &Site, call: &Call, assignment: &Assignment, how: &str, silent: bool) -> Result<String, Failure> {
     let reviews = assignment.profile.name == REVIEW.name;
+    let tidies = assignment.profile.name == TIDY.name;
     let (yielded, said) = match (&assignment.node, silent) {
         (Some(task), _) if !reviews => handed(site, call, &task.id, how, silent)?,
         (_, true) => write(site, |ledger| hushed(ledger, call))?,
         (Some(_), false) => write(site, |ledger| checked(ledger, call, assignment.seq))?,
+        (None, false) if tidies => write(site, |ledger| cleared(ledger, call, assignment.seq))?,
         (None, false) => write(site, |ledger| rounded(ledger, call, assignment.seq))?,
     };
     let asked = write(site, |ledger| closed(ledger, call, assignment, how, yielded))?;
@@ -274,6 +295,16 @@ fn checked(ledger: &mut Ledger<'_>, call: &Call, seq: i64) -> Result<(Yield, Str
         .filter(|change| change.actor == name && judges(change.operation))
         .count();
     Ok((of_review(settled), reviewed(name, settled)))
+}
+
+fn cleared(ledger: &mut Ledger<'_>, call: &Call, seq: i64) -> Result<(Yield, String), Failure> {
+    let name = call.actor.as_str();
+    let since = ledger.changes(seq)?;
+    let retired = since
+        .iter()
+        .filter(|change| change.actor == name && tidies(change.operation))
+        .count();
+    Ok((of_tidy(retired), tidied(name, retired)))
 }
 
 fn rounded(ledger: &mut Ledger<'_>, call: &Call, seq: i64) -> Result<(Yield, String), Failure> {

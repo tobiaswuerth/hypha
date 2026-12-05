@@ -130,15 +130,15 @@ struct Atlas<'a> {
 }
 
 impl<'a> Atlas<'a> {
-    fn new(survey: &'a Survey) -> Self {
+    fn new(nodes: &'a [Node], links: &'a [Link]) -> Self {
         let mut out: Ends<'a> = BTreeMap::new();
         let mut back: Ends<'a> = BTreeMap::new();
-        for link in &survey.links {
+        for link in links {
             let (source, target) = (link.source.as_str(), link.target.as_str());
             out.entry((link.relation, source)).or_default().push(target);
             back.entry((link.relation, target)).or_default().push(source);
         }
-        let nodes = survey.nodes.iter().map(|node| (node.id.as_str(), node)).collect();
+        let nodes = nodes.iter().map(|node| (node.id.as_str(), node)).collect();
         Self { nodes, out, back }
     }
 
@@ -158,7 +158,7 @@ impl<'a> Atlas<'a> {
 
 #[must_use]
 pub fn audit(survey: &Survey) -> Vec<Concern> {
-    let atlas = Atlas::new(survey);
+    let atlas = Atlas::new(&survey.nodes, &survey.links);
     let mut concerns = Vec::new();
     for node in &survey.nodes {
         let checks = [
@@ -262,14 +262,24 @@ fn verified(survey: &Survey, node: &Node) -> Option<Concern> {
     ))
 }
 
-fn contradicted(atlas: &Atlas<'_>, node: &Node) -> Option<Concern> {
+#[must_use]
+pub fn contradictions<'a>(nodes: &'a [Node], links: &'a [Link]) -> Vec<&'a Node> {
+    let atlas = Atlas::new(nodes, links);
+    nodes.iter().filter(|node| opposed(&atlas, node)).collect()
+}
+
+fn opposed(atlas: &Atlas<'_>, node: &Node) -> bool {
     let holds = |relation| {
         atlas
             .back(relation, &node.id)
             .iter()
             .any(|source| source.status.current())
     };
-    if !holds(Relation::Supports) || !holds(Relation::Opposes) {
+    holds(Relation::Supports) && holds(Relation::Opposes)
+}
+
+fn contradicted(atlas: &Atlas<'_>, node: &Node) -> Option<Concern> {
+    if !opposed(atlas, node) {
         return None;
     }
     let command = format!("hypha find --linked {} --relation opposes", node.id);

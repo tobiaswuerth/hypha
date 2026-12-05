@@ -13,4 +13,5 @@ pub mod proofs;
 pub mod review;
 pub mod runs;
 pub mod show;
+pub mod tidy;
 pub mod work;

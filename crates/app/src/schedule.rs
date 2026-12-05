@@ -17,6 +17,7 @@ use crate::proofs::{Check, Checked, proven};
 use crate::ready::{candidates, live};
 use crate::review::pending;
 use crate::tend::tended;
+use crate::tidy::items;
 use crate::{Arguments, CLI_LEASE_SECONDS, Call, Setting};
 
 pub trait Starter {
@@ -108,6 +109,7 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits) -> Result<
             jobs: ledger.newest_job()?,
             open: ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?.len(),
             silent: hushed(ledger, since)?,
+            messy: 0,
         };
         let scout = Setting {
             agent: names(&picture, 1).into_iter().next(),
@@ -117,6 +119,9 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits) -> Result<
         picture.ready = candidates(ledger, &call.actor, now)?.len();
         let busy = picture.ready > 0 || picture.reviewable || !picture.live.is_empty();
         picture.plannable = plannable(ledger, &call, busy)?;
+        if picture.quiet() {
+            picture.messy = items(ledger)?;
+        }
         Ok(schedule(&picture, limits))
     })
 }

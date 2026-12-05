@@ -71,7 +71,7 @@ store's health, and how answers and failures read.
   verifications and last checkpoints, each a `Trouble` with a subject and a command: nodes marked for review, findings
   without evidence, findings of done tasks not verified (no `No result` ones; the author is told that another agent
   verifies them, or `--test`), findings verified by their author's test, nodes both supported and opposed by current
-  nodes, stale claims of others, live claims held past `LONG_SECONDS` (two hours, `SPLIT`) with the command that
+  nodes (`contradictions` lists them from nodes and links alone), stale claims of others, live claims held past `LONG_SECONDS` (two hours, `SPLIT`) with the command that
   splits the task into parts, open goals whose tasks are all settled (`work::complete`), to check their criterion
   and set them met, open hypotheses without criterion or test, areas behind their summary (`summaries::overdue`),
   and ready tasks untouched for `IDLE_SECONDS` (a day). For the human (`Survey::human`) a stale claim says
@@ -176,8 +176,8 @@ store's health, and how answers and failures read.
 - `profiles`: what a run is for. A `Profile` has a name, a summary, when it fits, the words for what its agent is
   doing, the heading of its brief, its rules, its endings, the `actions`, the verbs its agent may call, and `tasks`,
   how many tasks one run may add (3 for `PLAN` and `RETHINK`, none for the others; `planning::room` refuses one more);
-  `PROFILES` holds `PLAN`, `WORK` (one ready task), `REVIEW` (findings not yet verified) and `RETHINK` (a goal whose
-  tasks are all settled). `fitting` picks the profile of an `Occasion`, `profile` one by its name. A `Role` is a
+  `PROFILES` holds `PLAN`, `WORK` (one ready task), `REVIEW` (findings not yet verified), `RETHINK` (a goal whose
+  tasks are all settled) and `TIDY` (a graph with items to tidy, which adds no task). `fitting` picks the profile of an `Occasion`, `profile` one by its name. A `Role` is a
   profile with a model, arguments, actions, the minutes of a run (`MINUTES` (5) unless set, 1 to `MOST_MINUTES` (120))
   and a prompt: `usual` makes the one a profile has by default, `role` reads a role file (lines `model:`,
   `arguments:`, `actions:` and `minutes:`, a line `---`, then the prompt; without `---` the whole
@@ -186,10 +186,11 @@ store's health, and how answers and failures read.
   tools or as commands, whichever its harness offers), the matter under the profile's heading and the role's prompt. `briefed` refuses a command without `{brief}` or `{file}`, and `filled`
   puts the brief, its file, the tools file (`{mcp}`), the model and the arguments into the command's words
   (`{model}` without a model is refused; a word that is exactly `{arguments}` becomes the role's words).
-  `tools_file` writes the JSON that points an agent's harness at `hypha mcp`, and `quoted` quotes a text as JSON.
+  `tools_file` writes the JSON that points an agent's harness at `hypha mcp`.
+- `json`: `quoted` quotes a text as JSON.
 - `jobs`: what a run yields. `of_task` reads it from the task once the command ended (`Concluded`, `Dropped`,
   `Returned`, or `Nothing` while the worker still holds it), `of_plan` from the count of nodes a planner added
-  (`Planned`, `Unplanned`) and `of_review` from the count of findings a reviewer settled (`Reviewed`, `Unreviewed`).
+  (`Planned`, `Unplanned`) and `of_review` from the count of findings a reviewer settled (`Reviewed`, `Unreviewed`) and `of_tidy` from the count of nodes a tidier retired (`Tidied`, `Untidied`).
   `judges` tells the operations (`verify`, `retract`) that settle a finding. `ending` keeps how the command ended,
   cut at `MOST_ENDING_CHARS` (400). `fruitless` counts the runs that left a task open (`FRUITLESS`: left without a result, or handed back), `asks` is
   true at every multiple of `MOST_ATTEMPTS` (2), and `told` picks the checkpoints of the last two such runs.
@@ -202,16 +203,27 @@ store's health, and how answers and failures read.
   a task that were given a finding (started at or after the change that made it: `started_seq` against
   `created_seq`) and are no longer running, and `awaits_review` is true while no review of the task runs and fewer
   than `MOST_REVIEWS` (2) have: reviewers check a finding until it is settled or two of them left it open.
+- `tidy`: what the `TIDY` role is for. `duplicates` groups the current findings of one area that are similar into sets,
+  from the pairs the check for similar nodes found (a chain of pairs makes one set); `moot` lists the open tasks that
+  are part of a goal that is met or dropped and of no open goal; `audit::contradictions` finds the nodes that current
+  nodes both support and oppose (the audit's own rule), and `mess` joins the three, keeping the current ones. `Mess::items`
+  counts each set, each moot task and each contradicted node once, and `messy` is true from `TIDY_AT` (5) items on.
+  `changed` is true until a tidy run has ended, and again once the graph changed (a newer change than its `ended_seq`),
+  so the order of events decides, not the clock. `tidies` tells the operations (`status`, `retract`, `supersede`) that
+  retire a node; a run is told to change at most `MOST_TIDIED` (20) nodes.
+- `render::tidy`: `matter` writes the brief's section: the items to tidy, then the sets of duplicates (each with the refs
+  of its findings), the moot tasks and the contradictions, by id and title, at most `MOST_LISTED` (10) of each.
 - `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count
   of ready tasks, whether planning or a review is due, the runs spent, the jobs so far, the open goals, the silent runs
-  in a row) and the `Limits` (workers, runs): `Silenced` once `MOST_SILENT` (3) runs in a row never called Hypha,
+  in a row, the items to tidy; `quiet` is true when nothing else is due and nothing runs, and only then a tidy run
+  counts as demand, once `messy`) and the `Limits` (workers, runs): `Silenced` once `MOST_SILENT` (3) runs in a row never called Hypha,
   `Start` with the `names` (`a<N>`, counting on from the jobs so far, skipping live ones)
   that the work can fill and the runs left allow, `Paused` when work is left and the runs are spent, `Still` with the
   open goals when nothing is due and nothing runs, else `Rest`. `worker` builds the words of `hypha work <name>`, and
   `started`, `unstarted`, `paused`, `silenced` and `still` are what the server says.
 - `render::jobs`: what `hypha work` says: `assigned`, `idle`, `settled` (concluded, dropped, handed back, left
-  without a result, or silent), `silent` (a planning or review run that never called Hypha), `planned` (nodes added,
-  statuses changed), `reviewed`, `traced` (where the command's output is
+  without a result, or silent), `silent` (a planning, review or tidy run that never called Hypha), `planned` (nodes added,
+  statuses changed), `reviewed`, `tidied` (nodes retired), `traced` (where the command's output is
   kept), `under_review` (the settled task whose findings a reviewer gets), `unfinished`, the checkpoint note of a
   run without a result, cut at `MOST_UNFINISHED_CHARS` (400), and for a task that asks the human `stuck_title`,
   `stuck` (what the last runs left as the reason, `leftovers`, each cut at `MOST_LEFT_CHARS` (400)) and `waits`.

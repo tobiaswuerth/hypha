@@ -17,9 +17,11 @@ pub enum Yield {
     Reviewed,
     Unreviewed,
     Silent,
+    Tidied,
+    Untidied,
 }
 
-pub const YIELDS: [Yield; 9] = [
+pub const YIELDS: [Yield; 11] = [
     Yield::Concluded,
     Yield::Dropped,
     Yield::Returned,
@@ -29,6 +31,8 @@ pub const YIELDS: [Yield; 9] = [
     Yield::Reviewed,
     Yield::Unreviewed,
     Yield::Silent,
+    Yield::Tidied,
+    Yield::Untidied,
 ];
 
 pub const FRUITLESS: [Yield; 2] = [Yield::Nothing, Yield::Returned];
@@ -46,6 +50,8 @@ impl Yield {
             Self::Reviewed => "reviewed",
             Self::Unreviewed => "unreviewed",
             Self::Silent => "silent",
+            Self::Tidied => "tidied",
+            Self::Untidied => "untidied",
         }
     }
 }
@@ -72,6 +78,11 @@ pub const fn of_review(settled: usize) -> Yield {
     } else {
         Yield::Reviewed
     }
+}
+
+#[must_use]
+pub const fn of_tidy(retired: usize) -> Yield {
+    if retired == 0 { Yield::Untidied } else { Yield::Tidied }
 }
 
 #[must_use]

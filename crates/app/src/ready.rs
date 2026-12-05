@@ -12,7 +12,7 @@ use hypha_store::{Filter, Ledger};
 
 use crate::graph::{inward, of_kind};
 
-const NO_NODE: &str = "";
+pub const NO_NODE: &str = "";
 
 pub fn live(ledger: &Ledger<'_>, now: i64) -> Result<Vec<String>, Failure> {
     Ok(ledger.runs(now)?.into_iter().map(|run| run.name).collect())

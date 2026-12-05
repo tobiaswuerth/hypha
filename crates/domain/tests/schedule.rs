@@ -1,6 +1,7 @@
 use hypha_domain::schedule::{
     Limits, MOST_SILENT, Picture, Tick, names, paused, schedule, silenced, started, still, unstarted, worker,
 };
+use hypha_domain::tidy::TIDY_AT;
 
 fn list(items: &[&str]) -> Vec<String> {
     items.iter().map(|name| (*name).to_owned()).collect()
@@ -16,6 +17,7 @@ fn picture(live: &[&str], ready: usize, plannable: bool, spent: usize) -> Pictur
         jobs: 0,
         open: 1,
         silent: 0,
+        messy: 0,
     }
 }
 
@@ -70,6 +72,39 @@ fn a_review_that_is_due_counts_as_demand() {
     let mut seen = picture(&[], 0, false, 0);
     seen.reviewable = true;
     assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
+}
+
+#[test]
+fn a_mess_calls_one_tidy_run_only_when_nothing_else_is_due_and_nobody_runs() {
+    let mut seen = picture(&[], 0, false, 0);
+    seen.messy = TIDY_AT;
+    assert!(seen.quiet());
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
+    seen.messy = TIDY_AT - 1;
+    assert_eq!(schedule(&seen, &TWO), Tick::Still(1));
+    seen.messy = TIDY_AT;
+    seen.ready = 1;
+    assert!(!seen.quiet());
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
+    seen.ready = 0;
+    seen.plannable = true;
+    assert!(!seen.quiet());
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
+    seen.plannable = false;
+    seen.reviewable = true;
+    assert!(!seen.quiet());
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
+    seen.reviewable = false;
+    seen.live = list(&["a1"]);
+    assert!(!seen.quiet());
+    assert_eq!(schedule(&seen, &TWO), Tick::Rest);
+}
+
+#[test]
+fn a_tidy_run_that_is_due_is_paused_with_the_other_runs_once_they_are_spent() {
+    let mut seen = picture(&[], 0, false, 10);
+    seen.messy = TIDY_AT;
+    assert_eq!(schedule(&seen, &TWO), Tick::Paused);
 }
 
 #[test]

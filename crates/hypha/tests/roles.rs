@@ -11,11 +11,12 @@ use projects::{goal, step};
 const HYPHA: &str = env!("CARGO_BIN_EXE_hypha");
 const ROLE: &str = "HYPHA_ROLE";
 
-const ROLES: [(&str, &str); 4] = [
+const ROLES: [(&str, &str); 5] = [
     ("work", "show, find, add, conclude"),
     ("plan", "show, find, add, update"),
     ("rethink", "show, find, add, update"),
     ("review", "show, find, update"),
+    ("tidy", "show, find, add, update"),
 ];
 
 fn in_role(folder: &std::path::Path, role: &str) -> Command {

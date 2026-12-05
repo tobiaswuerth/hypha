@@ -1,6 +1,6 @@
 use hypha_domain::jobs::{
     FRUITLESS, MOST_ATTEMPTS, MOST_ENDING_CHARS, MOST_REVIEWS, YIELDS, Yield, asks, awaits_review, ending, fruitless,
-    in_run, judges, of_plan, of_review, of_task, reviews, told, unfinished,
+    in_run, judges, of_plan, of_review, of_task, of_tidy, reviews, told, unfinished,
 };
 use hypha_domain::kinds::Kind;
 use hypha_domain::render::jobs::{MOST_LEFT_CHARS, stuck, stuck_title, waits};
@@ -46,7 +46,9 @@ fn every_yield_has_a_name_of_its_own() {
             "unplanned",
             "reviewed",
             "unreviewed",
-            "silent"
+            "silent",
+            "tidied",
+            "untidied"
         ]
     );
     assert!(!FRUITLESS.contains(&Yield::Silent));
@@ -72,6 +74,8 @@ fn a_run_yields_what_its_task_shows_once_the_command_ended() {
     assert_eq!(of_plan(2), Yield::Planned);
     assert_eq!(of_review(0), Yield::Unreviewed);
     assert_eq!(of_review(2), Yield::Reviewed);
+    assert_eq!(of_tidy(0), Yield::Untidied);
+    assert_eq!(of_tidy(2), Yield::Tidied);
 }
 
 #[test]

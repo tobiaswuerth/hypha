@@ -1,5 +1,6 @@
 use crate::answers::{Code, Failure};
 use crate::drive::words;
+use crate::json::quoted;
 
 pub const BRIEF: &str = "{brief}";
 pub const FILE: &str = "{file}";
@@ -126,7 +127,33 @@ pub const REVIEW: Profile = Profile {
     tasks: 0,
 };
 
-pub const PROFILES: [Profile; 4] = [PLAN, WORK, REVIEW, RETHINK];
+pub const TIDY: Profile = Profile {
+    name: "tidy",
+    summary: "Merges duplicate findings, drops moot tasks and settles contradictions when the graph gets messy",
+    when: "the graph holds five items to tidy, nothing else is due and the graph changed since the last tidy run",
+    doing: "tidies the graph",
+    heading: "WHAT TO TIDY",
+    rules: &[
+        "Tidy only what is listed, and read each node before you change it: hypha show <id> opens it, with its refs.",
+        "A set of duplicates: merge it into one finding that keeps the evidence of all of them: hypha add finding \
+         \"<merged title>\" --refs <the refs of all of them> --link supersedes:<each of them>. If Hypha refuses the \
+         title as similar to a finding outside the set, add --distinct.",
+        "A moot task: hypha update <task> --status dropped --reason \"<why it is moot>\".",
+        "A contradiction: read both sides and their refs, and retract the one that the evidence does not hold: hypha \
+         update <id> --status retracted --reason \"<what the evidence shows>\". Leave it when you are unsure.",
+        "Change at most 20 nodes in one run, and never retract or supersede a node you did not read: the next run \
+         lists what is left. Each change goes through these commands, so Hypha keeps it and it can be undone.",
+        "Add no task, and do none of the work of a task.",
+    ],
+    endings: &[
+        "tidied: stop once each set is merged, each moot task dropped and each contradiction settled or left",
+        "nothing to tidy: stop when none of the items listed holds up when you read it",
+    ],
+    actions: &["show", "find", "add", "update"],
+    tasks: 0,
+};
+
+pub const PROFILES: [Profile; 5] = [PLAN, WORK, REVIEW, RETHINK, TIDY];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Occasion {
@@ -134,6 +161,7 @@ pub enum Occasion {
     Review,
     Plan,
     Rethink,
+    Tidy,
 }
 
 #[must_use]
@@ -143,6 +171,7 @@ pub const fn fitting(occasion: Occasion) -> &'static Profile {
         Occasion::Review => &REVIEW,
         Occasion::Plan => &PLAN,
         Occasion::Rethink => &RETHINK,
+        Occasion::Tidy => &TIDY,
     }
 }
 
@@ -340,24 +369,6 @@ pub fn tools_file(hypha: &str, name: &str, role: &str) -> String {
         quoted(name),
         quoted(role)
     )
-}
-
-#[must_use]
-pub fn quoted(text: &str) -> String {
-    let mut quoted = String::from("\"");
-    for character in text.chars() {
-        match character {
-            '"' => quoted.push_str("\\\""),
-            '\\' => quoted.push_str("\\\\"),
-            '\n' => quoted.push_str("\\n"),
-            '\t' => quoted.push_str("\\t"),
-            '\r' => quoted.push_str("\\r"),
-            other if other.is_control() => quoted.extend(format!("\\u{:04x}", u32::from(other)).chars()),
-            other => quoted.push(other),
-        }
-    }
-    quoted.push('"');
-    quoted
 }
 
 fn unknown(profile: &Profile, line: &str) -> Failure {

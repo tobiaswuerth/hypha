@@ -7,12 +7,13 @@ use hypha_domain::planning::PLAN_SECONDS;
 use hypha_domain::relations::Relation;
 use hypha_domain::schedule::Tick;
 use hypha_domain::statuses::Status;
-use hypha_domain::values::{Link, Node};
+use hypha_domain::values::{Job, Link, Node};
 use hypha_store::{find, write};
 use hypha_testkit::fresh;
 
 use super::{goal, limits, ran, start, task};
 use crate::common::{NOW, claim, named, project, seed};
+use crate::mess::messy;
 
 #[test]
 fn a_tick_starts_an_agent_for_each_ready_task_that_a_free_slot_can_take() -> Result<(), Box<dyn Error>> {
@@ -146,5 +147,53 @@ fn a_tick_outside_a_project_fails_as_missing() -> Result<(), Box<dyn Error>> {
         .err()
         .ok_or("ticked without a project")?;
     assert_eq!(failure.code, Code::Missing);
+    Ok(())
+}
+
+#[test]
+fn a_mess_calls_one_tidy_run_only_when_nothing_else_is_due_and_nobody_runs() -> Result<(), Box<dyn Error>> {
+    let setting = project("tick-tidy")?;
+    messy(&setting)?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(2, 10))?, start(&["a1"]));
+    begin(&setting, "a1", "agent", NOW)?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(2, 10))?, Tick::Rest);
+    Ok(())
+}
+
+#[test]
+fn a_ready_task_or_a_plan_that_is_due_comes_before_a_tidy_run() -> Result<(), Box<dyn Error>> {
+    let setting = project("tick-tidy-last")?;
+    messy(&setting)?;
+    task(&setting, "t-0009")?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(3, 10))?, start(&["a1"]));
+    goal(&setting, "g-0002")?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(3, 10))?, start(&["a1", "a2"]));
+    Ok(())
+}
+
+#[test]
+fn a_tidy_run_that_ended_waits_for_a_change_of_the_graph_and_five_items() -> Result<(), Box<dyn Error>> {
+    let setting = project("tick-tidied")?;
+    messy(&setting)?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        let mut job = Job::new("a1", "tidy", "", NOW);
+        job.n = ledger.start_job(&job)?;
+        job.ended_at = NOW + 1;
+        ledger.end_job(&job).map(|_| ())
+    })?;
+    assert_eq!(tick(&setting, NOW + 2, NOW, &limits(2, 10))?, Tick::Still(0));
+    seed(&setting, Node::new("f-0009", Kind::Finding, "Cells escape"), "c")?;
+    assert_eq!(tick(&setting, NOW + 2, NOW, &limits(2, 10))?, start(&["a2"]));
+    Ok(())
+}
+
+#[test]
+fn fewer_than_five_items_call_no_tidy_run() -> Result<(), Box<dyn Error>> {
+    let setting = project("tick-few")?;
+    for (id, title) in [("f-0001", "Tables parse"), ("f-0002", "Tables parse well")] {
+        seed(&setting, Node::new(id, Kind::Finding, title), "c")?;
+    }
+    assert_eq!(tick(&setting, NOW, NOW, &limits(2, 10))?, Tick::Still(0));
     Ok(())
 }

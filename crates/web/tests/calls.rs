@@ -135,12 +135,12 @@ fn a_trace_is_read_from_where_it_ended() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-fn the_four_roles_are_listed_kept_and_reset() -> Result<(), Box<dyn Error>> {
+fn the_five_roles_are_listed_kept_and_reset() -> Result<(), Box<dyn Error>> {
     let folder = project("roles")?;
     let door = door(&folder);
     let listed = answer(&respond(&post(ROLES, &json!({ "folder": folder })), &door))?;
     let roles = listed.get("roles").and_then(Value::as_array).ok_or("no roles")?;
-    assert_eq!(roles.len(), 4);
+    assert_eq!(roles.len(), 5);
     let name = text(roles.first().ok_or("no role")?, "/name").to_owned();
     assert_eq!(roles.first().and_then(|role| role.get("edited")), Some(&json!(false)));
     let edit = json!({

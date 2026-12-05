@@ -425,6 +425,31 @@ Summarises long texts as a tree, where summaries of parts are summarised again, 
 
 **Hypha:** areas form a tree with a summary each, so the map in `orient` stays short as the graph grows.
 
+### The epistemics of agent memory: measuring, and governing, the consolidation decision in long-horizon LLM agents (Annapureddy and Thamatani, 2026)
+
+Wraps the decision of what an agent keeps, compresses or forgets in guarantees of reversibility, auditability and
+resistance to poisoning, behind a quality gate. [doi:10.48550/arXiv.2609.33013](https://doi.org/10.48550/arXiv.2609.33013)
+
+**Hypha:** a tidy run merges, drops and retracts only through the usual commands, so the ledger records each change and
+it can be undone; it reads a node before it changes it, changes at most 20 nodes in one run, and retracts nothing when
+it is unsure.
+
+### Let them sleep: recursive self-pruning memory for long-horizon LLM agents (Chauhan et al., 2026)
+
+At intervals an agent clusters what accumulated, distills each cluster into a short rule and deletes the raw episodes
+it learned from, which left about 30% fewer stored entries. [doi:10.48550/arXiv.2610.25561](https://doi.org/10.48550/arXiv.2610.25561)
+
+**Hypha:** the tidy role clusters the findings of one area that say the same into one finding that keeps all their
+refs, and drops what a met or dropped goal left behind, at intervals set by the graph: five items to tidy.
+
+### Sleep-time compute: beyond inference scaling at test-time (Lin et al., 2025)
+
+Lets models think about a context before any query comes, which cut the compute needed at test time by about 5 times
+and raised accuracy by up to 18%. [doi:10.48550/arXiv.2504.13171](https://doi.org/10.48550/arXiv.2504.13171)
+
+**Hypha:** a tidy run is the lowest-priority occasion, called only when no task is ready, no review or planning is due
+and no run is live, and not again until the graph has changed since the last one ended.
+
 ## Search
 
 ### The probabilistic relevance framework: BM25 and beyond (Robertson and Zaragoza, 2009)
