@@ -18,6 +18,7 @@ const C = {
   job: { ...JOB, n: 5, name: 'c', node: 't-cvzs', startedAt: NOW - 100 },
 };
 const DONE = { ...JOB, n: 2, name: 'z', startedAt: NOW - 900, endedAt: NOW - 600, result: 'concluded' };
+const CHECKPOINTED = /^checkpoint under 1 min ago/u;
 const HELD = /held by a: working/u;
 const DRAWN = '#agents-body *, #panes *, #map-body *';
 const FOLLOWING = { 'hypha.follow': 'true' };
@@ -84,6 +85,16 @@ test('each live run is a card in the order the runs started, with its colour, it
     'checkpoint: timed the parser',
   ]);
   assert.equal(page.window.document.querySelectorAll('#agents-body .card progress').length, 3);
+});
+
+test('a run shows no reservation of its task, and an agent that nobody drives shows it with its checkpoint', async () => {
+  const run = await watching(having([A]));
+  assert.deepEqual(all(run.window, '#agents-body .card .claim'), ['t-wy7d Profile the importer']);
+  assert.deepEqual(all(run.window, '#agents-body .note'), []);
+  assert.ok(!text(run.window, '#agents-body').includes('reserved'));
+  const hand = await watching(like({}));
+  assert.deepEqual(all(hand.window, '#agents-body .claim .muted'), ['reserved for 1 h more']);
+  assert.match(text(hand.window, '#agents-body .note'), CHECKPOINTED);
 });
 
 test('the name of a card filters the activity to what that agent did', async () => {

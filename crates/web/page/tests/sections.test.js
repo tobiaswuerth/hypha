@@ -40,7 +40,7 @@ test('the agents show who plans, who went quiet and whose lease ran out', async 
   const page = await showing(like({ now: later, planner: { owner: 'p', until: later + 600 } }));
   assert.equal(text(page.window, '#agents-body p.small'), 'p plans what comes next, 10 min left');
   assert.deepEqual(all(page.window, '#agents-body .agent.quiet .name'), ['b']);
-  assert.deepEqual(all(page.window, '#agents-body .claim .trouble'), ['lease ran out 1 d ago']);
+  assert.deepEqual(all(page.window, '#agents-body .claim .trouble'), ['reservation ran out 1 d ago']);
 });
 
 test('an agent filters the activity to what it did, until everyone is shown again', async () => {

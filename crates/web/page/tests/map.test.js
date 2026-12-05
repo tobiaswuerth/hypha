@@ -52,7 +52,7 @@ test('the map draws the start, the tasks, the target and what the tasks left, ea
   assert.equal(needed(page.window, '#map-body path.wire.blocked').getAttribute('d'), 'M90 154 L137.5 206 L185 258');
   assert.equal(
     text(page.window, `${TASK} title`),
-    't-wy7d · claimed\nProfile the importer\nrunning: a\na, 1 h left · import\ndone when: the import benchmark passes',
+    't-wy7d · claimed\nProfile the importer\nrunning: a\na, reserved for 1 h more · import\ndone when: the import benchmark passes',
   );
   assert.deepEqual(all(page.window, `${TASK} text`), ['t-wy7d', 'running: a', 'Profile the importer']);
   assert.deepEqual(all(page.window, '#map-body .spot.task text.state'), [

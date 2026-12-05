@@ -106,7 +106,7 @@ export function clock(seconds) {
 
 /** @param {number} left */
 export function lease(left) {
-  return left > 0 ? `${ago(left)} left` : `lease ran out ${ago(-left)} ago`;
+  return left > 0 ? `reserved for ${ago(left)} more` : `reservation ran out ${ago(-left)} ago`;
 }
 
 /** @param {string} kind */
@@ -353,7 +353,9 @@ export function stateLabel(state, most = state.ids.length) {
 export function facts(task, snapshot) {
   const said = [];
   if (held(task)) {
-    said.push(`${task.claim.owner}, ${lease(task.claim.leaseUntil - snapshot.now)}`);
+    const { owner, leaseUntil } = task.claim;
+    const driven = snapshot.runs.some((run) => run.name === owner);
+    said.push(driven ? owner : `${owner}, ${lease(leaseUntil - snapshot.now)}`);
   }
   if (task.priority !== USUAL_PRIORITY) {
     said.push(`p${task.priority}`);

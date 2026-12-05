@@ -75,9 +75,9 @@ test('a span reads in the largest whole unit and never below zero', () => {
 });
 
 test('a lease reads as the time left, or how long ago it ran out', () => {
-  assert.equal(lease(2 * HOUR), '2 h left');
-  assert.equal(lease(0), 'lease ran out under 1 min ago');
-  assert.equal(lease(-HOUR), 'lease ran out 1 h ago');
+  assert.equal(lease(2 * HOUR), 'reserved for 2 h more');
+  assert.equal(lease(0), 'reservation ran out under 1 min ago');
+  assert.equal(lease(-HOUR), 'reservation ran out 1 h ago');
 });
 
 test('a time of day reads as the local clock', () => {
@@ -243,11 +243,11 @@ test('the agents read newest first with their work; an owner who never called sh
     ],
   );
   const [work] = seen[1]?.work ?? [];
-  assert.equal(work?.lease, 'lease ran out 1 d ago');
+  assert.equal(work?.lease, 'reservation ran out 1 d ago');
   assert.equal(work?.lapsed, true);
   assert.equal(seen[0]?.seen, 'last call 1 d ago');
   const fresh = workers(sample);
-  assert.equal(fresh[0]?.work[0]?.lease, '1 h left');
+  assert.equal(fresh[0]?.work[0]?.lease, 'reserved for 1 h more');
   assert.equal(fresh[0]?.work[0]?.lapsed, false);
 });
 
@@ -327,10 +327,19 @@ test('a state reads as a short label that names what it waits on, with the ids t
 });
 
 test('a card says who holds the task, its priority and its area', () => {
-  assert.equal(facts(node(sample, 't-wy7d'), sample), 'a, 1 h left · import');
+  assert.equal(facts(node(sample, 't-wy7d'), sample), 'a, reserved for 1 h more · import');
   assert.equal(facts(node(sample, 't-z88t'), sample), 'import');
   assert.equal(facts(node(sample, 't-cvzs'), sample), 'p1 · import');
   assert.equal(facts({ ...node(sample, 't-tdsh'), area: '' }, sample), '');
+});
+
+test('a task that a live run holds names its holder and no reservation, since the clock of the run ends it first', () => {
+  const mine = copy();
+  mine.runs = [{ name: 'a', command: 'agent', startedAt: NOW - 60, stop: false, minutes: 5 }];
+  assert.equal(facts(node(mine, 't-wy7d'), mine), 'a · import');
+  const strange = copy();
+  strange.runs = [{ name: 'b', command: 'agent', startedAt: NOW - 60, stop: false, minutes: 5 }];
+  assert.equal(facts(node(strange, 't-wy7d'), strange), 'a, reserved for 1 h more · import');
 });
 
 test('the shelf lists a kind newest first with its marks and counts every kind', () => {
