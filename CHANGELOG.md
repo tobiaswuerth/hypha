@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- Each panel of the sidebar folds and unfolds on a click of its heading, and Hypha remembers which are folded.
+
 ## 0.3.0 - 2026-12-05
 
 - A goal can carry a check, a command whose exit code 0 shows that the goal is reached, set by you with

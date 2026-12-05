@@ -54,10 +54,11 @@ projects through `app`.
   the lists, `dock.css` the dock; `icon.svg` marks the tab.
 - The layout is a shell that never scrolls as a whole: the header, then the map and the knowledge on the left and a
   column of 380 px on the right, each scrolling on its own with `overscroll-behavior: contain`, then the dock. The
-  scheduler and the roles are folds, closed once the project has a command.
+  panels are folds that a click on the heading folds; the scheduler and the roles start closed once the project has a
+  command.
 - It polls `/api/look` every second while it is visible, redraws only when the project changed and moves the time bars
   of the runs on each look, counting from the view's clock. It keeps the folders of the projects you opened, and the
-  height of the dock, in the browser's local storage.
+  height of the dock and which panels are folded, in the browser's local storage.
 - A trace opens with Trace on a run, as a pane of the dock (at least 360 px wide, the panes side by side, scrolling
   sideways). Each pane polls `/api/trace` from its own offset, again at once while more follows, and holds back a last
   line that has no end yet. It shows one line for each event of `digest.js`: a call as its name and its first
