@@ -35,6 +35,13 @@ pub fn started(proof: &Proof) -> bool {
 }
 
 #[must_use]
+pub fn failed_since(proofs: &[Proof], moment: i64) -> bool {
+    proofs
+        .iter()
+        .any(|proof| proof.at > 0 && proof.at >= moment && !proof.passed && !started(proof))
+}
+
+#[must_use]
 pub fn due(proof: &Proof, newest: i64, now: i64) -> bool {
     proof.at == 0 || ((newest > proof.seq || started(proof)) && now.saturating_sub(proof.at) >= PROOF_SECONDS)
 }

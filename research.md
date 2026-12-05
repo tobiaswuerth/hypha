@@ -329,6 +329,14 @@ verify the work. [doi:10.48550/arXiv.2609.14767](https://doi.org/10.48550/arXiv.
 
 **Hypha:** what the planner gets back about a goal with a check is what the check said, not another agent's opinion.
 
+### Magentic-One: a generalist multi-agent system for solving complex tasks (Fourney et al., 2024)
+
+An orchestrator keeps a ledger of progress and plans anew when an attempt fails or progress stalls, instead of
+waiting for a person. [doi:10.48550/arXiv.2411.04468](https://doi.org/10.48550/arXiv.2411.04468)
+
+**Hypha:** a check that failed after the last planning round is news, so the planner gets a turn to act on what it
+said; before, the project waited for the human.
+
 ## Handing work over
 
 ### Handoff debt: the rediscovery cost when coding agents take over interrupted tasks (KC and Budathoki, 2026)

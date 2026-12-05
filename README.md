@@ -125,7 +125,8 @@ project's tests. You set it with `--check "<command>"` when you add the goal or 
 neither set it nor mark a goal with a check met. While the project is on, the server starts the check of every open
 goal in the project's folder, first when it is set and again once the graph has changed and a minute has passed, and
 goes on serving and scheduling while it runs. The check counts by its own exit code, and whatever it leaves running
-is ended with it: when it exits 0, the goal is met, and otherwise the planner reads what it said. It runs without a
+is ended with it: when it exits 0, the goal is met, and otherwise the planner reads what it said, and a check that
+failed after the last planning round starts the next one. It runs without a
 shell, so a script runs through its interpreter, as in `bash check.sh`. A check has 120 seconds, or what
 `hypha drive --check-seconds` sets, at most 3600; then the server ends it and every process it started.
 

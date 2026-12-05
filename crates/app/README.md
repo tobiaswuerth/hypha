@@ -83,7 +83,8 @@ from or held to.
   ``hypha work a<N>`` in the project's folder, saying who started and who did not; what it said is kept in the
   settings (``said``, ``said_at``). ``tick`` reads the live runs, the ready tasks, whether a review is pending, whether
   planning is due (``plannable``: a goal without an open task, or, with nothing ready, no review pending and no run
-  live, news since the last round) and the runs since the start, and lets domain ``schedule`` decide.
+  live, news since the last round: a change that prompts planning, or a goal's check that failed after the round
+  ended, domain ``failed_since``) and the runs since the start, and lets domain ``schedule`` decide.
 - ``proofs`` holds goals' checks. ``asked`` takes ``--check`` of ``add`` and ``update``: on a goal only, from the
   human only, one line (domain ``command``); the store's ``set_check`` keeps it. ``guarded`` refuses anyone but the
   human marking a goal with a check met. A check runs beside the beats and never holds one up. ``proven`` first takes

@@ -1,14 +1,16 @@
 use std::error::Error;
 use std::path::PathBuf;
 
-use hypha_app::{ADD, Arguments, Call, NEXT, Setting, UPDATE, begin, cycle, perform};
+use hypha_app::{ADD, Arguments, Call, NEXT, Setting, UPDATE, begin, cycle, perform, tick};
 use hypha_domain::answers::Code;
+use hypha_domain::planning::closed;
 use hypha_domain::proofs::{PROOF_SECONDS, Proof};
 use hypha_domain::render::proofs::{held_back, not_a_goal, only_human};
+use hypha_domain::schedule::Tick;
 use hypha_domain::statuses::Status;
-use hypha_store::{find, read};
+use hypha_store::{find, read, write};
 
-use super::{Fleet, driven};
+use super::{Fleet, driven, limits, start};
 use crate::common::{NOW, named, project};
 
 fn checked_goal(setting: &Setting, check: &str) -> Result<String, Box<dyn Error>> {
@@ -195,6 +197,24 @@ fn a_goal_settled_while_its_check_ran_stays_as_it_was_and_is_not_said_met() -> R
     assert!(!notice.contains("the check of"), "{notice}");
     assert_eq!(status(&setting, &goal)?, Status::Dropped);
     assert!(proof(&setting, &goal)?.is_some_and(|kept| kept.passed));
+    Ok(())
+}
+
+#[test]
+fn a_check_that_failed_after_the_last_planning_round_makes_planning_due() -> Result<(), Box<dyn Error>> {
+    let setting = project("proof-news")?;
+    let goal = checked_goal(&setting, "cargo test")?;
+    let site = find(&setting.directory)?;
+    let newest = read(&site, |ledger| ledger.newest())?;
+    write(&site, |ledger| {
+        ledger.take_lease(&closed("p", NOW + 1, newest, &[]), NOW + 1)
+    })?;
+    assert_eq!(tick(&setting, NOW + 2, NOW, &limits(1, 10))?, Tick::Still(1));
+    write(&site, |ledger| {
+        ledger.begin_proof(&goal, "cargo test", 0, NOW + 3)?;
+        ledger.end_proof(&goal, "cargo test", false, "exit 1: 2 failed")
+    })?;
+    assert_eq!(tick(&setting, NOW + 4, NOW, &limits(1, 10))?, start(&["a1"]));
     Ok(())
 }
 

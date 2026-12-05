@@ -87,7 +87,8 @@ store's health, and how answers and failures read.
   `CHECK_SECONDS` holds the seconds a goal's check may run, 120 unless set, at most 3,600.
 - `proofs`: a goal's check. A `Proof` is the goal, its command, the `seq` of the newest change and the time `at` when
   it last started, whether it passed and what it said. `command` takes one line of at most `MOST_COMMAND_CHARS` (500).
-  `started` tells a check that started and has no outcome yet. `due` runs a check that never ran, or once
+  `started` tells a check that started and has no outcome yet, and `failed_since` whether a check that started at or
+  after a moment has failed. `due` runs a check that never ran, or once
   `PROOF_SECONDS` (60) passed since it started and the graph changed after it or it has no outcome, as when the serve
   that ran it stopped. `outcome`
   turns an exit code, or none when the time ran out, and the output into passed and `said`: `exit <n>` or
