@@ -13,6 +13,7 @@ fn picture(live: &[&str], ready: usize, plannable: bool, spent: usize) -> Pictur
         ready,
         plannable,
         reviewable: false,
+        decidable: false,
         spent,
         jobs: 0,
         open: 1,
@@ -72,6 +73,18 @@ fn a_review_that_is_due_counts_as_demand() {
     let mut seen = picture(&[], 0, false, 0);
     seen.reviewable = true;
     assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
+}
+
+#[test]
+fn a_question_to_decide_counts_as_demand_and_keeps_the_scheduler_from_tidying() {
+    let mut seen = picture(&[], 0, false, 0);
+    seen.decidable = true;
+    assert!(!seen.quiet());
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
+    seen.messy = TIDY_AT;
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
+    seen.spent = 10;
+    assert_eq!(schedule(&seen, &TWO), Tick::Paused);
 }
 
 #[test]

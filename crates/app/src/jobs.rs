@@ -1,17 +1,17 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::drive::{Drive, agent_name, drive, startable, words};
 use hypha_domain::jobs::{
-    FRUITLESS, Yield, asks, ending, fruitless, judges, of_plan, of_review, of_task, of_tidy, told,
+    FRUITLESS, Yield, asks, ending, fruitless, judges, of_decision, of_plan, of_review, of_task, of_tidy, told,
 };
 use hypha_domain::kinds::Kind;
 use hypha_domain::obstacles::clearing;
 use hypha_domain::planning::{PLAN, closed as rounded_off};
-use hypha_domain::profiles::{Occasion, Profile, REVIEW, TIDY, brief, briefed, filled, fitting, tools_file};
+use hypha_domain::profiles::{DECIDE, Occasion, Profile, TIDY, WORK, brief, briefed, filled, fitting, tools_file};
 use hypha_domain::ranking::live;
 use hypha_domain::relations::{Item, Relation};
 use hypha_domain::render::jobs::{
-    REMAINING, assigned, idle, planned, reviewed, settled, silent, stuck, stuck_title, tidied, traced, unfinished,
-    waits,
+    REMAINING, assigned, decided, idle, planned, reviewed, settled, silent, stuck, stuck_title, tidied, traced,
+    unfinished, waits,
 };
 use hypha_domain::render::tidy::matter as tidy_matter;
 use hypha_domain::statuses::Status;
@@ -21,6 +21,7 @@ use hypha_domain::work::stalled;
 use hypha_store::{Ledger, Site, Trace, drop_brief, find, keep_brief, keep_tools, open_trace, read, write};
 
 use crate::checks::checked as typed;
+use crate::decide::{matter as settling, pending as undecided};
 use crate::graph::{create, known, of_kind};
 use crate::links::connect;
 use crate::obstacles::{obstruct, spent};
@@ -171,6 +172,13 @@ fn assign(
         let assignment = begun(ledger, call, Occasion::Review, Some(found.task), seq)?;
         return Ok((shown, Some(assignment)));
     }
+    if wanted.is_none()
+        && let Some(found) = undecided(ledger, call.now)?
+    {
+        let shown = settling(ledger, &found, call.now)?;
+        let assignment = begun(ledger, call, Occasion::Decide, Some(found.question), seq)?;
+        return Ok((shown, Some(assignment)));
+    }
     let arguments = match &wanted {
         Some(id) => Arguments::default().with("task", id.as_str()),
         None => Arguments::default().with("claim", true),
@@ -244,13 +252,13 @@ fn begun(
 }
 
 fn settle(site: &Site, call: &Call, assignment: &Assignment, how: &str, silent: bool) -> Result<String, Failure> {
-    let reviews = assignment.profile.name == REVIEW.name;
-    let tidies = assignment.profile.name == TIDY.name;
+    let profile = assignment.profile.name;
     let (yielded, said) = match (&assignment.node, silent) {
-        (Some(task), _) if !reviews => handed(site, call, &task.id, how, silent)?,
+        (Some(task), _) if profile == WORK.name => handed(site, call, &task.id, how, silent)?,
         (_, true) => write(site, |ledger| hushed(ledger, call))?,
+        (Some(question), false) if profile == DECIDE.name => write(site, |ledger| judged(ledger, call, question))?,
         (Some(_), false) => write(site, |ledger| checked(ledger, call, assignment.seq))?,
-        (None, false) if tidies => write(site, |ledger| cleared(ledger, call, assignment.seq))?,
+        (None, false) if profile == TIDY.name => write(site, |ledger| cleared(ledger, call, assignment.seq))?,
         (None, false) => write(site, |ledger| rounded(ledger, call, assignment.seq))?,
     };
     let asked = write(site, |ledger| closed(ledger, call, assignment, how, yielded))?;
@@ -295,6 +303,11 @@ fn checked(ledger: &mut Ledger<'_>, call: &Call, seq: i64) -> Result<(Yield, Str
         .filter(|change| change.actor == name && judges(change.operation))
         .count();
     Ok((of_review(settled), reviewed(name, settled)))
+}
+
+fn judged(ledger: &mut Ledger<'_>, call: &Call, question: &Node) -> Result<(Yield, String), Failure> {
+    let answered = known(ledger, &question.id)?.status == Status::Answered;
+    Ok((of_decision(answered), decided(&call.actor, &question.id, answered)))
 }
 
 fn cleared(ledger: &mut Ledger<'_>, call: &Call, seq: i64) -> Result<(Yield, String), Failure> {

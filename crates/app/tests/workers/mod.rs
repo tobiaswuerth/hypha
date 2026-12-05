@@ -1,4 +1,5 @@
 mod commands;
+mod deciding;
 mod fillings;
 mod leash;
 mod obstacles;
@@ -48,6 +49,9 @@ pub enum Act {
     Mute,
     HandsBack,
     Tidies,
+    Decides,
+    Defers,
+    Follows,
 }
 
 pub const ADDED: [&str; 4] = [
@@ -140,11 +144,15 @@ impl Worker {
     }
 
     fn does(&self, name: &str, role: &str, verb: &Verb, arguments: Arguments) -> Result<u32, String> {
+        self.told(name, role, verb, arguments).map(|_| 0)
+    }
+
+    fn told(&self, name: &str, role: &str, verb: &Verb, arguments: Arguments) -> Result<String, String> {
         let call = Call {
             arguments,
             ..named(&self.within(role), name, self.now())
         };
-        perform(verb, &call).map(|_| 0).map_err(|failure| failure.message)
+        perform(verb, &call).map_err(|failure| failure.message)
     }
 
     fn within(&self, role: &str) -> Setting {
@@ -228,6 +236,9 @@ impl Process for Worker {
                     .with("refs", vec!["src/tables.rs".to_owned()]),
             ),
             Act::Tidies => self.tidies(name, role),
+            Act::Decides => self.decides(name, role),
+            Act::Defers => self.defers(name, role),
+            Act::Follows => self.follows(name, role),
             Act::Plans => self.does(
                 name,
                 role,

@@ -1,4 +1,5 @@
 mod checks;
+mod decide;
 mod given;
 mod graph;
 mod jobs;
@@ -35,6 +36,7 @@ pub use hypha_domain::answers::Failure;
 pub use hypha_domain::drive::Drive;
 pub use hypha_domain::profiles::Role;
 pub use hypha_domain::templates::Template;
+pub use hypha_domain::values::HUMAN;
 pub use hypha_store::{Trace, Traced, delist, enlist, known};
 pub use jobs::{Order, work};
 pub use perform::{admitted, outside, perform};
@@ -64,7 +66,6 @@ pub use verbs::stop::STOP;
 pub use verbs::update::UPDATE;
 pub use view::{MOST_CHANGES, MOST_JOBS, Running, Snapshot, detail, snapshot, trace};
 
-pub const HUMAN: &str = "human";
 pub const MCP: &str = "mcp";
 pub const SERVE: &str = "serve";
 pub const WORK: &str = "work";

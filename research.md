@@ -685,7 +685,26 @@ Routes a case to a human reviewer only after the model abstains, and so keeps de
 human queries. [doi:10.48550/arXiv.2610.09043](https://doi.org/10.48550/arXiv.2610.09043)
 
 **Hypha:** while the project is driven, reviewers check each finding of a settled task, and the human is asked to
-verify one only after two review runs given it left it open.
+verify one only after two review runs given it left it open. A question to the human is asked the same way: two
+decide runs take it up first, and Needs you lists it only if both left it open.
+
+### ReDAct: uncertainty-aware deferral for LLM agents (Piatrashyn et al., 2026)
+
+An agent with a cheap model defers a decision to a stronger one only when its predictive uncertainty passes a
+calibrated threshold, and deferring about 15% of decisions matched the quality of using the large model alone.
+[doi:10.48550/arXiv.2604.07036](https://doi.org/10.48550/arXiv.2604.07036)
+
+**Hypha:** a decide run chooses among at least three options it lays out with their costs and risks, and leaves a
+question open only when the answer needs what only the human has; each question gets two such runs before it defers.
+
+### When should AI agents ask? Clarification requests under limited human attention (Wang, Liu and Wang, 2026)
+
+Several agents share one person with limited attention, so whether an agent should ask depends on all the waiting
+questions, and a policy that coordinates them cut the cost by 18 to 31% against three standard rules for when to ask.
+[doi:10.48550/arXiv.2610.41129](https://doi.org/10.48550/arXiv.2610.41129)
+
+**Hypha:** a question waits for the human only after the decide runs gave up on it, and the human answers in a few
+words, or presses Decide yourself, which gives the runs one more try that must choose.
 
 ## People in the loop
 

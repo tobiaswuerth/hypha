@@ -8,6 +8,7 @@ use crate::statuses::Status;
 use crate::work::NO_RESULT;
 
 pub const EVERYONE: &str = "all";
+pub const HUMAN: &str = "human";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Claim {
