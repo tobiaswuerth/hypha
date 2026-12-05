@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A trace shows what an agent got back once: a harness that writes a copy of each result, or of a call's input,
+  next to it no longer doubles the line, and a call's input no longer shows as something the agent said.
 - Whether a task that a run left unfinished still waits for the planner follows the order of events, not the clock:
   a part added, or a planning round begun, in the same second as the run's end counts only when it came after it.
   A store upgrades itself and keeps its jobs.
