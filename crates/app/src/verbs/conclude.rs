@@ -2,6 +2,7 @@ use hypha_domain::answers::Failure;
 use hypha_domain::fields::refs;
 use hypha_domain::kinds::Kind;
 use hypha_domain::obstacles::{blockable, obstacle};
+use hypha_domain::policy::policy;
 use hypha_domain::relations::{Item, Relation};
 use hypha_domain::render::work::{Conclusion, conclusion};
 use hypha_domain::states::TaskState;
@@ -171,7 +172,7 @@ fn effects(ledger: &Ledger<'_>, call: &Call, answer: &mut Conclusion) -> Result<
             .into_iter()
             .filter(|whole| whole.kind == Kind::Task),
     );
-    let states = states(ledger, call.now)?;
+    let states = states(ledger, call.now, &policy(&ledger.settings()?))?;
     for target in held {
         if states.get(&target.id) == Some(&TaskState::Ready) {
             answer.ready.push(target);

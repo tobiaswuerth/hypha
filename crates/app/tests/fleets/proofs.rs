@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use hypha_app::{ADD, Arguments, Call, Counted, NEXT, Setting, UPDATE, begin, cycle, perform, tick};
 use hypha_domain::answers::Code;
 use hypha_domain::planning::closed;
-use hypha_domain::proofs::{PROOF_SECONDS, Proof};
+use hypha_domain::proofs::Proof;
 use hypha_domain::render::proofs::{held_back, not_a_goal, only_human};
 use hypha_domain::schedule::Tick;
 use hypha_domain::statuses::Status;
@@ -13,7 +13,9 @@ use hypha_store::{find, read, write};
 use super::{Fleet, driven, limits, start};
 use crate::common::{NOW, named, project};
 
-fn checked_goal(setting: &Setting, check: &str) -> Result<String, Box<dyn Error>> {
+const PROOF_SECONDS: i64 = 60;
+
+pub(super) fn checked_goal(setting: &Setting, check: &str) -> Result<String, Box<dyn Error>> {
     let arguments = Arguments::default()
         .with("kind", "goal")
         .with("title", "Tables load")
@@ -33,7 +35,7 @@ fn status(setting: &Setting, id: &str) -> Result<Status, Box<dyn Error>> {
     Ok(read(&site, |ledger| ledger.node(id))?.ok_or("no node")?.status)
 }
 
-fn checking(exit: i32, says: &str) -> Fleet {
+pub(super) fn checking(exit: i32, says: &str) -> Fleet {
     Fleet {
         exit: Some(exit),
         says: says.to_owned(),

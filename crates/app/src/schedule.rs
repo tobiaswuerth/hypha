@@ -5,8 +5,9 @@ use hypha_domain::answers::{Code, Failure};
 use hypha_domain::drive::{Drive, SAID, SAID_AT, drive};
 use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::{policy, seconds};
 use hypha_domain::schedule::{
-    Limits, MOST_SILENT, Picture, Tick, failed, names, paused, schedule, silenced, started, still, unstarted, worker,
+    Limits, Picture, Tick, failed, names, paused, schedule, silenced, started, still, unstarted, worker,
 };
 use hypha_domain::statuses::Status;
 use hypha_store::{Ledger, delist, find, known, read, write};
@@ -53,6 +54,7 @@ pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, entropy: u64, starter: &
             role: None,
             lease: CLI_LEASE_SECONDS,
             run_end: None,
+            home: PathBuf::new(),
         };
         let counted = rounds.counted.entry(project.clone()).or_default();
         let notice = match cycle(&setting, now, entropy, &rounds.hypha, starter, counted) {
@@ -84,25 +86,33 @@ pub fn cycle<S: Starter>(
     counted: &mut Counted,
 ) -> Result<Option<String>, Failure> {
     let site = find(&setting.directory)?;
-    let driving = read(&site, |ledger| Ok(drive(&ledger.settings()?)))?;
+    let (driving, rules) = read(&site, |ledger| {
+        let settings = ledger.settings()?;
+        Ok((drive(&settings), policy(&settings)))
+    })?;
     if !driving.on {
         return Ok(None);
     }
     let limits = Limits {
         workers: driving.agents,
         runs: driving.runs,
+        policy: rules,
     };
-    let seconds = u64::try_from(driving.check_seconds).unwrap_or(u64::MAX);
-    let mut said = attempted("the check of goals", proven(setting, now, seconds, starter));
+    let check = u64::try_from(driving.check_seconds).unwrap_or(u64::MAX);
+    let every = seconds(rules.proof_seconds);
+    let mut said = attempted("the check of goals", proven(setting, now, check, every, starter));
     said.extend(attempted("the reclaim of lost runs", reclaimed(setting, now)));
-    said.extend(attempted("the summary of areas", tended(setting, now, entropy)));
+    said.extend(attempted(
+        "the summary of areas",
+        tended(setting, now, entropy, rules.summary_after),
+    ));
     let notice = match tick(setting, now, driving.since, &limits, counted)? {
         Tick::Start(names) => launched(setting, hypha, starter, &names),
         Tick::Rest if said.is_empty() => return Ok(None),
         Tick::Rest => String::new(),
-        Tick::Still(open) => still(open, &held(setting, now)?),
+        Tick::Still(open) => still(open, &held(setting, now, &rules)?),
         Tick::Paused => paused(&limits),
-        Tick::Silenced => silenced(),
+        Tick::Silenced => silenced(rules.silent),
     };
     said.push(notice);
     said.retain(|line| !line.is_empty());
@@ -117,17 +127,18 @@ fn attempted(step: &str, outcome: Result<Vec<String>, Failure>) -> Vec<String> {
 
 pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &mut Counted) -> Result<Tick, Failure> {
     let site = find(&setting.directory)?;
+    let policy = &limits.policy;
     read(&site, |ledger| {
         let mut picture = Picture {
             live: live(ledger, now)?,
             ready: 0,
             plannable: false,
-            reviewable: pending(ledger, now)?.is_some(),
-            decidable: undecided(ledger, now)?.is_some(),
+            reviewable: pending(ledger, now, policy)?.is_some(),
+            decidable: undecided(ledger, now, policy)?.is_some(),
             spent: ledger.jobs_since(since)?,
             jobs: ledger.newest_job()?,
             open: ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?.len(),
-            silent: hushed(ledger, since)?,
+            silent: hushed(ledger, since, policy.silent)?,
             messy: 0,
         };
         let scout = Setting {
@@ -135,9 +146,9 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
             ..setting.clone()
         };
         let call = Call::new(scout, now, 0, Arguments::default());
-        picture.ready = candidates(ledger, &call.actor, now)?.len();
+        picture.ready = candidates(ledger, &call.actor, now, policy)?.len();
         let busy = picture.ready > 0 || picture.reviewable || picture.decidable || !picture.live.is_empty();
-        picture.plannable = plannable(ledger, &call, busy)?;
+        picture.plannable = plannable(ledger, &call, busy, policy)?;
         if picture.quiet() {
             picture.messy = items(ledger, counted)?;
         }
@@ -145,8 +156,8 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
     })
 }
 
-fn hushed(ledger: &Ledger<'_>, since: i64) -> Result<usize, Failure> {
-    let most = i64::try_from(MOST_SILENT).unwrap_or(i64::MAX);
+fn hushed(ledger: &Ledger<'_>, since: i64, silent: usize) -> Result<usize, Failure> {
+    let most = i64::try_from(silent).unwrap_or(i64::MAX);
     Ok(ledger
         .jobs_recent(most)?
         .iter()

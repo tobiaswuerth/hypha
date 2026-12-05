@@ -198,7 +198,7 @@ test('a stored layout is repaired: unknown and repeated panels go, missing ones 
   assert.ok(mended);
   assert.deepEqual(faultsOf(mended), []);
   const left = groups(mended.root);
-  assert.deepEqual(left.at(0)?.panels, ['map', 'goals', 'workers', 'traces']);
+  assert.deepEqual(left.at(0)?.panels, ['map', 'goals', 'workers', 'flow', 'traces']);
   assert.equal(left.at(0)?.active, 'map');
   assert.equal(left.at(0)?.folded, false);
   assert.equal(left.at(1)?.folded, true);
@@ -452,7 +452,7 @@ test('a split without sizes shares its place equally, and a group without an act
     groups(bare.root).map((one) => [one.active, one.folded]),
     [
       ['needs', false],
-      ['knowledge', false],
+      ['flow', false],
     ],
   );
 });

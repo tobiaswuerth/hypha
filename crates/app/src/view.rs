@@ -7,6 +7,7 @@ use hypha_domain::decisions::Deciding;
 use hypha_domain::drive::{Drive, drive};
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::PLAN;
+use hypha_domain::policy::{Policy, policy};
 use hypha_domain::relations::RELATIONS;
 use hypha_domain::render::agenda::Blocked;
 use hypha_domain::states::TaskState;
@@ -54,6 +55,7 @@ pub struct Snapshot {
     pub jobs: Vec<Job>,
     pub deciding: Vec<Deciding>,
     pub drive: Drive,
+    pub policy: Policy,
     pub spent: usize,
 }
 
@@ -63,9 +65,10 @@ pub fn snapshot(directory: &Path, now: i64) -> Result<Snapshot, Failure> {
         let seq = ledger.newest()?;
         let mut changes = ledger.changes(seq.saturating_sub(MOST_CHANGES))?;
         changes.reverse();
-        let states = states(ledger, now)?;
+        let settings = ledger.settings()?;
+        let (driving, rules) = (drive(&settings), policy(&settings));
+        let states = states(ledger, now, &rules)?;
         let ready = candidates_in(ledger, HUMAN, now, &states)?;
-        let driving = drive(&ledger.settings()?);
         Ok(Snapshot {
             project: site.project.clone(),
             store: site.store.clone(),
@@ -83,9 +86,10 @@ pub fn snapshot(directory: &Path, now: i64) -> Result<Snapshot, Failure> {
             planner: ledger.lease(PLAN)?,
             runs: running(&site, ledger, now)?,
             jobs: ledger.jobs_recent(MOST_JOBS)?,
-            deciding: awaiting(ledger)?,
+            deciding: awaiting(ledger, &rules)?,
             spent: ledger.jobs_since(driving.since)?,
             drive: driving,
+            policy: rules,
         })
     })
 }
@@ -98,6 +102,7 @@ pub fn detail(directory: &Path, id: &str, now: i64) -> Result<String, Failure> {
         role: None,
         lease: CLI_LEASE_SECONDS,
         run_end: None,
+        home: PathBuf::new(),
     };
     let asked = Arguments::default().with("id", id).with("provenance", true);
     let call = Call::new(setting, now, 0, asked);

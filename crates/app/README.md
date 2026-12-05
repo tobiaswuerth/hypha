@@ -6,13 +6,13 @@ from or held to.
 ## Inputs & outputs
 
 - In: a `Call`: the `Setting` the binary read once (folder, agent name, the role of the run the agent is in, the
-  interface's claim `lease`, the second its run ends at `run_end`), the actor,
+  interface's claim `lease`, the second its run ends at `run_end`, then Hypha's `home` folder, empty when there is none), the actor,
   whether it is named, its session, `now`, an `entropy` value and the `Arguments`.
 - Out: the answer as text, or a `Failure` whose message names the fix; the store's writes.
 
 ## Core functionality
 
-- `VERBS` (14 verbs; `verb(name)` finds one) lists every verb: name, summary, whether agents get it as a tool, its `Tail`, its `Opening` (create the
+- `VERBS` (16 verbs; `verb(name)` finds one) lists every verb: name, summary, whether agents get it as a tool, its `Tail`, its `Opening` (create the
   store or find it), its `Parameter`s and the function that runs it. Each verb lives in `verbs/<name>.rs`.
 - A `Parameter` has a name, a summary, a `Form` (`Text`, `Number`, `Flag`, `List`, `Choice`) and may be positional
   or required; `const fn` builders make one: `Parameter::text("id", "...").positional().required()`.
@@ -47,6 +47,33 @@ from or held to.
   ``{file}``), the ``--model`` for ``{model}`` and the ``--check-seconds`` a goal's check may run. ``--start`` needs a command that every role can fill, drops a
   lapsed planning lease and starts the count of runs afresh; ``--pause`` stops further starts; both together are
   refused. The answer is the state, the command, the model and what the scheduler said last.
+- ``policy`` keeps the project's policy (domain ``policy``) in the settings of the store, under ``policy.<key>``, and
+  only the keys whose value differs from the default: ``--set key=value`` (a list) changes keys, ``--reset key`` (a
+  list) removes them, and a value equal to the default is removed too. Every item is parsed and checked before any is
+  written, a key named by both lists is refused, and the answer is the list of every key with its value, default, unit,
+  bounds and meaning (domain ``render::policy``). It is not for agents (``agents: false``). Whoever decides with a
+  limit reads the policy from the same settings where it reads the drive, once per call, and passes it down:
+  ``work`` (the briefs fill ``{tasks}`` and ``{tidied}``), ``assign`` and the settling of a job (``attempts``,
+  ``obstacles``), ``cycle`` (``Limits`` holds the policy for ``tick``, which gives it to the review, decide, tidy and
+  planning checks, to ``tended`` as ``summary_after`` and to ``proven`` as ``proof_seconds``), ``beat`` (``plan_seconds``
+  of the planner's lease), ``next`` (the planning round and its ``tasks``), ``add`` (the ``tasks`` of a run), the
+  ``survey`` (``Survey::policy`` for the audit), ``status`` (``idle_seconds``), ``states`` and the ``Snapshot``, which
+  carries the ``policy`` for the view.
+- ``playbook`` keeps the project's setup as files in the home folder (`Setting.home`, store `playbooks`; domain
+  `playbook` is their text): with no argument it lists them and the default, ``--export <name>`` saves the project's
+  policy, its agents, runs, check seconds and model (no command) and the files of its edited roles (``captured``; a role
+  file the role parser refuses stops it), and refuses a name that exists unless ``--replace`` comes with it; ``--apply
+  <name>`` parses the playbook and its roles and checks their actions first, then writes the policy (as ``policy`` does,
+  through `store_limit`), the drive settings and the role files it lists, and nothing else; ``--default <name>`` makes
+  a playbook that exists the default. The three exclude each other, ``--replace`` wants ``--export``, and the verb is
+  not for agents. ``init`` ends by applying the default playbook, when the home has one, in its own transaction, and
+  says so; a default that is missing or broken stops it with the fix, and the project it created stays, without the
+  setup.
+- ``flowing`` reads, for the route of the view that draws the flow, one `Flowing` in one read-only transaction: the
+  `flow` of domain over the project's policy, drive and roles, with the scheduler's beat the caller gives and the
+  fixed intervals (`BEAT_MILLISECONDS`, `MCP_LEASE_SECONDS`), the `history` of the newest `MOST_HISTORY` (1,000) jobs
+  with the runs that live, the policy, the drive with the runs spent since its start, and the playbooks of the home
+  as `Shelved` (each read, or marked with the problem of its file).
 - ``offered`` gives the command templates of the user's file in Hypha's home (store ``templates_file``, which creates
   it with the defaults when missing), parsed by domain ``templates``; a malformed file is refused with its line and fix.
 - ``arranged`` gives the text of a project's own layout of the view (``.hypha/layout.json``) and of the default one
@@ -73,10 +100,10 @@ from or held to.
   refuses a name that cannot name a file, a command without ``{brief}`` or ``{file}``, and a command that a role
   cannot fill, then takes the name as ``begin`` does. In one write transaction it assigns the job: a pending review
   (``review::pending``: a stated finding of a settled task that awaits review, domain ``awaits_review`` over the jobs
-  of all its settled tasks and the live runs, given to a reviewer with the first of those tasks) unless the order names a task or the name holds a live claim, then in a driven project a question to decide (``decide::pending``: no decide run is live; first an answered question whose newest answer the human gave and that no decide run took up since, domain ``awaits_follow_up``, then the oldest open question to the human or to all that domain ``awaits_decision`` says has fewer than ``MOST_DECISIONS`` runs, one more once the human tagged it ``yours``), whose brief is domain ``render::decisions::matter`` over ``show``, else the verb ``next``: the task given, the
+  of all its settled tasks and the live runs, given to a reviewer with the first of those tasks; else, in a driven project, a marked node that domain `awaits_recheck` says has fewer than the policy's `reviews` review runs since its newest `Review` change, oldest first, given to a reviewer with the node itself and its cause in the brief (`under_mark`), whose run counts as reviewed once the mark is cleared or the node retracted, superseded or dropped, `left_marked` counting the runs for the survey) unless the order names a task or the name holds a live claim, then in a driven project a question to decide (``decide::pending``: no decide run is live; first an answered question whose newest answer the human gave and that no decide run took up since, domain ``awaits_follow_up``, then the oldest open question to the human or to all that domain ``awaits_decision`` says has fewer than the policy's ``decisions`` runs, one more once the human tagged it ``yours``), whose brief is domain ``render::decisions::matter`` over ``show``, else the verb ``next``: the task given, the
   claim the name holds, the best ready task, or the planning lease, which makes a planning round, or a rethinking
   one when an open goal has tasks and all are settled; and when none of that is due, a tidy run if ``tidy::wanted`` says
-  so: the name is the only live run, the graph changed since the last tidy run ended and it holds ``TIDY_AT`` items to
+  so: the name is the only live run, the graph changed since the last tidy run ended and it holds the policy's ``tidy_at`` items to
   tidy (the store's check for similar nodes pairs the findings, domain ``tidy::mess`` decides), the brief's matter being
   domain ``render::tidy::matter``. When the name holds nothing, no command starts and the answer
   says why. It writes the brief and the tools file, fills the command (the order's, else the project's), starts it
@@ -86,14 +113,14 @@ from or held to.
   retracted findings of the name; a planning round counts the nodes added and the statuses changed and closes the
   planning lease at the planner's own last change; a tidy run counts the nodes its name retired (domain ``tidies``); a decide run yields ``decided`` when its question is answered by its end, else ``left``. The brief and tools files go once the job is settled. Each job is
   kept in the store from its assignment (``start_job``) and closed with how the command ended and what the run yielded
-  (``end_job``, domain ``jobs``). When domain ``asks`` says so, after every second run that left the task without a
+  (``end_job``, domain ``jobs``). When domain ``asks`` says so, after every run that is a multiple of the policy's ``attempts`` (2) in the count of those that left the task without a
   result, and unless another agent holds the task by then, a driven project adds the goal that clears the way for the
   task (domain ``obstacles::clearing``) through ``obstacles::obstruct``, as ``conclude --blocked`` does, until
-  ``obstacles::spent`` says the task has had ``MOST_OBSTACLES`` such goals or lies that deep in them; then, and in a
+  ``obstacles::spent`` says the task has had the policy's ``obstacles`` such goals or lies that deep in them; then, and in a
   project nobody drives, it adds a question to the human that blocks the task. Settling a job that was reclaimed meanwhile does nothing (``taken_back``). A run
   whose agent never called Hypha (no call of the name since the job started) yields ``silent``: its task is handed
   back but not counted as tried, and a silent planning round drops its lease so the next run plans again. ``tick``
-  counts the silent runs in a row since the start, and domain ``schedule`` stops at ``MOST_SILENT``.
+  counts the silent runs in a row since the start, and domain ``schedule`` stops at the policy's ``silent``.
 - ``round`` is one beat of the scheduler of ``hypha serve``: it has the ``Starter`` reap what ended, then ``cycle`` for
   every project of the registry (``known``, ``enlist``, ``delist``), and says each notice once in ``Rounds.last``. ``Rounds.counted`` keeps, for each project, the count of the items to
   tidy with the newest change seq it was made at (``Counted``), which ``cycle`` passes to ``tick``: the duplicate scan

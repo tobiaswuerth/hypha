@@ -1,4 +1,5 @@
 use std::error::Error;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use hypha_app::{
@@ -20,6 +21,7 @@ fn project(name: &str) -> Result<Setting, Box<dyn Error>> {
         role: None,
         lease: CLI_LEASE_SECONDS,
         run_end: None,
+        home: PathBuf::new(),
     };
     perform(&INIT, &Call::new(setting.clone(), NOW, 1, Arguments::default()))?;
     Ok(setting)

@@ -1,6 +1,7 @@
 use hypha_domain::answers::Code;
 use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::{Key, USUAL};
 use hypha_domain::profiles::{
     BRIEF, DECIDE, FILE, Occasion, PLAN, PROFILES, RETHINK, REVIEW, TIDY, WORK, brief, briefed, fitting, profile,
 };
@@ -8,7 +9,6 @@ use hypha_domain::render::jobs::{
     LOST_HOW, REMAINING, assigned, decided, idle, planned, reclaimed, reviewed, settled, silent, taken_back, tidied,
     traced, under_review, unfinished,
 };
-use hypha_domain::tidy::MOST_TIDIED;
 use hypha_domain::values::Node;
 
 fn words(line: &[&str]) -> Vec<String> {
@@ -111,6 +111,7 @@ fn a_brief_says_who_the_agent_is_what_it_gets_and_how_it_ends() {
     let role = hypha_domain::profiles::usual(&WORK);
     let text = brief(
         &role,
+        &USUAL,
         "a",
         "claimed t-0001 with fence 1\nt-0001 task claimed \"Parse tables\"\n\n",
     );
@@ -153,7 +154,7 @@ fn a_brief_says_who_the_agent_is_what_it_gets_and_how_it_ends() {
 #[test]
 fn a_planner_is_told_to_plan_and_to_work_on_nothing() {
     let role = hypha_domain::profiles::usual(&PLAN);
-    let text = brief(&role, "b", "nothing ready: you plan what comes next\n");
+    let text = brief(&role, &USUAL, "b", "nothing ready: you plan what comes next\n");
     assert!(
         text.contains("\n\nWHAT TO PLAN\nnothing ready: you plan what comes next\n\nHOW TO WORK\n- Plan only"),
         "{text}"
@@ -165,7 +166,7 @@ fn a_planner_is_told_to_plan_and_to_work_on_nothing() {
 #[test]
 fn a_decider_lays_out_options_records_the_choice_and_turns_it_into_work() {
     let role = hypha_domain::profiles::usual(&DECIDE);
-    let text = brief(&role, "b", "q-0001 question open\n");
+    let text = brief(&role, &USUAL, "b", "q-0001 question open\n");
     assert!(
         text.contains("\n\nWHAT TO DECIDE\nq-0001 question open\n\nHOW TO WORK\n- Read before you decide"),
         "{text}"
@@ -203,14 +204,13 @@ fn a_decider_lays_out_options_records_the_choice_and_turns_it_into_work() {
         text.contains("Your actions in Hypha are show, find, add, update"),
         "{text}"
     );
-    assert_eq!(DECIDE.tasks, 3);
     assert_eq!(assigned("a", &DECIDE, None), "a decides\n");
 }
 
 #[test]
 fn a_planner_and_a_rethinker_make_each_task_as_much_as_one_run_carries() {
     for profile in [&PLAN, &RETHINK] {
-        let text = brief(&hypha_domain::profiles::usual(profile), "b", "nothing ready\n");
+        let text = brief(&hypha_domain::profiles::usual(profile), &USUAL, "b", "nothing ready\n");
         assert!(
             text.contains("as much as one worker carries through in one run"),
             "{text}"
@@ -221,7 +221,15 @@ fn a_planner_and_a_rethinker_make_each_task_as_much_as_one_run_carries() {
 
 #[test]
 fn a_planner_hears_that_an_unfinished_task_it_leaves_whole_is_tried_again() {
-    let text = brief(&hypha_domain::profiles::usual(&PLAN), "b", "nothing ready\n");
+    let text = brief(&hypha_domain::profiles::usual(&PLAN), &USUAL, "b", "nothing ready\n");
+    let wider = brief(
+        &hypha_domain::profiles::usual(&PLAN),
+        &USUAL.with(Key::Tasks, 6),
+        "b",
+        "nothing ready\n",
+    );
+    assert!(text.contains("can start now, at most 3; say"), "{text}");
+    assert!(wider.contains("can start now, at most 6; say"), "{wider}");
     assert!(
         text.contains(
             "\n- An UNFINISHED task did not fit one run: split what remains into parts with --parent <task>, drop it, \
@@ -287,9 +295,8 @@ fn a_tidier_is_heard_by_the_nodes_it_retired() {
 fn the_tidy_role_merges_drops_and_retracts_through_the_usual_verbs_and_concludes_nothing() {
     assert_eq!(TIDY.name, "tidy");
     assert_eq!(TIDY.actions, ["show", "find", "add", "update"]);
-    assert_eq!(TIDY.tasks, 0);
     assert_eq!(TIDY.heading, "WHAT TO TIDY");
-    let text = brief(&hypha_domain::profiles::usual(&TIDY), "b", "3 items to tidy\n");
+    let text = brief(&hypha_domain::profiles::usual(&TIDY), &USUAL, "b", "3 items to tidy\n");
     for wanted in [
         "\n\nWHAT TO TIDY\n3 items to tidy\n\n",
         "hypha add finding \"<merged title>\" --refs <the refs of all of them> --link supersedes:<each of them>",
@@ -302,7 +309,14 @@ fn the_tidy_role_merges_drops_and_retracts_through_the_usual_verbs_and_concludes
     ] {
         assert!(text.contains(wanted), "{wanted}\n{text}");
     }
-    assert_eq!(MOST_TIDIED, 20);
+    let wider = brief(
+        &hypha_domain::profiles::usual(&TIDY),
+        &USUAL.with(Key::Tidied, 7),
+        "b",
+        "3 items to tidy
+",
+    );
+    assert!(wider.contains("at most 7 nodes in one run"), "{wider}");
 }
 
 #[test]

@@ -1,0 +1,182 @@
+use crate::policy::Key;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Gauge {
+    Policy(Key),
+    Agents,
+    Runs,
+    Check,
+    Beat,
+    RunBeat,
+    Lapse,
+    Reclaim,
+    Claim,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Place {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub lines: &'static [&'static str],
+    pub gauges: &'static [Gauge],
+}
+
+macro_rules! place {
+    ($id:expr, $label:expr, $lines:expr, $gauges:expr $(,)?) => {
+        Place {
+            id: $id,
+            label: $label,
+            lines: $lines,
+            gauges: $gauges,
+        }
+    };
+}
+
+pub const STATES: &[Place] = &[
+    place!(
+        "state:beat",
+        "Scheduler beat",
+        &[
+            "hypha serve looks at every project it lists, each beat",
+            "it starts agents only for a project that is driven",
+            "it adds a task that summarises an area that outgrew its summary",
+        ],
+        &[Gauge::Beat, Gauge::Policy(Key::SummaryAfter)],
+    ),
+    place!(
+        "state:check",
+        "Goal check",
+        &[
+            "a goal with a check runs its command when it is due",
+            "a pass marks the goal met, a failure is news for the planner",
+        ],
+        &[Gauge::Policy(Key::ProofSeconds), Gauge::Check],
+    ),
+    place!(
+        "state:job",
+        "A job starts",
+        &[
+            "hypha work a<N> assigns the job from the state of the graph, then starts the agent's command",
+            "while it runs, the job beats: it renews the agent's claims and asks whether stop was called",
+            "a run whose beat lapsed is reclaimed by the scheduler: it ends as lost and its tasks are released",
+        ],
+        &[Gauge::RunBeat, Gauge::Lapse, Gauge::Reclaim, Gauge::Claim],
+    ),
+    place!(
+        "state:held",
+        "A task is named or held",
+        &["the order names a task, or the agent already holds a live claim"],
+        &[],
+    ),
+    place!(
+        "state:unreviewed",
+        "A finding awaits review",
+        &[
+            "a finding of a settled task is not verified yet",
+            "no review run is live and fewer finished runs than the policy allows left it open",
+            "while the project is driven, a node marked for review waits here too, until that many finished runs left \
+             it marked",
+        ],
+        &[Gauge::Policy(Key::Reviews)],
+    ),
+    place!(
+        "state:asked",
+        "A question awaits a decision",
+        &[
+            "a question to you or to all is open, or you answered one that no decide run took up",
+            "no decide run is live and fewer runs than the policy allows left it open",
+        ],
+        &[Gauge::Policy(Key::Decisions)],
+    ),
+    place!(
+        "state:unplanned",
+        "A goal has no open task",
+        &[
+            "an open goal has no open task, or all its tasks are settled",
+            "the planning turn is free: the planner's lease is free, its own or expired with news",
+            "tried before a ready task, so a goal is planned while tasks are ready",
+        ],
+        &[Gauge::Policy(Key::PlanSeconds)],
+    ),
+    place!(
+        "state:ready",
+        "A task is ready",
+        &["an open task that nothing blocks, ranked best first"],
+        &[Gauge::Policy(Key::Attempts)],
+    ),
+    place!(
+        "state:news",
+        "News since the last planning round",
+        &[
+            "nothing is ready and a goal is open",
+            "a goal, question, finding, decision or hint was added since the last round, or a check failed",
+        ],
+        &[Gauge::Policy(Key::PlanSeconds)],
+    ),
+    place!(
+        "state:messy",
+        "The graph is messy",
+        &[
+            "nothing else is due, the agent is the only live run and the graph changed since the last tidy run",
+            "duplicate findings, moot tasks and contradictions add up to the policy's count",
+        ],
+        &[Gauge::Policy(Key::TidyAt)],
+    ),
+];
+
+pub const RESTS: &[Place] = &[
+    place!(
+        "rest:rest",
+        "Nothing is due",
+        &["the job ends at once and no agent's command starts"],
+        &[],
+    ),
+    place!(
+        "rest:paused",
+        "Paused",
+        &["the runs of this start are spent while work is left: Start gives a fresh count"],
+        &[Gauge::Runs],
+    ),
+    place!(
+        "rest:silenced",
+        "Stopped",
+        &[
+            "the last runs ended without one call to Hypha, so the command or its brief is wrong: Start again once fixed",
+        ],
+        &[Gauge::Policy(Key::Silent)],
+    ),
+    place!(
+        "rest:crowded",
+        "Every agent is busy",
+        &["work is due, and the agents at once are all running"],
+        &[Gauge::Agents],
+    ),
+    place!(
+        "rest:human",
+        "Waits for you",
+        &[
+            "nothing is ready and no planning is due: Needs you lists what only you can answer",
+            "an open task untouched for the idle time, or a claim held past the long time, is called out",
+        ],
+        &[Gauge::Policy(Key::IdleSeconds), Gauge::Policy(Key::LongSeconds)],
+    ),
+];
+
+pub const EFFECTS: &[Place] = &[
+    place!("effect:finding", "Finding", &["a fact with its evidence"], &[]),
+    place!("effect:task", "Task", &["a step with a criterion"], &[]),
+    place!("effect:goal", "Goal", &["a target, or what a stuck task waits on"], &[]),
+    place!("effect:question", "Question", &["a question to you"], &[]),
+    place!(
+        "effect:decision",
+        "Decision",
+        &["a choice that answers a question"],
+        &[],
+    ),
+    place!(
+        "effect:status",
+        "Status change",
+        &["a task done or handed back, a goal met, a finding verified or retracted, a node dropped"],
+        &[],
+    ),
+];

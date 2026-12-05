@@ -77,10 +77,14 @@ fn hosted(hosting: &Hosting) -> Result<String, Failure> {
     web.pulsed(pulse(hosting, registry))
 }
 
-fn registry() -> PathBuf {
+fn home() -> PathBuf {
     let given = env::var_os(HOME).map(PathBuf::from);
     let usual = env::var_os(USER).map(|home| PathBuf::from(home).join(".config").join("hypha"));
-    given.or(usual).unwrap_or_default().join(PROJECTS)
+    given.or(usual).unwrap_or_default()
+}
+
+fn registry() -> PathBuf {
+    home().join(PROJECTS)
 }
 
 fn announce(text: &str) {
@@ -97,6 +101,7 @@ fn setting(lease: i64) -> Result<Setting, Failure> {
         role: named(ROLE),
         lease,
         run_end: run_end(named(RUN_END).as_deref())?,
+        home: home(),
     })
 }
 

@@ -5,12 +5,13 @@ use hypha_domain::ids::{MOST_ID_ATTEMPTS, mint};
 use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
-use hypha_domain::summaries::BEHIND_NODES;
 use hypha_domain::values::{Link, Node};
 use hypha_store::{find, write};
 
 use super::{Fleet, driven};
 use crate::common::{NOW, project, seed};
+
+const BEHIND_NODES: usize = 10;
 
 fn summaries(setting: &Setting) -> Result<Vec<Node>, Box<dyn Error>> {
     let mut nodes: Vec<Node> = snapshot(&setting.directory, NOW)?

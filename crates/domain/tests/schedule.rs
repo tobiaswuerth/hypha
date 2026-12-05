@@ -1,10 +1,10 @@
 use hypha_domain::planning::{PLAN, Turn};
+use hypha_domain::policy::{Key, USUAL};
 use hypha_domain::schedule::{
-    Limits, MOST_HELD, MOST_SILENT, Picture, Tick, holding, holds, names, paused, planning_hold, schedule, silenced,
-    started, still, unstarted, worker,
+    Limits, MOST_HELD, Picture, Tick, holding, holds, names, paused, planning_hold, schedule, silenced, started, still,
+    unstarted, worker,
 };
 use hypha_domain::states::TaskState;
-use hypha_domain::tidy::TIDY_AT;
 use hypha_domain::values::Lease;
 
 fn list(items: &[&str]) -> Vec<String> {
@@ -28,21 +28,41 @@ fn picture(live: &[&str], ready: usize, plannable: bool, spent: usize) -> Pictur
 
 #[test]
 fn the_scheduler_stops_starting_after_runs_that_never_called_hypha() {
-    assert_eq!(MOST_SILENT, 3);
+    assert_eq!(USUAL.silent, 3);
     let mut seen = picture(&[], 5, true, 4);
     seen.silent = 2;
     assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1", "a2"])));
     seen.silent = 3;
     assert_eq!(schedule(&seen, &TWO), Tick::Silenced);
+    let patient = USUAL.with(Key::Silent, 4);
     assert_eq!(
-        silenced(),
+        schedule(&seen, &Limits { policy: patient, ..TWO }),
+        Tick::Start(list(&["a1", "a2"]))
+    );
+    seen.silent = 1;
+    assert_eq!(
+        schedule(
+            &seen,
+            &Limits {
+                policy: USUAL.with(Key::Silent, 1),
+                ..TWO
+            }
+        ),
+        Tick::Silenced
+    );
+    assert_eq!(
+        silenced(3),
         "stopped: the last 3 runs ended without one call to Hypha, so their agents did not get their brief or could \
          not reach Hypha. Read a run's trace in the view, fix the command (it passes the brief best as {brief}), then \
          press Start"
     );
 }
 
-const TWO: Limits = Limits { workers: 2, runs: 10 };
+const TWO: Limits = Limits {
+    workers: 2,
+    runs: 10,
+    policy: USUAL,
+};
 
 #[test]
 fn agent_names_count_on_from_the_jobs_so_far_and_skip_the_live_ones() {
@@ -85,7 +105,7 @@ fn a_question_to_decide_counts_as_demand_and_keeps_the_scheduler_from_tidying() 
     seen.decidable = true;
     assert!(!seen.quiet());
     assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
-    seen.messy = TIDY_AT;
+    seen.messy = USUAL.tidy_at;
     assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
     seen.spent = 10;
     assert_eq!(schedule(&seen, &TWO), Tick::Paused);
@@ -94,12 +114,23 @@ fn a_question_to_decide_counts_as_demand_and_keeps_the_scheduler_from_tidying() 
 #[test]
 fn a_mess_calls_one_tidy_run_only_when_nothing_else_is_due_and_nobody_runs() {
     let mut seen = picture(&[], 0, false, 0);
-    seen.messy = TIDY_AT;
+    seen.messy = USUAL.tidy_at;
     assert!(seen.quiet());
     assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
-    seen.messy = TIDY_AT - 1;
+    seen.messy = USUAL.tidy_at - 1;
     assert_eq!(schedule(&seen, &TWO), Tick::Still(1));
-    seen.messy = TIDY_AT;
+    assert_eq!(
+        schedule(
+            &seen,
+            &Limits {
+                policy: USUAL.with(Key::TidyAt, 4),
+                ..TWO
+            }
+        ),
+        Tick::Start(list(&["a1"])),
+        "the policy tidies from four items"
+    );
+    seen.messy = USUAL.tidy_at;
     seen.ready = 1;
     assert!(!seen.quiet());
     assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
@@ -120,7 +151,7 @@ fn a_mess_calls_one_tidy_run_only_when_nothing_else_is_due_and_nobody_runs() {
 #[test]
 fn a_tidy_run_that_is_due_is_paused_with_the_other_runs_once_they_are_spent() {
     let mut seen = picture(&[], 0, false, 10);
-    seen.messy = TIDY_AT;
+    seen.messy = USUAL.tidy_at;
     assert_eq!(schedule(&seen, &TWO), Tick::Paused);
 }
 
@@ -128,7 +159,7 @@ fn a_tidy_run_that_is_due_is_paused_with_the_other_runs_once_they_are_spent() {
 fn the_scheduler_rests_without_a_free_slot_and_stays_still_without_demand() {
     assert_eq!(schedule(&picture(&["a1", "a2"], 3, true, 0), &TWO), Tick::Rest);
     assert_eq!(
-        schedule(&picture(&[], 3, false, 0), &Limits { workers: 0, runs: 10 }),
+        schedule(&picture(&[], 3, false, 0), &Limits { workers: 0, ..TWO }),
         Tick::Rest
     );
     assert_eq!(schedule(&picture(&["a1"], 0, false, 0), &TWO), Tick::Rest);

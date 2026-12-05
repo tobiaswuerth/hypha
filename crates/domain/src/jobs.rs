@@ -1,9 +1,7 @@
-use crate::profiles::{REVIEW, WORK};
+use crate::profiles::{DECIDE, REVIEW, TIDY, WORK};
 use crate::statuses::Status;
 use crate::values::{Checkpoint, Job, Node, Operation};
 
-pub const MOST_ATTEMPTS: usize = 2;
-pub const MOST_REVIEWS: usize = 2;
 pub const MOST_ENDING_CHARS: usize = 400;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,6 +40,24 @@ pub const YIELDS: [Yield; 14] = [
 ];
 
 pub const FRUITLESS: [Yield; 2] = [Yield::Nothing, Yield::Returned];
+
+#[must_use]
+pub fn yields_of(role: &str) -> &'static [Yield] {
+    match role {
+        name if name == WORK.name => &[
+            Yield::Concluded,
+            Yield::Dropped,
+            Yield::Returned,
+            Yield::Nothing,
+            Yield::Silent,
+            Yield::Lost,
+        ],
+        name if name == REVIEW.name => &[Yield::Reviewed, Yield::Unreviewed, Yield::Silent, Yield::Lost],
+        name if name == TIDY.name => &[Yield::Tidied, Yield::Untidied, Yield::Silent, Yield::Lost],
+        name if name == DECIDE.name => &[Yield::Decided, Yield::Left, Yield::Silent, Yield::Lost],
+        _ => &[Yield::Planned, Yield::Unplanned, Yield::Silent, Yield::Lost],
+    }
+}
 
 impl Yield {
     #[must_use]
@@ -145,9 +161,9 @@ pub fn reviews(finding: &Node, jobs: &[Job]) -> usize {
 }
 
 #[must_use]
-pub fn awaits_review(finding: &Node, jobs: &[Job], live: &[String]) -> bool {
+pub fn awaits_review(finding: &Node, jobs: &[Job], live: &[String], most: usize) -> bool {
     let reviewing = jobs.iter().any(|job| job.profile == REVIEW.name && running(job, live));
-    !reviewing && reviews(finding, jobs) < MOST_REVIEWS
+    !reviewing && reviews(finding, jobs) < most
 }
 
 #[must_use]
@@ -168,14 +184,14 @@ pub fn running(job: &Job, live: &[String]) -> bool {
 }
 
 #[must_use]
-pub fn told(checkpoints: &[Checkpoint]) -> Vec<&Checkpoint> {
+pub fn told(checkpoints: &[Checkpoint], attempts: usize) -> Vec<&Checkpoint> {
     let mut kept: Vec<&Checkpoint> = checkpoints.iter().filter(|left| !left.late).collect();
     kept.sort_by_key(|left| left.seq);
-    let from = kept.len().saturating_sub(MOST_ATTEMPTS);
+    let from = kept.len().saturating_sub(attempts);
     kept.split_off(from)
 }
 
 #[must_use]
-pub const fn asks(fruitless: usize) -> bool {
-    fruitless > 0 && fruitless.is_multiple_of(MOST_ATTEMPTS)
+pub const fn asks(fruitless: usize, attempts: usize) -> bool {
+    fruitless > 0 && fruitless.is_multiple_of(attempts)
 }

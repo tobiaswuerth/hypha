@@ -4,7 +4,6 @@ use crate::profiles::DECIDE;
 use crate::statuses::Status;
 use crate::values::{EVERYONE, HUMAN, Job, Node};
 
-pub const MOST_DECISIONS: usize = 2;
 pub const MOST_RECENT: usize = 5;
 pub const YOURS: &str = "yours";
 
@@ -26,8 +25,8 @@ pub fn yours(question: &Node) -> bool {
 }
 
 #[must_use]
-pub fn most(question: &Node) -> usize {
-    MOST_DECISIONS + usize::from(yours(question))
+pub fn most(question: &Node, usual: usize) -> usize {
+    usual + usize::from(yours(question))
 }
 
 #[must_use]
@@ -38,8 +37,8 @@ pub fn decisions(question: &Node, jobs: &[Job]) -> usize {
 }
 
 #[must_use]
-pub fn awaits_decision(question: &Node, jobs: &[Job]) -> bool {
-    question.status == Status::Open && addressed(question) && decisions(question, jobs) < most(question)
+pub fn awaits_decision(question: &Node, jobs: &[Job], usual: usize) -> bool {
+    question.status == Status::Open && addressed(question) && decisions(question, jobs) < most(question, usual)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,11 +50,11 @@ pub struct Deciding {
 }
 
 #[must_use]
-pub fn deciding(question: &Node, jobs: &[Job]) -> Deciding {
+pub fn deciding(question: &Node, jobs: &[Job], usual: usize) -> Deciding {
     Deciding {
         question: question.id.clone(),
         runs: decisions(question, jobs),
-        most: most(question),
+        most: most(question, usual),
         yours: yours(question),
     }
 }

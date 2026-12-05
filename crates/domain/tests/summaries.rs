@@ -3,7 +3,9 @@ use std::error::Error;
 use hypha_domain::audit::{Survey, Trouble, audit};
 use hypha_domain::kinds::Kind;
 use hypha_domain::statuses::Status;
-use hypha_domain::summaries::{BEHIND_NODES, lag, lagging, summarising};
+use hypha_domain::summaries::{lag, lagging, summarising};
+
+const BEHIND_NODES: usize = 10;
 use hypha_domain::values::Node;
 
 const NOW: i64 = 200_000;
@@ -121,7 +123,12 @@ fn an_area_far_behind_its_summary_and_without_a_summarising_task_needs_one() {
         .map(|at| placed(&format!("f-e{at}"), "eval"))
         .collect();
     nodes.push(placed("f-x1", "load"));
-    assert_eq!(lagging(&nodes), ["eval"]);
+    assert_eq!(lagging(&nodes, BEHIND_NODES), ["eval"]);
+    assert_eq!(
+        lagging(&nodes, BEHIND_NODES + 1),
+        Vec::<String>::new(),
+        "the policy waits for one more"
+    );
     let task = summarising("eval");
     assert_eq!(
         (
@@ -137,5 +144,9 @@ fn an_area_far_behind_its_summary_and_without_a_summarising_task_needs_one() {
         status: Status::Open,
         ..task
     });
-    assert_eq!(lagging(&nodes), Vec::<String>::new(), "a summarising task is open");
+    assert_eq!(
+        lagging(&nodes, BEHIND_NODES),
+        Vec::<String>::new(),
+        "a summarising task is open"
+    );
 }

@@ -88,6 +88,16 @@ function dress(made, props, children) {
  * @param {Props} props
  * @param {...(Child | Child[])} children
  */
+function shape(document, tag, props, ...children) {
+  return dress(document.createElementNS(SVG, tag), props, children);
+}
+
+/**
+ * @param {Document} document
+ * @param {string} tag
+ * @param {Props} props
+ * @param {...(Child | Child[])} children
+ */
 function el(document, tag, props, ...children) {
   return dress(document.createElement(tag), props, children);
 }
@@ -303,7 +313,7 @@ function stated(view, id) {
 function icon(document, state, size = ICON_SIZE, place = {}) {
   const make = (/** @type {string} */ tag, /** @type {Props} */ given, /** @type {Child[]} */ ...children) =>
     dress(document.createElementNS(SVG, tag), given, children);
-  const parts = SHAPES[state].map(([tag, shape]) => make(tag, shape));
+  const parts = SHAPES[state].map(([tag, attributes]) => make(tag, attributes));
   const props = {
     class: `icon ${state}`,
     viewBox: '-7 -7 14 14',
@@ -504,6 +514,7 @@ export {
   live,
   say,
   section,
+  shape,
   stated,
   traceButton,
   tune,

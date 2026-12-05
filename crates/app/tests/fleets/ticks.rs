@@ -3,18 +3,20 @@ use std::error::Error;
 use hypha_app::{Arguments, Call, Counted, NEXT, Setting, begin, perform, tick};
 use hypha_domain::answers::Code;
 use hypha_domain::kinds::Kind;
-use hypha_domain::planning::PLAN_SECONDS;
+use hypha_domain::policy::{Key, USUAL};
 use hypha_domain::relations::Relation;
-use hypha_domain::schedule::Tick;
+use hypha_domain::schedule::{Limits, Tick};
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Job, Link, Node};
 use hypha_store::{find, write};
 use hypha_testkit::fresh;
 
-use super::{goal, limits, ran, start, task};
+use super::{driven, goal, limits, ran, start, task};
 use crate::common::{NOW, claim, named, project, seed};
 use crate::mess::messy;
 use crate::twins::{twins, unlogged};
+
+const PLAN_SECONDS: i64 = 600;
 
 #[test]
 fn a_tick_starts_an_agent_for_each_ready_task_that_a_free_slot_can_take() -> Result<(), Box<dyn Error>> {
@@ -363,5 +365,30 @@ fn a_task_of_goals_that_are_all_met_or_dropped_is_no_ready_task_but_one_of_an_op
         start(&["a1", "a2"]),
         "t-0002 and t-0003 are ready, t-0001 is not, and the open goal has its task"
     );
+    Ok(())
+}
+
+#[test]
+fn a_marked_node_calls_a_review_run_in_a_driven_project_as_long_as_the_policy_allows_one() -> Result<(), Box<dyn Error>>
+{
+    let setting = project("tick-marked")?;
+    let flagged = Node {
+        review: true,
+        ..Node::new("f-0001", Kind::Finding, "Tables parse")
+    };
+    seed(&setting, flagged, "c")?;
+    let mut counted = Counted::default();
+    assert_eq!(
+        tick(&setting, NOW, NOW, &limits(3, 10), &mut counted)?,
+        Tick::Still(0),
+        "nobody drives the project"
+    );
+    driven(&setting, NOW, 3, 10)?;
+    assert_eq!(tick(&setting, NOW, NOW, &limits(3, 10), &mut counted)?, start(&["a1"]));
+    let none = Limits {
+        policy: USUAL.with(Key::Reviews, 0),
+        ..limits(3, 10)
+    };
+    assert_eq!(tick(&setting, NOW, NOW, &none, &mut counted)?, Tick::Still(0));
     Ok(())
 }

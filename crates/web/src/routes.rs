@@ -2,17 +2,18 @@ use std::path::{Path, PathBuf};
 
 use hypha_app::{
     CLI_LEASE_SECONDS, Call, Census, Edit, Setting, Spawned, arrange, arrange_default, arranged, delist, detail,
-    enlist, keep, known, offered, perform, processes, reset, roles, snapshot, trace, unarrange, verb,
+    enlist, flowing, keep, known, offered, perform, processes, reset, roles, snapshot, trace, unarrange, verb,
 };
 use hypha_domain::answers::{Code, Failure};
 use serde_json::{Value, json};
 
+use crate::flowed::flowed;
 use crate::http::{Asked, JSON, Reply};
 use crate::json::{arguments, pictured, role, stamped, template, traced};
 use crate::layouts::{checked, chosen};
 use crate::page::{
-    ACTS, API, APP, ARRANGE, BOARD, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, FRAME, GRAPH, ICON, INDEX, MAIN, MAP, MODEL,
-    PANELS, SHELL, STYLE, TILES,
+    ACTS, API, APP, ARRANGE, BOARD, BOXES, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, FIGURES, FLOW_STYLE, FLOWACTS,
+    FLOWCHART, FLOWVIEW, FRAME, GRAPH, ICON, INDEX, LANES, MAIN, MAP, MODEL, PANELS, SHELL, STYLE, TILES,
 };
 
 pub const LOOPBACK: &str = "127.0.0.1";
@@ -30,8 +31,9 @@ pub const ARRANGEMENTS: &str = "/api/arrangement";
 pub const ARRANGEMENT_KEEP: &str = "/api/arrangement-keep";
 pub const ARRANGEMENT_DEFAULT: &str = "/api/arrangement-default";
 pub const ARRANGEMENT_RESET: &str = "/api/arrangement-reset";
+pub const FLOW: &str = "/api/flow";
 pub const QUIT: &str = "/api/quit";
-pub const CALLS: [&str; 15] = [
+pub const CALLS: [&str; 16] = [
     HELLO,
     LOOK,
     SHOW,
@@ -46,13 +48,14 @@ pub const CALLS: [&str; 15] = [
     ARRANGEMENT_KEEP,
     ARRANGEMENT_DEFAULT,
     ARRANGEMENT_RESET,
+    FLOW,
     QUIT,
 ];
 pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
 pub const SVG: &str = "image/svg+xml";
-pub const PAGES: [(&str, &str, &str); 21] = [
+pub const PAGES: [(&str, &str, &str); 28] = [
     ("/", HTML, INDEX),
     ("/main.js", SCRIPT, MAIN),
     ("/app.js", SCRIPT, APP),
@@ -61,9 +64,15 @@ pub const PAGES: [(&str, &str, &str); 21] = [
     ("/arrange.js", SCRIPT, ARRANGE),
     ("/drag.js", SCRIPT, DRAG),
     ("/draw.js", SCRIPT, DRAW),
+    ("/figures.js", SCRIPT, FIGURES),
+    ("/flow.js", SCRIPT, FLOWVIEW),
+    ("/flowacts.js", SCRIPT, FLOWACTS),
+    ("/flowchart.js", SCRIPT, FLOWCHART),
     ("/frame.js", SCRIPT, FRAME),
     ("/tiles.js", SCRIPT, TILES),
     ("/graph.js", SCRIPT, GRAPH),
+    ("/boxes.js", SCRIPT, BOXES),
+    ("/lanes.js", SCRIPT, LANES),
     ("/map.js", SCRIPT, MAP),
     ("/panels.js", SCRIPT, PANELS),
     ("/digest.js", SCRIPT, DIGEST),
@@ -73,6 +82,7 @@ pub const PAGES: [(&str, &str, &str); 21] = [
     ("/shell.css", CSS, SHELL),
     ("/board.css", CSS, BOARD),
     ("/dock.css", CSS, DOCK_STYLE),
+    ("/flow.css", CSS, FLOW_STYLE),
     ("/icon.svg", SVG, ICON),
 ];
 
@@ -82,6 +92,7 @@ pub struct Door {
     pub registry: PathBuf,
     pub port: u16,
     pub token: String,
+    pub beat: u64,
     pub clock: fn() -> i64,
     pub entropy: fn() -> u64,
     pub census: Census,
@@ -150,6 +161,9 @@ fn called(path: &str, asked: &Asked, door: &Door) -> Reply {
             unarrange(&folder)?;
             arrangement(&folder, door)
         }),
+        FLOW => folder(body)
+            .and_then(|folder| flowing(&setting(folder, door), now, door.beat))
+            .map(|flowing| flowed(&flowing)),
         QUIT => {
             let message = json!({ "text": "stopped: run hypha serve to start the view again" });
             return Reply {
@@ -204,16 +218,21 @@ fn done(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
         let message = format!("{name:?} is no command: run hypha --help for the list");
         return Err(Failure::new(Code::Argument, message));
     };
-    let setting = Setting {
-        directory: folder(body)?,
+    let setting = setting(folder(body)?, door);
+    let given = arguments(body.get("arguments").unwrap_or(&Value::Null))?;
+    let text = perform(verb, &Call::new(setting, now, (door.entropy)(), given))?;
+    Ok(json!({ "text": text }))
+}
+
+fn setting(directory: PathBuf, door: &Door) -> Setting {
+    Setting {
+        directory,
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
         run_end: None,
-    };
-    let given = arguments(body.get("arguments").unwrap_or(&Value::Null))?;
-    let text = perform(verb, &Call::new(setting, now, (door.entropy)(), given))?;
-    Ok(json!({ "text": text }))
+        home: door.registry.parent().map_or_else(PathBuf::new, Path::to_path_buf),
+    }
 }
 
 fn followed(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {

@@ -4,6 +4,53 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.9.0 - 2026-12-05
+
+- A Flow tab beside the Map draws the scheduler as a state flow chart: the states it tries in order (numbered, left),
+  the roles they call (middle, each with its runs, those live now in the colours of their agents, mean and median
+  duration and a bar of how its runs ended), what the roles write and may call (right), the places it rests in (below),
+  and curves that return what a role wrote to the states it causes. Every limit and interval that bounds a state, a
+  role or an edge sits on it as a chip such as "reviews 2"; click one to change it in place (a policy limit, the agents,
+  runs or check seconds of the scheduler, or a role's minutes), with its range and meaning beside the field, a Reset to
+  the default, and a refusal shown where you typed. Fixed intervals are greyed with their meaning. "Who follows whom"
+  adds arcs between the roles with how often one followed another and the mean gap, and a click on a role opens its
+  editor. The bar over the chart lists the playbooks with the default marked: Export saves this setup under a name
+  (Replace when the name exists), Apply writes one into this project and Set as default makes new projects start from
+  it. The tab fetches its data only while it shows and at most every five seconds, draws the chart again only when it
+  changed, and its live runs pulse by opacity alone, not at all for a reader who asked for less motion.
+- The scheduler is data now: a flow describes which state of the graph calls which role (a task named or held, a
+  finding to review, a question to decide, a goal without an open task or whose tasks are all settled, a ready task,
+  news since the last planning round, a mess to tidy, nothing due), what each role may call and how its job ends, what
+  it writes back into the graph, and which write feeds which state, in the order a job tries them. Every node and edge
+  names the limits that bound it with their values: the policy's keys, the agents at once, the runs per start, the
+  seconds a check may run, a role's minutes, and the fixed intervals you cannot edit (the scheduler's beat, the beat of
+  a job, how long a run stays listed, the claim lease). A new call of the view, `/api/flow`, answers it with what
+  happened (per role the runs, how they ended and how long they took; and which role followed which, with the mean
+  gap), the policy, the drive and the playbooks, and only while the flow is asked for.
+- Playbooks: a project's setup without its graph (its policy, its agents, runs, check seconds and model, and its edited
+  roles) kept as a file `playbooks/<name>.txt` in Hypha's home folder. `hypha playbook` lists them, `--export <name>`
+  saves the project's (`--replace` to overwrite one), `--apply <name>` writes one into a project and changes only
+  what it lists, and `--default <name>` makes one the default, which `hypha init` applies to a new project and says
+  so. A broken file is refused with its line and the fix.
+- While a project is driven, a node marked for review is the reviewers' work: when a finding or decision it rests on is
+  superseded or retracted, a review run gets the node, the cause of its mark and the rule (clear the mark with
+  `hypha update <id> --reviewed` if it still holds, change it, or retract or drop it). Needs you lists a marked node only once
+  as many finished review runs (not a lost one) as the policy's `reviews` (two unless set) left it marked, and its subject says how many did; in a
+  project nobody drives it shows at once, as before. A review run's line now says `reviews <id>` instead of `reviews
+  findings <id>`.
+- A project has a policy: the limits and intervals its scheduler and roles keep, which were fixed numbers before, are
+  now thirteen settings of the project, each with a default equal to the old number and bounds. `hypha policy` lists
+  them with value, default, unit and meaning; `hypha policy --set reviews=3` changes one (as many as you like in one
+  call, and a call with a bad item changes nothing) and `hypha policy --reset reviews` returns it to its default. They
+  are: `reviews`, `decisions`, `obstacles` and `attempts` (how many runs come before Hypha asks you), `silent`
+  (runs that never call Hypha before the scheduler stops), `tidy_at` and `tidied` (when a tidy run is due and how many
+  nodes it may change), `tasks` (tasks one planning run may add), `summary_after` (nodes behind a summary),
+  `idle_seconds` and `long_seconds` (what the audit calls idle and long), `plan_seconds` (the planning lease) and
+  `proof_seconds` (between two runs of a check). The view's look carries the list, and the view sets it through the
+  same command. A role's prompt may name `{tasks}` and `{tidied}`, which each brief fills.
+- The flow shows the reclaim of lost runs: a fixed limit of 90 seconds after a run's last beat, which cannot be edited,
+  and `lost` among the ways a job of every role ends, which the history counts.
+
 ## 0.8.1 - 2026-12-05
 
 - A driven project no longer stands still with work left and nothing running. Two causes are gone: a run whose `hypha work`

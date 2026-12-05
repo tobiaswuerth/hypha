@@ -1,5 +1,7 @@
 mod calls;
 mod common;
+mod hearing;
+mod listening;
 mod projects;
 mod views;
 
@@ -11,6 +13,8 @@ use std::path::PathBuf;
 
 use calls::call;
 use common::{home, hypha};
+use hearing::DEADLINE;
+use listening::accepted;
 use projects::{goal, shown, step};
 use serde_json::json;
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
@@ -151,7 +155,7 @@ fn serve_answers_the_view_while_a_check_runs() -> Result<(), Box<dyn Error>> {
         .output()?;
     assert!(set.status.success(), "{}", String::from_utf8_lossy(&set.stderr));
     let mut view = serve(&folder)?;
-    let (mut stream, _) = listener.accept()?;
+    let mut stream = accepted(&listener, "the check to connect", DEADLINE)?;
     let (status, _) = call(view.port, &view.token, "/api/look", &json!({ "folder": folder }))?;
     assert_eq!(status, 200);
     heard_until(&mut view, "paused after 1 runs, ")?;

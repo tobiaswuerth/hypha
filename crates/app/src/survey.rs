@@ -4,6 +4,7 @@ use hypha_domain::answers::Failure;
 use hypha_domain::audit::{Concern, Survey, audit};
 use hypha_domain::drive::drive;
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::policy;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Change, Operation};
@@ -11,7 +12,7 @@ use hypha_store::{Filter, Ledger};
 
 use crate::HUMAN;
 use crate::graph::last_checkpoint;
-use crate::review::reviewed;
+use crate::review::{left_marked, marking, reviewed};
 
 pub const SURVEYED: [Relation; 6] = [
     Relation::Blocks,
@@ -32,17 +33,20 @@ pub fn survey(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Survey, Fail
     for relation in SURVEYED {
         links.extend(ledger.links_by(relation)?);
     }
+    let settings = ledger.settings()?;
     let mut causes = BTreeMap::new();
     let mut verified = BTreeMap::new();
     let mut checkpoints = BTreeMap::new();
     let mut reviews = BTreeMap::new();
+    let mut marks = BTreeMap::new();
     for node in &nodes {
         let id = node.id.clone();
         if node.kind == Kind::Finding && node.status == Status::Stated {
             reviews.extend(reviewed(ledger, node)?.map(|count| (id.clone(), count)));
         }
         if node.review {
-            causes.extend(last(ledger, &id, Operation::Review)?.map(|cause| (id.clone(), cause)));
+            causes.extend(marking(ledger, &id)?.map(|change| (id.clone(), change.detail)));
+            marks.insert(id.clone(), left_marked(ledger, node)?);
         }
         if node.status == Status::Verified {
             verified.extend(last(ledger, &id, Operation::Verify)?.map(|detail| (id.clone(), detail)));
@@ -58,9 +62,11 @@ pub fn survey(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Survey, Fail
         verified,
         checkpoints,
         reviews,
+        marks,
         actor: actor.to_owned(),
         human: actor == HUMAN,
-        driven: drive(&ledger.settings()?).on,
+        driven: drive(&settings).on,
+        policy: policy(&settings),
         now,
     })
 }

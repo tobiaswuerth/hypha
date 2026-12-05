@@ -46,19 +46,30 @@ function cleared(view, ids) {
  * @param {View} view
  * @param {string} verb
  * @param {Given} wanted
- * @returns {Promise<string | null>}
+ * @returns {Promise<{ ok: boolean, text: string }>}
  */
-async function perform(view, verb, wanted) {
+async function attempt(view, verb, wanted) {
   try {
     const body = { folder: view.state.current, verb, arguments: wanted };
     const told = /** @type {Told} */ (await call(view, '/api/do', body));
     say(view, told.text, false);
     await view.acts.refresh();
-    return told.text;
+    return { ok: true, text: told.text };
   } catch (failure) {
     say(view, String(failure), true);
-    return null;
+    return { ok: false, text: String(failure) };
   }
+}
+
+/**
+ * @param {View} view
+ * @param {string} verb
+ * @param {Given} wanted
+ * @returns {Promise<string | null>}
+ */
+async function perform(view, verb, wanted) {
+  const done = await attempt(view, verb, wanted);
+  return done.ok ? done.text : null;
 }
 
 /**
@@ -233,16 +244,25 @@ function unedit(view) {
 
 /**
  * @param {View} view
+ * @param {string} name
+ * @param {object} change
+ */
+async function keepRole(view, name, change) {
+  const { state } = view;
+  const body = { folder: state.current, name, ...change };
+  const kept = /** @type {Role} */ (await call(view, '/api/role', body));
+  state.roles = state.roles.map((role) => (role.name === kept.name ? kept : role));
+  say(view, `Kept the role ${kept.name}: its next run uses it.`, false);
+}
+
+/**
+ * @param {View} view
  * @param {object} change
  */
 async function enrol(view, change) {
-  const { state } = view;
   try {
-    const body = { folder: state.current, name: state.role, ...change };
-    const kept = /** @type {Role} */ (await call(view, '/api/role', body));
-    state.roles = state.roles.map((role) => (role.name === kept.name ? kept : role));
+    await keepRole(view, view.state.role, change);
     unedit(view);
-    say(view, `Kept the role ${kept.name}: its next run uses it.`, false);
     view.acts.paint();
   } catch (failure) {
     say(view, String(failure), true);
@@ -355,6 +375,7 @@ async function trace(view, run, auto = false) {
 
 export {
   answer,
+  attempt,
   ask,
   drive,
   edit,
@@ -362,6 +383,7 @@ export {
   enroll,
   follow,
   followKept,
+  keepRole,
   leave,
   offer,
   perform,

@@ -4,13 +4,16 @@ use hypha_domain::jobs::{
     FRUITLESS, Yield, asks, ending, fruitless, judges, of_decision, of_plan, of_review, of_task, of_tidy, told,
 };
 use hypha_domain::kinds::Kind;
+use hypha_domain::marks::cleared as unmarked;
 use hypha_domain::obstacles::clearing;
 use hypha_domain::planning::{PLAN, closed as rounded_off};
+use hypha_domain::policy::{Policy, policy};
 use hypha_domain::profiles::{DECIDE, Occasion, Profile, TIDY, WORK, brief, briefed, filled, fitting, tools_file};
 use hypha_domain::ranking::live;
 use hypha_domain::relations::{Item, Relation};
 use hypha_domain::render::jobs::{
-    assigned, decided, idle, planned, reviewed, settled, silent, stuck, stuck_title, taken_back, tidied, traced, waits,
+    assigned, decided, idle, planned, rechecked as rechecked_by, reviewed, settled, silent, stuck, stuck_title,
+    taken_back, tidied, traced, waits,
 };
 use hypha_domain::render::runs::deadline;
 use hypha_domain::render::tidy::matter as tidy_matter;
@@ -26,7 +29,7 @@ use crate::links::connect;
 use crate::lost::release;
 use crate::obstacles::{obstruct, spent};
 use crate::plan::progress;
-use crate::review::{matter, pending};
+use crate::review::{Pending, matter, pending};
 use crate::roles::{fillable, filling, role_of};
 use crate::runs::{Process, Watch, attach, begin, finish, unwatched, watch};
 use crate::table::Context;
@@ -39,6 +42,7 @@ struct Assignment {
     node: Option<Node>,
     seq: i64,
     job: Job,
+    marked: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,7 +58,10 @@ pub fn work<P: Process>(setting: &Setting, order: &Order, process: &P) -> Result
     let name = order.name.as_str();
     agent_name(name)?;
     let site = find(&setting.directory)?;
-    let mut driving = read(&site, |ledger| Ok(drive(&ledger.settings()?)))?;
+    let (mut driving, rules) = read(&site, |ledger| {
+        let settings = ledger.settings()?;
+        Ok((drive(&settings), policy(&settings)))
+    })?;
     if !order.command.is_empty() {
         driving.command = order.command.join(" ");
     }
@@ -77,6 +84,7 @@ pub fn work<P: Process>(setting: &Setting, order: &Order, process: &P) -> Result
         worker: &worker,
         order,
         driving: &driving,
+        policy: &rules,
         command: &command,
     };
     let outcome = shift.run(process, &started);
@@ -89,6 +97,7 @@ struct Shift<'a> {
     worker: &'a Setting,
     order: &'a Order,
     driving: &'a Drive,
+    policy: &'a Policy,
     command: &'a [String],
 }
 
@@ -148,7 +157,7 @@ impl Shift<'_> {
     fn launched(&self, assignment: &Assignment, matter: &str) -> Result<(Vec<String>, Trace, u32), Failure> {
         let (site, name) = (self.site, self.order.name.as_str());
         let role = role_of(site, assignment.profile.name)?;
-        let text = brief(&role, name, matter);
+        let text = brief(&role, self.policy, name, matter);
         let file = keep_brief(site, name, &text)?.display().to_string();
         let ends = deadline(assignment.job.started_at, role.minutes);
         let tools = tools_file(&self.order.hypha, name, role.profile.name, ends);
@@ -170,15 +179,20 @@ fn assign(
         .find(|held| held.claim.as_ref().is_some_and(|mine| live(mine, call.now)));
     let wanted = task.map(str::to_owned).or(held.map(|held| held.id));
     let seq = ledger.newest()?;
+    let rules = policy(&ledger.settings()?);
     if wanted.is_none()
-        && let Some(found) = pending(ledger, call.now)?
+        && let Some(found) = pending(ledger, call.now, &rules)?
     {
         let shown = matter(ledger, &found, call.now)?;
-        let assignment = begun(ledger, call, Occasion::Review, Some(found.task), seq)?;
+        let marked = matches!(found, Pending::Marked(_));
+        let assignment = Assignment {
+            marked,
+            ..begun(ledger, call, Occasion::Review, Some(found.subject().clone()), seq)?
+        };
         return Ok((shown, Some(assignment)));
     }
     if wanted.is_none()
-        && let Some(found) = undecided(ledger, call.now)?
+        && let Some(found) = undecided(ledger, call.now, &rules)?
     {
         let shown = settling(ledger, &found, call.now)?;
         let assignment = begun(ledger, call, Occasion::Decide, Some(found.question), seq)?;
@@ -209,7 +223,7 @@ fn assign(
         (Some(_), _) => Occasion::Task,
         (None, true) if rethinks(ledger)? => Occasion::Rethink,
         (None, true) => Occasion::Plan,
-        (None, false) => return tidying(ledger, call, matter, seq),
+        (None, false) => return tidying(ledger, call, matter, seq, &rules),
     };
     let assignment = begun(ledger, call, occasion, task, seq)?;
     Ok((matter, Some(assignment)))
@@ -220,8 +234,9 @@ fn tidying(
     call: &Call,
     matter: String,
     seq: i64,
+    rules: &Policy,
 ) -> Result<(String, Option<Assignment>), Failure> {
-    let Some(mess) = tidy_wanted(ledger, call)? else {
+    let Some(mess) = tidy_wanted(ledger, call, rules)? else {
         return Ok((matter, None));
     };
     let assignment = begun(ledger, call, Occasion::Tidy, None, seq)?;
@@ -253,6 +268,7 @@ fn begun(
         node,
         seq,
         job,
+        marked: false,
     })
 }
 
@@ -267,6 +283,7 @@ fn settle(site: &Site, call: &Call, assignment: &Assignment, how: &str, silent: 
         (Some(task), _) if profile == WORK.name => handed(site, call, &task.id, how, silent)?,
         (_, true) => write(site, |ledger| hushed(ledger, call))?,
         (Some(question), false) if profile == DECIDE.name => write(site, |ledger| judged(ledger, call, question))?,
+        (Some(node), false) if assignment.marked => write(site, |ledger| rechecked(ledger, call, node))?,
         (Some(_), false) => write(site, |ledger| checked(ledger, call, assignment.seq))?,
         (None, false) if profile == TIDY.name => write(site, |ledger| cleared(ledger, call, assignment.seq))?,
         (None, false) => write(site, |ledger| rounded(ledger, call, assignment.seq))?,
@@ -299,6 +316,14 @@ fn checked(ledger: &mut Ledger<'_>, call: &Call, seq: i64) -> Result<(Yield, Str
         .filter(|change| change.actor == name && judges(change.operation))
         .count();
     Ok((of_review(settled), reviewed(name, settled)))
+}
+
+fn rechecked(ledger: &mut Ledger<'_>, call: &Call, node: &Node) -> Result<(Yield, String), Failure> {
+    let cleared = unmarked(&known(ledger, &node.id)?);
+    Ok((
+        of_review(usize::from(cleared)),
+        rechecked_by(&call.actor, &node.id, cleared),
+    ))
 }
 
 fn judged(ledger: &mut Ledger<'_>, call: &Call, question: &Node) -> Result<(Yield, String), Failure> {
@@ -349,12 +374,14 @@ fn closed(
         return Ok(String::new());
     };
     let runs = fruitless(&ledger.jobs_of(&task.id)?, &task.id);
-    if !asks(runs) || known(ledger, &task.id)?.status != Status::Open {
+    let settings = ledger.settings()?;
+    let (driving, rules) = (drive(&settings), policy(&settings));
+    if !asks(runs, rules.attempts) || known(ledger, &task.id)?.status != Status::Open {
         return Ok(String::new());
     }
     let checkpoints = ledger.checkpoints(&task.id)?;
-    let left = told(&checkpoints);
-    if drive(&ledger.settings()?).on && !spent(ledger, &task.id)? {
+    let left = told(&checkpoints, rules.attempts);
+    if driving.on && !spent(ledger, &task.id, &rules)? {
         return obstruct(ledger, call, task, &clearing(task, &left));
     }
     let draft = Node {

@@ -36,6 +36,7 @@ pub fn door(directory: &Path) -> Door {
         registry: directory.join(REGISTRY),
         port: PORT,
         token: TOKEN.to_owned(),
+        beat: 3,
         clock,
         entropy,
         census: Census::default(),
@@ -67,6 +68,7 @@ pub fn act(verb: &Verb, folder: &Path, agent: Option<&str>, arguments: Arguments
         role: None,
         lease: CLI_LEASE_SECONDS,
         run_end: None,
+        home: PathBuf::new(),
     };
     Ok(perform(verb, &Call::new(setting, NOW, 11, arguments))?)
 }

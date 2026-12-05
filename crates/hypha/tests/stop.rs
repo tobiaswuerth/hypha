@@ -1,11 +1,12 @@
 mod common;
+mod hearing;
 mod projects;
 
 use std::error::Error;
-use std::io::{BufRead, BufReader};
 use std::process::Stdio;
 
 use common::{hypha, said};
+use hearing::{DEADLINE, Heard};
 use projects::{goal, shown, step};
 
 #[cfg(windows)]
@@ -28,14 +29,12 @@ fn stop_ends_a_running_command_and_a_second_work_of_the_name_is_refused() -> Res
         .stdout(Stdio::piped())
         .spawn()?;
     let output = running.stdout.take().ok_or("the run has no output")?;
-    let mut lines = BufReader::new(output).lines();
-    let mut heard = Vec::new();
-    while !heard
-        .last()
-        .is_some_and(|line: &String| line.starts_with("what its command writes is kept in "))
-    {
-        heard.push(lines.next().ok_or("the run ended before it started its command")??);
-    }
+    let mut run = Heard::new(output, DEADLINE);
+    let heard = run.collect("the run to start its command", |lines| {
+        lines
+            .last()
+            .is_some_and(|line| line.starts_with("what its command writes is kept in "))
+    })?;
     assert!(
         heard.first().is_some_and(|line| line.starts_with("running a: ")),
         "{heard:?}"
@@ -46,12 +45,9 @@ fn stop_ends_a_running_command_and_a_second_work_of_the_name_is_refused() -> Res
     let (asked, told, _) = said(&hypha(&folder, None).args(["stop", "a"]).output()?);
     assert!(asked, "{told}");
     assert_eq!(told, "asked a's run to stop: its command ends within seconds\n");
-    let rest: Vec<String> = lines.collect::<Result<_, _>>()?;
+    let rest = run.text("the run to end")?;
     assert!(running.wait()?.success());
-    assert_eq!(
-        rest.first().map(String::as_str),
-        Some("stopped a: hypha stop ended its command")
-    );
+    assert!(rest.starts_with("stopped a: hypha stop ended its command"), "{rest}");
     let (stopped, _, absent) = said(&hypha(&folder, None).args(["stop", "a"]).output()?);
     assert!(!stopped);
     assert!(absent.starts_with("error: no run of a: "), "{absent}");

@@ -1,18 +1,20 @@
 use std::error::Error;
-use std::io::{BufRead, BufReader, Write};
+use std::io::Write;
 use std::path::Path;
-use std::process::{Child, ChildStdin, ChildStdout, Stdio};
+use std::process::{Child, ChildStdin, Stdio};
 
 use serde_json::{Value, json};
 
 use crate::common::{hypha, said};
+use crate::hearing::{DEADLINE, Heard};
 
 pub const TEXT: &str = "/content/0/text";
 
 pub struct Client {
     pub server: Child,
     pub requests: ChildStdin,
-    pub answers: BufReader<ChildStdout>,
+    pub answers: Heard,
+    pub complaints: Heard,
     pub asked: u64,
 }
 
@@ -28,11 +30,13 @@ pub fn connect_as(folder: &Path, agent: Option<&str>, role: Option<&str>) -> Res
         .stderr(Stdio::piped())
         .spawn()?;
     let requests = server.stdin.take().ok_or("the server has no input")?;
-    let answers = BufReader::new(server.stdout.take().ok_or("the server has no output")?);
+    let answers = Heard::new(server.stdout.take().ok_or("the server has no output")?, DEADLINE);
+    let complaints = Heard::new(server.stderr.take().ok_or("the server has no error output")?, DEADLINE);
     Ok(Client {
         server,
         requests,
         answers,
+        complaints,
         asked: 0,
     })
 }
@@ -45,11 +49,13 @@ pub fn ask(client: &mut Client, method: &str, params: &Value) -> Result<Value, B
         json!({"jsonrpc": "2.0", "id": client.asked, "method": method, "params": params})
     )?;
     loop {
-        let mut line = String::new();
-        if client.answers.read_line(&mut line)? == 0 {
-            return Err("the server hung up".into());
-        }
-        let answer: Value = serde_json::from_str(&line)?;
+        let heard = client
+            .answers
+            .collect(&format!("the answer to request {}", client.asked), |lines| {
+                !lines.is_empty()
+            })?;
+        let line = heard.first().ok_or("the server hung up")?;
+        let answer: Value = serde_json::from_str(line)?;
         if answer.get("id").and_then(Value::as_u64) == Some(client.asked) {
             let result = answer.get("result").ok_or_else(|| format!("no result in {answer}"))?;
             return Ok(result.clone());
@@ -82,13 +88,11 @@ pub fn call(client: &mut Client, name: &str, arguments: &Value) -> Result<(bool,
     Ok((failed, text(&answered, TEXT).ok_or("no text")?.to_owned()))
 }
 
-pub fn leave(client: Client) -> Result<(bool, String), Box<dyn Error>> {
+pub fn leave(mut client: Client) -> Result<(bool, String), Box<dyn Error>> {
     drop(client.requests);
-    let output = client.server.wait_with_output()?;
-    Ok((
-        output.status.success(),
-        String::from_utf8_lossy(&output.stderr).into_owned(),
-    ))
+    client.answers.text("the server to stop answering")?;
+    let complaints = client.complaints.text("the server to stop complaining")?;
+    Ok((client.server.wait()?.success(), complaints))
 }
 
 pub fn init(folder: &Path) -> Result<bool, Box<dyn Error>> {

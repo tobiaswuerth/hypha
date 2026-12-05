@@ -3,8 +3,8 @@ use std::error::Error;
 use hypha_app::{Order, Setting, snapshot, work};
 use hypha_domain::audit::Trouble;
 use hypha_domain::drive::{ON, YES};
-use hypha_domain::jobs::MOST_REVIEWS;
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::USUAL;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Link, Node};
@@ -21,7 +21,7 @@ fn finding(id: &str, title: &str) -> Node {
     }
 }
 
-fn settled(setting: &Setting) -> Result<(), Box<dyn Error>> {
+pub(super) fn settled(setting: &Setting) -> Result<(), Box<dyn Error>> {
     let done = Node {
         status: Status::Done,
         criterion: "tables parse".to_owned(),
@@ -48,10 +48,7 @@ fn a_finding_of_a_settled_task_is_reviewed_before_a_ready_task_is_worked() -> Re
     );
     assert_eq!(hand.role.borrow().as_str(), "review");
     let said = hand.said.borrow().concat();
-    assert!(
-        said.contains("\na reviews findings t-0001 \"Parse tables\"\n"),
-        "{said}"
-    );
+    assert!(said.contains("\na reviews t-0001 \"Parse tables\"\n"), "{said}");
     let brief = hand.brief.borrow().clone();
     assert!(
         brief.contains("\n\nWHAT TO REVIEW\nt-0001 \"Parse tables\" is settled, and the findings below"),
@@ -84,7 +81,7 @@ fn a_retracted_finding_counts_as_settled_too() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn asked(setting: &Setting) -> Result<Vec<String>, Box<dyn Error>> {
+pub(super) fn asked(setting: &Setting) -> Result<Vec<String>, Box<dyn Error>> {
     let concerns = snapshot(&setting.directory, NOW)?.concerns;
     Ok(concerns
         .into_iter()
@@ -98,7 +95,7 @@ fn a_review_that_settles_nothing_is_tried_once_more_and_then_left_to_the_human()
     let setting = project("job-unreviewed")?;
     settled(&setting)?;
     write(&find(&setting.directory)?, |ledger| ledger.set(ON, YES))?;
-    for _ in 0..MOST_REVIEWS {
+    for _ in 0..USUAL.reviews {
         assert_eq!(asked(&setting)?, Vec::<String>::new());
         let hand = worker(&setting, Act::Leaves);
         let ended = work(&setting, &order("a"), &hand)?;
@@ -134,7 +131,7 @@ fn a_finding_of_two_settled_tasks_gets_two_reviews_in_all() -> Result<(), Box<dy
         ledger.set(ON, YES)?;
         ledger.insert_link(&Link::new("f-0001", Relation::DerivedFrom, "t-0003"))
     })?;
-    for _ in 0..MOST_REVIEWS {
+    for _ in 0..USUAL.reviews {
         let hand = worker(&setting, Act::Leaves);
         work(&setting, &order("a"), &hand)?;
         assert_eq!(hand.role.borrow().as_str(), "review");

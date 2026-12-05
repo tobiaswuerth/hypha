@@ -1,7 +1,6 @@
 use std::error::Error;
 
 use hypha_app::{ADD, Arguments, Call, SHOW, Setting, UPDATE, begin, perform, snapshot, work};
-use hypha_domain::decisions::MOST_DECISIONS;
 use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
@@ -62,7 +61,7 @@ impl Worker {
     }
 }
 
-fn asked(setting: &Setting, to: &str) -> Result<(), Box<dyn Error>> {
+pub(super) fn asked(setting: &Setting, to: &str) -> Result<(), Box<dyn Error>> {
     let question = Node {
         recipient: to.to_owned(),
         body: "Buffer, stream or chunk?".to_owned(),
@@ -78,7 +77,7 @@ fn asked(setting: &Setting, to: &str) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn driving(setting: &Setting) -> Result<(), Box<dyn Error>> {
+pub(super) fn driving(setting: &Setting) -> Result<(), Box<dyn Error>> {
     driven(
         setting,
         Arguments::default()
@@ -108,7 +107,7 @@ fn answered(setting: &Setting, author: &str) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn roles(setting: &Setting, act: Act, name: &str) -> Result<(String, Worker), Box<dyn Error>> {
+pub(super) fn roles(setting: &Setting, act: Act, name: &str) -> Result<(String, Worker), Box<dyn Error>> {
     let hand = worker(setting, act);
     let said = work(setting, &order(name), &hand)?;
     Ok((said, hand))
@@ -189,7 +188,6 @@ fn a_finding_to_review_comes_before_a_question_to_decide() -> Result<(), Box<dyn
 
 #[test]
 fn a_question_left_open_is_taken_up_once_more_and_then_is_the_humans() -> Result<(), Box<dyn Error>> {
-    assert_eq!(MOST_DECISIONS, 2);
     let setting = project("decide-defer")?;
     driving(&setting)?;
     asked(&setting, "all")?;

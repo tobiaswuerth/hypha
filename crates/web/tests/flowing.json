@@ -1,0 +1,1656 @@
+{
+  "drive": {
+    "agents": 1,
+    "checkSeconds": 120,
+    "model": "",
+    "on": false,
+    "runs": 30,
+    "spent": 0
+  },
+  "flow": {
+    "edges": [
+      {
+        "from": "state:beat",
+        "label": "work is due and an agent is free",
+        "limits": [
+          {
+            "editable": true,
+            "key": "agents",
+            "least": 1,
+            "meaning": "agents that work at once",
+            "most": 16,
+            "source": "drive",
+            "unit": "count",
+            "value": 1
+          },
+          {
+            "editable": true,
+            "key": "runs",
+            "least": 1,
+            "meaning": "runs one start may spend before the scheduler pauses",
+            "most": 10000,
+            "source": "drive",
+            "unit": "count",
+            "value": 30
+          }
+        ],
+        "order": 0,
+        "to": "state:job"
+      },
+      {
+        "from": "state:beat",
+        "label": "runs the checks that are due",
+        "limits": [],
+        "order": 0,
+        "to": "state:check"
+      },
+      {
+        "from": "state:beat",
+        "label": "an area gained nodes behind its summary: adds a summary task",
+        "limits": [
+          {
+            "editable": true,
+            "key": "summary_after",
+            "least": 1,
+            "meaning": "nodes an area gains after its summary before a summary task is added",
+            "most": 1000,
+            "source": "policy",
+            "unit": "count",
+            "value": 10
+          }
+        ],
+        "order": 0,
+        "to": "effect:task"
+      },
+      {
+        "from": "state:beat",
+        "label": "work is due and the runs of this start are spent",
+        "limits": [
+          {
+            "editable": true,
+            "key": "runs",
+            "least": 1,
+            "meaning": "runs one start may spend before the scheduler pauses",
+            "most": 10000,
+            "source": "drive",
+            "unit": "count",
+            "value": 30
+          }
+        ],
+        "order": 0,
+        "to": "rest:paused"
+      },
+      {
+        "from": "state:beat",
+        "label": "the last runs never called Hypha",
+        "limits": [
+          {
+            "editable": true,
+            "key": "silent",
+            "least": 1,
+            "meaning": "runs in a row that never call Hypha before the scheduler stops",
+            "most": 20,
+            "source": "policy",
+            "unit": "count",
+            "value": 3
+          }
+        ],
+        "order": 0,
+        "to": "rest:silenced"
+      },
+      {
+        "from": "state:beat",
+        "label": "work is due and every agent is busy",
+        "limits": [
+          {
+            "editable": true,
+            "key": "agents",
+            "least": 1,
+            "meaning": "agents that work at once",
+            "most": 16,
+            "source": "drive",
+            "unit": "count",
+            "value": 1
+          }
+        ],
+        "order": 0,
+        "to": "rest:crowded"
+      },
+      {
+        "from": "state:beat",
+        "label": "nothing is ready and no planning is due",
+        "limits": [],
+        "order": 0,
+        "to": "rest:human"
+      },
+      {
+        "from": "state:check",
+        "label": "the check passed: the goal is met",
+        "limits": [
+          {
+            "editable": true,
+            "key": "proof_seconds",
+            "least": 1,
+            "meaning": "time between two runs of a goal's check",
+            "most": 3600,
+            "source": "policy",
+            "unit": "seconds",
+            "value": 60
+          },
+          {
+            "editable": true,
+            "key": "check_seconds",
+            "least": 1,
+            "meaning": "time a goal's check may run before Hypha ends it",
+            "most": 3600,
+            "source": "drive",
+            "unit": "seconds",
+            "value": 120
+          }
+        ],
+        "order": 0,
+        "to": "effect:status"
+      },
+      {
+        "from": "state:job",
+        "label": "assigns the job: tries these in order",
+        "limits": [],
+        "order": 0,
+        "to": "state:held"
+      },
+      {
+        "from": "state:held",
+        "label": "otherwise",
+        "limits": [],
+        "order": 1,
+        "to": "state:unreviewed"
+      },
+      {
+        "from": "state:unreviewed",
+        "label": "otherwise",
+        "limits": [],
+        "order": 2,
+        "to": "state:asked"
+      },
+      {
+        "from": "state:asked",
+        "label": "otherwise",
+        "limits": [],
+        "order": 3,
+        "to": "state:unplanned"
+      },
+      {
+        "from": "state:unplanned",
+        "label": "otherwise",
+        "limits": [],
+        "order": 5,
+        "to": "state:ready"
+      },
+      {
+        "from": "state:ready",
+        "label": "otherwise",
+        "limits": [],
+        "order": 6,
+        "to": "state:news"
+      },
+      {
+        "from": "state:news",
+        "label": "otherwise",
+        "limits": [],
+        "order": 8,
+        "to": "state:messy"
+      },
+      {
+        "from": "state:messy",
+        "label": "otherwise: nothing is due",
+        "limits": [],
+        "order": 10,
+        "to": "rest:rest"
+      },
+      {
+        "from": "state:held",
+        "label": "continues that task",
+        "limits": [],
+        "order": 1,
+        "to": "role:work"
+      },
+      {
+        "from": "state:unreviewed",
+        "label": "checks the findings of the settled task, or a node marked for review",
+        "limits": [
+          {
+            "editable": true,
+            "key": "reviews",
+            "least": 0,
+            "meaning": "review runs a finding gets before it is left to you",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 2
+          }
+        ],
+        "order": 2,
+        "to": "role:review"
+      },
+      {
+        "from": "state:asked",
+        "label": "answers the question, or turns your answer into work",
+        "limits": [
+          {
+            "editable": true,
+            "key": "decisions",
+            "least": 0,
+            "meaning": "decide runs a question to you gets before it reaches you",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 2
+          }
+        ],
+        "order": 3,
+        "to": "role:decide"
+      },
+      {
+        "from": "state:unplanned",
+        "label": "every task of a goal is settled: checks the goal",
+        "limits": [
+          {
+            "editable": true,
+            "key": "plan_seconds",
+            "least": 30,
+            "meaning": "time a planning round holds the planner's lease",
+            "most": 86400,
+            "source": "policy",
+            "unit": "seconds",
+            "value": 600
+          }
+        ],
+        "order": 4,
+        "to": "role:rethink"
+      },
+      {
+        "from": "state:unplanned",
+        "label": "a goal has no open task: plans the next steps",
+        "limits": [
+          {
+            "editable": true,
+            "key": "plan_seconds",
+            "least": 30,
+            "meaning": "time a planning round holds the planner's lease",
+            "most": 86400,
+            "source": "policy",
+            "unit": "seconds",
+            "value": 600
+          }
+        ],
+        "order": 5,
+        "to": "role:plan"
+      },
+      {
+        "from": "state:ready",
+        "label": "claims the best ready task",
+        "limits": [],
+        "order": 6,
+        "to": "role:work"
+      },
+      {
+        "from": "state:news",
+        "label": "every task of a goal is settled: checks the goal",
+        "limits": [
+          {
+            "editable": true,
+            "key": "plan_seconds",
+            "least": 30,
+            "meaning": "time a planning round holds the planner's lease",
+            "most": 86400,
+            "source": "policy",
+            "unit": "seconds",
+            "value": 600
+          }
+        ],
+        "order": 7,
+        "to": "role:rethink"
+      },
+      {
+        "from": "state:news",
+        "label": "takes the planning lease and plans on from the news",
+        "limits": [
+          {
+            "editable": true,
+            "key": "plan_seconds",
+            "least": 30,
+            "meaning": "time a planning round holds the planner's lease",
+            "most": 86400,
+            "source": "policy",
+            "unit": "seconds",
+            "value": 600
+          }
+        ],
+        "order": 8,
+        "to": "role:plan"
+      },
+      {
+        "from": "state:messy",
+        "label": "tidies the items it lists",
+        "limits": [
+          {
+            "editable": true,
+            "key": "tidy_at",
+            "least": 1,
+            "meaning": "items to tidy that make a tidy run due",
+            "most": 100,
+            "source": "policy",
+            "unit": "count",
+            "value": 5
+          }
+        ],
+        "order": 9,
+        "to": "role:tidy"
+      },
+      {
+        "from": "role:work",
+        "label": "finished: a finding with its evidence",
+        "limits": [],
+        "order": 0,
+        "to": "effect:finding"
+      },
+      {
+        "from": "role:work",
+        "label": "the task is done, dropped or handed back",
+        "limits": [],
+        "order": 0,
+        "to": "effect:status"
+      },
+      {
+        "from": "role:work",
+        "label": "blocked, or no result after several runs: a goal that clears the way",
+        "limits": [
+          {
+            "editable": true,
+            "key": "attempts",
+            "least": 1,
+            "meaning": "runs of a task that end without a result before it asks for help",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 2
+          },
+          {
+            "editable": true,
+            "key": "obstacles",
+            "least": 0,
+            "meaning": "goals that clear the way for a stuck task, one above the other, before you are asked",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 2
+          }
+        ],
+        "order": 0,
+        "to": "effect:goal"
+      },
+      {
+        "from": "role:work",
+        "label": "no way left to clear the task: asks you",
+        "limits": [
+          {
+            "editable": true,
+            "key": "attempts",
+            "least": 1,
+            "meaning": "runs of a task that end without a result before it asks for help",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 2
+          },
+          {
+            "editable": true,
+            "key": "obstacles",
+            "least": 0,
+            "meaning": "goals that clear the way for a stuck task, one above the other, before you are asked",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 2
+          }
+        ],
+        "order": 0,
+        "to": "effect:question"
+      },
+      {
+        "from": "role:plan",
+        "label": "the next steps, each with a criterion",
+        "limits": [
+          {
+            "editable": true,
+            "key": "tasks",
+            "least": 1,
+            "meaning": "tasks one plan, rethink or decide run may add",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 3
+          }
+        ],
+        "order": 0,
+        "to": "effect:task"
+      },
+      {
+        "from": "role:plan",
+        "label": "cannot plan: asks you",
+        "limits": [],
+        "order": 0,
+        "to": "effect:question"
+      },
+      {
+        "from": "role:plan",
+        "label": "parks a task as later, or takes one up",
+        "limits": [],
+        "order": 0,
+        "to": "effect:status"
+      },
+      {
+        "from": "role:rethink",
+        "label": "marks a reached goal met",
+        "limits": [],
+        "order": 0,
+        "to": "effect:status"
+      },
+      {
+        "from": "role:rethink",
+        "label": "other ways to reach a goal that is not",
+        "limits": [
+          {
+            "editable": true,
+            "key": "tasks",
+            "least": 1,
+            "meaning": "tasks one plan, rethink or decide run may add",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 3
+          }
+        ],
+        "order": 0,
+        "to": "effect:task"
+      },
+      {
+        "from": "role:rethink",
+        "label": "cannot tell: asks you",
+        "limits": [],
+        "order": 0,
+        "to": "effect:question"
+      },
+      {
+        "from": "role:review",
+        "label": "verifies a finding, or retracts it",
+        "limits": [],
+        "order": 0,
+        "to": "effect:status"
+      },
+      {
+        "from": "role:decide",
+        "label": "records the choice",
+        "limits": [],
+        "order": 0,
+        "to": "effect:decision"
+      },
+      {
+        "from": "role:decide",
+        "label": "the work that follows from the decision",
+        "limits": [
+          {
+            "editable": true,
+            "key": "tasks",
+            "least": 1,
+            "meaning": "tasks one plan, rethink or decide run may add",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 3
+          }
+        ],
+        "order": 0,
+        "to": "effect:task"
+      },
+      {
+        "from": "role:decide",
+        "label": "what must hold before a waiting task can go on",
+        "limits": [],
+        "order": 0,
+        "to": "effect:goal"
+      },
+      {
+        "from": "role:decide",
+        "label": "leaves it to you when only you can answer",
+        "limits": [],
+        "order": 0,
+        "to": "effect:question"
+      },
+      {
+        "from": "role:tidy",
+        "label": "merges duplicates into one finding",
+        "limits": [
+          {
+            "editable": true,
+            "key": "tidied",
+            "least": 1,
+            "meaning": "nodes one tidy run may change",
+            "most": 200,
+            "source": "policy",
+            "unit": "count",
+            "value": 20
+          }
+        ],
+        "order": 0,
+        "to": "effect:finding"
+      },
+      {
+        "from": "role:tidy",
+        "label": "drops moot tasks, retracts what the evidence does not hold",
+        "limits": [
+          {
+            "editable": true,
+            "key": "tidied",
+            "least": 1,
+            "meaning": "nodes one tidy run may change",
+            "most": 200,
+            "source": "policy",
+            "unit": "count",
+            "value": 20
+          }
+        ],
+        "order": 0,
+        "to": "effect:status"
+      },
+      {
+        "from": "effect:finding",
+        "label": "a finding of a settled task",
+        "limits": [
+          {
+            "editable": true,
+            "key": "reviews",
+            "least": 0,
+            "meaning": "review runs a finding gets before it is left to you",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 2
+          }
+        ],
+        "order": 0,
+        "to": "state:unreviewed"
+      },
+      {
+        "from": "effect:finding",
+        "label": "a duplicate or a contradiction",
+        "limits": [],
+        "order": 0,
+        "to": "state:messy"
+      },
+      {
+        "from": "effect:finding",
+        "label": "a new finding",
+        "limits": [],
+        "order": 0,
+        "to": "state:news"
+      },
+      {
+        "from": "effect:finding",
+        "label": "no review verified it: asks you",
+        "limits": [
+          {
+            "editable": true,
+            "key": "reviews",
+            "least": 0,
+            "meaning": "review runs a finding gets before it is left to you",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 2
+          }
+        ],
+        "order": 0,
+        "to": "rest:human"
+      },
+      {
+        "from": "effect:task",
+        "label": "an open task that nothing blocks",
+        "limits": [],
+        "order": 0,
+        "to": "state:ready"
+      },
+      {
+        "from": "effect:goal",
+        "label": "a goal without an open task",
+        "limits": [],
+        "order": 0,
+        "to": "state:unplanned"
+      },
+      {
+        "from": "effect:goal",
+        "label": "a new goal",
+        "limits": [],
+        "order": 0,
+        "to": "state:news"
+      },
+      {
+        "from": "effect:question",
+        "label": "a question to you or to all",
+        "limits": [
+          {
+            "editable": true,
+            "key": "decisions",
+            "least": 0,
+            "meaning": "decide runs a question to you gets before it reaches you",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 2
+          }
+        ],
+        "order": 0,
+        "to": "state:asked"
+      },
+      {
+        "from": "effect:question",
+        "label": "the decide runs left it open: asks you",
+        "limits": [
+          {
+            "editable": true,
+            "key": "decisions",
+            "least": 0,
+            "meaning": "decide runs a question to you gets before it reaches you",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 2
+          }
+        ],
+        "order": 0,
+        "to": "rest:human"
+      },
+      {
+        "from": "effect:question",
+        "label": "a new question",
+        "limits": [],
+        "order": 0,
+        "to": "state:news"
+      },
+      {
+        "from": "effect:decision",
+        "label": "frees the tasks that waited on the question",
+        "limits": [],
+        "order": 0,
+        "to": "state:ready"
+      },
+      {
+        "from": "effect:decision",
+        "label": "a new decision",
+        "limits": [],
+        "order": 0,
+        "to": "state:news"
+      },
+      {
+        "from": "effect:status",
+        "label": "the last task of a goal is settled",
+        "limits": [],
+        "order": 0,
+        "to": "state:unplanned"
+      },
+      {
+        "from": "effect:status",
+        "label": "a goal that is met makes its open tasks moot",
+        "limits": [],
+        "order": 0,
+        "to": "state:messy"
+      },
+      {
+        "from": "effect:status",
+        "label": "a settled task frees the tasks that waited on it",
+        "limits": [],
+        "order": 0,
+        "to": "state:ready"
+      },
+      {
+        "from": "role:plan",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:show"
+      },
+      {
+        "from": "role:plan",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:find"
+      },
+      {
+        "from": "role:plan",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:add"
+      },
+      {
+        "from": "role:plan",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:update"
+      },
+      {
+        "from": "role:work",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:show"
+      },
+      {
+        "from": "role:work",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:find"
+      },
+      {
+        "from": "role:work",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:add"
+      },
+      {
+        "from": "role:work",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:conclude"
+      },
+      {
+        "from": "role:review",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:show"
+      },
+      {
+        "from": "role:review",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:find"
+      },
+      {
+        "from": "role:review",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:update"
+      },
+      {
+        "from": "role:rethink",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:show"
+      },
+      {
+        "from": "role:rethink",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:find"
+      },
+      {
+        "from": "role:rethink",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:add"
+      },
+      {
+        "from": "role:rethink",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:update"
+      },
+      {
+        "from": "role:tidy",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:show"
+      },
+      {
+        "from": "role:tidy",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:find"
+      },
+      {
+        "from": "role:tidy",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:add"
+      },
+      {
+        "from": "role:tidy",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:update"
+      },
+      {
+        "from": "role:decide",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:show"
+      },
+      {
+        "from": "role:decide",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:find"
+      },
+      {
+        "from": "role:decide",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:add"
+      },
+      {
+        "from": "role:decide",
+        "label": "may call",
+        "limits": [],
+        "order": 0,
+        "to": "action:update"
+      }
+    ],
+    "nodes": [
+      {
+        "detail": [
+          "hypha serve looks at every project it lists, each beat",
+          "it starts agents only for a project that is driven",
+          "it adds a task that summarises an area that outgrew its summary"
+        ],
+        "id": "state:beat",
+        "kind": "state",
+        "label": "Scheduler beat",
+        "limits": [
+          {
+            "editable": false,
+            "key": "beat",
+            "least": 3,
+            "meaning": "time between two looks of the scheduler at the projects, set when hypha serve starts with --every; 0 when no scheduler runs",
+            "most": 3,
+            "source": "fixed",
+            "unit": "seconds",
+            "value": 3
+          },
+          {
+            "editable": true,
+            "key": "summary_after",
+            "least": 1,
+            "meaning": "nodes an area gains after its summary before a summary task is added",
+            "most": 1000,
+            "source": "policy",
+            "unit": "count",
+            "value": 10
+          }
+        ]
+      },
+      {
+        "detail": [
+          "a goal with a check runs its command when it is due",
+          "a pass marks the goal met, a failure is news for the planner"
+        ],
+        "id": "state:check",
+        "kind": "state",
+        "label": "Goal check",
+        "limits": [
+          {
+            "editable": true,
+            "key": "proof_seconds",
+            "least": 1,
+            "meaning": "time between two runs of a goal's check",
+            "most": 3600,
+            "source": "policy",
+            "unit": "seconds",
+            "value": 60
+          },
+          {
+            "editable": true,
+            "key": "check_seconds",
+            "least": 1,
+            "meaning": "time a goal's check may run before Hypha ends it",
+            "most": 3600,
+            "source": "drive",
+            "unit": "seconds",
+            "value": 120
+          }
+        ]
+      },
+      {
+        "detail": [
+          "hypha work a<N> assigns the job from the state of the graph, then starts the agent's command",
+          "while it runs, the job beats: it renews the agent's claims and asks whether stop was called",
+          "a run whose beat lapsed is reclaimed by the scheduler: it ends as lost and its tasks are released"
+        ],
+        "id": "state:job",
+        "kind": "state",
+        "label": "A job starts",
+        "limits": [
+          {
+            "editable": false,
+            "key": "run_beat",
+            "least": 1000,
+            "meaning": "time between two looks of a job at its agent's command: it renews the claims, asks whether stop was called and checks the minutes",
+            "most": 1000,
+            "source": "fixed",
+            "unit": "milliseconds",
+            "value": 1000
+          },
+          {
+            "editable": false,
+            "key": "run_lapse",
+            "least": 30,
+            "meaning": "time a run stays listed after its last beat",
+            "most": 30,
+            "source": "fixed",
+            "unit": "seconds",
+            "value": 30
+          },
+          {
+            "editable": false,
+            "key": "run_lost",
+            "least": 90,
+            "meaning": "time after a run's last beat that the scheduler reclaims it: the run ends as lost and its tasks are released",
+            "most": 90,
+            "source": "fixed",
+            "unit": "seconds",
+            "value": 90
+          },
+          {
+            "editable": false,
+            "key": "claim",
+            "least": 900,
+            "meaning": "time an agent's claim lasts after its last call",
+            "most": 900,
+            "source": "fixed",
+            "unit": "seconds",
+            "value": 900
+          }
+        ]
+      },
+      {
+        "detail": [
+          "the order names a task, or the agent already holds a live claim"
+        ],
+        "id": "state:held",
+        "kind": "state",
+        "label": "A task is named or held",
+        "limits": []
+      },
+      {
+        "detail": [
+          "a finding of a settled task is not verified yet",
+          "no review run is live and fewer finished runs than the policy allows left it open",
+          "while the project is driven, a node marked for review waits here too, until that many finished runs left it marked"
+        ],
+        "id": "state:unreviewed",
+        "kind": "state",
+        "label": "A finding awaits review",
+        "limits": [
+          {
+            "editable": true,
+            "key": "reviews",
+            "least": 0,
+            "meaning": "review runs a finding gets before it is left to you",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "detail": [
+          "a question to you or to all is open, or you answered one that no decide run took up",
+          "no decide run is live and fewer runs than the policy allows left it open"
+        ],
+        "id": "state:asked",
+        "kind": "state",
+        "label": "A question awaits a decision",
+        "limits": [
+          {
+            "editable": true,
+            "key": "decisions",
+            "least": 0,
+            "meaning": "decide runs a question to you gets before it reaches you",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "detail": [
+          "an open goal has no open task, or all its tasks are settled",
+          "the planning turn is free: the planner's lease is free, its own or expired with news",
+          "tried before a ready task, so a goal is planned while tasks are ready"
+        ],
+        "id": "state:unplanned",
+        "kind": "state",
+        "label": "A goal has no open task",
+        "limits": [
+          {
+            "editable": true,
+            "key": "plan_seconds",
+            "least": 30,
+            "meaning": "time a planning round holds the planner's lease",
+            "most": 86400,
+            "source": "policy",
+            "unit": "seconds",
+            "value": 600
+          }
+        ]
+      },
+      {
+        "detail": [
+          "an open task that nothing blocks, ranked best first"
+        ],
+        "id": "state:ready",
+        "kind": "state",
+        "label": "A task is ready",
+        "limits": [
+          {
+            "editable": true,
+            "key": "attempts",
+            "least": 1,
+            "meaning": "runs of a task that end without a result before it asks for help",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "detail": [
+          "nothing is ready and a goal is open",
+          "a goal, question, finding, decision or hint was added since the last round, or a check failed"
+        ],
+        "id": "state:news",
+        "kind": "state",
+        "label": "News since the last planning round",
+        "limits": [
+          {
+            "editable": true,
+            "key": "plan_seconds",
+            "least": 30,
+            "meaning": "time a planning round holds the planner's lease",
+            "most": 86400,
+            "source": "policy",
+            "unit": "seconds",
+            "value": 600
+          }
+        ]
+      },
+      {
+        "detail": [
+          "nothing else is due, the agent is the only live run and the graph changed since the last tidy run",
+          "duplicate findings, moot tasks and contradictions add up to the policy's count"
+        ],
+        "id": "state:messy",
+        "kind": "state",
+        "label": "The graph is messy",
+        "limits": [
+          {
+            "editable": true,
+            "key": "tidy_at",
+            "least": 1,
+            "meaning": "items to tidy that make a tidy run due",
+            "most": 100,
+            "source": "policy",
+            "unit": "count",
+            "value": 5
+          }
+        ]
+      },
+      {
+        "detail": [
+          "the job ends at once and no agent's command starts"
+        ],
+        "id": "rest:rest",
+        "kind": "rest",
+        "label": "Nothing is due",
+        "limits": []
+      },
+      {
+        "detail": [
+          "the runs of this start are spent while work is left: Start gives a fresh count"
+        ],
+        "id": "rest:paused",
+        "kind": "rest",
+        "label": "Paused",
+        "limits": [
+          {
+            "editable": true,
+            "key": "runs",
+            "least": 1,
+            "meaning": "runs one start may spend before the scheduler pauses",
+            "most": 10000,
+            "source": "drive",
+            "unit": "count",
+            "value": 30
+          }
+        ]
+      },
+      {
+        "detail": [
+          "the last runs ended without one call to Hypha, so the command or its brief is wrong: Start again once fixed"
+        ],
+        "id": "rest:silenced",
+        "kind": "rest",
+        "label": "Stopped",
+        "limits": [
+          {
+            "editable": true,
+            "key": "silent",
+            "least": 1,
+            "meaning": "runs in a row that never call Hypha before the scheduler stops",
+            "most": 20,
+            "source": "policy",
+            "unit": "count",
+            "value": 3
+          }
+        ]
+      },
+      {
+        "detail": [
+          "work is due, and the agents at once are all running"
+        ],
+        "id": "rest:crowded",
+        "kind": "rest",
+        "label": "Every agent is busy",
+        "limits": [
+          {
+            "editable": true,
+            "key": "agents",
+            "least": 1,
+            "meaning": "agents that work at once",
+            "most": 16,
+            "source": "drive",
+            "unit": "count",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "detail": [
+          "nothing is ready and no planning is due: Needs you lists what only you can answer",
+          "an open task untouched for the idle time, or a claim held past the long time, is called out"
+        ],
+        "id": "rest:human",
+        "kind": "rest",
+        "label": "Waits for you",
+        "limits": [
+          {
+            "editable": true,
+            "key": "idle_seconds",
+            "least": 60,
+            "meaning": "time an open task or an agent may lie untouched before it is called idle",
+            "most": 2592000,
+            "source": "policy",
+            "unit": "seconds",
+            "value": 86400
+          },
+          {
+            "editable": true,
+            "key": "long_seconds",
+            "least": 60,
+            "meaning": "time a claim may be held before it is called long",
+            "most": 604800,
+            "source": "policy",
+            "unit": "seconds",
+            "value": 7200
+          }
+        ]
+      },
+      {
+        "detail": [
+          "Adds the next steps of the goals as tasks and works on none of them",
+          "runs when a goal has no open task, or nothing is ready and there is news",
+          "model: none named",
+          "a job yields: planned, unplanned, silent, lost",
+          "ends: planned: stop once the steps are added",
+          "ends: cannot plan: hypha add question \"<what only the human can tell>\" --to human"
+        ],
+        "id": "role:plan",
+        "kind": "role",
+        "label": "plan",
+        "limits": [
+          {
+            "editable": true,
+            "key": "minutes",
+            "least": 1,
+            "meaning": "minutes a run of this role has before Hypha ends its command",
+            "most": 120,
+            "source": "role",
+            "unit": "minutes",
+            "value": 5
+          }
+        ]
+      },
+      {
+        "detail": [
+          "Does one ready task and leaves its result",
+          "runs when a task is ready",
+          "model: none named",
+          "a job yields: concluded, dropped, returned, nothing, silent, lost",
+          "ends: finished: hypha conclude --finding \"<what you found or changed, in at most 120 characters>\" --refs <a file or line that shows it>",
+          "ends: not finished: hypha conclude --release --done \"<what is done>\" --remaining \"<what remains>\"",
+          "ends: blocked: hypha conclude --release --done \"<what is done>\" --remaining \"<what remains>\" --blocked \"<what must hold before this task can go on>\": it becomes a goal that this task waits on"
+        ],
+        "id": "role:work",
+        "kind": "role",
+        "label": "work",
+        "limits": [
+          {
+            "editable": true,
+            "key": "minutes",
+            "least": 1,
+            "meaning": "minutes a run of this role has before Hypha ends its command",
+            "most": 120,
+            "source": "role",
+            "unit": "minutes",
+            "value": 5
+          }
+        ]
+      },
+      {
+        "detail": [
+          "Checks the findings of other runs against their evidence, and the nodes marked for review",
+          "runs when a finding of a settled task is not verified yet, or, in a driven project, a node is marked for review, and fewer review runs than the policy allows (reviews) left it open or marked",
+          "model: none named",
+          "a job yields: reviewed, unreviewed, silent, lost",
+          "ends: reviewed: stop once every finding above is verified or retracted",
+          "ends: marked node: stop once its mark is cleared, or it is retracted, dropped or superseded"
+        ],
+        "id": "role:review",
+        "kind": "role",
+        "label": "review",
+        "limits": [
+          {
+            "editable": true,
+            "key": "minutes",
+            "least": 1,
+            "meaning": "minutes a run of this role has before Hypha ends its command",
+            "most": 120,
+            "source": "role",
+            "unit": "minutes",
+            "value": 5
+          }
+        ]
+      },
+      {
+        "detail": [
+          "Checks a goal whose tasks are all settled, and finds other ways when it is not reached",
+          "runs when every task of a goal is settled and the goal is still open",
+          "model: none named",
+          "a job yields: planned, unplanned, silent, lost",
+          "ends: reached: stop once the goal is marked met",
+          "ends: not reached: stop once the new tasks are added",
+          "ends: cannot tell: hypha add question \"<what only the human can tell>\" --to human"
+        ],
+        "id": "role:rethink",
+        "kind": "role",
+        "label": "rethink",
+        "limits": [
+          {
+            "editable": true,
+            "key": "minutes",
+            "least": 1,
+            "meaning": "minutes a run of this role has before Hypha ends its command",
+            "most": 120,
+            "source": "role",
+            "unit": "minutes",
+            "value": 5
+          }
+        ]
+      },
+      {
+        "detail": [
+          "Merges duplicate findings, drops moot tasks and settles contradictions when the graph gets messy",
+          "runs when the graph holds as many items to tidy as the policy asks (tidy_at), nothing else is due and the graph changed since the last tidy run",
+          "model: none named",
+          "a job yields: tidied, untidied, silent, lost",
+          "ends: tidied: stop once each set is merged, each moot task dropped and each contradiction settled or left",
+          "ends: nothing to tidy: stop when none of the items listed holds up when you read it"
+        ],
+        "id": "role:tidy",
+        "kind": "role",
+        "label": "tidy",
+        "limits": [
+          {
+            "editable": true,
+            "key": "minutes",
+            "least": 1,
+            "meaning": "minutes a run of this role has before Hypha ends its command",
+            "most": 120,
+            "source": "role",
+            "unit": "minutes",
+            "value": 5
+          }
+        ]
+      },
+      {
+        "detail": [
+          "Answers a question to the human itself, and turns an answer of the human into work",
+          "runs when a question to the human or to all is open and fewer decide runs than the policy allows (decisions) left it open, or the human answered one and no decide run has taken it up since",
+          "model: none named",
+          "a job yields: decided, left, silent, lost",
+          "ends: decided: stop once the decision is recorded and the work that follows from it is added",
+          "ends: left to the human: hypha update <question> --version <the version> --body \"<what only the human can give, and the options you see>\""
+        ],
+        "id": "role:decide",
+        "kind": "role",
+        "label": "decide",
+        "limits": [
+          {
+            "editable": true,
+            "key": "minutes",
+            "least": 1,
+            "meaning": "minutes a run of this role has before Hypha ends its command",
+            "most": 120,
+            "source": "role",
+            "unit": "minutes",
+            "value": 5
+          }
+        ]
+      },
+      {
+        "detail": [
+          "hypha show"
+        ],
+        "id": "action:show",
+        "kind": "action",
+        "label": "show",
+        "limits": []
+      },
+      {
+        "detail": [
+          "hypha find"
+        ],
+        "id": "action:find",
+        "kind": "action",
+        "label": "find",
+        "limits": []
+      },
+      {
+        "detail": [
+          "hypha add"
+        ],
+        "id": "action:add",
+        "kind": "action",
+        "label": "add",
+        "limits": []
+      },
+      {
+        "detail": [
+          "hypha update"
+        ],
+        "id": "action:update",
+        "kind": "action",
+        "label": "update",
+        "limits": []
+      },
+      {
+        "detail": [
+          "hypha conclude"
+        ],
+        "id": "action:conclude",
+        "kind": "action",
+        "label": "conclude",
+        "limits": []
+      },
+      {
+        "detail": [
+          "a fact with its evidence"
+        ],
+        "id": "effect:finding",
+        "kind": "effect",
+        "label": "Finding",
+        "limits": []
+      },
+      {
+        "detail": [
+          "a step with a criterion"
+        ],
+        "id": "effect:task",
+        "kind": "effect",
+        "label": "Task",
+        "limits": []
+      },
+      {
+        "detail": [
+          "a target, or what a stuck task waits on"
+        ],
+        "id": "effect:goal",
+        "kind": "effect",
+        "label": "Goal",
+        "limits": []
+      },
+      {
+        "detail": [
+          "a question to you"
+        ],
+        "id": "effect:question",
+        "kind": "effect",
+        "label": "Question",
+        "limits": []
+      },
+      {
+        "detail": [
+          "a choice that answers a question"
+        ],
+        "id": "effect:decision",
+        "kind": "effect",
+        "label": "Decision",
+        "limits": []
+      },
+      {
+        "detail": [
+          "a task done or handed back, a goal met, a finding verified or retracted, a node dropped"
+        ],
+        "id": "effect:status",
+        "kind": "effect",
+        "label": "Status change",
+        "limits": []
+      }
+    ]
+  },
+  "playbooks": [],
+  "policy": [
+    {
+      "default": 2,
+      "key": "reviews",
+      "least": 0,
+      "meaning": "review runs a finding gets before it is left to you",
+      "most": 10,
+      "unit": "count",
+      "value": 2
+    },
+    {
+      "default": 2,
+      "key": "decisions",
+      "least": 0,
+      "meaning": "decide runs a question to you gets before it reaches you",
+      "most": 10,
+      "unit": "count",
+      "value": 2
+    },
+    {
+      "default": 2,
+      "key": "obstacles",
+      "least": 0,
+      "meaning": "goals that clear the way for a stuck task, one above the other, before you are asked",
+      "most": 10,
+      "unit": "count",
+      "value": 2
+    },
+    {
+      "default": 2,
+      "key": "attempts",
+      "least": 1,
+      "meaning": "runs of a task that end without a result before it asks for help",
+      "most": 10,
+      "unit": "count",
+      "value": 2
+    },
+    {
+      "default": 3,
+      "key": "silent",
+      "least": 1,
+      "meaning": "runs in a row that never call Hypha before the scheduler stops",
+      "most": 20,
+      "unit": "count",
+      "value": 3
+    },
+    {
+      "default": 5,
+      "key": "tidy_at",
+      "least": 1,
+      "meaning": "items to tidy that make a tidy run due",
+      "most": 100,
+      "unit": "count",
+      "value": 5
+    },
+    {
+      "default": 20,
+      "key": "tidied",
+      "least": 1,
+      "meaning": "nodes one tidy run may change",
+      "most": 200,
+      "unit": "count",
+      "value": 20
+    },
+    {
+      "default": 3,
+      "key": "tasks",
+      "least": 1,
+      "meaning": "tasks one plan, rethink or decide run may add",
+      "most": 10,
+      "unit": "count",
+      "value": 3
+    },
+    {
+      "default": 10,
+      "key": "summary_after",
+      "least": 1,
+      "meaning": "nodes an area gains after its summary before a summary task is added",
+      "most": 1000,
+      "unit": "count",
+      "value": 10
+    },
+    {
+      "default": 86400,
+      "key": "idle_seconds",
+      "least": 60,
+      "meaning": "time an open task or an agent may lie untouched before it is called idle",
+      "most": 2592000,
+      "unit": "seconds",
+      "value": 86400
+    },
+    {
+      "default": 7200,
+      "key": "long_seconds",
+      "least": 60,
+      "meaning": "time a claim may be held before it is called long",
+      "most": 604800,
+      "unit": "seconds",
+      "value": 7200
+    },
+    {
+      "default": 600,
+      "key": "plan_seconds",
+      "least": 30,
+      "meaning": "time a planning round holds the planner's lease",
+      "most": 86400,
+      "unit": "seconds",
+      "value": 600
+    },
+    {
+      "default": 60,
+      "key": "proof_seconds",
+      "least": 1,
+      "meaning": "time between two runs of a goal's check",
+      "most": 3600,
+      "unit": "seconds",
+      "value": 60
+    }
+  ],
+  "stats": {
+    "jobs": 0,
+    "roles": [
+      {
+        "endings": [],
+        "live": 0,
+        "meanSeconds": 0,
+        "medianSeconds": 0,
+        "role": "plan",
+        "runs": 0
+      },
+      {
+        "endings": [],
+        "live": 0,
+        "meanSeconds": 0,
+        "medianSeconds": 0,
+        "role": "work",
+        "runs": 0
+      },
+      {
+        "endings": [],
+        "live": 0,
+        "meanSeconds": 0,
+        "medianSeconds": 0,
+        "role": "review",
+        "runs": 0
+      },
+      {
+        "endings": [],
+        "live": 0,
+        "meanSeconds": 0,
+        "medianSeconds": 0,
+        "role": "rethink",
+        "runs": 0
+      },
+      {
+        "endings": [],
+        "live": 0,
+        "meanSeconds": 0,
+        "medianSeconds": 0,
+        "role": "tidy",
+        "runs": 0
+      },
+      {
+        "endings": [],
+        "live": 0,
+        "meanSeconds": 0,
+        "medianSeconds": 0,
+        "role": "decide",
+        "runs": 0
+      }
+    ],
+    "transitions": []
+  }
+}

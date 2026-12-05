@@ -1,7 +1,7 @@
 mod common;
 
 use std::error::Error;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use common::{NOW, act, answer, door, post, project, text};
 use hypha_app::{ADD, Arguments, DRIVE, Setting, begin};
@@ -106,6 +106,7 @@ fn a_run_that_begins_answers_in_full() -> Result<(), Box<dyn Error>> {
         role: None,
         lease: 60,
         run_end: None,
+        home: PathBuf::new(),
     };
     begin(&setting, "a", "agent", NOW)?;
     let after = looked(&folder, &door, Some(&before))?;
