@@ -2,7 +2,7 @@ import { call } from './api.js';
 import { split } from './digest.js';
 import { drawStrip, MOST_ROWS, take } from './dock.js';
 import { element, field, say } from './draw.js';
-import { ID } from './model.js';
+import { ID, timing } from './model.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Given} Given */
@@ -13,6 +13,7 @@ import { ID } from './model.js';
 /** @typedef {import('./types.js').Traced} Traced */
 /** @typedef {import('./types.js').Pane} Pane */
 
+const FOLLOW = 'hypha.follow';
 const FIRST = new RegExp(ID.source, 'u');
 
 /**
@@ -151,6 +152,43 @@ async function enroll(view) {
   }
 }
 
+/**
+ * @param {Storage} storage
+ * @returns {boolean}
+ */
+function followKept(storage) {
+  return storage.getItem(FOLLOW) === 'true';
+}
+
+/** @param {View} view */
+function showFollow(view) {
+  const button = element(view.document, 'follow');
+  button.setAttribute('aria-pressed', String(view.state.following));
+  button.classList.toggle('on', view.state.following);
+}
+
+/** @param {View} view */
+async function follow(view) {
+  const { state } = view;
+  const seen = state.snapshot;
+  if (!state.following || seen === null) {
+    return;
+  }
+  const live = seen.jobs.filter((job) => timing(seen, job.n).live).map((job) => job.n);
+  const over = state.panes.filter((pane) => pane.auto && !live.includes(pane.run));
+  const fresh = live.filter((run) => !state.panes.some((pane) => pane.run === run));
+  await Promise.all([...over.map((pane) => trace(view, pane.run)), ...fresh.map((run) => trace(view, run, true))]);
+}
+
+/** @param {View} view */
+async function toggleFollow(view) {
+  const { state, host } = view;
+  state.following = !state.following;
+  host.localStorage.setItem(FOLLOW, String(state.following));
+  showFollow(view);
+  await follow(view);
+}
+
 /** @param {View} view */
 async function offer(view) {
   try {
@@ -272,8 +310,9 @@ async function pull(view) {
 /**
  * @param {View} view
  * @param {number} run
+ * @param {boolean} [auto]
  */
-async function trace(view, run) {
+async function trace(view, run, auto = false) {
   const { state } = view;
   const open = state.panes.find((each) => each.run === run);
   if (open !== undefined) {
@@ -284,6 +323,7 @@ async function trace(view, run) {
   /** @type {Pane} */
   const pane = {
     run,
+    auto,
     next: 0,
     raw: false,
     thinking: false,
@@ -302,4 +342,24 @@ async function trace(view, run) {
   await pullOne(view, pane);
 }
 
-export { answer, ask, drive, edit, enrol, enroll, offer, perform, plan, pull, save, step, trace, unask, unedit };
+export {
+  answer,
+  ask,
+  drive,
+  edit,
+  enrol,
+  enroll,
+  follow,
+  followKept,
+  offer,
+  perform,
+  plan,
+  pull,
+  save,
+  showFollow,
+  step,
+  toggleFollow,
+  trace,
+  unask,
+  unedit,
+};

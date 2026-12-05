@@ -6,6 +6,8 @@ What changed for users, newest first.
 
 - Setup offers command templates for starting one agent from a file in Hypha's home, `templates.txt`, which Hypha
   creates with defaults for some well-known harnesses and never overwrites; other shows the free field.
+- The Agents panel has a toggle, Follow live runs, that keeps a trace open for every live run and closes it when the run
+  ends.
 
 ## 0.4.0 - 2026-12-05
 

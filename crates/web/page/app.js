@@ -5,12 +5,16 @@ import {
   edit,
   enrol,
   enroll,
+  follow,
+  followKept,
   offer,
   perform,
   plan,
   pull,
   save,
+  showFollow,
   step,
+  toggleFollow,
   trace,
   unask,
   unedit,
@@ -233,6 +237,7 @@ async function refresh(view) {
       state.signature = now;
       paint(view);
     }
+    await follow(view);
   } catch (failure) {
     if (!state.stopped) {
       live(view, `offline: ${String(failure)}`, true);
@@ -269,6 +274,7 @@ function listen(view) {
     event.preventDefault();
     return drive(view, {});
   });
+  on('follow', 'click', () => toggleFollow(view));
   on('template', 'change', () => chooseTemplate(view));
   on('start', 'click', () => drive(view, { start: true }));
   on('pause', 'click', () => perform(view, 'drive', { pause: true }));
@@ -318,6 +324,7 @@ async function greet(view, hello) {
 /** @param {View} view */
 async function begin(view) {
   listen(view);
+  showFollow(view);
   sizeDock(view);
   drawProjects(view);
   if (view.token === '') {
@@ -359,6 +366,7 @@ function start(host) {
       role: '',
       asking: '',
       panes: [],
+      following: followKept(host.localStorage),
       dock: remembered(host.localStorage),
       sizing: null,
       places: {},

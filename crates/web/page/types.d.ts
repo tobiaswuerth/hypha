@@ -216,6 +216,7 @@ export interface Drag {
 
 export interface Pane {
   run: number;
+  auto: boolean;
   next: number;
   raw: boolean;
   thinking: boolean;
@@ -261,6 +262,7 @@ export interface State {
   role: string;
   asking: string;
   panes: Pane[];
+  following: boolean;
   dock: number;
   sizing: Sizing | null;
   places: Record<string, Place>;
