@@ -5,6 +5,7 @@ import {
   edit,
   enrol,
   enroll,
+  leave,
   perform,
   plan,
   pull,
@@ -382,6 +383,7 @@ function start(host) {
         paint(view);
       },
       ask: (question) => ask(view, question),
+      leave: (question, tags) => leave(view, question, tags),
       edit: (role) => edit(view, role),
       trace: (run) => trace(view, run),
     },

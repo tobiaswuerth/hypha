@@ -1,6 +1,7 @@
 use hypha_app::{Arguments, Drive, Given, Role, Running, Snapshot, Spawned, Traced};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::audit::Concern;
+use hypha_domain::decisions::Deciding;
 use hypha_domain::render::agenda::Blocked;
 use hypha_domain::values::{Agent, Change, Checkpoint, Claim, Job, Lease, Link, Node};
 use serde_json::{Value, json};
@@ -23,6 +24,7 @@ pub fn pictured(snapshot: &Snapshot) -> Value {
         "planner": snapshot.planner.as_ref().map(lease),
         "runs": snapshot.runs.iter().map(run).collect::<Vec<Value>>(),
         "jobs": snapshot.jobs.iter().map(job).collect::<Vec<Value>>(),
+        "deciding": snapshot.deciding.iter().map(asked).collect::<Vec<Value>>(),
         "drive": drive(&snapshot.drive, snapshot.spent),
     })
 }
@@ -37,6 +39,7 @@ fn node(node: &Node) -> Value {
         "criterion": node.criterion,
         "refs": node.refs,
         "area": node.area,
+        "tags": node.tags,
         "priority": node.priority,
         "author": node.author,
         "recipient": node.recipient,
@@ -126,6 +129,15 @@ fn job(job: &Job) -> Value {
         "endedAt": job.ended_at,
         "ending": job.ending,
         "result": job.result,
+    })
+}
+
+fn asked(deciding: &Deciding) -> Value {
+    json!({
+        "question": deciding.question,
+        "runs": deciding.runs,
+        "most": deciding.most,
+        "yours": deciding.yours,
     })
 }
 

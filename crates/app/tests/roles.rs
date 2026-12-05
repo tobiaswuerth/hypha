@@ -110,6 +110,7 @@ fn the_roles_of_a_project_are_the_four_built_in_profiles_until_a_file_changes_on
         ("review", false),
         ("rethink", false),
         ("tidy", false),
+        ("decide", false),
     ];
     assert_eq!(names(&setting)?, usual.map(|(name, edited)| (name.to_owned(), edited)));
     let work = roles(&setting.directory)?.into_iter().nth(1).ok_or("no work role")?;
@@ -146,7 +147,8 @@ fn a_kept_role_is_trimmed_stored_and_shown_as_edited_until_it_is_reset() -> Resu
             ("work", true),
             ("review", false),
             ("rethink", false),
-            ("tidy", false)
+            ("tidy", false),
+            ("decide", false)
         ]
         .map(|(name, edited)| (name.to_owned(), edited))
     );
@@ -177,7 +179,7 @@ fn a_role_is_refused_that_names_a_verb_no_agent_has_or_a_role_nobody_has() -> Re
         .ok_or("kept a role nobody has")?;
     assert_eq!(
         failure.message,
-        "no role ghost: use one of plan, work, review, rethink, tidy"
+        "no role ghost: use one of plan, work, review, rethink, tidy, decide"
     );
     let failure = reset(&setting.directory, "ghost")
         .err()

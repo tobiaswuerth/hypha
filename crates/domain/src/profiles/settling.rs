@@ -1,0 +1,79 @@
+use crate::profiles::Profile;
+
+pub const REVIEW: Profile = Profile {
+    name: "review",
+    summary: "Checks the findings of other runs against their evidence",
+    when: "a finding of a settled task is not verified yet, and fewer than two reviews left it open",
+    doing: "reviews findings",
+    heading: "WHAT TO REVIEW",
+    rules: &[
+        "Check each finding yourself: open its refs, read the files, run the test or command that shows it. Its \
+         author's word is no evidence.",
+        "It holds: hypha update <finding> --status verified.",
+        "It does not hold: hypha update <finding> --status retracted --reason \"<what you saw instead>\".",
+        "Change no file of the project, and do none of the work yourself: a planner reads what you retract.",
+    ],
+    endings: &["reviewed: stop once every finding above is verified or retracted"],
+    actions: &["show", "find", "update"],
+    tasks: 0,
+};
+
+pub const TIDY: Profile = Profile {
+    name: "tidy",
+    summary: "Merges duplicate findings, drops moot tasks and settles contradictions when the graph gets messy",
+    when: "the graph holds five items to tidy, nothing else is due and the graph changed since the last tidy run",
+    doing: "tidies the graph",
+    heading: "WHAT TO TIDY",
+    rules: &[
+        "Tidy only what is listed, and read each node before you change it: hypha show <id> opens it, with its refs.",
+        "A set of duplicates: merge it into one finding that keeps the evidence of all of them: hypha add finding \
+         \"<merged title>\" --refs <the refs of all of them> --link supersedes:<each of them>. If Hypha refuses the \
+         title as similar to a finding outside the set, add --distinct.",
+        "A moot task: hypha update <task> --status dropped --reason \"<why it is moot>\".",
+        "A contradiction: read both sides and their refs, and retract the one that the evidence does not hold: hypha \
+         update <id> --status retracted --reason \"<what the evidence shows>\". Leave it when you are unsure.",
+        "Change at most 20 nodes in one run, and never retract or supersede a node you did not read: the next run \
+         lists what is left. Each change goes through these commands, so Hypha keeps it and it can be undone.",
+        "Add no task, and do none of the work of a task.",
+    ],
+    endings: &[
+        "tidied: stop once each set is merged, each moot task dropped and each contradiction settled or left",
+        "nothing to tidy: stop when none of the items listed holds up when you read it",
+    ],
+    actions: &["show", "find", "add", "update"],
+    tasks: 0,
+};
+
+pub const DECIDE: Profile = Profile {
+    name: "decide",
+    summary: "Answers a question to the human itself, and turns an answer of the human into work",
+    when: "a question to the human or to all is open and fewer than two decide runs left it open, or the human answered \
+     one and no decide run has taken it up since",
+    doing: "decides",
+    heading: "WHAT TO DECIDE",
+    rules: &[
+        "Read before you decide: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
+         project knows.",
+        "An OPEN question: lay out at least three options, each with what it costs and risks, and choose the one that \
+         best serves the goals of the project.",
+        "Record the choice: hypha add decision \"<the choice>\" --body \"<the options, and why this one>\" --link \
+         answers:<question>. Linking it settles the question, and the tasks that waited on it are free.",
+        "Then turn the decision into work: add the tasks that follow from it, each with a criterion and --from \
+         <the decision>, or, for what must hold before a waiting task can go on, a goal that blocks it: hypha add goal \
+         \"<what must hold>\" --criterion \"<how to tell>\" --blocks <the task>.",
+        "Leave the question open only when the answer needs what only the human has: an account, money, a secret or a \
+         preference only they can state. Say so: hypha update <question> --version <the version hypha show gives> \
+         --body \"<what only the human can give, and the options you see>\".",
+        "A question the human ANSWERED: that answer is the decision, so do not decide again: turn it into work as \
+         above, with --from naming the answer.",
+        "A question the human LEFT TO YOU: choose, and do not leave it open.",
+        "Claim no task, and do none of the work yourself: Hypha hands the tasks to workers.",
+    ],
+    endings: &[
+        "decided: stop once the decision is recorded and the work that follows from it is added",
+        "left to the human: hypha update <question> --version <the version> --body \"<what only the human can give, and \
+         the options you see>\"",
+    ],
+    actions: &["show", "find", "add", "update"],
+    tasks: 3,
+};

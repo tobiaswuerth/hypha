@@ -2,7 +2,7 @@ import { call } from './api.js';
 import { split } from './digest.js';
 import { drawStrip, MOST_ROWS, take } from './dock.js';
 import { element, field, say } from './draw.js';
-import { ID } from './model.js';
+import { EVERYONE, ID } from './model.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Given} Given */
@@ -138,6 +138,15 @@ async function answer(view, event) {
     cleared(view, ['answer', 'answer-more']);
     unask(view);
   }
+}
+
+/**
+ * @param {View} view
+ * @param {string} question
+ * @param {string[]} tags
+ */
+async function leave(view, question, tags) {
+  await perform(view, 'update', { id: question, to: EVERYONE, tags });
 }
 
 /** @param {View} view */
@@ -289,4 +298,4 @@ async function trace(view, run) {
   view.acts.paint();
   await pullOne(view, pane);
 }
-export { answer, ask, drive, edit, enrol, enroll, perform, plan, pull, save, step, trace, unask, unedit };
+export { answer, ask, drive, edit, enrol, enroll, leave, perform, plan, pull, save, step, trace, unask, unedit };

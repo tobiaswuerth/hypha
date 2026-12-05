@@ -11,6 +11,7 @@ use hypha_domain::schedule::{
 use hypha_domain::statuses::Status;
 use hypha_store::{Ledger, delist, find, known, read, write};
 
+use crate::decide::pending as undecided;
 use crate::graph::of_kind;
 use crate::plan::plannable;
 use crate::proofs::{Check, Checked, proven};
@@ -113,6 +114,7 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
             ready: 0,
             plannable: false,
             reviewable: pending(ledger, now)?.is_some(),
+            decidable: undecided(ledger, now)?.is_some(),
             spent: ledger.jobs_since(since)?,
             jobs: ledger.newest_job()?,
             open: ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?.len(),
@@ -125,7 +127,7 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
         };
         let call = Call::new(scout, now, 0, Arguments::default());
         picture.ready = candidates(ledger, &call.actor, now)?.len();
-        let busy = picture.ready > 0 || picture.reviewable || !picture.live.is_empty();
+        let busy = picture.ready > 0 || picture.reviewable || picture.decidable || !picture.live.is_empty();
         picture.plannable = plannable(ledger, &call, busy)?;
         if picture.quiet() {
             picture.messy = items(ledger, counted)?;

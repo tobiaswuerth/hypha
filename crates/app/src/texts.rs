@@ -20,5 +20,5 @@ and press Start. The same from the command line:
   hypha add goal \"<the target>\" --criterion \"<how to tell that it is reached>\" --body \"<where things stand>\"
   hypha drive --command \"<your agent's command> {brief}\" --start
 
-hypha serve gives a fresh agent one job at a time, with the role the project needs next: plan, work, review, rethink or tidy.
+hypha serve gives a fresh agent one job at a time, with the role the project needs next: plan, work, review, rethink, tidy or decide.
 ";

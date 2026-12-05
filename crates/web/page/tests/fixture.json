@@ -223,6 +223,14 @@
       "trouble": "UNTESTED"
     }
   ],
+  "deciding": [
+    {
+      "most": 2,
+      "question": "q-z88t",
+      "runs": 0,
+      "yours": false
+    }
+  ],
   "drive": {
     "agents": 1,
     "command": "",
@@ -288,6 +296,7 @@
       "refs": [],
       "review": false,
       "status": "active",
+      "tags": [],
       "title": "Look at the parser first",
       "updatedAt": 1767225600
     },
@@ -306,6 +315,7 @@
       "refs": [],
       "review": false,
       "status": "open",
+      "tags": [],
       "title": "Which database do we target first?",
       "updatedAt": 1767225600
     },
@@ -324,6 +334,7 @@
       "refs": [],
       "review": false,
       "status": "active",
+      "tags": [],
       "title": "Keep SQLite for the cache",
       "updatedAt": 1767225600
     },
@@ -342,6 +353,7 @@
       "refs": [],
       "review": false,
       "status": "open",
+      "tags": [],
       "title": "Batching halves the import time",
       "updatedAt": 1767225600
     },
@@ -360,6 +372,7 @@
       "refs": [],
       "review": false,
       "status": "stated",
+      "tags": [],
       "title": "The parser allocates per cell",
       "updatedAt": 1767225600
     },
@@ -380,6 +393,7 @@
       ],
       "review": false,
       "status": "stated",
+      "tags": [],
       "title": "Row-by-row inserts take 80% of the import time",
       "updatedAt": 1767225600
     },
@@ -398,6 +412,7 @@
       "refs": [],
       "review": false,
       "status": "open",
+      "tags": [],
       "title": "Tidy the logs",
       "updatedAt": 1767225600
     },
@@ -416,6 +431,7 @@
       "refs": [],
       "review": false,
       "status": "done",
+      "tags": [],
       "title": "Write the benchmark",
       "updatedAt": 1767225600
     },
@@ -438,6 +454,7 @@
       "refs": [],
       "review": false,
       "status": "claimed",
+      "tags": [],
       "title": "Profile the importer",
       "updatedAt": 1767225600
     },
@@ -456,6 +473,7 @@
       "refs": [],
       "review": false,
       "status": "open",
+      "tags": [],
       "title": "Batch the inserts",
       "updatedAt": 1767225600
     },
@@ -474,6 +492,7 @@
       "refs": [],
       "review": false,
       "status": "open",
+      "tags": [],
       "title": "Document the importer",
       "updatedAt": 1767225600
     },
@@ -492,6 +511,7 @@
       "refs": [],
       "review": false,
       "status": "open",
+      "tags": [],
       "title": "Cut the import time below 2 s",
       "updatedAt": 1767225600
     }

@@ -107,13 +107,20 @@ the graph says which role a run gets:
 | review | a finding of a settled task is not verified yet, and fewer than two reviews left it open | `show`, `find`, `update` |
 | rethink | every task of a goal is settled and the goal is still open | `show`, `find`, `add`, `update` |
 | tidy | the graph holds at least five items to tidy, nothing else is due and nothing runs, and the graph changed since the last tidy run | `show`, `find`, `add`, `update` |
+| decide | a question to you or to all is open and fewer than two decide runs left it open, or you answered one and no decide run has taken it up since; no decide run is live | `show`, `find`, `add`, `update` |
 
 The planner adds at most three tasks at a time, each as much as one worker carries through in one run, and places each
 under what it follows from: the goal, or the findings of other tasks. A worker adds none. A task that does not fit its
 run goes back to the planner, who splits it into parts. The rethinker marks a goal met or finds other ways. The tidier works while nothing else is due, as the last resort
 before Hypha rests: it merges findings of one area that say the same into one finding that keeps the evidence of all,
 drops the open tasks of a goal that is met or dropped, and settles the nodes that current nodes both support and
-oppose. Each change goes through the usual commands, so the ledger keeps it and it can be undone.
+oppose. Each change goes through the usual commands, so the ledger keeps it and it can be undone. The decider answers
+the questions that would wait for you in a project that is on, and runs right after a pending review and before
+planning and tasks, since a question usually blocks work: it lays out at least three options with what each costs and
+risks, chooses the one that serves the goals best, records it as a decision that answers the question (which frees what
+the question blocked), and turns it into work: tasks that follow from the decision, or a goal that blocks the task that
+waits. It leaves the question open only when the answer needs what only you have, an account, money, a secret or a
+preference, and says what it needs.
 
 A run may call only its role's actions: its MCP server lists no other tool, and the command line refuses the others,
 as it refuses every command that is yours alone, so that an agent cannot change the scheduler it runs under.
@@ -168,6 +175,11 @@ The server asks you only for what no agent can settle: a question addressed to y
 unfinished, and a finding that two reviews left open. The view lists these in Needs you with a form to answer, and
 `hypha status` and `hypha orient` say the same on the command line. Answer a question by adding the answer linked to
 it, and tell agents what to look at with `hypha hint`.
+
+While a project is on, a question to you reaches Needs you only after two decide runs left it open, and its line says
+so. Answer it with a few words: one more decide run turns the answer into tasks or a goal, so you never type commands.
+Decide yourself hands the question back with the choice left to the decide runs, who get one more run and must choose.
+In a project that is off, a question to you is listed at once.
 
 ### Agents you drive yourself
 

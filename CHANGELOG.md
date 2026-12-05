@@ -4,6 +4,13 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A decide run answers the questions to you itself while a project is on. It lays out at least three options with
+  what each costs and risks, chooses the one that serves the goals best, records it as a decision that answers the
+  question, and turns it into tasks or a goal that blocks the waiting task; it leaves the question open only when the
+  answer needs what only you have. It runs after a pending review and before planning and tasks, and each question
+  gets two runs. Needs you lists a question to you only once two decide runs left it open, and says so. Answer it with
+  a few words and one more decide run turns the answer into work, or press Decide yourself to hand it back with the
+  choice left to the decide runs, who get one more run and must choose.
 - A tidy run keeps the graph clean when it gets messy: once five items are to tidy, nothing else is due and nothing
   runs, an agent merges findings of one area that say the same into one that keeps their evidence, drops the open
   tasks of a goal that is met or dropped and settles the nodes that current nodes both support and oppose, then rests
