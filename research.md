@@ -724,6 +724,22 @@ Host header. [doi:10.1145/1315245.1315298](https://doi.org/10.1145/1315245.13152
 **Hypha:** the server listens on 127.0.0.1, answers only a Host of 127.0.0.1 or localhost with its port, and wants
 the token drawn at its start.
 
+### Methods for visual understanding of hierarchical system structures (Sugiyama, Tagawa and Toda, 1981)
+
+Lays a directed graph out in layers and orders the nodes of each layer by the barycenter of their neighbours in the
+layer before, which reduces the crossings of the wires. [doi:10.1109/TSMC.1981.4308636](https://doi.org/10.1109/TSMC.1981.4308636)
+
+**Hypha:** the map puts a task one layer below the last task that blocks it and orders each layer by the mean place of
+the tasks that block it, so that fewer wires cross.
+
+### Optimal scheduling for two-processor systems (Coffman and Graham, 1972)
+
+Its layering of a partial order bounds the width of each layer, so that no level holds more tasks than there are
+processors. [doi:10.1007/BF00288685](https://doi.org/10.1007/BF00288685)
+
+**Hypha:** the map bounds the width of a layer by what fits across the view and wraps a wider layer into staggered rows,
+so that a plan with many parallel tasks stays compact.
+
 ## Releases
 
 ### Why software signing (still) matters: trust boundaries in the software supply chain (Kalu and Davis, 2025)
