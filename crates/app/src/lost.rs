@@ -12,6 +12,10 @@ use crate::verbs::conclude::CONCLUDE;
 use crate::{Arguments, Call, Setting};
 
 pub fn release(site: &Site, call: &Call, id: &str, how: &str) -> Result<(), Failure> {
+    write(site, |ledger| free(ledger, site, call, id, how))
+}
+
+fn free(ledger: &mut Ledger<'_>, site: &Site, call: &Call, id: &str, how: &str) -> Result<(), Failure> {
     let arguments = Arguments::default()
         .with("task", id)
         .with("release", true)
@@ -26,7 +30,7 @@ pub fn release(site: &Site, call: &Call, id: &str, how: &str) -> Result<(), Fail
         site,
         delta: None,
     };
-    write(site, |ledger| (CONCLUDE.run)(ledger, &context))?;
+    (CONCLUDE.run)(ledger, &context)?;
     Ok(())
 }
 
@@ -36,26 +40,31 @@ pub fn reclaimed(setting: &Setting, now: i64) -> Result<Vec<String>, Failure> {
     let lost = read(&site, |ledger| ledger.lapsed_runs(before))?;
     let mut told = Vec::new();
     for run in lost {
-        told.push(reclaim(&site, setting, &run.name, now)?);
+        told.extend(reclaim(&site, setting, &run.name, now)?);
     }
     Ok(told)
 }
 
-fn reclaim(site: &Site, setting: &Setting, name: &str, now: i64) -> Result<String, Failure> {
+pub fn reclaim(site: &Site, setting: &Setting, name: &str, now: i64) -> Result<Option<String>, Failure> {
     let worker = Setting {
         agent: Some(name.to_owned()),
         role: None,
         ..setting.clone()
     };
     let call = Call::new(worker, now, 0, Arguments::default());
-    let held = read(site, |ledger| ledger.claims(name))?;
-    let mut freed = Vec::new();
-    for task in held {
-        release(site, &call, &task.id, LOST_HOW)?;
-        freed.push(task.id);
-    }
-    let planning = write(site, |ledger| end(ledger, name, now))?;
-    Ok(said(name, &freed, planning))
+    let before = now.saturating_sub(LOST_AFTER_SECONDS);
+    write(site, |ledger| {
+        if !ledger.lapsed_runs(before)?.iter().any(|run| run.name == name) {
+            return Ok(None);
+        }
+        let mut freed = Vec::new();
+        for task in ledger.claims(name)? {
+            free(ledger, site, &call, &task.id, LOST_HOW)?;
+            freed.push(task.id);
+        }
+        let planning = end(ledger, name, now)?;
+        Ok(Some(said(name, &freed, planning)))
+    })
 }
 
 fn end(ledger: &mut Ledger<'_>, name: &str, now: i64) -> Result<bool, Failure> {

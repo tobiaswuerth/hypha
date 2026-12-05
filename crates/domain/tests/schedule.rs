@@ -1,7 +1,7 @@
 use hypha_domain::planning::{PLAN, Turn};
 use hypha_domain::schedule::{
-    Limits, MOST_HELD, MOST_SILENT, Picture, Tick, holding, holds, names, paused, planning_hold, schedule, silenced,
-    started, still, unstarted, worker,
+    Limits, MOST_HELD, MOST_SILENT, Picture, QuietRuns, Tick, holding, holds, names, paused, planning_hold, schedule,
+    silenced, started, still, unstarted, worker,
 };
 use hypha_domain::states::TaskState;
 use hypha_domain::tidy::TIDY_AT;
@@ -181,7 +181,7 @@ fn a_scheduler_that_waits_says_what_holds_the_open_goals() {
 
 #[test]
 fn a_task_that_is_not_ready_says_what_holds_it() {
-    let said = |state: &TaskState| holds("t-0001", state);
+    let said = |state: &TaskState| holds("t-0001", state, &QuietRuns::new());
     assert_eq!(
         said(&TaskState::Running("a1".to_owned())).as_deref(),
         Some("t-0001 is held by a1")
@@ -219,14 +219,14 @@ fn the_planning_turn_is_named_when_it_holds_the_scheduler_back() {
         seq: 3,
     };
     assert_eq!(
-        planning_hold(&Turn::Busy(lease.clone()), 100).as_deref(),
+        planning_hold(&Turn::Busy(lease.clone()), 100, &QuietRuns::new()).as_deref(),
         Some("planning is held by a1 (10 min left)")
     );
     assert_eq!(
-        planning_hold(&Turn::Idle(lease.clone()), 100).as_deref(),
+        planning_hold(&Turn::Idle(lease.clone()), 100, &QuietRuns::new()).as_deref(),
         Some("planning has nothing new since its last round")
     );
-    assert_eq!(planning_hold(&Turn::Plan(lease), 100), None);
+    assert_eq!(planning_hold(&Turn::Plan(lease), 100, &QuietRuns::new()), None);
 }
 
 #[test]
@@ -250,4 +250,27 @@ fn only_the_first_tasks_are_named_and_the_planning_turn_comes_last() {
         ])
     );
     assert_eq!(holding(list(&["t-1 is later"]), None), list(&["t-1 is later"]));
+}
+
+#[test]
+fn a_task_or_the_planning_turn_held_by_a_run_gone_quiet_says_when_it_is_free_again() {
+    let quiet = QuietRuns::from([("a4".to_owned(), 45)]);
+    assert_eq!(
+        holds("t-gyzr", &TaskState::Running("a4".to_owned()), &quiet).as_deref(),
+        Some("t-gyzr is held by a4, whose run went quiet: free again in about 45 s")
+    );
+    assert_eq!(
+        holds("t-gyzr", &TaskState::Running("a5".to_owned()), &quiet).as_deref(),
+        Some("t-gyzr is held by a5")
+    );
+    let lease = Lease {
+        name: PLAN.to_owned(),
+        owner: "a4".to_owned(),
+        until: 700,
+        seq: 3,
+    };
+    assert_eq!(
+        planning_hold(&Turn::Busy(lease), 100, &quiet).as_deref(),
+        Some("planning is held by a4, whose run went quiet: free again in about 45 s")
+    );
 }

@@ -26,14 +26,15 @@ fn waits(setting: &Setting, ends: &[(&str, &str)]) -> Result<(), Box<dyn Error>>
 }
 
 #[test]
-fn a_scheduler_that_waits_on_a_run_that_is_not_lost_yet_says_who_holds_the_task() -> Result<(), Box<dyn Error>> {
+fn a_scheduler_that_waits_on_a_run_that_is_not_lost_yet_says_who_holds_the_task_and_when_it_is_free()
+-> Result<(), Box<dyn Error>> {
     let setting = project("standing-held")?;
     held(&setting, "a1", "t-0001")?;
     let said = cycled(&setting, LOST_AT - 1, &mut Fleet::default())?;
     assert_eq!(
         said,
         Some(format!(
-            "waits for you: t-0001 is held by a1, planning has nothing new since its last round{TAIL}"
+            "waits for you: t-0001 is held by a1, whose run went quiet: free again in about 1 s, planning has nothing new since its last round{TAIL}"
         ))
     );
     Ok(())
@@ -103,7 +104,9 @@ fn a_scheduler_that_waits_on_a_planner_that_is_not_lost_yet_says_so() -> Result<
     write(&site, |ledger| ledger.take_lease(&taken, NOW))?;
     assert_eq!(
         cycled(&setting, LOST_AT - 1, &mut Fleet::default())?,
-        Some(format!("waits for you: planning is held by a1 (8 min left){TAIL}"))
+        Some(format!(
+            "waits for you: planning is held by a1, whose run went quiet: free again in about 1 s{TAIL}"
+        ))
     );
     Ok(())
 }

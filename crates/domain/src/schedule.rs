@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use crate::ago::lease;
 use crate::planning::Turn;
 use crate::states::TaskState;
@@ -128,10 +130,19 @@ pub fn still(open: usize, holding: &[String]) -> String {
     )
 }
 
+pub type QuietRuns = BTreeMap<String, i64>;
+
+fn held_by(name: &str, quiet: &QuietRuns) -> String {
+    quiet.get(name).map_or_else(
+        || format!("held by {name}"),
+        |seconds| format!("held by {name}, whose run went quiet: free again in about {seconds} s"),
+    )
+}
+
 #[must_use]
-pub fn holds(id: &str, state: &TaskState) -> Option<String> {
+pub fn holds(id: &str, state: &TaskState, quiet: &QuietRuns) -> Option<String> {
     match state {
-        TaskState::Running(name) => Some(format!("{id} is held by {name}")),
+        TaskState::Running(name) => Some(format!("{id} is {}", held_by(name, quiet))),
         TaskState::Waits(ids) => Some(format!("{id} waits on {}", ids.join(" and "))),
         TaskState::Stuck(question) => Some(format!("{id} waits on {question} (a question to you)")),
         TaskState::Planning => Some(format!("{id} waits for a planner to split it")),
@@ -142,8 +153,11 @@ pub fn holds(id: &str, state: &TaskState) -> Option<String> {
 }
 
 #[must_use]
-pub fn planning_hold(turn: &Turn, now: i64) -> Option<String> {
+pub fn planning_hold(turn: &Turn, now: i64, quiet: &QuietRuns) -> Option<String> {
     match turn {
+        Turn::Busy(held) if quiet.contains_key(&held.owner) => {
+            Some(format!("planning is {}", held_by(&held.owner, quiet)))
+        }
         Turn::Busy(held) => Some(format!(
             "planning is held by {} ({})",
             held.owner,
