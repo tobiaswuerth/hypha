@@ -19,7 +19,7 @@ use crate::links::connect;
 use crate::plan::progress;
 use crate::review::{matter, pending};
 use crate::roles::{fillable, filling, role_of};
-use crate::runs::{Process, Watch, begin, finish, unwatched, watch};
+use crate::runs::{Process, Watch, attach, begin, finish, unwatched, watch};
 use crate::table::Context;
 use crate::verbs::conclude::CONCLUDE;
 use crate::verbs::next::NEXT;
@@ -106,6 +106,7 @@ impl Shift<'_> {
             let mut child = process
                 .start(name, assignment.profile.name, &argv, trace)
                 .map_err(unwatched)?;
+            attach(self.worker, name, process.id(&child))?;
             let watched = Watch {
                 setting: self.worker,
                 name,

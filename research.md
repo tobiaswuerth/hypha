@@ -436,6 +436,14 @@ within bounds at an overhead of milliseconds. [doi:10.1145/3744916.3764546](http
 **Hypha:** what must hold is checked by code at the two ends of a run, without a model: before the command starts,
 that the task is claimed for it, and when it ends, whether the task was settled.
 
+### Crash-only software (Candea and Fox, 2003)
+
+A crash-only system has one way to stop, crashing it, and one way to start, recovery, which makes its stops
+predictable and its recovery well exercised. (no DOI) [HotOS IX, 2003](https://www.usenix.org/conference/hotos-ix/crash-only-software)
+
+**Hypha:** an agent's command is ended only one way: Hypha kills it and every process it started, at once, and the
+task's state lives in the store, so nothing depends on how the command would have ended.
+
 ## Roles, and what a run may do
 
 ### TeamBench: evaluating agent coordination under enforced role separation (Kim et al., 2026)

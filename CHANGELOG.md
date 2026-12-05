@@ -4,11 +4,13 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- Stopping an agent ends every process its command started, not only the command itself, and so does a `hypha work`
+  that dies where the system allows it. The view's server reports which processes a run has: `/api/trace` answers
+  `processes`, each with its pid, its parent, its name and the seconds it has run, while the run lives.
 - A name to act under (`HYPHA_AGENT`) is 1 to 32 letters, digits, `-` or `_`, as a name for `hypha work` already
   was: a name with a space, a path or a line break is refused with the fix, so that no name can break an answer.
 - A store that cannot be read says to restore it or move it away and start afresh, and one that cannot be written
   says to check the access, instead of naming the file and SQLite's words alone.
-
 - A run has 5 minutes, or the minutes its role sets (`minutes:` in `.hypha/roles/<name>.md`, or Minutes per run in the
   view). Every answer from Hypha says how much time is left and, once a fifth is left, to end now; when the time is
   up, Hypha ends the command.
@@ -17,7 +19,6 @@ What changed for users, newest first.
   instead of to the next worker.
 - A run whose task another agent took meanwhile settles without error; before, a second run without a result on such
   a task left its job open, and every later run on the task failed the same way.
-
 - An answer to a question is never refused as similar to another node: a second "Yes" to another question is added.
 - The view opens the project you started it in only when the folder is that project or inside it, not when its name
   merely starts like the project's.

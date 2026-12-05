@@ -123,11 +123,14 @@ fn a_trace_is_read_from_where_it_ended() -> Result<(), Box<dyn Error>> {
     };
     assert_eq!(
         read(0)?,
-        json!({ "text": "first\nsecond\n", "next": 13, "more": false })
+        json!({ "text": "first\nsecond\n", "next": 13, "more": false, "processes": [] })
     );
-    assert_eq!(read(6)?, json!({ "text": "second\n", "next": 13, "more": false }));
+    assert_eq!(
+        read(6)?,
+        json!({ "text": "second\n", "next": 13, "more": false, "processes": [] })
+    );
     let none = answer(&respond(&post(TRACE, &json!({ "folder": folder, "run": 9 })), &door))?;
-    assert_eq!(none, json!({ "text": "", "next": 0, "more": false }));
+    assert_eq!(none, json!({ "text": "", "next": 0, "more": false, "processes": [] }));
     Ok(())
 }
 

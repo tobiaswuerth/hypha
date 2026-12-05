@@ -12,6 +12,8 @@ const END: &str = "UPDATE job SET ended_at = :ended_at, ending = :ending, result
 
 const OF: &str = "SELECT * FROM job WHERE node = ?1 ORDER BY n";
 
+const NUMBERED: &str = "SELECT * FROM job WHERE n = ?1";
+
 const SINCE: &str = "SELECT count(*) FROM job WHERE started_at >= ?1";
 
 const RECENT: &str = "SELECT * FROM job ORDER BY n DESC LIMIT ?1";
@@ -44,6 +46,10 @@ impl Ledger<'_> {
 
     pub fn jobs_of(&self, node: &str) -> Result<Vec<Job>, Failure> {
         self.all(OF, [node], job)
+    }
+
+    pub fn numbered_job(&self, n: i64) -> Result<Option<Job>, Failure> {
+        self.one(NUMBERED, [n], job)
     }
 
     pub fn jobs_since(&self, at: i64) -> Result<usize, Failure> {

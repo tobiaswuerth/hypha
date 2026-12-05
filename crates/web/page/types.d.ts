@@ -134,10 +134,18 @@ export interface Roles {
   roles: Role[];
 }
 
+export interface Spawned {
+  pid: number;
+  parent: number;
+  name: string;
+  seconds: number;
+}
+
 export interface Traced {
   text: string;
   next: number;
   more: boolean;
+  processes: Spawned[];
 }
 
 export interface Listed {
