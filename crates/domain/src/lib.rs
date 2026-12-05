@@ -20,6 +20,7 @@ pub mod rules;
 pub mod schedule;
 pub mod statuses;
 pub mod summaries;
+pub mod templates;
 pub mod tidy;
 pub mod values;
 pub mod work;

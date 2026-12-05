@@ -1,0 +1,67 @@
+use std::error::Error;
+
+use hypha_domain::answers::Code;
+use hypha_domain::templates::{Template, templates};
+
+fn template(name: &str, command: &str) -> Template {
+    Template {
+        name: name.to_owned(),
+        command: command.to_owned(),
+    }
+}
+
+#[test]
+fn each_entry_has_a_name_in_brackets_and_a_command_under_it() -> Result<(), Box<dyn Error>> {
+    let text = "# my agents\n\n[fast]\nagent --brief {brief}\n\n[slow]\nagent {file}\n  --model {model}  \n# aside\n";
+    assert_eq!(
+        templates(text)?,
+        [
+            template("fast", "agent --brief {brief}"),
+            template("slow", "agent {file} --model {model}")
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_file_without_entries_offers_none() -> Result<(), Box<dyn Error>> {
+    assert_eq!(templates("")?, Vec::<Template>::new());
+    assert_eq!(templates("# nothing yet\n\n")?, Vec::<Template>::new());
+    Ok(())
+}
+
+#[test]
+fn a_malformed_file_is_refused_with_the_line_and_the_fix() -> Result<(), Box<dyn Error>> {
+    let cases = [
+        (
+            "agent {brief}\n",
+            "templates.txt line 1: a command stands before any [name]: put a line like [mine] above it",
+        ),
+        (
+            "[]\nagent {brief}\n",
+            "templates.txt line 1: [] names no template: write a name between the brackets, like [mine]",
+        ),
+        (
+            "# c\n[a b]\nagent {brief}\n",
+            "templates.txt line 2: \"a b\" cannot name a template: use 1 to 32 letters, digits, - or _",
+        ),
+        (
+            "[a]\n[b]\nx {brief}\n",
+            "templates.txt line 1: [a] has no command: write the command under it, or remove the line",
+        ),
+        (
+            "[a]\n",
+            "templates.txt line 1: [a] has no command: write the command under it, or remove the line",
+        ),
+        (
+            "[a]\nx {brief}\n[a]\ny {brief}\n",
+            "templates.txt line 3: [a] is there twice: rename or remove one",
+        ),
+    ];
+    for (text, said) in cases {
+        let refused = templates(text).err().ok_or("accepted")?;
+        assert_eq!(refused.code, Code::Argument, "{text:?}");
+        assert_eq!(refused.message, said, "{text:?}");
+    }
+    Ok(())
+}

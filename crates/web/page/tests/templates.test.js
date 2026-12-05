@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { choose, field, like, opened, sample, send, shown, TEMPLATES, text } from './fake.js';
+
+const KEPT = { body: { text: 'kept' } };
+
+/** @param {import('happy-dom').Window} window */
+function options(window) {
+  return [...window.document.querySelectorAll('#template option')].map((one) => one.getAttribute('value'));
+}
+
+/** @param {string} command */
+function commanding(command) {
+  return like({ drive: { ...sample.drive, command } });
+}
+
+/**
+ * @param {string} command
+ * @param {Record<string, import('./fake.js').Route>} routes
+ */
+function setup(command, routes = {}) {
+  return opened({ '/api/look': () => ({ body: commanding(command) }), ...routes });
+}
+
+test('Setup offers each template of the file and other', async () => {
+  const page = await setup('');
+  assert.deepEqual(options(page.window), ['alpha', 'beta', 'other']);
+  assert.deepEqual(page.sent('/api/templates'), [{}]);
+});
+
+test('a command that matches no template selects other and shows the field', async () => {
+  const page = await setup('mine {brief}');
+  assert.equal(field(page.window, '#template').value, 'other');
+  assert.equal(field(page.window, '#command').value, 'mine {brief}');
+  assert.equal(shown(page.window, '#command-field'), true);
+  assert.equal(shown(page.window, '#template-command'), false);
+});
+
+test('a command that matches a template selects it and shows the command under it', async () => {
+  const page = await setup(TEMPLATES[1]?.command ?? '');
+  assert.equal(field(page.window, '#template').value, 'beta');
+  assert.equal(shown(page.window, '#command-field'), false);
+  assert.equal(text(page.window, '#template-command'), 'beta -p {brief}');
+});
+
+test('choosing a template fills the command, and Save sends it', async () => {
+  const page = await setup('mine {brief}', { '/api/do': () => KEPT });
+  await choose(page.window, '#template', 'alpha');
+  assert.equal(field(page.window, '#command').value, 'alpha run {brief} --model {model}');
+  assert.equal(shown(page.window, '#command-field'), false);
+  assert.equal(text(page.window, '#template-command'), 'alpha run {brief} --model {model}');
+  await send(page.window, '#driving');
+  const sent = page.sent('/api/do').map((one) => one['arguments']);
+  assert.deepEqual(sent, [{ command: 'alpha run {brief} --model {model}', model: '', agents: 1, runs: 30 }]);
+});
+
+test('choosing other shows the field with the command it holds, to edit by hand', async () => {
+  const page = await setup(TEMPLATES[0]?.command ?? '', { '/api/do': () => KEPT });
+  await choose(page.window, '#template', 'other');
+  assert.equal(shown(page.window, '#command-field'), true);
+  assert.equal(field(page.window, '#command').value, 'alpha run {brief} --model {model}');
+  field(page.window, '#command').value = 'alpha run {brief} --model {model} --fast';
+  await send(page.window, '#driving');
+  const sent = page.sent('/api/do').map((one) => one['arguments']);
+  assert.deepEqual(sent, [{ command: 'alpha run {brief} --model {model} --fast', model: '', agents: 1, runs: 30 }]);
+});
+
+test('a refused file leaves other alone and says what to fix', async () => {
+  const refusal = { status: 422, body: { error: 'templates.txt line 1: fix it', code: 'argument' } };
+  const page = await setup('mine {brief}', { '/api/templates': () => refusal });
+  assert.deepEqual(options(page.window), ['other']);
+  assert.equal(text(page.window, '#notice'), 'templates.txt line 1: fix it');
+  assert.equal(field(page.window, '#command').value, 'mine {brief}');
+});

@@ -5,7 +5,7 @@ use std::fs;
 
 use common::{REGISTRY, answer, door, post, project, text};
 use hypha_testkit::fresh;
-use hypha_web::{DO, FORGET, HELLO, OPEN, ROLE, ROLES, TRACE, respond};
+use hypha_web::{DO, FORGET, HELLO, OPEN, ROLE, ROLES, TEMPLATES, TRACE, respond};
 use serde_json::{Value, json};
 
 fn done(folder: &std::path::Path, verb: &str, arguments: &Value) -> hypha_web::Reply {
@@ -157,5 +157,37 @@ fn the_six_roles_are_listed_kept_and_reset() -> Result<(), Box<dyn Error>> {
         &door,
     ))?;
     assert_eq!(reset.get("edited"), Some(&json!(false)));
+    Ok(())
+}
+
+#[test]
+fn the_templates_are_listed_from_the_file_beside_the_registry() -> Result<(), Box<dyn Error>> {
+    let folder = project("templates")?;
+    let door = door(&folder);
+    let listed = answer(&respond(&post(TEMPLATES, &json!({})), &door))?;
+    let templates = listed
+        .get("templates")
+        .and_then(Value::as_array)
+        .ok_or("no templates")?;
+    assert_eq!(templates.len(), 4);
+    assert!(templates.iter().all(|each| text(each, "/command").contains("{brief}")));
+    fs::write(
+        folder.join("templates.txt"),
+        "[mine]
+agent {brief}
+",
+    )?;
+    let edited = answer(&respond(&post(TEMPLATES, &json!({})), &door))?;
+    assert_eq!(
+        edited,
+        json!({ "templates": [{ "name": "mine", "command": "agent {brief}" }] })
+    );
+    fs::write(
+        folder.join("templates.txt"),
+        "agent {brief}
+",
+    )?;
+    let refused = respond(&post(TEMPLATES, &json!({})), &door);
+    assert_eq!(refused.status, 422);
     Ok(())
 }
