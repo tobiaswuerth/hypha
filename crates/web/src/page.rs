@@ -6,6 +6,7 @@ pub const API: &str = include_str!("../page/api.js");
 pub const ARRANGE: &str = include_str!("../page/arrange.js");
 pub const DIGEST: &str = include_str!("../page/digest.js");
 pub const DOCK: &str = include_str!("../page/dock.js");
+pub const PINNING: &str = include_str!("../page/pinning.js");
 pub const DRAG: &str = include_str!("../page/drag.js");
 pub const DRAW: &str = include_str!("../page/draw.js");
 pub const FIGURES: &str = include_str!("../page/figures.js");
@@ -26,7 +27,7 @@ pub const SHELL: &str = include_str!("../page/shell.css");
 pub const DOCK_STYLE: &str = include_str!("../page/dock.css");
 pub const FLOW_STYLE: &str = include_str!("../page/flow.css");
 pub const ICON: &str = include_str!("../page/icon.svg");
-pub const SCRIPTS: [&str; 21] = [
+pub const SCRIPTS: [&str; 22] = [
     MAIN, APP, ACTS, API, ARRANGE, BOXES, DIGEST, DOCK, DRAG, DRAW, FIGURES, FLOWVIEW, FLOWACTS, FLOWCHART, FRAME,
-    GRAPH, LANES, MAP, PANELS, MODEL, TILES,
+    GRAPH, LANES, MAP, PANELS, PINNING, MODEL, TILES,
 ];

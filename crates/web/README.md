@@ -86,7 +86,7 @@ projects through `app`.
 
 - `index.html` loads `main.js`, which starts `app.js` on the window; `app.js` holds the state and the actions,
   `api.js` the calls, `draw.js` the elements, `frame.js` the areas with their tabs and folds, `drag.js` the moving of panels and the resizing, `arrange.js` the
-  layout kept on the server, `dock.js` the traces, and `model.js` decides from a snapshot what each section shows, and
+  layout kept on the server, `pinning.js` how a trace pane follows its end, `dock.js` the traces, and `model.js` decides from a snapshot what each section shows, and
   `tiles.js` the tree of the layout, without the DOM; `digest.js` turns the lines of a trace into events and the events into
   milestones, also without it.
   `style.css` holds the colors and the basic elements, `shell.css` the layout of the window, `board.css` the map and

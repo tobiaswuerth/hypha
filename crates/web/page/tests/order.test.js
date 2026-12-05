@@ -19,6 +19,7 @@ const ORDER = [
   'flow.js',
   'frame.js',
   'drag.js',
+  'pinning.js',
   'dock.js',
   'api.js',
   'arrange.js',

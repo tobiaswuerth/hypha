@@ -13,7 +13,7 @@ use crate::json::{arguments, pictured, role, stamped, template, traced};
 use crate::layouts::{checked, chosen};
 use crate::page::{
     ACTS, API, APP, ARRANGE, BOARD, BOXES, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, FIGURES, FLOW_STYLE, FLOWACTS,
-    FLOWCHART, FLOWVIEW, FRAME, GRAPH, ICON, INDEX, LANES, MAIN, MAP, MODEL, PANELS, SHELL, STYLE, TILES,
+    FLOWCHART, FLOWVIEW, FRAME, GRAPH, ICON, INDEX, LANES, MAIN, MAP, MODEL, PANELS, PINNING, SHELL, STYLE, TILES,
 };
 
 pub const LOOPBACK: &str = "127.0.0.1";
@@ -55,7 +55,7 @@ pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
 pub const SVG: &str = "image/svg+xml";
-pub const PAGES: [(&str, &str, &str); 28] = [
+pub const PAGES: [(&str, &str, &str); 29] = [
     ("/", HTML, INDEX),
     ("/main.js", SCRIPT, MAIN),
     ("/app.js", SCRIPT, APP),
@@ -77,6 +77,7 @@ pub const PAGES: [(&str, &str, &str); 28] = [
     ("/panels.js", SCRIPT, PANELS),
     ("/digest.js", SCRIPT, DIGEST),
     ("/dock.js", SCRIPT, DOCK),
+    ("/pinning.js", SCRIPT, PINNING),
     ("/model.js", SCRIPT, MODEL),
     ("/style.css", CSS, STYLE),
     ("/shell.css", CSS, SHELL),
