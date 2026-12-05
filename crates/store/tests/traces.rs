@@ -102,6 +102,31 @@ fn a_trace_that_stops_inside_a_character_still_reads_as_text() -> Result<(), Box
 }
 
 #[test]
+fn a_character_cut_off_at_the_end_of_a_read_waits_for_its_rest() -> Result<(), Box<dyn Error>> {
+    let site = create(&fresh!("trace-cut")?)?;
+    let mut trace = open_trace(&site, 1)?;
+    trace.file.write_all(&[b'a', b'b', 0xf0, 0x9f, 0x98])?;
+    let early = read_trace(&site, 1, 0)?;
+    assert_eq!((early.text.as_str(), early.next, early.more), ("ab", 2, false));
+    trace.file.write_all(&[0x80, b'\n'])?;
+    let whole = read_trace(&site, 1, early.next)?;
+    assert_eq!((whole.text.as_str(), whole.next), ("\u{1f600}\n", 7));
+    Ok(())
+}
+
+#[test]
+fn a_long_line_is_cut_between_characters() -> Result<(), Box<dyn Error>> {
+    let site = create(&fresh!("trace-cut-long")?)?;
+    let line = format!("{}\u{20ac}\n", "y".repeat(65_534));
+    open_trace(&site, 1)?.file.write_all(line.as_bytes())?;
+    let first = read_trace(&site, 1, 0)?;
+    assert_eq!((first.next, first.more), (65_534, true));
+    let second = read_trace(&site, 1, first.next)?;
+    assert_eq!(first.text + &second.text, line);
+    Ok(())
+}
+
+#[test]
 fn opening_a_trace_starts_it_anew_and_drops_the_one_that_fell_out_of_the_window() -> Result<(), Box<dyn Error>> {
     let site = create(&fresh!("trace-window")?)?;
     let old = open_trace(&site, 1)?;
