@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- While a project is driven, Hypha adds the task that summarises an area once the area is far behind its summary, and
+  Needs you no longer shows what a role or a rule of Hypha settles itself: stale and long claims, goals whose tasks
+  are all settled, untested hypotheses, areas behind their summary and idle tasks.
 - The target of a goal floats below its plan while the goal is open; once it is met, wires run into it only from the
   done tasks that no other done task follows from.
 
