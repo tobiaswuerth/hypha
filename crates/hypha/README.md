@@ -24,7 +24,13 @@ MCP server, one job or the server of the view and the scheduler, writes the answ
   prints each notice as `hypha serve: <project>: <notice>`. On Windows each `hypha work` starts with a console of its
   own without a window, so that a serve started without a console opens no window per job, and in a job object that
   is killed when the `Fleet` drops it or the serve dies, so that stopping or killing the serve ends every job it
-  started with all their processes.
+  started with all their processes. The `Fleet` also runs goals' checks (`proving`): it starts the command in the
+  project's folder with its output in the check's log, in a job object on Windows, with a console of its own without
+  a window, and in a process group of its own elsewhere, killed when the `Fleet` drops it, and keeps it with its
+  project, its goal and the moment its seconds are up. At every beat it looks at the checks of the project asked
+  about (`ended`): one whose own process ended is done with that exit code, and what it left running is killed; one
+  whose seconds are up is killed with everything it started and answers no exit code; the others go on. `of` names
+  the goals of a project whose check still runs.
 - Keeps the list of projects in the text file `projects` of the folder `HYPHA_HOME`, else of `.config/hypha` in the
   user's home folder (`USERPROFILE` on Windows, `HOME` elsewhere).
 - Works one job with `hypha work <name> [--task <id>] [-- <command>]` through app `work` with `Os`, the process it

@@ -1,11 +1,13 @@
 mod cycles;
+mod proofs;
 mod rounds;
 mod ticks;
 
 use std::error::Error;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use hypha_app::{Arguments, Call, DRIVE, Setting, Starter, perform};
+use hypha_app::{Arguments, Call, Check, Checked, DRIVE, Setting, Starter, UPDATE, perform};
 use hypha_domain::kinds::Kind;
 use hypha_domain::schedule::{Limits, Tick};
 use hypha_domain::values::{Job, Node};
@@ -59,6 +61,15 @@ struct Fleet {
     started: Vec<(Vec<String>, PathBuf)>,
     reaped: usize,
     broken: bool,
+    proved: Vec<(String, PathBuf)>,
+    exit: Option<i32>,
+    says: String,
+    unprovable: bool,
+    unwatchable: bool,
+    limit: u64,
+    meanwhile: Option<Call>,
+    ended: Vec<Checked>,
+    running: Vec<String>,
 }
 
 impl Starter for Fleet {
@@ -72,5 +83,40 @@ impl Starter for Fleet {
 
     fn reap(&mut self) {
         self.reaped += 1;
+    }
+
+    fn prove(&mut self, mut check: Check) -> Result<(), String> {
+        if self.unprovable {
+            return Err("no such program".to_owned());
+        }
+        self.limit = check.seconds;
+        self.proved.push((check.argv.join(" "), check.folder.clone()));
+        check
+            .log
+            .file
+            .write_all(self.says.as_bytes())
+            .map_err(|error| error.to_string())?;
+        let ending = if self.unwatchable {
+            Err("the handle broke".to_owned())
+        } else {
+            Ok(self.exit)
+        };
+        self.ended.push(Checked {
+            goal: check.goal,
+            command: check.command,
+            ending,
+        });
+        if let Some(call) = self.meanwhile.take() {
+            perform(&UPDATE, &call).map_err(|failure| failure.message)?;
+        }
+        Ok(())
+    }
+
+    fn proved(&mut self, _: &Path) -> Vec<Checked> {
+        std::mem::take(&mut self.ended)
+    }
+
+    fn proving(&self, _: &Path) -> Vec<String> {
+        self.running.clone()
     }
 }

@@ -5,6 +5,7 @@ use hypha_domain::fields::{
 use hypha_domain::relations::item;
 use hypha_domain::render::delta::freed;
 use hypha_domain::render::outcomes::{Outcome, freed_from, linked, outcome, was_retracted};
+use hypha_domain::render::proofs::set;
 use hypha_domain::rules::{companions, moved_for, retraction, seize, verification, versioned};
 use hypha_domain::statuses::{Status, Transition, moved, status_of, transition};
 use hypha_domain::values::{Node, Operation};
@@ -12,12 +13,13 @@ use hypha_store::Ledger;
 
 use crate::graph::{known, last_checkpoint, log, recipients};
 use crate::links::{connect, disconnect, mark};
+use crate::proofs::{asked, guarded};
 use crate::table::{Context, Opening, Parameter, Tail, Verb};
 use crate::{Call, HUMAN};
 
 const TEST: &str = "test";
 
-const PARAMETERS: [Parameter; 16] = [
+const PARAMETERS: [Parameter; 17] = [
     Parameter::text("id", "the node's id, like t-9k2q")
         .positional()
         .required(),
@@ -34,6 +36,10 @@ const PARAMETERS: [Parameter; 16] = [
     Parameter::text("criterion", "a new criterion; a hypothesis takes one once"),
     Parameter::text("area", "a new area, a path like topic/subtopic"),
     Parameter::text("to", "a new recipient: an agent's name, human or all"),
+    Parameter::text(
+        "check",
+        "for a goal, set by the human: a new command whose exit code 0 shows it is reached",
+    ),
     Parameter::text(
         TEST,
         "with --status verified: the test that checks the finding, like parse_spans",
@@ -70,10 +76,13 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         .map(|name| status_of(node.kind, name))
         .transpose()?;
     companions(status, given.text("reason"), given.text(TEST))?;
+    guarded(ledger, call, &node, status)?;
+    let check = asked(call, node.kind)?;
     let (edited, fields) = edited(ledger, &node, call)?;
     versioned(&node, given.number("version"), &fields)?;
     let (links, unlinks, reviewed) = (given.list("link"), given.list("unlink"), given.flag("reviewed"));
-    if fields.is_empty() && status.is_none() && links.is_empty() && unlinks.is_empty() && !reviewed {
+    let unchanged = fields.is_empty() && status.is_none() && check.is_none();
+    if unchanged && links.is_empty() && unlinks.is_empty() && !reviewed {
         let message = format!(
             "update {} names nothing to change: pass a field such as --title, or --status, --link, --unlink or \
              --reviewed",
@@ -87,6 +96,10 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         ledger.set_fields(&edited)?;
         log(ledger, call, &node.id, Operation::Edit, names.join(", "))?;
         answer.notes.push(format!("changed {}", names.join(", ")));
+    }
+    if let Some(command) = check {
+        ledger.set_check(&node.id, &command)?;
+        answer.notes.push(set(&command));
     }
     if let Some(to) = status {
         answer.effects.extend(shift(ledger, call, &node, to)?);

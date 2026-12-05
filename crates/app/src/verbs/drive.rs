@@ -1,6 +1,7 @@
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::drive::{
-    AGENTS, COMMAND, Drive, MODEL, MOST_AGENTS, MOST_RUNS, NO, ON, RUNS, SINCE, YES, count, drive, startable, words,
+    AGENTS, CHECK_SECONDS, COMMAND, Drive, MODEL, MOST_AGENTS, MOST_CHECK_SECONDS, MOST_RUNS, NO, ON, RUNS, SINCE, YES,
+    count, drive, startable, words,
 };
 use hypha_domain::planning::PLAN;
 use hypha_domain::profiles::briefed;
@@ -12,8 +13,9 @@ use crate::table::{Context, Opening, Parameter, Tail, Verb};
 
 const START: &str = "start";
 const PAUSE: &str = "pause";
+const SECONDS: &str = "check-seconds";
 
-const PARAMETERS: [Parameter; 6] = [
+const PARAMETERS: [Parameter; 7] = [
     Parameter::number(AGENTS, "how many agents work at once, 1 unless set"),
     Parameter::number(
         RUNS,
@@ -28,6 +30,10 @@ const PARAMETERS: [Parameter; 6] = [
     Parameter::text(
         MODEL,
         "the model for {model} in the command, for a role that names none",
+    ),
+    Parameter::number(
+        SECONDS,
+        "how long the check of a goal may run before Hypha ends it, 120 unless set",
     ),
     Parameter::flag(
         START,
@@ -74,6 +80,10 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     if let Some(model) = given.text(MODEL) {
         model.trim().clone_into(&mut wanted.model);
         ledger.set(MODEL, &wanted.model)?;
+    }
+    if let Some(seconds) = given.number(SECONDS) {
+        wanted.check_seconds = count(SECONDS, seconds, MOST_CHECK_SECONDS)?;
+        ledger.set(CHECK_SECONDS, &wanted.check_seconds.to_string())?;
     }
     if start {
         started(ledger, context, &mut wanted)?;

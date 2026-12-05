@@ -315,6 +315,20 @@ fall from 12.7% to 6.9%. [doi:10.18653/2026.aacl-short.22](https://doi.org/10.18
 **Hypha:** a checkpoint records what is done, what remains, what was decided and what is uncertain, and a conclusion
 needs a finding.
 
+### When may an agent stop? Evidence-carrying termination for tool-using LLMs (Liu, 2026)
+
+An agent may report success only when a deterministic replay rebuilds what it claims: unsupported completions fell
+from 40 of 66 to none, with no loss of supported ones. [doi:10.48550/arXiv.2608.23623](https://doi.org/10.48550/arXiv.2608.23623)
+
+**Hypha:** a goal with a check is met only when Hypha runs the check and it passes; an agent cannot mark it met.
+
+### Loop-back authority in LLM agent teams: a paired experiment on flat and hierarchical coordination (Agachan et al., 2026)
+
+A manager agent that sends work back made reports worse when it could only give feedback, and helps only where it can
+verify the work. [doi:10.48550/arXiv.2609.14767](https://doi.org/10.48550/arXiv.2609.14767)
+
+**Hypha:** what the planner gets back about a goal with a check is what the check said, not another agent's opinion.
+
 ## Handing work over
 
 ### Handoff debt: the rediscovery cost when coding agents take over interrupted tasks (KC and Budathoki, 2026)

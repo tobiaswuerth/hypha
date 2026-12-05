@@ -1,6 +1,7 @@
 mod fleet;
 mod launch;
 mod listing;
+mod proving;
 mod supervise;
 
 use std::env;

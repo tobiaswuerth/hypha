@@ -15,12 +15,12 @@ pub struct Os {
 }
 
 #[cfg(windows)]
-fn contain(command: &mut CommandWrap) {
+pub fn contain(command: &mut CommandWrap) {
     command.wrap(process_wrap::std::JobObject);
 }
 
 #[cfg(unix)]
-fn contain(command: &mut CommandWrap) {
+pub fn contain(command: &mut CommandWrap) {
     command.wrap(process_wrap::std::ProcessGroup::leader());
 }
 

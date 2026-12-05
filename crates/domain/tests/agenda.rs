@@ -1,6 +1,7 @@
 use hypha_domain::ago::MINUTE;
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{PLAN, Turn};
+use hypha_domain::proofs::Proof;
 use hypha_domain::render::agenda::{
     Agenda, Blocked, Left, MOST_PLANNED, NEW_GOAL, Waiting, agenda, holder, how, resting, waits,
 };
@@ -60,10 +61,55 @@ fn empty(turn: Turn, claim: bool) -> Agenda {
         blocked: Vec::new(),
         claims: Vec::new(),
         unfinished: Vec::new(),
+        proofs: Vec::new(),
         ready: 0,
         minutes: 5,
         now: NOW,
     }
+}
+
+#[test]
+fn a_planner_sees_under_each_goal_what_its_check_said_last() {
+    let failing = Proof {
+        seq: 9,
+        at: NOW - 3 * MINUTE,
+        said: "exit 1: budget warns on add FAILED".to_owned(),
+        ..Proof::new("g-1", "python -m unittest")
+    };
+    let view = Agenda {
+        proofs: vec![failing, Proof::new("g-9", "true")],
+        ..empty(Turn::Plan(lease("a")), true)
+    };
+    let text = agenda(&view);
+    assert!(
+        text.contains("\n           check `python -m unittest` failed 3 min ago: exit 1: budget warns on add FAILED\n"),
+        "{text}"
+    );
+    assert!(!text.contains("`true`"), "{text}");
+}
+
+#[test]
+fn a_settled_goal_with_a_check_waits_for_its_check_instead_of_being_marked_by_hand() {
+    let failing = Proof {
+        seq: 9,
+        at: NOW - 3 * MINUTE,
+        said: "exit 1: 2 failed".to_owned(),
+        ..Proof::new("g-1", "cargo test")
+    };
+    let view = Agenda {
+        goals: vec![progress("g-1", "all load", vec![task("t-1", Status::Done)])],
+        proofs: vec![failing],
+        ..empty(Turn::Busy(lease("a")), false)
+    };
+    let text = agenda(&view);
+    assert!(
+        text.contains(
+            "g-1 \"Tables load\" has all its tasks settled: Hypha marks it met once its check passes; check `cargo \
+             test` failed 3 min ago: exit 1: 2 failed\n"
+        ),
+        "{text}"
+    );
+    assert!(!text.contains("--status met"), "{text}");
 }
 
 #[test]

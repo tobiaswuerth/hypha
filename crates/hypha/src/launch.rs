@@ -14,9 +14,17 @@ pub fn this() -> String {
 }
 
 #[cfg(windows)]
+pub fn windowless(command: &mut CommandWrap) {
+    command.wrap(process_wrap::std::CreationFlags(NO_WINDOW));
+}
+
+#[cfg(unix)]
+pub fn windowless(_: &mut CommandWrap) {}
+
+#[cfg(windows)]
 fn owned(command: &mut CommandWrap) {
+    windowless(command);
     command
-        .wrap(process_wrap::std::CreationFlags(NO_WINDOW))
         .wrap(process_wrap::std::JobObject)
         .wrap(process_wrap::std::KillOnDrop);
 }

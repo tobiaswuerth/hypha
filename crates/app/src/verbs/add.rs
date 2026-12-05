@@ -8,6 +8,7 @@ use hypha_domain::kinds::{KIND_NAMES, Kind, kind_of};
 use hypha_domain::profiles::{profile, room};
 use hypha_domain::relations::{Item, Relation, answering, item};
 use hypha_domain::render::outcomes::{Outcome, claimed, linked, new_area, no_area, no_goal, outcome, split, two_tasks};
+use hypha_domain::render::proofs::set;
 use hypha_domain::render::show::unproven;
 use hypha_domain::rules::alike;
 use hypha_domain::statuses::Status;
@@ -17,9 +18,10 @@ use hypha_store::{Filter, Ledger};
 use crate::Call;
 use crate::graph::{create, derived, known, recipients};
 use crate::links::connect;
+use crate::proofs::asked;
 use crate::table::{Context, Opening, Parameter, Tail, Verb};
 
-const PARAMETERS: [Parameter; 16] = [
+const PARAMETERS: [Parameter; 17] = [
     Parameter::choice("kind", "what the node is", &KIND_NAMES)
         .positional()
         .required(),
@@ -38,6 +40,11 @@ const PARAMETERS: [Parameter; 16] = [
     Parameter::text(
         "criterion",
         "how to tell: when a goal is met, a task is done, a hypothesis holds; goals and tasks need one",
+    ),
+    Parameter::text(
+        "check",
+        "for a goal, set by the human: a command whose exit code 0 shows it is reached; Hypha runs it and marks the \
+         goal met once it passes",
     ),
     Parameter::text("to", "who a question or hint is for: an agent's name, human or all"),
     Parameter::text("parent", "the goal or task it is part of, like g-1a2b"),
@@ -102,9 +109,14 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     if draft.kind == Kind::Task {
         leashed(ledger, call)?;
     }
+    let check = asked(call, draft.kind)?;
     let others = others(ledger, &draft.area)?;
     let node = create(ledger, call, &addition.draft, Operation::Add, 0)?;
     let mut answer = Outcome::new("added", node.clone());
+    if let Some(command) = check {
+        ledger.set_check(&node.id, &command)?;
+        answer.notes.push(set(&command));
+    }
     for item in &addition.items {
         answer.effects.extend(connect(ledger, call, &node, item)?);
         answer.links.push(linked(item.relation, &item.id, &item.label));

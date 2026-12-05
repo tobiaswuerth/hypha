@@ -34,6 +34,9 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   (65,536), cut at the last line end unless the chunk is the last, and otherwise never inside a character: the bytes
   of one the command has not finished writing wait for the next read. `Traced` carries the text, the next offset and
   whether more follows. A job without a trace reads as an empty one.
+- `open_proof_log` creates `.hypha/checks/<goal>.log` anew, where a goal's check writes its output each time it runs,
+  and `read_proof_log` reads its last `MOST_PROOF_BYTES` (8,192), from the first whole character on (empty while
+  there is none). The file belongs to the scheduler, which writes it over at every run of the check.
 - `known`, `enlist` and `delist` read and change a registry: a text file with one project folder per line, written
   whole through a sibling file. A folder that resolves to one already listed, spelled another way, is not listed
   again. It belongs to the one that serves several projects and holds nothing about their
@@ -60,6 +63,11 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
 - `LAYOUT` step 5: the column `pid` of `run`, the process id of the run's command, 0 until `hypha work` has started
   it. `attach_run` sets it, `run_pid` reads it for a live run (0 for none), and `start_run` resets it when a run takes
   a name over. Any process that reads the store can find the command of a run by it.
+- `LAYOUT` step 6: the table `proof`, a goal's check: the goal, the command, and of its last run the newest change
+  then (`seq`), the time it started (`at`, 0 before any), whether it passed and what it said. `set_check` sets a
+  goal's command and forgets its last run, `proofs` lists them by goal, `proof` reads one, `begin_proof` records that
+  a run started (the newest change and the time, its outcome cleared), and `end_proof` keeps its outcome, unless the
+  command changed meanwhile, and says whether it did.
 - `write` runs its closure in `BEGIN IMMEDIATE` and commits on `Ok`; an `Err` rolls everything back. `read` runs a
   deferred transaction on a connection that cannot write.
 - `Ledger` reads: a node, nodes by `Filter` (kind, status, area and the areas below it, owner, author, recipient, a

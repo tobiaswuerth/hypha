@@ -9,6 +9,7 @@ pub mod next;
 pub mod orient;
 pub mod outcomes;
 pub mod overview;
+pub mod proofs;
 pub mod review;
 pub mod runs;
 pub mod show;

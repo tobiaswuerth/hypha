@@ -9,6 +9,9 @@ pub const COMMAND: &str = "command";
 pub const MODEL: &str = "model";
 pub const SAID: &str = "said";
 pub const SAID_AT: &str = "said_at";
+pub const CHECK_SECONDS: &str = "check_seconds";
+pub const USUAL_CHECK_SECONDS: usize = 120;
+pub const MOST_CHECK_SECONDS: usize = 3_600;
 pub const YES: &str = "1";
 pub const NO: &str = "0";
 pub const USUAL_AGENTS: usize = 1;
@@ -28,6 +31,7 @@ pub struct Drive {
     pub model: String,
     pub said: String,
     pub said_at: i64,
+    pub check_seconds: usize,
 }
 
 impl Default for Drive {
@@ -41,6 +45,7 @@ impl Default for Drive {
             model: String::new(),
             said: String::new(),
             said_at: 0,
+            check_seconds: USUAL_CHECK_SECONDS,
         }
     }
 }
@@ -61,6 +66,7 @@ pub fn drive(settings: &[(String, String)]) -> Drive {
         model: text(MODEL).to_owned(),
         said: text(SAID).to_owned(),
         said_at: text(SAID_AT).parse().unwrap_or(usual.said_at),
+        check_seconds: text(CHECK_SECONDS).parse().unwrap_or(usual.check_seconds),
     }
 }
 

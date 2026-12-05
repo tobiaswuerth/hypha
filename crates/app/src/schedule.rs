@@ -13,6 +13,7 @@ use hypha_store::{Ledger, delist, find, known, read, write};
 
 use crate::graph::of_kind;
 use crate::plan::plannable;
+use crate::proofs::{Check, Checked, proven};
 use crate::ready::candidates;
 use crate::review::pending;
 use crate::{Arguments, CLI_LEASE_SECONDS, Call, Setting};
@@ -20,6 +21,9 @@ use crate::{Arguments, CLI_LEASE_SECONDS, Call, Setting};
 pub trait Starter {
     fn start(&mut self, argv: &[String], folder: &Path) -> Result<(), String>;
     fn reap(&mut self);
+    fn prove(&mut self, check: Check) -> Result<(), String>;
+    fn proved(&mut self, folder: &Path) -> Vec<Checked>;
+    fn proving(&self, folder: &Path) -> Vec<String>;
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -73,13 +77,19 @@ pub fn cycle<S: Starter>(setting: &Setting, now: i64, hypha: &str, starter: &mut
         workers: driving.agents,
         runs: driving.runs,
     };
+    let seconds = u64::try_from(driving.check_seconds).unwrap_or(u64::MAX);
+    let mut said = proven(setting, now, seconds, starter)?;
     let notice = match tick(setting, now, driving.since, &limits)? {
         Tick::Start(names) => launched(setting, hypha, starter, &names),
-        Tick::Rest => return Ok(None),
+        Tick::Rest if said.is_empty() => return Ok(None),
+        Tick::Rest => String::new(),
         Tick::Still(open) => still(open),
         Tick::Paused => paused(&limits),
         Tick::Silenced => silenced(),
     };
+    said.push(notice);
+    said.retain(|line| !line.is_empty());
+    let notice = said.join("; ");
     noted(setting, &driving, now, &notice)?;
     Ok(Some(notice))
 }
