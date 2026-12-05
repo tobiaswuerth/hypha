@@ -4,6 +4,10 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- While a project is driven, Hypha adds the task that summarises an area once the area is far behind its summary, and
+  Needs you no longer shows what a role or a rule of Hypha settles itself: stale and long claims, goals whose tasks
+  are all settled, untested hypotheses, areas behind their summary and idle tasks.
+
 ## 0.4.0 - 2026-12-05
 
 - A planner places each task it adds where it comes from: `--from` names the findings and tasks that led to it,

@@ -1,8 +1,9 @@
 use std::error::Error;
 
-use hypha_domain::audit::{BEHIND_NODES, Survey, Trouble, audit, lag};
+use hypha_domain::audit::{Survey, Trouble, audit};
 use hypha_domain::kinds::Kind;
 use hypha_domain::statuses::Status;
+use hypha_domain::summaries::{BEHIND_NODES, lag, lagging, summarising};
 use hypha_domain::values::Node;
 
 const NOW: i64 = 200_000;
@@ -107,4 +108,34 @@ fn an_area_with_ten_nodes_past_its_summary_or_without_one_needs_a_summary_unless
         ]
     );
     Ok(())
+}
+
+#[test]
+fn an_area_far_behind_its_summary_and_without_a_summarising_task_needs_one() {
+    let placed = |id: &str, area: &str| Node {
+        area: area.to_owned(),
+        created_seq: id.len().try_into().unwrap_or_default(),
+        ..node(id, Kind::Finding, Status::Stated)
+    };
+    let mut nodes: Vec<Node> = (0..BEHIND_NODES)
+        .map(|at| placed(&format!("f-e{at}"), "eval"))
+        .collect();
+    nodes.push(placed("f-x1", "load"));
+    assert_eq!(lagging(&nodes), ["eval"]);
+    let task = summarising("eval");
+    assert_eq!(
+        (
+            task.kind,
+            task.title.as_str(),
+            task.criterion.as_str(),
+            task.area.as_str(),
+            task.priority
+        ),
+        (Kind::Task, "Summarise eval", "a current summary covers eval", "eval", 3)
+    );
+    nodes.push(Node {
+        status: Status::Open,
+        ..task
+    });
+    assert_eq!(lagging(&nodes), Vec::<String>::new(), "a summarising task is open");
 }
