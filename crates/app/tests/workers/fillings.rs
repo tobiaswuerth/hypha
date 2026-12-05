@@ -14,6 +14,7 @@ fn edit() -> Edit {
         model: "small".to_owned(),
         arguments: "--effort low --verbose".to_owned(),
         actions: "show, find, conclude".to_owned(),
+        minutes: String::new(),
         prompt: "Do the task, then conclude.".to_owned(),
     }
 }

@@ -1,10 +1,12 @@
 use hypha_domain::ago::MINUTE;
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{PLAN, Turn};
-use hypha_domain::render::agenda::{Agenda, Blocked, MOST_PLANNED, NEW_GOAL, Waiting, agenda, holder, resting, waits};
+use hypha_domain::render::agenda::{
+    Agenda, Blocked, Left, MOST_PLANNED, NEW_GOAL, Waiting, agenda, holder, how, resting, waits,
+};
 use hypha_domain::render::orient::Progress;
 use hypha_domain::statuses::Status;
-use hypha_domain::values::{Claim, Lease, Node};
+use hypha_domain::values::{Checkpoint, Claim, Lease, Node};
 
 const NOW: i64 = 100_000;
 
@@ -57,7 +59,9 @@ fn empty(turn: Turn, claim: bool) -> Agenda {
         hypotheses: Vec::new(),
         blocked: Vec::new(),
         claims: Vec::new(),
+        unfinished: Vec::new(),
         ready: 0,
+        minutes: 5,
         now: NOW,
     }
 }
@@ -111,12 +115,11 @@ fn the_planner_gets_goals_questions_hypotheses_blocked_tasks_claims_and_how_to_a
         "BLOCKED    t-5 \"Parse\" waits on t-4, q-1\n",
         "CLAIMS     b on t-4 \"Parse\" · 12 min left\n",
         "ADD        hypha add task \"<title>\" --parent g-1 --criterion \"<how to tell>\"\n",
-        "HOW        a few broad steps for each goal, each with a criterion; whoever claims one and finds it too big \
-         splits it into parts with --parent\n",
     ];
     for part in expected {
         assert!(text.contains(part), "{part} in {text}");
     }
+    assert!(text.ends_with(&format!("HOW        {}\n", how(5))), "{text}");
     assert!(text.starts_with(expected.first().copied().unwrap_or_default()));
 }
 
@@ -199,12 +202,53 @@ fn an_idle_planning_round_names_its_planner_and_what_starts_the_next() {
 
 #[test]
 fn a_planner_with_only_goals_gets_the_goals_and_how_to_add_a_task() {
-    let expected = "nothing ready: you plan what comes next, the planning lease is yours (10 min left)\n\
-                    GOALS      g-1 \"Tables load\" · when: all load · 0 of 1 tasks settled\n\
-                    ADD        hypha add task \"<title>\" --parent g-1 --criterion \"<how to tell>\"\n\
-                    HOW        a few broad steps for each goal, each with a criterion; whoever claims one and finds it \
-                    too big splits it into parts with --parent\n";
+    let expected = format!(
+        "nothing ready: you plan what comes next, the planning lease is yours (10 min left)\n\
+         GOALS      g-1 \"Tables load\" · when: all load · 0 of 1 tasks settled\n\
+         ADD        hypha add task \"<title>\" --parent g-1 --criterion \"<how to tell>\"\n\
+         HOW        {}\n",
+        how(5)
+    );
     assert_eq!(agenda(&empty(Turn::Plan(lease("a")), true)), expected);
+}
+
+#[test]
+fn the_planner_reads_what_is_known_of_each_goal_and_what_unfinished_tasks_left() {
+    let mut known = progress("g-1", "all load", Vec::new());
+    known.goal.body = format!("The importer\nreads ten tables. {}", "x".repeat(700));
+    let note = Checkpoint {
+        task: "t-1".to_owned(),
+        seq: 3,
+        at: NOW,
+        agent: "a".to_owned(),
+        done: String::new(),
+        remaining: "the header row".to_owned(),
+        decisions: String::new(),
+        uncertain: "the run ended before it concluded: a ran out of its 5 min".to_owned(),
+        late: false,
+    };
+    let view = Agenda {
+        goals: vec![known, progress("g-2", "all load", Vec::new())],
+        unfinished: vec![
+            Left {
+                task: task("t-1", Status::Open),
+                note: Some(note),
+            },
+            Left {
+                task: task("t-2", Status::Open),
+                note: None,
+            },
+        ],
+        ..empty(Turn::Plan(lease("a")), true)
+    };
+    let text = agenda(&view);
+    let body = format!("The importer reads ten tables. {}…", "x".repeat(569));
+    let expected = format!(
+        "GOALS      g-1 \"Tables load\" · when: all load · no tasks yet\n           known: {body}\n           g-2 \
+         \"Tables load\" · when: all load · no tasks yet\nUNFINISHED  t-1 \"Parse\" · the header row · the run ended \
+         before it concluded: a ran out of its 5 min\n            t-2 \"Parse\"\n"
+    );
+    assert!(text.contains(&expected), "{text}");
 }
 
 #[test]

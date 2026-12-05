@@ -1,6 +1,7 @@
 use hypha_domain::answers::Code;
 use hypha_domain::profiles::{
-    Filling, PLAN, WORK, allows, barred, filled, named, quoted, role, tools_file, usual, written,
+    Filling, MINUTES, PLAN, RETHINK, REVIEW, WORK, allows, barred, filled, named, quoted, role, room, tools_file,
+    usual, written,
 };
 
 fn words(line: &[&str]) -> Vec<String> {
@@ -23,7 +24,9 @@ fn a_role_without_a_file_is_the_usual_one_of_its_profile() {
     assert_eq!(usual.arguments, "");
     assert_eq!(usual.actions, ["show", "find", "add", "conclude"]);
     assert!(
-        usual.prompt.starts_with("HOW TO WORK\n- Do this one task."),
+        usual
+            .prompt
+            .starts_with("HOW TO WORK\n- Do this one task and nothing beyond it"),
         "{}",
         usual.prompt
     );
@@ -85,15 +88,59 @@ fn a_role_written_and_read_again_is_the_same_role() -> Result<(), String> {
     made.arguments = "--effort low".to_owned();
     let text = written(&made);
     assert!(
-        text.starts_with("model: small\narguments: --effort low\nactions: show, find, add, conclude\n---\n"),
+        text.starts_with(
+            "model: small\narguments: --effort low\nactions: show, find, add, conclude\nminutes: 5\n---\n"
+        ),
         "{text}"
     );
     let back = role(&WORK, Some(&text)).map_err(|failure| failure.message)?;
     assert_eq!(back.model, made.model);
     assert_eq!(back.arguments, made.arguments);
     assert_eq!(back.actions, made.actions);
+    assert_eq!(back.minutes, made.minutes);
     assert_eq!(back.prompt, made.prompt);
     assert!(back.edited);
+    Ok(())
+}
+
+#[test]
+fn a_run_has_five_minutes_unless_the_file_of_its_role_sets_other_minutes() -> Result<(), String> {
+    assert_eq!(MINUTES, 5);
+    assert_eq!(usual(&WORK).minutes, MINUTES);
+    let made = role(&WORK, Some("minutes: 8\n---\nWork.\n")).map_err(|failure| failure.message)?;
+    assert_eq!(made.minutes, 8);
+    assert!(written(&made).contains("\nminutes: 8\n---\n"), "{}", written(&made));
+    let blank = role(&WORK, Some("minutes:\n---\nWork.\n")).map_err(|failure| failure.message)?;
+    assert_eq!(blank.minutes, MINUTES);
+    for wrong in ["0", "121", "five", "-3"] {
+        let refused = role(&WORK, Some(&format!("minutes: {wrong}\n---\nx\n")))
+            .err()
+            .ok_or("accepted wrong minutes")?;
+        assert_eq!(refused.code, Code::Argument, "{wrong}");
+        assert_eq!(
+            refused.message,
+            format!("the file of the work role says minutes: {wrong}: write a whole number from 1 to 120")
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn only_the_roles_that_plan_add_tasks_and_only_a_few_in_one_run() -> Result<(), String> {
+    assert_eq!((PLAN.tasks, RETHINK.tasks, WORK.tasks, REVIEW.tasks), (3, 3, 0, 0));
+    assert_eq!(room(&PLAN, 2), Ok(()));
+    let full = room(&PLAN, 3).err().ok_or("a fourth task was let in")?;
+    assert_eq!(full.code, Code::Refused);
+    assert_eq!(
+        full.message,
+        "this plan run added 3 tasks, the most one run adds: stop here, and the next round plans on from their results"
+    );
+    let worker = room(&WORK, 0).err().ok_or("a worker added a task")?;
+    assert_eq!(
+        worker.message,
+        "a work run adds no tasks: if your task is too big, end with hypha conclude --release --remaining \"<its \
+         parts>\", and the planner splits it"
+    );
     Ok(())
 }
 

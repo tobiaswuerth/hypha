@@ -174,6 +174,7 @@ fn edited(body: &Value) -> Result<Value, Failure> {
         model: text(body, "model").to_owned(),
         arguments: text(body, "arguments").to_owned(),
         actions: text(body, "actions").to_owned(),
+        minutes: text(body, "minutes").to_owned(),
         prompt: text(body, "prompt").to_owned(),
     };
     keep(&folder, &edit).map(|kept| role(&kept))

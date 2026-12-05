@@ -4,7 +4,7 @@ import { all, click, field, opened, ROLES, SHOP, send, shown, tap, text, type } 
 
 /** @typedef {import('./fake.js').Route} Route */
 
-const FIELDS = ['#role-model', '#role-arguments', '#role-actions', '#role-prompt'];
+const FIELDS = ['#role-model', '#role-minutes', '#role-arguments', '#role-actions', '#role-prompt'];
 const NO_ROLES = { status: 422, body: { error: 'no project in /home/me/shop: run hypha init', code: 'missing' } };
 
 /** @type {Route} */
@@ -41,14 +41,20 @@ test('Edit opens a role with what it is told, and Save keeps what was typed', as
   await tap(page.window, '#roles-body li:first-child', 'Edit');
   assert.ok(shown(page.window, '#roling'));
   assert.equal(text(page.window, '#role-title'), 'Role plan: Adds the next steps');
-  assert.deepEqual(typed(page.window), ['', '', 'show, find, add, update', 'HOW TO WORK\n- Plan only\n']);
-  type(page.window, { '#role-model': ' big ', '#role-arguments': '--slow', '#role-prompt': 'HOW TO WORK\n- Think\n' });
+  assert.deepEqual(typed(page.window), ['', '5', '', 'show, find, add, update', 'HOW TO WORK\n- Plan only\n']);
+  type(page.window, {
+    '#role-model': ' big ',
+    '#role-minutes': '3',
+    '#role-arguments': '--slow',
+    '#role-prompt': 'HOW TO WORK\n- Think\n',
+  });
   await send(page.window, '#roling');
   assert.deepEqual(page.sent('/api/role'), [
     {
       folder: SHOP,
       name: 'plan',
       model: 'big',
+      minutes: '3',
       arguments: '--slow',
       actions: 'show, find, add, update',
       prompt: 'HOW TO WORK\n- Think\n',
@@ -63,7 +69,7 @@ test('Edit opens a role with what it is told, and Save keeps what was typed', as
 test('Reset drops what the project changed in a role', async () => {
   const page = await opened({ '/api/role': kept });
   await tap(page.window, '#roles-body li:last-child', 'Edit');
-  assert.deepEqual(typed(page.window).slice(0, 2), ['small', '--fast']);
+  assert.deepEqual(typed(page.window).slice(0, 3), ['small', '8', '--fast']);
   await click(page.window, '#role-reset');
   assert.deepEqual(page.sent('/api/role'), [{ folder: SHOP, name: 'work', reset: true }]);
   assert.deepEqual(all(page.window, '#roles-body li:last-child span'), ['a task is ready', "the project's model"]);

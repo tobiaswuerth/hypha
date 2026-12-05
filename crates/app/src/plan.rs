@@ -2,16 +2,16 @@ use hypha_domain::answers::Failure;
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{PLAN, Turn, fresh, turn};
 use hypha_domain::relations::Relation;
-use hypha_domain::render::agenda::{Agenda, Waiting, agenda};
+use hypha_domain::render::agenda::{Agenda, Left, Waiting, agenda};
 use hypha_domain::render::orient::Progress;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Lease, Node};
-use hypha_domain::work::unplanned;
+use hypha_domain::work::{last_checkpoint, unplanned};
 use hypha_store::Ledger;
 
 use crate::Call;
 use crate::graph::{inward, of_kind, outward};
-use crate::ready::{blocked, others};
+use crate::ready::{blocked, left_unfinished, others};
 
 pub fn due(ledger: &Ledger<'_>, call: &Call) -> Result<bool, Failure> {
     let own = ledger
@@ -36,7 +36,14 @@ pub fn plannable(ledger: &Ledger<'_>, call: &Call, busy: bool) -> Result<bool, F
     Ok(!open.is_empty() && matches!(round(ledger, call)?, Turn::Plan(_)))
 }
 
-pub fn plan(ledger: &mut Ledger<'_>, call: &Call, claim: bool, ready: usize) -> Result<String, Failure> {
+pub struct Wanted {
+    pub claim: bool,
+    pub ready: usize,
+    pub minutes: u32,
+}
+
+pub fn plan(ledger: &mut Ledger<'_>, call: &Call, asked: &Wanted) -> Result<String, Failure> {
+    let Wanted { claim, ready, minutes } = *asked;
     let goals = ledger.nodes(&of_kind(Kind::Goal, None))?;
     let mut open = Vec::new();
     for goal in goals.iter().filter(|goal| goal.status == Status::Open) {
@@ -62,10 +69,24 @@ pub fn plan(ledger: &mut Ledger<'_>, call: &Call, claim: bool, ready: usize) -> 
         hypotheses,
         blocked: blocked(ledger)?,
         claims: ledger.live_claims(call.now)?,
+        unfinished: unfinished(ledger)?,
         ready,
+        minutes,
         now: call.now,
     };
     Ok(agenda(&view))
+}
+
+fn unfinished(ledger: &Ledger<'_>) -> Result<Vec<Left>, Failure> {
+    let mut left = Vec::new();
+    for task in ledger.nodes(&of_kind(Kind::Task, Some(Status::Open)))? {
+        if left_unfinished(ledger, &task.id)? {
+            let notes = ledger.checkpoints(&task.id)?;
+            let note = last_checkpoint(&notes).cloned();
+            left.push(Left { task, note });
+        }
+    }
+    Ok(left)
 }
 
 pub fn idle(ledger: &Ledger<'_>, call: &Call) -> Result<Option<Lease>, Failure> {

@@ -87,6 +87,18 @@ pub fn fruitless(jobs: &[Job], task: &str) -> usize {
 }
 
 #[must_use]
+pub fn unfinished(task: &str, jobs: &[Job], parts: &[Node]) -> bool {
+    let last = jobs
+        .iter()
+        .filter(|job| job.node == task && job.ended_at > 0)
+        .max_by_key(|job| job.n);
+    last.is_some_and(|job| {
+        let fruitless = FRUITLESS.iter().any(|yielded| job.result == yielded.name());
+        fruitless && !parts.iter().any(|part| part.created_at >= job.ended_at)
+    })
+}
+
+#[must_use]
 pub fn told(checkpoints: &[Checkpoint]) -> Vec<&Checkpoint> {
     let mut kept: Vec<&Checkpoint> = checkpoints.iter().filter(|left| !left.late).collect();
     kept.sort_by_key(|left| left.seq);

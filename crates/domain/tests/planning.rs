@@ -45,11 +45,13 @@ fn a_held_lease_is_busy_and_an_expired_one_is_offered_again_only_after_news() {
 }
 
 #[test]
-fn news_are_added_goals_questions_findings_decisions_and_hints() {
+fn news_are_added_goals_questions_findings_decisions_and_hints_and_tasks_handed_back() {
     for entity in ["g-0001", "q-0001", "f-0001", "d-0001"] {
         assert!(fresh(&[change(entity, Operation::Add)]), "{entity}");
     }
     assert!(fresh(&[change("h-0001", Operation::Hint)]));
+    assert!(fresh(&[change("t-0001", Operation::Release)]));
+    assert!(!fresh(&[change("t-0001", Operation::Conclude)]));
     assert!(!fresh(&[change("t-0001", Operation::Add)]));
     assert!(!fresh(&[change("f-0001", Operation::Edit)]));
     assert!(!fresh(&[change("zz", Operation::Add)]));

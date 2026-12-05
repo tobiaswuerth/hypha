@@ -38,7 +38,8 @@ pub fn abandoned(round: &Lease, since: &[Change]) -> bool {
 pub fn fresh(changes: &[Change]) -> bool {
     changes.iter().any(|change| {
         let added = matches!(change.operation, Operation::Add | Operation::Hint);
-        added && Kind::of_id(&change.entity).is_some_and(|kind| PROMPTING.contains(&kind))
+        let prompting = added && Kind::of_id(&change.entity).is_some_and(|kind| PROMPTING.contains(&kind));
+        prompting || change.operation == Operation::Release
     })
 }
 

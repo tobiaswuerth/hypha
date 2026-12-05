@@ -7,7 +7,9 @@ pub const TOOLS: &str = "{mcp}";
 pub const MODEL: &str = "{model}";
 pub const ARGUMENTS: &str = "{arguments}";
 pub const RULE: &str = "---";
-pub const SETTINGS: [&str; 3] = ["model", "arguments", "actions"];
+pub const SETTINGS: [&str; 4] = ["model", "arguments", "actions", "minutes"];
+pub const MINUTES: u32 = 5;
+pub const MOST_MINUTES: u32 = 120;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Profile {
@@ -19,6 +21,7 @@ pub struct Profile {
     pub rules: &'static [&'static str],
     pub endings: &'static [&'static str],
     pub actions: &'static [&'static str],
+    pub tasks: usize,
 }
 
 pub const WORK: Profile = Profile {
@@ -28,12 +31,13 @@ pub const WORK: Profile = Profile {
     doing: "works on",
     heading: "YOUR TASK",
     rules: &[
-        "Do this one task. \"done when\" says how anyone can tell that it is finished.",
-        "Read before you act: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
-         project knows.",
-        "Too big for one sitting? Add each part with hypha add task \"<part>\" --parent <this task> --criterion \"<how \
-         to tell>\", then hand the task back.",
-        "Claim no other task, and leave the planning to the planner.",
+        "Do this one task and nothing beyond it: stop as soon as \"done when\" holds.",
+        "Record what you learn as you go, each as a finding with its evidence: hypha add finding \"<what>\" --refs \
+         <the file, command or address that shows it>. What you have not recorded is lost when your time ends.",
+        "Read only what this task needs: hypha show <id> opens a node named above, hypha find \"<words>\" searches what \
+         the project knows.",
+        "Add no tasks and claim no other: if the task does not fit your time, end with --release and name its parts \
+         in --remaining, and the planner splits it.",
     ],
     endings: &[
         "finished: hypha conclude --finding \"<what you found or changed, in at most 120 characters>\" --refs <a file \
@@ -42,6 +46,7 @@ pub const WORK: Profile = Profile {
          \"<what blocks you>\"",
     ],
     actions: &["show", "find", "add", "conclude"],
+    tasks: 0,
 };
 
 pub const PLAN: Profile = Profile {
@@ -51,17 +56,22 @@ pub const PLAN: Profile = Profile {
     doing: "plans what comes next",
     heading: "WHAT TO PLAN",
     rules: &[
-        "Plan only: add the next steps as tasks, a few broad ones for each goal, each with a criterion.",
-        "A small goal takes one task. Say with --after which task waits for which.",
+        "Plan only: add the next steps as tasks, each with a criterion, and do none of the work yourself.",
+        "A task is one step a worker finishes in a few minutes, as HOW says. Where the way is unknown, make the step \
+         an experiment: what to try, and which result would tell.",
+        "Add only steps that can start now, at most three; say with --after which task waits for which. Later rounds \
+         plan on from what these find.",
+        "An UNFINISHED task did not fit one run: split what remains into parts with --parent <task>, or drop it.",
         "Read before you plan: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
          project knows.",
-        "Claim no task, and do none of the work yourself: Hypha hands the tasks to workers.",
+        "Claim no task: Hypha hands the tasks to workers.",
     ],
     endings: &[
         "planned: stop once the steps are added",
         "cannot plan: hypha add question \"<what only the human can tell>\" --to human",
     ],
     actions: &["show", "find", "add", "update"],
+    tasks: 3,
 };
 
 pub const RETHINK: Profile = Profile {
@@ -75,7 +85,8 @@ pub const RETHINK: Profile = Profile {
          it.",
         "Reached? Mark it: hypha update <goal> --status met.",
         "Not reached? Say what is missing, name at least three different ways to get there that the settled tasks \
-         did not try, and add the most promising ones as tasks, each with a criterion.",
+         did not try, and add the most promising as tasks, at most three, each one step a worker finishes in a few \
+         minutes, with a criterion.",
         "Read before you decide: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
          project knows.",
         "Claim no task, and do none of the work yourself: Hypha hands the tasks to workers.",
@@ -86,6 +97,7 @@ pub const RETHINK: Profile = Profile {
         "cannot tell: hypha add question \"<what only the human can tell>\" --to human",
     ],
     actions: &["show", "find", "add", "update"],
+    tasks: 3,
 };
 
 pub const REVIEW: Profile = Profile {
@@ -103,6 +115,7 @@ pub const REVIEW: Profile = Profile {
     ],
     endings: &["reviewed: stop once every finding above is verified or retracted"],
     actions: &["show", "find", "update"],
+    tasks: 0,
 };
 
 pub const PROFILES: [Profile; 4] = [PLAN, WORK, REVIEW, RETHINK];
@@ -141,6 +154,7 @@ pub struct Role {
     pub model: String,
     pub arguments: String,
     pub actions: Vec<String>,
+    pub minutes: u32,
     pub prompt: String,
     pub edited: bool,
 }
@@ -152,6 +166,7 @@ pub fn usual(profile: &'static Profile) -> Role {
         model: String::new(),
         arguments: String::new(),
         actions: profile.actions.iter().map(|action| (*action).to_owned()).collect(),
+        minutes: MINUTES,
         prompt: format!(
             "HOW TO WORK\n{}\nHOW TO END\nEnd in one of these ways, then stop:\n{}",
             listed(profile.rules),
@@ -181,12 +196,50 @@ pub fn role(profile: &'static Profile, file: Option<&str>) -> Result<Role, Failu
             "model" => value.clone_into(&mut made.model),
             "arguments" => value.clone_into(&mut made.arguments),
             "actions" => made.actions = named(value),
+            "minutes" => made.minutes = minutes(profile, value)?,
             _ => return Err(unknown(profile, line)),
         }
     }
     let prompt: Vec<&str> = lines.iter().skip(rule + 1).copied().collect();
     made.prompt = prompt.join("\n").trim().to_owned() + "\n";
     Ok(made)
+}
+
+pub fn minutes(profile: &Profile, value: &str) -> Result<u32, Failure> {
+    if value.is_empty() {
+        return Ok(MINUTES);
+    }
+    value
+        .parse::<u32>()
+        .ok()
+        .filter(|minutes| (1..=MOST_MINUTES).contains(minutes))
+        .ok_or_else(|| {
+            let message = format!(
+                "the file of the {} role says minutes: {value}: write a whole number from 1 to {MOST_MINUTES}",
+                profile.name
+            );
+            Failure::new(Code::Argument, message)
+        })
+}
+
+pub fn room(profile: &Profile, added: usize) -> Result<(), Failure> {
+    if added < profile.tasks {
+        return Ok(());
+    }
+    let message = if profile.tasks == 0 {
+        format!(
+            "a {} run adds no tasks: if your task is too big, end with hypha conclude --release --remaining \"<its \
+             parts>\", and the planner splits it",
+            profile.name
+        )
+    } else {
+        format!(
+            "this {} run added {} tasks, the most one run adds: stop here, and the next round plans on from their \
+             results",
+            profile.name, profile.tasks
+        )
+    };
+    Err(Failure::new(Code::Refused, message))
 }
 
 #[must_use]
@@ -201,10 +254,11 @@ pub fn named(list: &str) -> Vec<String> {
 #[must_use]
 pub fn written(role: &Role) -> String {
     format!(
-        "model: {}\narguments: {}\nactions: {}\n{RULE}\n{}\n",
+        "model: {}\narguments: {}\nactions: {}\nminutes: {}\n{RULE}\n{}\n",
         role.model.trim(),
         role.arguments.trim(),
         role.actions.join(", "),
+        role.minutes,
         role.prompt.trim()
     )
 }
@@ -228,9 +282,11 @@ pub fn barred(role: &Role, verb: &str) -> Failure {
 pub fn brief(role: &Role, name: &str, matter: &str) -> String {
     format!(
         "You are {name}. Hypha started you for one job on this project, and this brief is all you start with: nothing \
-         from earlier runs carries over. What you record in Hypha is your result; nobody reads your chat. Your actions \
-         in Hypha are {}: call each as the tool of that name where your harness lists Hypha's tools, and as the \
-         command written below where it does not.\n\n{}\n{}\n\n{}",
+         from earlier runs carries over. What you record in Hypha is your result; nobody reads your chat. You have {} \
+         min for this job: then Hypha ends your command and every process it started, and each answer from Hypha says \
+         how much time is left. Your actions in Hypha are {}: call each as the tool of that name where your harness \
+         lists Hypha's tools, and as the command written below where it does not.\n\n{}\n{}\n\n{}",
+        role.minutes,
         role.actions.join(", "),
         role.profile.heading,
         matter.trim_end(),
@@ -319,7 +375,7 @@ pub fn quoted(text: &str) -> String {
 fn unknown(profile: &Profile, line: &str) -> Failure {
     let message = format!(
         "the file of the {} role has the line {line:?} above its {RULE} line, which is no setting: write model:, \
-         arguments: or actions: there, then a line {RULE} and the prompt",
+         arguments:, actions: or minutes: there, then a line {RULE} and the prompt",
         profile.name
     );
     Failure::new(Code::Argument, message)

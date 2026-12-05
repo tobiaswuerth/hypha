@@ -2,6 +2,7 @@ use hypha_domain::answers::{Code, Failure};
 use hypha_domain::fields::caller;
 use hypha_domain::profiles::{allows, barred};
 use hypha_domain::render::delta::recent;
+use hypha_domain::render::runs::clock;
 use hypha_store::{Ledger, Site, busy, create, find, write};
 
 use crate::checks::checked;
@@ -64,10 +65,23 @@ fn run(verb: &Verb, ledger: &mut Ledger<'_>, call: &Call, site: &Site, tailed: b
         delta: delta.as_deref(),
     };
     let answer = (verb.run)(ledger, &context)?;
+    let time = timed(ledger, call, site)?;
     if tailed && !inline {
-        return Ok(answer + &recent(&tail(ledger, call)?));
+        return Ok(answer + &recent(&tail(ledger, call)?) + &time);
     }
-    Ok(answer)
+    Ok(answer + &time)
+}
+
+fn timed(ledger: &Ledger<'_>, call: &Call, site: &Site) -> Result<String, Failure> {
+    let live = match call.setting.role {
+        Some(_) => ledger.live_job(&call.actor)?,
+        None => None,
+    };
+    let Some(job) = live else {
+        return Ok(String::new());
+    };
+    let role = role_of(site, &job.profile)?;
+    Ok(clock(job.started_at, role.minutes, call.now))
 }
 
 fn opened(opening: Opening, call: &Call) -> Result<Site, Failure> {

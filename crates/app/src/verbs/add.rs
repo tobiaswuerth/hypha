@@ -5,6 +5,7 @@ use hypha_domain::fields::{
     DEFAULT_PRIORITY, area, awaited, body, criterion, joined, priority, recipient, refs, tags, title, within,
 };
 use hypha_domain::kinds::{KIND_NAMES, Kind, kind_of};
+use hypha_domain::profiles::{profile, room};
 use hypha_domain::relations::{Item, Relation, answering, item};
 use hypha_domain::render::outcomes::{Outcome, claimed, linked, new_area, no_area, no_goal, outcome, split, two_tasks};
 use hypha_domain::render::show::unproven;
@@ -98,6 +99,9 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         .collect();
     let distinct = given.flag("distinct") || answering(&addition.items);
     let similar = alike(draft.kind, pairs, &targets, distinct)?;
+    if draft.kind == Kind::Task {
+        leashed(ledger, call)?;
+    }
     let others = others(ledger, &draft.area)?;
     let node = create(ledger, call, &addition.draft, Operation::Add, 0)?;
     let mut answer = Outcome::new("added", node.clone());
@@ -118,6 +122,24 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     answer.notes = addition.notes;
     answer.similar = similar;
     Ok(outcome(&answer))
+}
+
+fn leashed(ledger: &Ledger<'_>, call: &Call) -> Result<(), Failure> {
+    let Some(name) = call.setting.role.as_deref() else {
+        return Ok(());
+    };
+    let Some(job) = ledger.live_job(&call.actor)? else {
+        return Ok(());
+    };
+    let added = ledger
+        .nodes(&Filter {
+            kind: Some(Kind::Task),
+            ..Filter::default()
+        })?
+        .iter()
+        .filter(|task| task.author == call.actor && task.created_at >= job.started_at)
+        .count();
+    room(profile(name)?, added)
 }
 
 fn addition(ledger: &Ledger<'_>, call: &Call) -> Result<Addition, Failure> {

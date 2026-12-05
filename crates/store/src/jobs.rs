@@ -18,6 +18,8 @@ const RECENT: &str = "SELECT * FROM job ORDER BY n DESC LIMIT ?1";
 
 const NEWEST: &str = "SELECT coalesce(max(n), 0) FROM job";
 
+const LIVE: &str = "SELECT * FROM job WHERE name = ?1 AND ended_at = 0 ORDER BY n DESC LIMIT 1";
+
 impl Ledger<'_> {
     pub fn start_job(&mut self, job: &Job) -> Result<i64, Failure> {
         let parameters = named_params! {
@@ -51,6 +53,10 @@ impl Ledger<'_> {
 
     pub fn jobs_recent(&self, most: i64) -> Result<Vec<Job>, Failure> {
         self.all(RECENT, [most], job)
+    }
+
+    pub fn live_job(&self, name: &str) -> Result<Option<Job>, Failure> {
+        Ok(self.all(LIVE, [name], job)?.into_iter().next())
     }
 
     pub fn newest_job(&self) -> Result<usize, Failure> {
