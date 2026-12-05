@@ -122,6 +122,30 @@ fn a_review_that_settles_nothing_is_tried_once_more_and_then_left_to_the_human()
 }
 
 #[test]
+fn a_finding_of_two_settled_tasks_gets_two_reviews_in_all() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-two-tasks")?;
+    settled(&setting)?;
+    let other = Node {
+        status: Status::Done,
+        ..Node::new("t-0003", Kind::Task, "Parse cells")
+    };
+    seed(&setting, other, "human")?;
+    write(&find(&setting.directory)?, |ledger| {
+        ledger.set(ON, YES)?;
+        ledger.insert_link(&Link::new("f-0001", Relation::DerivedFrom, "t-0003"))
+    })?;
+    for _ in 0..MOST_REVIEWS {
+        let hand = worker(&setting, Act::Leaves);
+        work(&setting, &order("a"), &hand)?;
+        assert_eq!(hand.role.borrow().as_str(), "review");
+    }
+    let next = worker(&setting, Act::Concludes);
+    work(&setting, &order("a"), &next)?;
+    assert_eq!(next.role.borrow().as_str(), "work");
+    Ok(())
+}
+
+#[test]
 fn a_finding_written_after_the_reviews_began_awaits_a_review_of_its_own() -> Result<(), Box<dyn Error>> {
     let setting = project("job-late")?;
     settled(&setting)?;

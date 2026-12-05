@@ -7,13 +7,15 @@ What changed for users, newest first.
 - A planner places each task it adds where it comes from: `--from` names the findings and tasks that led to it,
   several when several did, or the goal when it follows from nothing done yet, and Hypha refuses a planning run's
   task that names none (a part of a task, `--parent <task>`, follows from that task).
+- A trace shows what an agent got back once: a harness that writes a copy of each result, or of a call's input,
+  next to it no longer doubles the line, and a call's input no longer shows as something the agent said.
 - Needs you scrolls with the rest of the sidebar instead of staying pinned above it.
 - The dock of traces has a Close all button that closes every open trace.
 - Each panel of the sidebar folds and unfolds on a click of its heading, and Hypha remembers which are folded.
 - While a project is driven, its reviewers verify the findings of settled tasks themselves: a finding goes back to a
   reviewer until it is verified or retracted, also when a review ran out of time or left it open, and Needs you asks
-  you to verify one only after two reviews left it open, saying so. A project nobody drives still lists such findings
-  for you.
+  you to verify one only after two reviews left it open, saying so, whichever of its tasks they reviewed. A project
+  nobody drives still lists such findings for you.
 - Whether a task that a run left unfinished still waits for the planner follows the order of events, not the clock:
   a part added, or a planning round begun, in the same second as the run's end counts only when it came after it.
   A store upgrades itself and keeps its jobs.
