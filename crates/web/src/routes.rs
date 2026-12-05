@@ -197,6 +197,7 @@ fn done(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
+        run_end: None,
     };
     let given = arguments(body.get("arguments").unwrap_or(&Value::Null))?;
     let text = perform(verb, &Call::new(setting, now, (door.entropy)(), given))?;

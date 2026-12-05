@@ -327,9 +327,10 @@ pub fn filled(command: &[String], filling: &Filling<'_>) -> Result<Vec<String>, 
 }
 
 #[must_use]
-pub fn tools_file(hypha: &str, name: &str, role: &str) -> String {
+pub fn tools_file(hypha: &str, name: &str, role: &str, run_end: i64) -> String {
     format!(
-        "{{\"mcpServers\":{{\"hypha\":{{\"command\":{},\"args\":[\"mcp\"],\"env\":{{\"HYPHA_AGENT\":{},\"HYPHA_ROLE\":{}}}}}}}}}\n",
+        "{{\"mcpServers\":{{\"hypha\":{{\"command\":{},\"args\":[\"mcp\"],\"env\":{{\"HYPHA_AGENT\":{},\"HYPHA_ROLE\":{},\
+         \"HYPHA_RUN_END\":\"{run_end}\"}}}}}}}}\n",
         quoted(hypha),
         quoted(name),
         quoted(role)

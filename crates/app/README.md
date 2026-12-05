@@ -6,7 +6,7 @@ from or held to.
 ## Inputs & outputs
 
 - In: a `Call`: the `Setting` the binary read once (folder, agent name, the role of the run the agent is in, the
-  interface's claim `lease`), the actor,
+  interface's claim `lease`, the second its run ends at `run_end`), the actor,
   whether it is named, its session, `now`, an `entropy` value and the `Arguments`.
 - Out: the answer as text, or a `Failure` whose message names the fix; the store's writes.
 
@@ -22,6 +22,9 @@ from or held to.
   the parameter takes one), opens or creates the store, and runs the verb in one write transaction. Inside a run with a
   role (`Setting.role`), `admitted` first refuses every verb that is not an agent verb or not among the role's
   actions (code `refused`, naming what the run may call); `outside` refuses `serve` and `work` there.
+- `Setting::lease_until(now)` is when a claim or renewal made by the call lapses (domain `leases`): `lease` seconds on, or
+  for a call in a run the end of the run and its grace. `work` gives its first call, the beats and the `Process` the end
+  of the role's minutes (`start` takes it as `ends`), and `tools_file` carries it to the run's MCP server.
 - The tail: after an `Appended` verb, in the verb's write transaction, it renews the actor's claims of this session,
   records the call, computes the delta, moves the actor's cursor to the newest change it read and acknowledges the
   hints it showed. The delta follows the answer under `SINCE YOUR LAST CALL`. An `Inline` verb (`orient`, `status`)

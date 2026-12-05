@@ -12,7 +12,8 @@ pub const BEAT_MILLISECONDS: u64 = 1_000;
 pub trait Process {
     type Child;
 
-    fn start(&self, name: &str, role: &str, command: &[String], trace: Trace) -> Result<Self::Child, String>;
+    fn start(&self, name: &str, role: &str, ends: i64, command: &[String], trace: Trace)
+    -> Result<Self::Child, String>;
     fn id(&self, child: &Self::Child) -> u32;
     fn poll(&self, child: &mut Self::Child) -> Result<Option<Option<i32>>, String>;
     fn end(&self, child: &mut Self::Child) -> Result<(), String>;
@@ -41,7 +42,7 @@ pub fn begin(setting: &Setting, name: &str, command: &str, now: i64) -> Result<S
 pub fn beat(setting: &Setting, name: &str, now: i64) -> Result<bool, Failure> {
     let site = find(&setting.directory)?;
     let stop = write(&site, |ledger| {
-        ledger.renew(name, 0, now.saturating_add(setting.lease))?;
+        ledger.renew(name, 0, setting.lease_until(now))?;
         if let Some(held) = ledger.lease(PLAN)?.filter(|held| held.owner == name) {
             ledger.take_lease(&extended(&held, now), now)?;
         }

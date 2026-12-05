@@ -105,6 +105,7 @@ fn project(name: &str, agent: Option<&str>) -> Result<Setting, Box<dyn Error>> {
         agent: agent.map(str::to_owned),
         role: None,
         lease: CLI_LEASE_SECONDS,
+        run_end: None,
     };
     perform(&INIT, &call(&setting, Arguments::default()))?;
     Ok(setting)
@@ -120,6 +121,7 @@ fn refused(arguments: Arguments) -> Result<String, Box<dyn Error>> {
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
+        run_end: None,
     };
     let failure = perform(&PROBE, &call(&setting, arguments))
         .err()
@@ -345,6 +347,7 @@ fn a_verb_that_finds_its_project_fails_where_there_is_none() -> Result<(), Box<d
         agent: Some("a".to_owned()),
         role: None,
         lease: CLI_LEASE_SECONDS,
+        run_end: None,
     };
     let failure = perform(&PROBE, &call(&setting, id())).err().ok_or("found a project")?;
     assert_eq!(failure.code, Code::Missing);

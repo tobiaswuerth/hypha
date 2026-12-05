@@ -5,7 +5,7 @@ MCP server, one job or the server of the view and the scheduler, writes the answ
 
 ## Inputs & outputs
 
-- In: the arguments; the working folder; `HYPHA_AGENT`, `HYPHA_ROLE` and `HYPHA_HOME`; the system clock.
+- In: the arguments; the working folder; `HYPHA_AGENT`, `HYPHA_ROLE`, `HYPHA_RUN_END` and `HYPHA_HOME`; the system clock.
 - Out: the answer on stdout with exit code 0, or the error on stderr with exit code 2 when one of Hypha's rules
   refused the command, and 1 otherwise.
 
@@ -20,7 +20,7 @@ MCP server, one job or the server of the view and the scheduler, writes the answ
   `hypha serve: open <address> in your browser; ...` as soon as it listens, and serves it until the page stops it; the
   view calls `now` for every call and `entropy` for its token and for every project it creates. Every `--every`
   seconds it gives app `round` a `Fleet` of its own, which starts `hypha work <name>` for each agent the scheduler
-  wants, in the project's folder and with `HYPHA_AGENT` and `HYPHA_ROLE` removed, and reaps those that ended, and
+  wants, in the project's folder and with `HYPHA_AGENT`, `HYPHA_ROLE` and `HYPHA_RUN_END` removed, and reaps those that ended, and
   prints each notice as `hypha serve: <project>: <notice>`. On Windows each `hypha work` starts with a console of its
   own without a window, so that a serve started without a console opens no window per job, and in a job object that
   is killed when the `Fleet` drops it or the serve dies, so that stopping or killing the serve ends every job it
@@ -36,7 +36,7 @@ MCP server, one job or the server of the view and the scheduler, writes the answ
   lies beside it.
 - Works one job with `hypha work <name> [--task <id>] [-- <command>]` through app `work` with `Os`, the process it
   starts with `std::process` and `process-wrap`, and one entropy value; without a command the project's own is used.
-  The command gets `HYPHA_AGENT` set to the name and `HYPHA_ROLE` to the role of the job, its output goes to
+  The command gets `HYPHA_AGENT` set to the name, `HYPHA_ROLE` to the role of the job and `HYPHA_RUN_END` to the second its minutes end (the tools file of `{tools}` carries all three to `hypha mcp`), its output goes to
   `.hypha/runs/<job number>.log`, `Os` polls it, kills it and every process it started, at once, and reaps them when
   the run is asked to stop, and sleeps `BEAT_MILLISECONDS` between beats. The command starts in a job object on
   Windows and in a process group of its own elsewhere, and is killed when `Os` drops it, so that a `hypha work` that
@@ -45,7 +45,7 @@ MCP server, one job or the server of the view and the scheduler, writes the answ
 - Lists the processes of a run for the view: `listed` reads every process with `sysinfo` and gives app
   `descendants` the list, and `hypha serve` passes it to the view with `now` and `entropy`.
 - `now` is the unix time in seconds; `entropy` hashes the nanoseconds since the epoch with a fresh `RandomState`.
-- Takes an empty `HYPHA_AGENT` or `HYPHA_ROLE` as not set: a command then acts as the human, without a role.
+- Takes an empty `HYPHA_AGENT` or `HYPHA_ROLE` as not set: a command then acts as the human, without a role. An empty `HYPHA_RUN_END` is not set; one that is no positive whole number of seconds is refused with the fix.
 
 ## Notes
 

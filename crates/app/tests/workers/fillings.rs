@@ -48,7 +48,7 @@ fn the_file_of_a_role_shapes_the_prompt_the_arguments_the_model_and_the_tools_of
     assert_eq!(
         hand.tools.borrow().as_str(),
         "{\"mcpServers\":{\"hypha\":{\"command\":\"/bin/hypha\",\"args\":[\"mcp\"],\"env\":{\"HYPHA_AGENT\":\"a\",\
-         \"HYPHA_ROLE\":\"work\"}}}}\n"
+         \"HYPHA_ROLE\":\"work\",\"HYPHA_RUN_END\":\"100300\"}}}}\n"
     );
     let brief = hand.brief.borrow().clone();
     assert!(brief.ends_with("\n\nDo the task, then conclude.\n"), "{brief}");

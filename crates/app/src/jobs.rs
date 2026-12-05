@@ -13,6 +13,7 @@ use hypha_domain::render::jobs::{
     REMAINING, assigned, decided, idle, planned, reviewed, settled, silent, stuck, stuck_title, tidied, traced,
     unfinished, waits,
 };
+use hypha_domain::render::runs::deadline;
 use hypha_domain::render::tidy::matter as tidy_matter;
 use hypha_domain::statuses::Status;
 use hypha_domain::tidy::tidies;
@@ -96,12 +97,12 @@ struct Shift<'a> {
 impl Shift<'_> {
     fn run<P: Process>(&self, process: &P, started: &str) -> Result<String, Failure> {
         let (site, name) = (self.site, self.order.name.as_str());
-        let call = Call::new(
-            self.worker.clone(),
-            process.now(),
-            self.order.entropy,
-            Arguments::default(),
-        );
+        let begun_at = process.now();
+        let claiming = Setting {
+            run_end: Some(deadline(begun_at, role_of(site, WORK.name)?.minutes)),
+            ..self.worker.clone()
+        };
+        let call = Call::new(claiming, begun_at, self.order.entropy, Arguments::default());
         let task = self.order.task.as_deref();
         let (matter, assignment) = write(site, |ledger| assign(ledger, site, &call, task))?;
         let Some(assignment) = assignment else {
@@ -113,12 +114,17 @@ impl Shift<'_> {
                 "{started}{taken}{}",
                 traced(&trace.path.display().to_string())
             ));
+            let ends = deadline(assignment.job.started_at, minutes);
             let mut child = process
-                .start(name, assignment.profile.name, &argv, trace)
+                .start(name, assignment.profile.name, ends, &argv, trace)
                 .map_err(unwatched)?;
             attach(self.worker, name, process.id(&child))?;
+            let running = Setting {
+                run_end: Some(ends),
+                ..self.worker.clone()
+            };
             let watched = Watch {
-                setting: self.worker,
+                setting: &running,
                 name,
                 started_at: assignment.job.started_at,
                 minutes,
@@ -146,7 +152,8 @@ impl Shift<'_> {
         let role = role_of(site, assignment.profile.name)?;
         let text = brief(&role, name, matter);
         let file = keep_brief(site, name, &text)?.display().to_string();
-        let tools = tools_file(&self.order.hypha, name, role.profile.name);
+        let ends = deadline(assignment.job.started_at, role.minutes);
+        let tools = tools_file(&self.order.hypha, name, role.profile.name, ends);
         let tools = keep_tools(site, name, &tools)?.display().to_string();
         let argv = filled(self.command, &filling(&role, self.driving, &text, &file, &tools))?;
         Ok((argv, open_trace(site, assignment.job.n)?, role.minutes))

@@ -4,6 +4,7 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A claim made for a run, and each renewal of it by the run's agent, lasts until the run's end and a minute of grace, not an hour or a quarter of one; claims by hand keep their lease.
 - A trace pane shows what the agent thinks and says as rows of its summary (a burst of thoughts as its newest one), the
   card says what it thinks while that is the newest word, and `thinking` is on in every new pane, in both modes, until you
   switch it off for that pane.
