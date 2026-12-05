@@ -80,6 +80,7 @@ test('the map is drawn once when the drag ends, and the sizes are kept for the p
   await pointer(page.window, BAR, 'pointermove', { x: 653 });
   await frame(page);
   assert.equal(needed(page.window, '#map-body svg'), map);
+  Object.defineProperty(needed(page.window, '#map-body'), 'clientWidth', { value: 1300, configurable: true });
   await pointer(page.window, BAR, 'pointerup', { x: 653 });
   assert.notEqual(needed(page.window, '#map-body svg'), map);
   assert.ok(!page.window.document.body.classList.contains('sizing-row'));

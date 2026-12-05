@@ -36,7 +36,7 @@ test('a task that waits says on the map and in its detail what it waits on, and 
   assert.equal(text(page.window, `${spot('t-z88t')} text.state`), 'waits on t-wy7d');
   await pressed(page.window, 't-z88t');
   assert.equal(text(page.window, '#detail-text .state'), 'waits on t-wy7d');
-  assert.equal(needed(page.window, '#detail-text .state').getAttribute('class'), 'state blocked');
+  assert.equal(needed(page.window, '#detail-text .state').getAttribute('class'), 'state waiting');
   assert.deepEqual(all(page.window, '#detail-text .state .id'), ['t-wy7d']);
   assert.equal(text(page.window, '#detail-text'), 'waits on t-wy7d\nt-z88t shown');
   await click(page.window, '#detail-text .state .id');
@@ -48,12 +48,12 @@ test('a task that waits says on the map and in its detail what it waits on, and 
 test('each state of a task has its label and its colour on the map, and the long ones are cut to one id', async () => {
   /** @type {[TaskState, string, string][]} */
   const cases = [
-    [state('planning'), 'waits for planning', 'blocked'],
-    [state('stuck', { ids: ['q-9k2m'] }), 'stuck on question q-9k2m', 'blocked'],
-    [state('waits', { ids: ['t-1a2b', 'g-3c4d', 'q-5e6f'] }), 'waits on t-1a2b +2', 'blocked'],
-    [state('moot'), 'moot: its goals are over', 'settled'],
+    [state('planning'), 'waits for planning', 'ready'],
+    [state('stuck', { ids: ['q-9k2m'] }), 'stuck on question q-9k2m', 'stuck'],
+    [state('waits', { ids: ['t-1a2b', 'g-3c4d', 'q-5e6f'] }), 'waits on t-1a2b +2', 'waiting'],
+    [state('moot'), 'moot: its goals are over', 'dropped'],
     [state('later'), 'later', 'later'],
-    [state('review', { count: 2 }), 'in review: 2 findings', 'settled'],
+    [state('review', { count: 2 }), 'in review: 2 findings', 'review'],
     [state('ready'), 'ready', 'ready'],
   ];
   const shown = cases.map(async ([named, label, colour]) => {

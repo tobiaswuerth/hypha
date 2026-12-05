@@ -166,7 +166,15 @@ function fake(options = {}) {
   };
   /** @param {string} path */
   const sent = (path) => calls.filter((one) => one.path === path).map((one) => one.body);
-  return { host: /** @type {Host} */ (/** @type {unknown} */ (host)), window, calls, sent, timers, frames, copied };
+  return {
+    host: /** @type {Host} */ (/** @type {unknown} */ (host)),
+    window,
+    calls,
+    sent,
+    timers,
+    frames,
+    copied,
+  };
 }
 
 /**

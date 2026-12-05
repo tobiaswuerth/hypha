@@ -4,6 +4,22 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-05
+
+- The view shows who works where: each live run has one colour and a card in the Agents panel (oldest run first) with its
+  task, its time bar and the minutes left, the newest milestone of its trace and a state icon (working, waiting,
+  blocked, finished or ended without a result); its task on the map and its pane in the dock carry the colour and the
+  icon. A trace pane opens as a summary of milestones (the brief, calls to Hypha, each command with its result, files
+  edited, errors; runs of reads, edits and searches fold into one line) and All gives every line.
+- The colours of the view follow their common meaning, the same on the map, in the lists, on the cards and in the legend:
+  grey for what has not started (ready is no longer green), blue for work in progress, amber for what waits, red for
+  what needs you or failed, purple for what is in review, green only for what is done and verified. The colour of an
+  agent is a stripe, a ring or a border, never the colour of a state.
+- A task that a live run holds no longer shows how long its claim lasts, since the run's own clock ends it first; the
+  claim of an agent that nobody drives reads "reserved for 1 h more" or "reservation ran out 5 min ago".
+- The view is lighter to run: a look repaints only the sections whose content changed, so a lease that renews, or a
+  look that shows nothing new, builds no element; a pane scrolls once per frame and holds at most 200 rows.
+
 ## 0.7.0 - 2026-12-05
 
 - Every panel of the view is a unit you can move: drag its tab onto the middle of another area to join its tabs, onto an

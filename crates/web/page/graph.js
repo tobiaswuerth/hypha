@@ -5,7 +5,8 @@ import { CLOSED, facts, goalOf, lane, stateLabel, stateOf, tone } from './model.
 /** @typedef {import('./types.js').Link} Link */
 /** @typedef {import('./types.js').Place} Place */
 /** @typedef {{ r: number, drop: number }} Size */
-/** @typedef {{ key: string, id: string, shape: string, tone: string, label: string, caption: string, hint: string } & Size} Drawn */
+/** @typedef {{ key: string, id: string, shape: string, tone: string, label: string, caption: string, hint: string, hue: number, badge: '' | 'working' | 'blocked' } & Size} Drawn */
+/** @typedef {import('./model.js').Holder} Holder */
 /** @typedef {Drawn & { x: number, y: number }} Spot */
 /** @typedef {{ from: Spot, to: Spot, tone: string }} Wire */
 /** @typedef {{ spots: Spot[], wires: Wire[], width: number, height: number }} Chart */
@@ -27,6 +28,8 @@ export const NOTE_DROP = 54;
 export const NOTE_LINE = 30;
 export const TARGET_DROP = 80;
 export const MOST_NOTES = 4;
+/** @type {{ hue: number, badge: '' | 'working' | 'blocked' }} */
+export const UNHELD = { hue: -1, badge: '' };
 export const HEAD = 50;
 export const FOOT = 70;
 export const MOST_LABEL_CHARS = 24;
@@ -233,6 +236,7 @@ export function chart(snapshot, goal, places, across) {
       tone: FLOW,
       label: 'Start',
       caption: '',
+      ...UNHELD,
       hint: hinted(['Where the project stands', goal.body === '' ? 'No starting point is written.' : goal.body]),
     },
     [middle, HEAD],
@@ -246,6 +250,7 @@ export function chart(snapshot, goal, places, across) {
       tone: tone(goal.status),
       label: brief(goal.title),
       caption: '',
+      ...UNHELD,
       hint: hinted([`${goal.id} · ${goal.status}`, goal.title, `met when: ${goal.criterion}`]),
     },
     [middle, Number(down.at(-1))],
@@ -271,6 +276,7 @@ export function chart(snapshot, goal, places, across) {
         label: brief(task.title),
         caption: stateLabel(state, 1),
         hint,
+        ...UNHELD,
       };
       return { node: task, spot: spot(drawn, [middle + Number(offset.get(task.id)), Number(down.at(at))]) };
     }),
@@ -279,7 +285,7 @@ export function chart(snapshot, goal, places, across) {
   const between = placed.flatMap((from) =>
     placed
       .filter((to) => blocking.has(pair(from.node.id, to.node.id)))
-      .map((to) => ({ from: from.spot, to: to.spot, tone: CLOSED.includes(from.node.status) ? 'settled' : 'blocked' })),
+      .map((to) => ({ from: from.spot, to: to.spot, tone: CLOSED.includes(from.node.status) ? 'settled' : 'waiting' })),
   );
   const standing = new Map(
     [...placed.map((each) => each.spot), ...hung.map((wire) => wire.to)].map((each) => [each.key, each]),
@@ -308,6 +314,19 @@ export function chart(snapshot, goal, places, across) {
     width: EDGE * HALF + half * HALF,
     height: Math.max(...spots.map((each) => each.y)) + FOOT,
   };
+}
+
+/**
+ * @param {Spot[]} spots
+ * @param {Map<string, Holder>} held
+ * @returns {Spot[]}
+ */
+export function marked(spots, held) {
+  return spots.map((spot) => {
+    const holder = spot.shape === TASK ? held.get(spot.id) : undefined;
+    const hint = holder === undefined ? '' : hinted([spot.hint, `held by ${holder.by}: ${holder.state}`]);
+    return holder === undefined ? spot : { ...spot, hue: holder.hue, badge: holder.state, hint };
+  });
 }
 
 /**
@@ -340,7 +359,19 @@ function noted(owned, anchors, places) {
       const label = node.kind.slice(0, 1).toUpperCase();
       return {
         from: each.spot,
-        to: { ...DOT, key: node.id, id: node.id, shape: NOTE, tone: tone(node.status), x, y, label, caption: '', hint },
+        to: {
+          ...DOT,
+          key: node.id,
+          id: node.id,
+          shape: NOTE,
+          tone: tone(node.status),
+          x,
+          y,
+          label,
+          caption: '',
+          hint,
+          ...UNHELD,
+        },
         tone: NOTE,
       };
     });

@@ -6,9 +6,11 @@
   --text: #1d232b;
   --muted: #66707c;
   --accent: #2f6fde;
-  --ready: #1f8a4c;
+  --ready: #5f6773;
   --working: #2f6fde;
-  --blocked: #c27100;
+  --waiting: #a35f00;
+  --review: #7a3fd0;
+  --done: #1a7a41;
   --settled: #8a929c;
   --trouble: #c0392b;
   --flash: #fff4c2;
@@ -23,9 +25,11 @@
     --text: #e3e7ec;
     --muted: #8f99a5;
     --accent: #6ea1ff;
-    --ready: #4cc27f;
+    --ready: #a3adb8;
     --working: #6ea1ff;
-    --blocked: #f0a03a;
+    --waiting: #f0a03a;
+    --review: #b794f6;
+    --done: #4cc27f;
     --settled: #6f7782;
     --trouble: #ff6b5e;
     --flash: #3b3415;
@@ -242,8 +246,8 @@ form.stacked textarea {
 }
 
 button.go {
-  border-color: var(--ready);
-  color: var(--ready);
+  border-color: var(--accent);
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -266,7 +270,7 @@ progress {
   }
 
   progress.late {
-    accent-color: var(--blocked);
+    accent-color: var(--waiting);
   }
 }
 
@@ -328,11 +332,29 @@ h3 {
 .working {
   color: var(--working);
 }
-.blocked {
-  color: var(--blocked);
+.waiting {
+  color: var(--waiting);
+}
+.stuck {
+  color: var(--trouble);
+}
+.review {
+  color: var(--review);
+}
+.done {
+  color: var(--done);
 }
 .later {
   color: var(--muted);
+}
+.dropped {
+  color: var(--settled);
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+.retracted {
+  color: var(--trouble);
+  opacity: 0.6;
 }
 .state {
   font-weight: 600;

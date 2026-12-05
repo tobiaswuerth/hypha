@@ -210,6 +210,7 @@ export interface Host {
   localStorage: Storage;
   fetch: (path: string, init: RequestInit) => Promise<Answer>;
   setTimeout: (handler: () => void, milliseconds: number) => unknown;
+  requestAnimationFrame: (handler: () => void) => unknown;
   confirm: (message: string) => boolean;
   requestAnimationFrame: (handler: () => void) => unknown;
   navigator: { clipboard: { writeText: (text: string) => Promise<void> } };
@@ -232,14 +233,26 @@ export interface Drag {
   moved: boolean;
 }
 
+export interface Mark {
+  kind: 'brief' | 'hypha' | 'command' | 'edit' | 'read' | 'search' | 'error';
+  what: string;
+  label: string;
+  status: '' | 'passed' | 'failed';
+  body: string;
+  items: string[];
+  ref: string;
+}
+
 export interface Pane {
   run: number;
   auto: boolean;
   next: number;
   raw: boolean;
   thinking: boolean;
+  all: boolean;
   pending: string;
   lines: string[];
+  marks: Mark[];
   unseen: number;
   follows: boolean;
   busy: boolean;
@@ -343,6 +356,7 @@ export interface State {
   asking: string;
   panes: Pane[];
   following: boolean;
+  hues: Record<string, number>;
   sizing: Sizing | null;
   places: Record<string, Place>;
   frame: Frame | null;

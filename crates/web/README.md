@@ -66,7 +66,8 @@ projects through `app`.
 - `index.html` loads `main.js`, which starts `app.js` on the window; `app.js` holds the state and the actions,
   `api.js` the calls, `draw.js` the elements, `frame.js` the areas with their tabs and folds, `drag.js` the moving of panels and the resizing, `arrange.js` the
   layout kept on the server, `dock.js` the traces, and `model.js` decides from a snapshot what each section shows, and
-  `tiles.js` the tree of the layout, without the DOM; `digest.js` turns the lines of a trace into events, also without it.
+  `tiles.js` the tree of the layout, without the DOM; `digest.js` turns the lines of a trace into events and the events into
+  milestones, also without it.
   `style.css` holds the colors and the basic elements, `shell.css` the layout of the window, `board.css` the map and
   the lists, `dock.css` the dock; `icon.svg` marks the tab.
 - The page is a command bar and, under it, panels that tile the window and never scroll as a whole, each with its own
@@ -111,16 +112,47 @@ projects through `app`.
   size and a large one scales down; Tidy clears the places kept for the nodes so that this layout applies again. Each
   task shows its state under its id as a short label (`waits on t-1a2b`, `waits for planning`, `in review: 2
   findings`), in the colour of its state, and the Node tab opens with the same label, whose ids lead on to those nodes.
-- It polls `/api/look` every second while it is visible, redraws only when the project changed and moves the time bars
-  of the runs on each look, counting from the view's clock. It keeps the folders of the projects you opened, the places
+- Each live run has one colour, from a palette of eight that `model.js` hands out in the order the runs start (a run
+  keeps its colour for its life, and a colour that its run left goes to the next run that starts), in `--agent-0` to
+  `--agent-7` of `board.css`, for the light and the dark theme. The Agents panel has a card for each run, oldest first,
+  with a colour stripe, its name and role, its task as a link, a thin bar of its minutes with the minutes left, one
+  line with the newest milestone of its trace and a state icon: a pulsing dot while it works, an hourglass while it
+  waits (it starts or was told to stop), a lock while it is blocked (its task waits on a task that is not settled, or
+  its trace ends in "blocked by"), a check or a cross when it ended (a cross when it left the task as it was). An ended
+  run fades, and stays only while its trace is open, and not once Follow live runs closed that trace. A task that a
+  live run holds is drawn on the map with a ring in its colour and the icon of its run (the colour of a run is only ever a
+  stripe, a ring or a border, never the colour that tells a state), and the panes of the dock stand in the
+  order of the cards, each with the card in one line in its head and its colour on its border. The icons animate
+  `transform` and `opacity` only, not under `prefers-reduced-motion`, and a card or a pane out of view is not rendered
+  (`content-visibility`). A task that a live run holds shows no reservation, since the clock of the run ends it first;
+  the claim of an agent that nobody drives shows `reserved for 1 h more` or `reservation ran out 5 min ago` with its
+  checkpoint.
+- A colour means one thing everywhere (map, labels, tags, cards, runs, legend): grey a task not started (ready, or
+  waiting for planning), blue one that a live run works on, amber one that waits on another node, red one stuck on a
+  question that reached you, a failed run ending and what Needs you lists, purple one in review (done, with findings not
+  verified yet), green only what is done and verified, a met goal and a verified finding; later is light grey and
+  dashed, dropped and moot are faded and struck through, a retracted finding is red and faded. A state also keeps its
+  word or its shape (the label under the id, the dash, the strike, the icon), and the colours hold 3:1 against the panel
+  in the light and the dark theme, 4.5:1 for the text of a label.
+- It polls `/api/look` every second while it is visible and moves the time bars of the runs on each look, counting from
+  the view's clock, in place. It repaints only what changed: the look is signed without the leases and the change
+  counter that move every second, and each section (needs, knowledge, activity, goals, runs, roles, the scheduler, each
+  card, the map, each head of the dock) is built again only when the values it shows differ from the values it showed. It keeps the folders of the projects you opened, the places
   of the nodes of the map and whether to follow live runs in the browser's local storage.
 - A trace opens with Trace on a run, as a pane of the dock (at least 360 px wide, the panes side by side, scrolling
   sideways). Each pane polls `/api/trace` from its own offset, again at once while more follows, and holds back a last
-  line that has no end yet. It shows one line for each event of `digest.js`: a call as its name and its first
-  argument, a result as its first line, a text, a thought, or a line as it is, each once per line: an event that repeats
-  an earlier one of its line, or a text that a call of its line was given, is left out. "as written" shows every line
-  as it is, and a body opens on click. It follows the end while the reader is within 24 px of it and otherwise keeps its
-  place and counts what came as "↓ N new". When `/api/trace` also answers `processes` (`pid`, `parent`, `name`,
+  line that has no end yet. It opens as a summary of milestones, which `digest.js` decides from the events of the lines:
+  the brief, when the trace echoes it as a text of the user; each call to Hypha (`claimed a task`, `added finding: …`,
+  `checkpoint: …`, `concluded: …`, `handed the task back`, `blocked by …`, `dropped the task`), by a tool or by the
+  command line; each command with its result, `passed` or `failed with exit code N`; the files it edited, read or
+  searched, each run of them folded into one line (`edited 4 files: a.rs, b.rs, c.rs, …`, `read 6 files`, `searched 2
+  times`); and each error that belongs to no command. A line opens its whole content on click. All shows one line for
+  each event as before: a call as its name and its first argument, a result as its first line, a text, a thought, or a
+  line as it is, each once per line (an event that repeats an earlier one of its line, or a text that a call of its
+  line was given, is left out); then "as written" shows every line as it is. A pane holds at most 200 rows, appends
+  what comes without drawing the rows before it again, and scrolls once per animation frame for all the lines of a
+  read. It follows the end while the reader is within 24 px of it and otherwise keeps its place and counts what came
+  as "↓ N new". When `/api/trace` also answers `processes` (`pid`, `parent`, `name`,
   `seconds`), the pane lists them as a tree under its head. Close all, in the Traces panel, closes every pane. The toggle Follow live runs in the Agents panel
   keeps a pane open for every live run and closes the panes it opened when their runs end (a pane opened by hand
   stays until closed by hand); turning it off leaves the panes, and the browser remembers it in `hypha.follow`.

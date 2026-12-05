@@ -40,7 +40,7 @@ test('the agents show who plans, who went quiet and whose lease ran out', async 
   const page = await showing(like({ now: later, planner: { owner: 'p', until: later + 600 } }));
   assert.equal(text(page.window, '#agents-body p.small'), 'p plans what comes next, 10 min left');
   assert.deepEqual(all(page.window, '#agents-body .agent.quiet .name'), ['b']);
-  assert.deepEqual(all(page.window, '#agents-body .claim .trouble'), ['lease ran out 1 d ago']);
+  assert.deepEqual(all(page.window, '#agents-body .claim .trouble'), ['reservation ran out 1 d ago']);
 });
 
 test('an agent filters the activity to what it did, until everyone is shown again', async () => {
@@ -67,6 +67,19 @@ test('a change reads when, who and what on one line, and the node it touched on 
   ]);
 });
 
+test('a finding in review is flagged in the colour of review, and any other trouble with it in the colour of trouble', async () => {
+  const seen = like({
+    nodes: sample.nodes.map((one) => (one.id === 'f-z88t' ? { ...one, review: true } : one)),
+    concerns: [{ trouble: 'UNPROVEN', subject: 'f-z88t has no evidence', command: 'hypha show f-z88t' }],
+  });
+  const page = await showing(seen);
+  const flags = [...page.window.document.querySelectorAll('#knowledge-body li')]
+    .filter((row) => row.textContent?.includes('f-z88t'))
+    .flatMap((row) => [...row.querySelectorAll('.tag')])
+    .map((tag) => `${tag.textContent} ${tag.getAttribute('class')}`);
+  assert.deepEqual(flags, ['stated tag ready', 'review tag review', 'unproven tag trouble']);
+});
+
 test('a tab of the knowledge lists its kind, or says there is none yet', async () => {
   const page = await opened();
   await click(page.window, '#knowledge-body .tabs button:nth-child(2)');
@@ -87,16 +100,22 @@ test('an agent that runs shows its job with Trace and Stop, and one asked to sto
     jobs: [{ ...job, startedAt: sample.now - 300 }],
   });
   const page = await showing(seen);
-  assert.deepEqual(all(page.window, '#agents-body .agent .name'), ['a', 'b', 'r']);
-  assert.deepEqual(all(page.window, '#agents-body .run'), [
-    'work t-wy7d 5:00 of 5 min TraceStop',
-    'starts started 1 min ago stopping',
-  ]);
-  const lines = [...page.window.document.querySelectorAll('#agents-body .run')];
+  assert.deepEqual(all(page.window, '#agents-body .agent .name'), ['a', 'r', 'b']);
+  assert.deepEqual(all(page.window, '#agents-body .card .claim'), ['t-wy7d Profile the importer']);
+  assert.deepEqual(all(page.window, '#agents-body .card .clock'), ['5:00 of 5 min \u00b7 out of time']);
+  assert.deepEqual(all(page.window, '#agents-body .card .doing'), ['no milestone yet', 'starts']);
+  assert.deepEqual(all(page.window, '#agents-body .card .top .muted'), ['work', '', 'stopping']);
+  assert.deepEqual(all(page.window, '#agents-body .card .top button'), ['Trace', 'Stop']);
   assert.deepEqual(
-    lines.map((line) => line.getAttribute('title')),
-    ['started 5 min ago', 'started 1 min ago'],
+    [...page.window.document.querySelectorAll('#agents-body .card')].map((card) => card.className),
+    ['agent card hue-0 is-working', 'agent card hue-1 is-waiting'],
   );
-  assert.deepEqual(all(page.window, '#agents-body .run .id'), ['t-wy7d']);
+  assert.deepEqual(
+    [...page.window.document.querySelectorAll('#agents-body .card svg.icon')].map((icon) =>
+      icon.getAttribute('aria-label'),
+    ),
+    ['working', 'waiting'],
+  );
+  assert.deepEqual(all(page.window, '#agents-body .card .id'), ['t-wy7d']);
   assert.deepEqual(all(page.window, '#runs-body li span'), ['#3 a · work', 'running for 5 min']);
 });

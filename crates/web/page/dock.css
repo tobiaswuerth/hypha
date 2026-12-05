@@ -45,7 +45,15 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--line);
+  border-top: 3px solid var(--hue, var(--line));
+  border-left: 1px solid var(--hue, var(--line));
+}
+
+@supports (content-visibility: auto) {
+  .pane {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 240px;
+  }
 }
 
 .pane:first-child {
@@ -55,31 +63,28 @@
 .pane .head {
   flex: none;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
   padding: 4px 8px;
   border-bottom: 1px solid var(--line);
 }
 
-.pane.live .head::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ready);
-  animation: beat 1.2s ease-in-out infinite;
-}
-
-@keyframes beat {
-  50% {
-    opacity: 0.25;
-  }
-}
-
 .pane .head button {
+  flex: none;
   padding: 0 6px;
   font-size: 12px;
+}
+
+.pane .head .task {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pane .head .clock progress + .muted {
+  display: none;
 }
 
 .pane .head .close {
@@ -200,4 +205,56 @@ div.event::before,
 
 .news[hidden] {
   display: none;
+}
+
+/* Milestones: the summary of a pane */
+.event.mark.command {
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.event.mark.error,
+.event.mark.command.failed {
+  color: var(--trouble);
+}
+
+.event.mark.brief > summary::before {
+  content: "»";
+}
+
+.event.mark.hypha > summary::before {
+  content: "◆";
+  color: var(--accent);
+}
+
+.event.mark.command > summary::before {
+  content: "$";
+}
+
+.event.mark.read > summary::before {
+  content: "○";
+}
+
+.event.mark.search > summary::before {
+  content: "?";
+}
+
+.event.mark.edit > summary::before {
+  content: "✎";
+  color: var(--working);
+}
+
+.event.mark.error > summary::before {
+  content: "!";
+  color: var(--trouble);
+}
+
+.event.mark.command.passed > summary::before {
+  color: var(--done);
+}
+
+.event.mark.command.failed > summary::before {
+  color: var(--trouble);
 }
