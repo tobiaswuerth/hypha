@@ -88,8 +88,24 @@ test('a kind reads in its plural', () => {
   assert.deepEqual(['finding', 'hypothesis', 'summary'].map(plural), ['findings', 'hypotheses', 'summaries']);
 });
 
-test('a status reads as settled, holding or in work', () => {
-  assert.deepEqual(['done', 'verified', 'open', 'later'].map(tone), ['settled', 'ready', 'working', 'later']);
+test('a status reads as done, neutral, faded, retracted or later, never as work', () => {
+  assert.deepEqual(['done', 'verified', 'met', 'answered', 'open', 'stated', 'supported', 'later'].map(tone), [
+    'done',
+    'done',
+    'done',
+    'done',
+    'ready',
+    'ready',
+    'ready',
+    'later',
+  ]);
+  assert.deepEqual(['retracted', 'refuted', 'superseded', 'expired', 'dropped'].map(tone), [
+    'retracted',
+    'retracted',
+    'dropped',
+    'dropped',
+    'dropped',
+  ]);
 });
 
 test('a folder is named by its last part', () => {
@@ -278,11 +294,11 @@ test('a task belongs to the goal above it, however deep, and to none past a loop
 
 test('a task stands in the lane its state gives', () => {
   const lanes = ['t-cvzs', 't-wy7d', 't-z88t', 't-tdsh'].map((id) => lane(stateOf(sample, node(sample, id))));
-  assert.deepEqual(lanes, ['settled', 'working', 'blocked', 'ready']);
+  assert.deepEqual(lanes, ['review', 'working', 'waiting', 'ready']);
   const names = ['ready', 'running', 'waits', 'planning', 'stuck', 'moot', 'later', 'review', 'done', 'dropped'];
   assert.deepEqual(
     names.map((name) => lane({ ...NONE, name })),
-    ['ready', 'working', 'blocked', 'blocked', 'blocked', 'settled', 'later', 'settled', 'settled', 'settled'],
+    ['ready', 'working', 'waiting', 'ready', 'stuck', 'dropped', 'later', 'review', 'done', 'dropped'],
   );
   assert.equal(lane({ ...NONE, name: 'unheard-of' }), 'working');
 });

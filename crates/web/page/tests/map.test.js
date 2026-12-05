@@ -40,16 +40,16 @@ test('the map draws the start, the tasks, the target and what the tasks left, ea
     [
       ['spot start flow', 'translate(185 50)'],
       ['spot task working', 'translate(90 154)'],
-      ['spot task settled', 'translate(280 154)'],
-      ['spot task blocked', 'translate(185 258)'],
-      ['spot target working', 'translate(185 362)'],
-      ['spot note working', 'translate(90 208)'],
-      ['spot note working', 'translate(280 208)'],
+      ['spot task review', 'translate(280 154)'],
+      ['spot task waiting', 'translate(185 258)'],
+      ['spot target ready', 'translate(185 362)'],
+      ['spot note ready', 'translate(90 208)'],
+      ['spot note ready', 'translate(280 208)'],
     ],
   );
   assert.deepEqual(frame(page.window), USUAL);
   assert.equal(all(page.window, '#map-body path.wire').length, 5);
-  assert.equal(needed(page.window, '#map-body path.wire.blocked').getAttribute('d'), 'M90 154 L137.5 206 L185 258');
+  assert.equal(needed(page.window, '#map-body path.wire.waiting').getAttribute('d'), 'M90 154 L137.5 206 L185 258');
   assert.equal(
     text(page.window, `${TASK} title`),
     't-wy7d · claimed\nProfile the importer\nrunning: a\na, reserved for 1 h more · import\ndone when: the import benchmark passes',
@@ -62,6 +62,23 @@ test('the map draws the start, the tasks, the target and what the tasks left, ea
   ]);
   assert.equal(all(page.window, `${TASK} rect`).length, 1);
   assert.equal(needed(page.window, '#map-body .spot.target circle').getAttribute('r'), '30');
+});
+
+test('the legend names each state with the colour and the sign the map gives it', async () => {
+  const page = await opened();
+  const keys = [...page.window.document.querySelectorAll('.legend .key')].map((one) => [
+    one.textContent,
+    one.getAttribute('class'),
+  ]);
+  assert.deepEqual(keys, [
+    ['ready', 'key ready'],
+    ['working', 'key working'],
+    ['waiting', 'key waiting'],
+    ['needs you', 'key stuck'],
+    ['in review', 'key review'],
+    ['done', 'key done'],
+    ['later', 'key later'],
+  ]);
 });
 
 test('a click on a node shows it, also on the start, which is its goal', async () => {
@@ -81,7 +98,7 @@ test('a node dragged stays where it is dropped, with its wires, also after the p
   await mouse(page.window, '#map-body svg', 'mousemove', { clientX: 130, clientY: 120 });
   await mouse(page.window, '#map-body svg', 'mousemove', { clientX: 140, clientY: 100 });
   assert.equal(at(page.window, 't-wy7d'), 'translate(130 154)');
-  assert.equal(needed(page.window, '#map-body path.wire.blocked').getAttribute('d'), 'M130 154 L157.5 206 L185 258');
+  assert.equal(needed(page.window, '#map-body path.wire.waiting').getAttribute('d'), 'M130 154 L157.5 206 L185 258');
   assert.equal(at(page.window, 'q-z88t'), 'translate(130 208)');
   assert.deepEqual(frame(page.window), USUAL);
   await mouse(page.window, '#map-body svg', 'mouseup');

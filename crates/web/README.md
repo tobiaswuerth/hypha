@@ -120,12 +120,20 @@ projects through `app`.
   waits (it starts or was told to stop), a lock while it is blocked (its task waits on a task that is not settled, or
   its trace ends in "blocked by"), a check or a cross when it ended (a cross when it left the task as it was). An ended
   run fades, and stays only while its trace is open, and not once Follow live runs closed that trace. A task that a
-  live run holds is drawn on the map in its colour with the icon of its run, and the panes of the dock stand in the
+  live run holds is drawn on the map with a ring in its colour and the icon of its run (the colour of a run is only ever a
+  stripe, a ring or a border, never the colour that tells a state), and the panes of the dock stand in the
   order of the cards, each with the card in one line in its head and its colour on its border. The icons animate
   `transform` and `opacity` only, not under `prefers-reduced-motion`, and a card or a pane out of view is not rendered
   (`content-visibility`). A task that a live run holds shows no reservation, since the clock of the run ends it first;
   the claim of an agent that nobody drives shows `reserved for 1 h more` or `reservation ran out 5 min ago` with its
   checkpoint.
+- A colour means one thing everywhere (map, labels, tags, cards, runs, legend): grey a task not started (ready, or
+  waiting for planning), blue one that a live run works on, amber one that waits on another node, red one stuck on a
+  question that reached you, a failed run ending and what Needs you lists, purple one in review (done, with findings not
+  verified yet), green only what is done and verified, a met goal and a verified finding; later is light grey and
+  dashed, dropped and moot are faded and struck through, a retracted finding is red and faded. A state also keeps its
+  word or its shape (the label under the id, the dash, the strike, the icon), and the colours hold 3:1 against the panel
+  in the light and the dark theme, 4.5:1 for the text of a label.
 - It polls `/api/look` every second while it is visible and moves the time bars of the runs on each look, counting from
   the view's clock, in place. It repaints only what changed: the look is signed without the leases and the change
   counter that move every second, and each section (needs, knowledge, activity, goals, runs, roles, the scheduler, each

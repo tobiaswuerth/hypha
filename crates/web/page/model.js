@@ -13,7 +13,7 @@
 /** @typedef {{ label: string, subject: Piece[], command: string, question: string, handover: string[] }} Need */
 /** @typedef {{ task: Held, lease: string, lapsed: boolean, note: string }} Work */
 /** @typedef {{ name: string, seen: string, quiet: boolean, work: Work[] }} Worker */
-/** @typedef {{ n: number, label: string, node: string, state: string, hint: string }} Shift */
+/** @typedef {{ n: number, label: string, node: string, state: string, hint: string, failed: boolean }} Shift */
 /** @typedef {{ kind: string, label: string, on: boolean }} Tab */
 /** @typedef {{ text: string, value: number, max: number, late: boolean, live: boolean }} Timing */
 /** @typedef {{ pid: number, name: string, seconds: number, depth: number }} Branch */
@@ -50,19 +50,32 @@ export const CLOSED = [
   'acknowledged',
   'answered',
 ];
-export const HELD = ['verified', 'supported', 'current', 'active'];
+/** @type {Record<string, string>} */
+export const TONES = {
+  verified: 'done',
+  met: 'done',
+  done: 'done',
+  answered: 'done',
+  acknowledged: 'done',
+  retracted: 'retracted',
+  refuted: 'retracted',
+  superseded: 'dropped',
+  expired: 'dropped',
+  dropped: 'dropped',
+  later: 'later',
+};
 /** @type {Record<string, string>} */
 export const LANES = {
   ready: 'ready',
   running: 'working',
-  waits: 'blocked',
-  stuck: 'blocked',
-  planning: 'blocked',
-  moot: 'settled',
+  waits: 'waiting',
+  stuck: 'stuck',
+  planning: 'ready',
+  moot: 'dropped',
   later: 'later',
-  review: 'settled',
-  done: 'settled',
-  dropped: 'settled',
+  review: 'review',
+  done: 'done',
+  dropped: 'dropped',
 };
 const TIMES = new Intl.DateTimeFormat([], { hour12: false, hour: 'numeric', minute: 'numeric', second: 'numeric' });
 export const ID = /\b(?:hy|[gtqfdhs])-[0-9a-z]{4}\b/gu;
@@ -122,13 +135,7 @@ export function plural(kind) {
 
 /** @param {string} status */
 export function tone(status) {
-  if (CLOSED.includes(status)) {
-    return 'settled';
-  }
-  if (status === 'later') {
-    return 'later';
-  }
-  return HELD.includes(status) ? 'ready' : 'working';
+  return TONES[status] ?? 'ready';
 }
 
 /** @param {string} path */
@@ -437,7 +444,8 @@ export function shifts(snapshot) {
     const label = `#${job.n} ${job.name} · ${job.role}`;
     const over = finished(job, running.has(job.name));
     const state = over === '' ? `running for ${ago(snapshot.now - job.startedAt)}` : over;
-    return { n: job.n, label, node: job.node, state, hint: job.ending };
+    const failed = job.endedAt === 0 ? !running.has(job.name) : FRUITLESS.includes(job.result);
+    return { n: job.n, label, node: job.node, state, hint: job.ending, failed };
   });
 }
 

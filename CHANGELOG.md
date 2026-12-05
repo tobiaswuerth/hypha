@@ -9,6 +9,10 @@ What changed for users, newest first.
   blocked, finished or ended without a result); its task on the map and its pane in the dock carry the colour and the
   icon. A trace pane opens as a summary of milestones (the brief, calls to Hypha, each command with its result, files
   edited, errors; runs of reads, edits and searches fold into one line) and All gives every line.
+- The colours of the view follow their common meaning, the same on the map, in the lists, on the cards and in the legend:
+  grey for what has not started (ready is no longer green), blue for work in progress, amber for what waits, red for
+  what needs you or failed, purple for what is in review, green only for what is done and verified. The colour of an
+  agent is a stripe, a ring or a border, never the colour of a state.
 - A task that a live run holds no longer shows how long its claim lasts, since the run's own clock ends it first; the
   claim of an agent that nobody drives reads "reserved for 1 h more" or "reservation ran out 5 min ago".
 - The view is lighter to run: a look repaints only the sections whose content changed, so a lease that renews, or a

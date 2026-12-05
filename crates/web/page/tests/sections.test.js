@@ -67,6 +67,19 @@ test('a change reads when, who and what on one line, and the node it touched on 
   ]);
 });
 
+test('a finding in review is flagged in the colour of review, and any other trouble with it in the colour of trouble', async () => {
+  const seen = like({
+    nodes: sample.nodes.map((one) => (one.id === 'f-z88t' ? { ...one, review: true } : one)),
+    concerns: [{ trouble: 'UNPROVEN', subject: 'f-z88t has no evidence', command: 'hypha show f-z88t' }],
+  });
+  const page = await showing(seen);
+  const flags = [...page.window.document.querySelectorAll('#knowledge-body li')]
+    .filter((row) => row.textContent?.includes('f-z88t'))
+    .flatMap((row) => [...row.querySelectorAll('.tag')])
+    .map((tag) => `${tag.textContent} ${tag.getAttribute('class')}`);
+  assert.deepEqual(flags, ['stated tag ready', 'review tag review', 'unproven tag trouble']);
+});
+
 test('a tab of the knowledge lists its kind, or says there is none yet', async () => {
   const page = await opened();
   await click(page.window, '#knowledge-body .tabs button:nth-child(2)');
@@ -95,7 +108,7 @@ test('an agent that runs shows its job with Trace and Stop, and one asked to sto
   assert.deepEqual(all(page.window, '#agents-body .card .top button'), ['Trace', 'Stop']);
   assert.deepEqual(
     [...page.window.document.querySelectorAll('#agents-body .card')].map((card) => card.className),
-    ['agent card hue-0 working', 'agent card hue-1 waiting'],
+    ['agent card hue-0 is-working', 'agent card hue-1 is-waiting'],
   );
   assert.deepEqual(
     [...page.window.document.querySelectorAll('#agents-body .card svg.icon')].map((icon) =>

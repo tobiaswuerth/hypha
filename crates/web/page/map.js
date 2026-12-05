@@ -20,6 +20,7 @@ const PAIR = 2;
 const LEAST_WIDTH = 1100;
 const LEAST_HEIGHT = 440;
 const BADGE = 18;
+const RING = { class: 'ring', x: '-90', y: '-36', width: '180', height: '72', rx: '14' };
 const BADGE_AT = { x: '62', y: '-29' };
 const NO_GOAL =
   'No goal yet: add one under Goals, saying what to reach, how to tell that it is reached and where the project stands, then press Start.';
@@ -157,6 +158,7 @@ function spotted(view, spot) {
   const outline =
     spot.shape === TASK
       ? [
+          ...(spot.hue < 0 ? [] : [shape(document, 'rect', RING)]),
           shape(document, 'rect', { x: '-84', y: '-30', width: '168', height: '60', rx: '9' }),
           shape(document, 'text', { y: '-14', class: 'key' }, spot.id),
           shape(document, 'text', { y: '19', class: 'state' }, spot.caption),

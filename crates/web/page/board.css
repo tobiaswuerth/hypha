@@ -156,8 +156,8 @@ svg.map {
   marker-mid: url("#arrow");
 }
 
-.wire.blocked {
-  stroke: var(--blocked);
+.wire.waiting {
+  stroke: var(--waiting);
 }
 
 .wire.derived {
@@ -217,16 +217,46 @@ marker path {
   color: var(--working);
 }
 
-.spot.blocked {
-  color: var(--blocked);
+.spot.waiting {
+  color: var(--waiting);
+}
+
+.spot.stuck {
+  color: var(--trouble);
+}
+
+.spot.review {
+  color: var(--review);
+}
+
+.spot.done {
+  color: var(--done);
 }
 
 .spot.later {
   color: var(--muted);
 }
 
-.spot.later rect {
+.spot.later rect,
+.spot.later circle {
   stroke-dasharray: 5 3;
+}
+
+.spot.dropped,
+.spot.retracted {
+  opacity: 0.55;
+}
+
+.spot.dropped {
+  color: var(--settled);
+}
+
+.spot.retracted {
+  color: var(--trouble);
+}
+
+.spot.dropped text {
+  text-decoration: line-through;
 }
 
 .spot.target circle {
@@ -260,28 +290,56 @@ marker path {
   content: "■ ";
 }
 
+.legend .key.ready::before {
+  content: "○ ";
+}
+
+.legend .key.working::before {
+  content: "● ";
+}
+
+.legend .key.waiting::before {
+  content: "◔ ";
+}
+
+.legend .key.stuck::before {
+  content: "! ";
+}
+
+.legend .key.review::before {
+  content: "◐ ";
+}
+
+.legend .key.done::before {
+  content: "✓ ";
+}
+
+.legend .key.later::before {
+  content: "◌ ";
+}
+
 /* Agents: one colour for each live run, its card, its state icon and its mark on the map */
 :root {
-  --agent-0: #0f766e;
+  --agent-0: #0e7490;
   --agent-1: #be185d;
-  --agent-2: #6d28d9;
-  --agent-3: #a16207;
-  --agent-4: #0369a1;
-  --agent-5: #4d7c0f;
-  --agent-6: #c2410c;
-  --agent-7: #475569;
+  --agent-2: #65740d;
+  --agent-3: #8b5a2b;
+  --agent-4: #0f766e;
+  --agent-5: #4338ca;
+  --agent-6: #b4452c;
+  --agent-7: #86198f;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --agent-0: #2dd4bf;
+    --agent-0: #22d3ee;
     --agent-1: #f472b6;
-    --agent-2: #a78bfa;
-    --agent-3: #facc15;
-    --agent-4: #38bdf8;
-    --agent-5: #a3e635;
-    --agent-6: #fb923c;
-    --agent-7: #94a3b8;
+    --agent-2: #c6dd5a;
+    --agent-3: #d6a672;
+    --agent-4: #5eead4;
+    --agent-5: #818cf8;
+    --agent-6: #f08a76;
+    --agent-7: #e879f9;
   }
 }
 
@@ -380,16 +438,16 @@ marker path {
   pointer-events: none;
 }
 .icon.working {
-  color: var(--hue, var(--working));
+  color: var(--working);
 }
 .icon.waiting {
   color: var(--muted);
 }
 .icon.blocked {
-  color: var(--blocked);
+  color: var(--waiting);
 }
 .icon.done {
-  color: var(--ready);
+  color: var(--done);
 }
 .icon.failed {
   color: var(--trouble);
@@ -437,13 +495,10 @@ marker path {
   }
 }
 
-.spot.held > rect {
+.spot .ring {
+  fill: none;
   stroke: var(--hue);
-  stroke-width: 4;
-}
-.spot.held .icon.working,
-.spot.held .icon.blocked {
-  color: var(--hue);
+  stroke-width: 3;
 }
 
 #roles-body li,

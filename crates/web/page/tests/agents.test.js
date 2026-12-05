@@ -65,9 +65,9 @@ test('each live run is a card in the order the runs started, with its colour, it
   const page = await watching(having([C, A, B]), FOLLOWING);
   assert.deepEqual(all(page.window, '#agents-body .card .name'), ['a', 'b', 'c']);
   assert.deepEqual(classes(page.window, '#agents-body .card'), [
-    'agent card hue-0 working',
-    'agent card hue-1 working',
-    'agent card hue-2 working',
+    'agent card hue-0 is-working',
+    'agent card hue-1 is-working',
+    'agent card hue-2 is-working',
   ]);
   assert.deepEqual(all(page.window, '#agents-body .card .claim'), [
     't-wy7d Profile the importer',
@@ -142,15 +142,15 @@ test('a pane opened out of order is put where its card stands', async () => {
 test('a run keeps its colour for its life, and the colour of an ended run goes to the next run that starts', async () => {
   const page = await watching(having([A, B]));
   assert.deepEqual(classes(page.window, '#agents-body .card'), [
-    'agent card hue-0 working',
-    'agent card hue-1 working',
+    'agent card hue-0 is-working',
+    'agent card hue-1 is-working',
   ]);
   await page.look(having([B]));
-  assert.deepEqual(classes(page.window, '#agents-body .card'), ['agent card hue-1 working']);
+  assert.deepEqual(classes(page.window, '#agents-body .card'), ['agent card hue-1 is-working']);
   await page.look(having([B, C]));
   assert.deepEqual(classes(page.window, '#agents-body .card'), [
-    'agent card hue-1 working',
-    'agent card hue-0 working',
+    'agent card hue-1 is-working',
+    'agent card hue-0 is-working',
   ]);
 });
 
@@ -166,8 +166,8 @@ test('an agent that waits or is blocked has its own icon on its card, on its pan
   assert.deepEqual(icons('#agents-body .card'), ['icon blocked', 'icon waiting']);
   assert.deepEqual(icons('#panes .head'), ['icon blocked', 'icon waiting']);
   assert.deepEqual(classes(page.window, '#agents-body .card'), [
-    'agent card hue-0 blocked',
-    'agent card hue-1 waiting',
+    'agent card hue-0 is-blocked',
+    'agent card hue-1 is-waiting',
   ]);
   assert.deepEqual(
     icons('#map-body .spot').sort((one, other) => String(one).localeCompare(String(other))),
@@ -183,6 +183,11 @@ test('a task that a live run holds is drawn in its colour with its icon, and the
   assert.equal(one?.getAttribute('data-key'), 't-wy7d');
   assert.equal(one?.getAttribute('class'), 'spot task working held hue-0');
   assert.equal(one?.querySelector('svg.icon')?.getAttribute('class'), 'icon working');
+  assert.deepEqual(
+    [...(one?.querySelectorAll('rect') ?? [])].map((each) => each.getAttribute('class')),
+    ['ring', null],
+  );
+  assert.equal(page.window.document.querySelectorAll('#map-body .spot:not(.held) rect.ring').length, 0);
   assert.match(one?.querySelector('title')?.textContent ?? '', HELD);
   assert.equal(page.window.document.querySelectorAll('#map-body .spot svg.icon').length, 1);
   const quiet = await watching(like({}));
@@ -201,8 +206,8 @@ test('a run that ended fades and stays while its trace is open, and goes when fo
   await tap(by.window, '#agents-body .card:nth-child(2)', 'Trace');
   await by.look(like({ runs: [A.run], jobs: [A.job, { ...B.job, endedAt: NOW - 10, result: 'concluded' }] }));
   assert.deepEqual(classes(by.window, '#agents-body .card'), [
-    'agent card hue-0 working',
-    'agent card hue-1 done over',
+    'agent card hue-0 is-working',
+    'agent card hue-1 is-done over',
   ]);
   assert.deepEqual(
     [...by.window.document.querySelectorAll('#agents-body .card:nth-child(2) svg.icon')].map((one) =>
@@ -219,8 +224,9 @@ test('a run that ended without a result is a cross, and one that left no job in 
   const lost = like({ runs: [], jobs: [{ ...DONE, result: 'silent' }] });
   const page = await watching(lost);
   await tap(page.window, '#runs-body li', 'Trace');
-  assert.deepEqual(classes(page.window, '#agents-body .card'), ['agent card hue-0 failed over']);
+  assert.deepEqual(classes(page.window, '#agents-body .card'), ['agent card hue-0 is-failed over']);
   assert.equal(page.window.document.querySelectorAll('#panes .head svg.icon.failed').length, 1);
+  assert.deepEqual(all(page.window, '#runs-body .stuck'), ['silent after 5 min']);
   const none = await watching(like({}));
   assert.deepEqual(all(none.window, '#agents-body .card'), []);
 });

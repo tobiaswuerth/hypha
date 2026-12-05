@@ -252,7 +252,7 @@ div.event::before,
 }
 
 .event.mark.command.passed > summary::before {
-  color: var(--ready);
+  color: var(--done);
 }
 
 .event.mark.command.failed > summary::before {

@@ -430,7 +430,7 @@ function shelved(view, shown) {
       idButton(view, row.node.id),
       el(document, 'span', { class: `tag ${tone(row.node.status)}` }, row.node.status),
       el(document, 'span', {}, row.node.title),
-      row.flags.map((flag) => el(document, 'span', { class: 'tag trouble' }, flag)),
+      row.flags.map((flag) => el(document, 'span', { class: flag === 'review' ? 'tag review' : 'tag trouble' }, flag)),
       el(document, 'span', { class: 'muted small' }, row.node.author),
     ),
   );

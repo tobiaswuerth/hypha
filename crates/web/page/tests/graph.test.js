@@ -50,11 +50,11 @@ test('the chart runs from the start over the tasks to the target, with what the 
     [
       ['start:g-z88t', 'start', 'flow', 185, 50, 'Start'],
       ['t-wy7d', 'task', 'working', 90, 154, 'Profile the importer'],
-      ['t-cvzs', 'task', 'settled', 280, 154, 'Write the benchmark'],
-      ['t-z88t', 'task', 'blocked', 185, 258, 'Batch the inserts'],
-      ['g-z88t', 'target', 'working', 185, 362, 'Cut the import time bel…'],
-      ['q-z88t', 'note', 'working', 90, 208, 'Q'],
-      ['f-z88t', 'note', 'working', 280, 208, 'F'],
+      ['t-cvzs', 'task', 'review', 280, 154, 'Write the benchmark'],
+      ['t-z88t', 'task', 'waiting', 185, 258, 'Batch the inserts'],
+      ['g-z88t', 'target', 'ready', 185, 362, 'Cut the import time bel…'],
+      ['q-z88t', 'note', 'ready', 90, 208, 'Q'],
+      ['f-z88t', 'note', 'ready', 280, 208, 'F'],
     ],
   );
   assert.deepEqual(
@@ -62,7 +62,7 @@ test('the chart runs from the start over the tasks to the target, with what the 
     [
       'start:g-z88t > t-wy7d flow',
       'start:g-z88t > t-cvzs flow',
-      't-wy7d > t-z88t blocked',
+      't-wy7d > t-z88t waiting',
       't-wy7d > q-z88t note',
       't-cvzs > f-z88t note',
     ],
@@ -118,9 +118,9 @@ test('a node that was moved stays where it was put, and a settled task frees the
   };
   const made = chart(settled, node(settled, 'g-z88t'), places, ACROSS);
   const at = new Map(made.spots.map((spot) => [spot.key, [spot.x, spot.y, spot.tone]]));
-  assert.deepEqual(at.get('t-wy7d'), [10, 20, 'settled']);
-  assert.deepEqual(at.get('q-z88t'), [10, 74, 'working']);
-  assert.deepEqual(at.get('f-z88t'), [7, 8, 'working']);
+  assert.deepEqual(at.get('t-wy7d'), [10, 20, 'done']);
+  assert.deepEqual(at.get('q-z88t'), [10, 74, 'ready']);
+  assert.deepEqual(at.get('f-z88t'), [7, 8, 'ready']);
   assert.deepEqual(at.get('d-z88t'), [185, 312, 'ready']);
   assert.deepEqual(at.get('t-z88t'), [185, 258, 'ready']);
   assert.ok(

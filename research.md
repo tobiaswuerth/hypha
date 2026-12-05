@@ -755,6 +755,15 @@ nothing. [doi:10.1145/317456.317459](https://doi.org/10.1145/317456.317459)
 **Hypha:** each agent shows its time as a bar of its role's minutes with the minutes left, a pulse stands on the card
 and the pane of a run that is at work, and the page looks again every second.
 
+### Color–concept associations: a cross-occupational and cross-cultural study and comparison (Color Research & Application, 2014)
+
+Steel workers and managers in China, like Hong Kong, Yunnan and US groups before them, tied green to "go" and "safe" and
+red to "stop" and "danger". [doi:10.1002/col.21832](https://doi.org/10.1002/col.21832)
+
+**Hypha:** green marks only what is done and verified, red what needs you or failed, grey what has not started, blue
+what a live run works on, amber what waits, purple what is in review, the same on the map, in the lists, on the cards
+and in the legend, each with a shape or a word as well.
+
 ### "The diagram is like guardrails": structuring GenAI-assisted hypotheses exploration with an interactive shared representation (Ding et al., 2025)
 
 In a study with 22 people, a node-link diagram shared with the AI gave an overview, structured the work and made it

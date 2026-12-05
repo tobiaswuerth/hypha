@@ -285,7 +285,7 @@ export function chart(snapshot, goal, places, across) {
   const between = placed.flatMap((from) =>
     placed
       .filter((to) => blocking.has(pair(from.node.id, to.node.id)))
-      .map((to) => ({ from: from.spot, to: to.spot, tone: CLOSED.includes(from.node.status) ? 'settled' : 'blocked' })),
+      .map((to) => ({ from: from.spot, to: to.spot, tone: CLOSED.includes(from.node.status) ? 'settled' : 'waiting' })),
   );
   const standing = new Map(
     [...placed.map((each) => each.spot), ...hung.map((wire) => wire.to)].map((each) => [each.key, each]),

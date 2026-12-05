@@ -67,11 +67,11 @@ function drawDrive(view, seen) {
   element(document, 'start').hidden = told.on;
   element(document, 'pause').hidden = !told.on;
   const said = told.said === '' ? null : el(document, 'p', { class: 'small muted said' }, told.said);
-  const tag = el(document, 'span', { class: told.on ? 'tag ready' : 'tag settled' }, told.state);
+  const tag = el(document, 'span', { class: told.on ? 'tag working' : 'tag settled' }, told.state);
   section(view, 'drive', told, () => [el(document, 'p', {}, tag, ` ${told.line}`), said]);
   const pill = element(document, 'drive-state');
   pill.textContent = told.state;
-  pill.className = told.on ? 'tag ready' : 'tag settled';
+  pill.className = told.on ? 'tag working' : 'tag settled';
   pill.title = told.line;
   element(document, 'spent').textContent = told.spent;
   if (!state.folded) {
@@ -157,7 +157,7 @@ function ran(view, found) {
       { title: shift.hint },
       el(document, 'span', { class: 'small' }, shift.label),
       linked(view, pieces(shift.node)),
-      el(document, 'span', { class: 'muted small' }, shift.state),
+      el(document, 'span', { class: shift.failed ? 'stuck small' : 'muted small' }, shift.state),
       traceButton(view, shift.n),
     ),
   );
@@ -260,7 +260,7 @@ function drawCard(view, seen, one) {
     one.node === '' ? null : el(document, 'div', { class: 'claim' }, idButton(view, one.node), ` ${one.title}`);
   const time = one.n === 0 ? null : el(document, 'div', { class: 'meter' }, clockOf(view, seen, one.n));
   const said = el(document, 'div', { class: 'doing small', 'data-run': String(one.n) }, doing(pane, one));
-  const mood = `agent card hue-${one.hue} ${one.state}${one.live ? '' : ' over'}`;
+  const mood = `agent card hue-${one.hue} is-${one.state}${one.live ? '' : ' over'}`;
   return el(document, 'div', { class: mood }, top, task, time, said);
 }
 

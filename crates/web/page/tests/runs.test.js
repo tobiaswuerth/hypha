@@ -31,12 +31,28 @@ test('a run reads as running, as how it ended, or as ended without a word', () =
       { ...job, n: 7, endedAt: 0 },
       { ...job, n: 6, name: 'a6', role: 'plan', node: '', endedAt: 0 },
       { ...job, n: 5, name: 'a5', endedAt: NOW - 60, ending: 'a5 ended with exit code 0', result: 'concluded' },
+      { ...job, n: 4, name: 'a4', endedAt: NOW - 30, ending: 'a4 ended with exit code 1', result: 'silent' },
     ],
   });
   assert.deepEqual(shifts(seen), [
-    { n: 7, label: '#7 a7 · work', node: 't-wy7d', state: 'running for 2 min', hint: '' },
-    { n: 6, label: '#6 a6 · plan', node: '', state: 'ended without a word', hint: '' },
-    { n: 5, label: '#5 a5 · work', node: 't-wy7d', state: 'concluded after 1 min', hint: 'a5 ended with exit code 0' },
+    { n: 7, label: '#7 a7 · work', node: 't-wy7d', state: 'running for 2 min', hint: '', failed: false },
+    { n: 6, label: '#6 a6 · plan', node: '', state: 'ended without a word', hint: '', failed: true },
+    {
+      n: 5,
+      label: '#5 a5 · work',
+      node: 't-wy7d',
+      state: 'concluded after 1 min',
+      hint: 'a5 ended with exit code 0',
+      failed: false,
+    },
+    {
+      n: 4,
+      label: '#4 a4 · work',
+      node: 't-wy7d',
+      state: 'silent after 1 min',
+      hint: 'a4 ended with exit code 1',
+      failed: true,
+    },
   ]);
 });
 
