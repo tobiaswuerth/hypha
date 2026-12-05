@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { KEPT, LEAST_HEIGHT, NUDGE } from '../dock.js';
-import { all, click, like, mouse, needed, opened, press, sample, settle, shown, tap, text } from './fake.js';
+import { all, click, frame, like, needed, opened, press, sample, settle, shown, tap, text } from './fake.js';
 
 /** @typedef {import('./fake.js').Route} Route */
 /** @typedef {import('happy-dom').Window} Window */
@@ -52,7 +51,7 @@ test('a pane follows the end of what a run writes while the reader is at the end
   await open(page.window);
   const list = measured(page.window, '#events-3', { scrollHeight: 1000, clientHeight: 200, scrollTop: 790 });
   await page.timers[0]?.();
-  await page.frame();
+  await frame(page);
   assert.equal(list.scrollTop, 1000);
   assert.ok(!shown(page.window, '#news-3'));
 });
@@ -63,7 +62,7 @@ test('a pane that follows its end keeps following when its strip takes room from
   measured(page.window, '#events-3', { scrollHeight: 1000, clientHeight: 200, scrollTop: 800 });
   const list = measured(page.window, '#events-3', { clientHeight: 150 });
   await page.timers[0]?.();
-  await page.frame();
+  await frame(page);
   assert.equal(list.scrollTop, 1000);
   assert.ok(!shown(page.window, '#news-3'));
 });
@@ -98,7 +97,7 @@ test('a reader who scrolls back to the end follows again and loses the count', a
   await scrolling(page.window);
   assert.ok(!shown(page.window, '#news-3'));
   await page.timers[1]?.();
-  await page.frame();
+  await frame(page);
   assert.equal(list.scrollTop, 1000);
 });
 
@@ -187,58 +186,6 @@ test('a pane shows no strip until a read tells its processes', async () => {
   const page = await running();
   await open(page.window);
   assert.ok(!shown(page.window, '#strip-3'));
-});
-
-test('the dock grows and shrinks with its handle, within the window, and keeps its height for the next visit', async () => {
-  const page = await running();
-  await open(page.window);
-  const dock = measured(page.window, '#dock', { offsetHeight: 400 });
-  await mouse(page.window, '#dock', 'mousemove', { clientY: 450 });
-  assert.equal(dock.style.height, '');
-  await mouse(page.window, '#dock-grip', 'mousedown', { clientY: 500 });
-  await mouse(page.window, '#dock', 'mousemove', { clientY: 450 });
-  assert.equal(dock.style.height, '450px');
-  await mouse(page.window, '#dock', 'mousemove', { clientY: 0 });
-  assert.equal(dock.style.height, '800px');
-  await mouse(page.window, '#dock', 'mousemove', { clientY: 5000 });
-  assert.equal(dock.style.height, `${LEAST_HEIGHT}px`);
-  assert.equal(page.window.localStorage.getItem(KEPT), null);
-  await mouse(page.window, '#dock', 'mouseup');
-  assert.equal(page.window.localStorage.getItem(KEPT), String(LEAST_HEIGHT));
-  await mouse(page.window, '#dock', 'mousemove', { clientY: 100 });
-  assert.equal(dock.style.height, `${LEAST_HEIGHT}px`);
-  await mouse(page.window, '#dock', 'mouseup');
-});
-
-test('the handle of the dock also moves with the arrow keys, and ignores other keys', async () => {
-  const page = await running();
-  await open(page.window);
-  const dock = measured(page.window, '#dock', { offsetHeight: 400 });
-  const grip = needed(page.window, '#dock-grip');
-  /** @param {string} key */
-  const keyed = async (key) => {
-    grip.dispatchEvent(new page.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-    await settle();
-  };
-  await keyed('ArrowUp');
-  assert.equal(dock.style.height, `${400 + NUDGE}px`);
-  Object.defineProperty(dock, 'offsetHeight', { value: 400 + NUDGE, configurable: true });
-  await keyed('ArrowDown');
-  assert.equal(dock.style.height, '400px');
-  await keyed('Enter');
-  assert.equal(dock.style.height, '400px');
-  assert.equal(page.window.localStorage.getItem(KEPT), '400');
-});
-
-test('the dock opens at the height it was left at, and at its usual height when that is unreadable', async () => {
-  const kept = await opened({}, { stored: { [KEPT]: '420' } });
-  assert.equal(needed(kept.window, '#dock').style.height, '420px');
-  const loose = await opened({}, { stored: { [KEPT]: '5000' } });
-  assert.equal(needed(loose.window, '#dock').style.height, '800px');
-  const broken = await opened({}, { stored: { [KEPT]: 'tall' } });
-  assert.equal(needed(broken.window, '#dock').style.height, '');
-  const none = await opened({});
-  assert.equal(needed(none.window, '#dock').style.height, '');
 });
 
 test('opening another project, or forgetting this one, closes every pane', async () => {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MOST_ROWS } from '../dock.js';
 import { clock } from '../model.js';
-import { like, needed, opened, sample } from './fake.js';
+import { frame, like, needed, opened, sample } from './fake.js';
 
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 /** @typedef {import('./fake.js').Route} Route */
@@ -116,21 +116,21 @@ test('a pane scrolls once for all the lines of one read, in the frame that follo
       },
     });
   }
-  await page.frame();
+  await frame(page);
   assert.deepEqual(reads, { 3: 1, 4: 1 });
   Object.assign(reads, { 3: 0, 4: 0 });
   await page.look(LIVE);
   assert.equal(needed(page.window, '#events-3').childElementCount, 50);
   assert.deepEqual(reads, { 3: 0, 4: 0 });
   assert.equal(page.frames.length, 1);
-  await page.frame();
+  await frame(page);
   assert.deepEqual(reads, { 3: 1, 4: 1 });
   assert.equal(needed(page.window, '#events-3').scrollTop, 1000);
 });
 
 test('a pane closed before the frame comes is not scrolled', async () => {
   const page = await watching(LIVE, later(CALL));
-  await page.frame();
+  await frame(page);
   await page.look(LIVE);
   const list = needed(page.window, '#events-3');
   let reads = 0;
@@ -142,7 +142,7 @@ test('a pane closed before the frame comes is not scrolled', async () => {
     },
   });
   needed(page.window, '#head-3 .close').dispatchEvent(new page.window.MouseEvent('click', { bubbles: true }));
-  await page.frame();
+  await frame(page);
   assert.equal(reads, 0);
 });
 

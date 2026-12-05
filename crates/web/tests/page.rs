@@ -3,7 +3,7 @@ use std::error::Error;
 use std::fs;
 use std::path::Path;
 
-use hypha_web::{CALLS, CSS, HTML, ICON, INDEX, PAGES, SCRIPT, SCRIPTS, STYLE, SVG};
+use hypha_web::{CALLS, CSS, HTML, ICON, INDEX, PAGES, SCRIPT, SCRIPTS, SHELL, STYLE, SVG};
 
 const TYPES: &str = "types.d.ts";
 
@@ -44,6 +44,10 @@ fn the_page_loads_its_entry_module_its_style_and_its_icon_and_every_module_is_se
     }
     assert!(INDEX.contains("<link rel=\"icon\" href=\"icon.svg\" type=\"image/svg+xml\">"));
     assert!(STYLE.contains("prefers-color-scheme: dark"));
+    assert!(
+        SHELL.contains("prefers-reduced-motion: reduce"),
+        "a change of layout is never animated for a reader who asked for less motion"
+    );
     assert!(ICON.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\""));
     let kinds: Vec<&str> = PAGES.iter().map(|(_, kind, _)| *kind).collect();
     assert_eq!(kinds.first(), Some(&HTML));

@@ -47,6 +47,15 @@ projects through `app`.
   - `/api/templates`: the command templates of the file `templates.txt` beside the registry file, as `templates`, a
     list of `name` and `command`, through app `offered`; a malformed file is refused with its line and the fix.
     The page's select of Setup is built from them, with other for a free command.
+  - `/api/arrangement` with `folder`: the layout of the view for that project, as `layout` (the JSON tree the page
+    keeps, or null), its `source` (`project`, `default` or `none`) and a `message` that is empty unless a stored file was
+    broken: a project's own `.hypha/layout.json` wins, then `layout.json` beside the registry file, else null (the page
+    uses its built-in layout). A file that is not JSON or not a tree of splits and groups is passed over with a message
+    that names it and what is wrong. `/api/arrangement-keep` with `folder` and `layout` writes the project's file,
+    `/api/arrangement-default` with `layout` writes the default, and `/api/arrangement-reset` with `folder` removes the
+    project's file and answers like `/api/arrangement`. A layout is accepted when it is `{version: 1, root}` of splits
+    (`split` row or column, 2 to 16 children, one positive size for each) and groups (`panels`, an `active` one of them
+    and `folded`), every area with a plain `id`, at most 16 deep and 64 areas; anything else is refused with the fix.
   - `/api/quit`: answers, then the view stops.
   A failure answers 422 with its message and code; the folder must be a full path.
 - Every reply closes its connection and forbids caching, sniffing, framing, and scripts or styles from elsewhere.
@@ -55,20 +64,43 @@ projects through `app`.
 ## The page
 
 - `index.html` loads `main.js`, which starts `app.js` on the window; `app.js` holds the state and the actions,
-  `api.js` the calls, `draw.js` the elements, `frame.js` the tabs of the side panel, `dock.js` the dock of traces, and `model.js` decides from a snapshot what
-  each section shows, without the DOM; `digest.js` turns the lines of a trace into events and the events into
+  `api.js` the calls, `draw.js` the elements, `frame.js` the areas with their tabs and folds, `drag.js` the moving of panels and the resizing, `arrange.js` the
+  layout kept on the server, `dock.js` the traces, and `model.js` decides from a snapshot what each section shows, and
+  `tiles.js` the tree of the layout, without the DOM; `digest.js` turns the lines of a trace into events and the events into
   milestones, also without it.
   `style.css` holds the colors and the basic elements, `shell.css` the layout of the window, `board.css` the map and
   the lists, `dock.css` the dock; `icon.svg` marks the tab.
-- The layout is a cockpit that never scrolls as a whole, with five regions that each scroll on their own with
-  `overscroll-behavior: contain`: the command bar, with the projects (a "+" shows the form to open or create one),
-  the scheduler's state, its agents at once, its runs spent, Start and Pause, the live status and Stop; a rail of 300 px
-  on the left with what needs you, the goals and the agents, each a fold; the map in the middle, with its legend and
-  Tidy on one line over its foot; a side panel of 360 px on the right, with the tabs Knowledge, Runs, Activity and
-  Setup (the scheduler's form and the roles) and, while a node or an id is open, Node, which selects itself and has
-  its close button; and the dock. The side panel folds to a strip with one button; below 1100 px it lies over the
-  map, and below 760 px everything stacks in one column that scrolls. The scheduler and the roles start closed once
-  the project has a command.
+- The page is a command bar and, under it, panels that tile the window and never scroll as a whole, each with its own
+  scroll and `overscroll-behavior: contain`. The command bar stays: the projects (a "+" shows the form to open or create
+  one), the scheduler's state, its agents at once, its runs spent, Start and Pause, the live status, Save as default,
+  Reset layout and Stop. The panels are Needs you, Goals, Agents, Map (with its legend and Tidy on one line over its
+  foot), Knowledge, Runs, Activity, Scheduler (the form for the command, the model and the runs), Roles, Node (the
+  node or id you opened, empty until then, with its close button) and Traces (the dock, folded until the first trace
+  opens). Each is an element with the id of its panel (`needs`, `goals`, `workers`, `map`, `knowledge`, `shifts`,
+  `activity`, `drive`, `roles`, `detail`, `traces`) that is moved and never rebuilt.
+- The layout is a tree that `tiles.js` decides with pure functions: a split (`row` or `column`, with one size for each
+  child, the sizes summing to 1) holds two or more areas, and a group holds panels as tabs, the active one and whether
+  it is folded. `usual` is the built-in layout: a rail of Needs you, Goals and Agents, the Map, and the tabs Knowledge,
+  Runs, Activity, Scheduler, Roles and Node, over the folded Traces. `move` docks a panel into the middle of a group (as
+  a tab), or at an edge of a group or of the window, drops the group it left if that is empty, and keeps every split at
+  two areas or more and none inside a split of its own axis; `resize` moves the border between two areas only and keeps
+  both at their least; `activate`, `reveal` and `toggled` select a tab (`reveal` also unfolds its group) and fold a
+  group; `parse` reads a stored layout, drops panels it does not know and repeats, returns panels it lacks to the group
+  of their kin, mends sizes, ids and active panels, and answers nothing for a tree that is none. Its tests hold the
+  invariants over runs of random moves under a fixed seed.
+- `frame.js` draws that tree: a split is a flex container, its areas take `flex: size 1 0` (a folded group, its
+  heading only), and a splitter stands between them; a group has a tab list, a fold button and a body. An area is
+  found by its id and kept, and a panel is put in place only where it is not, so that a move of a panel moves its
+  element and a redraw changes only what changed. `drag.js` moves a tab that the pointer carried 5 px: an outline
+  shows what the drop covers (half of a group at its edge, a quarter of the window at its edge, a group's whole for a
+  tab) and the drop is one `move`; Escape ends the drag. A drag of a splitter changes the `flex-grow` of the two areas
+  beside it and nothing else, at most once for each animation frame, and ends in one `resize`, one redraw of the map
+  and one save. The arrow keys on a focused splitter move it by 2 % (10 % with Shift), and a tab list walks with the
+  arrow keys, Home and End. A change of layout is never animated.
+- The layout is kept on the server: the page asks `/api/arrangement` when it opens a project and saves after each
+  drop, resize, fold and tab; a save asked while another is under way is sent once more, last. A stored layout that
+  the page cannot read falls back to the built-in one with a message. A first look at a project without a command
+  shows the Scheduler.
 - Needs you lists a question to the human with Answer, and, while the project is driven, only once its decide runs
   (`deciding`) left it open, which its line says; a question to all is listed then too. Decide yourself calls `update`
   with `to` set to `all` and the tag `yours` added to the question's tags, which hands it back to the decide runs for
@@ -95,9 +127,8 @@ projects through `app`.
 - It polls `/api/look` every second while it is visible and moves the time bars of the runs on each look, counting from
   the view's clock, in place. It repaints only what changed: the look is signed without the leases and the change
   counter that move every second, and each section (needs, knowledge, activity, goals, runs, roles, the scheduler, each
-  card, the map, each head of the dock) is built again only when the values it shows differ from the values it showed. It keeps the folders of the projects you opened, and the
-  height of the dock, which panels are folded, and whether the side panel is folded and which of its tabs is
-  selected, in the browser's local storage.
+  card, the map, each head of the dock) is built again only when the values it shows differ from the values it showed. It keeps the folders of the projects you opened, the places
+  of the nodes of the map and whether to follow live runs in the browser's local storage.
 - A trace opens with Trace on a run, as a pane of the dock (at least 360 px wide, the panes side by side, scrolling
   sideways). Each pane polls `/api/trace` from its own offset, again at once while more follows, and holds back a last
   line that has no end yet. It opens as a summary of milestones, which `digest.js` decides from the events of the lines:
@@ -112,7 +143,7 @@ projects through `app`.
   what comes without drawing the rows before it again, and scrolls once per animation frame for all the lines of a
   read. It follows the end while the reader is within 24 px of it and otherwise keeps its place and counts what came
   as "↓ N new". When `/api/trace` also answers `processes` (`pid`, `parent`, `name`,
-  `seconds`), the pane lists them as a tree under its head. Close all, beside the handle of the dock, closes every pane. The toggle Follow live runs in the Agents panel
+  `seconds`), the pane lists them as a tree under its head. Close all, in the Traces panel, closes every pane. The toggle Follow live runs in the Agents panel
   keeps a pane open for every live run and closes the panes it opened when their runs end (a pane opened by hand
   stays until closed by hand); turning it off leaves the panes, and the browser remembers it in `hypha.follow`.
 - Every element is built from text, never from markup, so that nothing an agent writes runs in the browser.
@@ -128,4 +159,6 @@ projects through `app`.
   folder written as `/home/me/shop`; `HYPHA_ACCEPT=1` writes the fixture anew.
 - The page's own tests in `page/tests/` run in Node against a fake window (`fake.js`) and reach every line, branch
   and function of it; `browser.e2e.js` drives the built binary in Chrome or Edge.
-- The view keeps nothing between runs, and its token changes with every start.
+- The view keeps nothing between runs but the layouts: `.hypha/layout.json` of a project (written by
+  `/api/arrangement-keep`, removed by `/api/arrangement-reset`) and `layout.json` in the home folder of the registry
+  file (written by `/api/arrangement-default`), each through `app`. Its token changes with every start.

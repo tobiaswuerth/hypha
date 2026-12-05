@@ -28,6 +28,10 @@
     <button type="button" id="pause" title="Start no further agent; those that run finish their job" hidden>Pause</button>
   </div>
   <span id="live" role="status"></span>
+  <span id="layout-tools">
+    <button type="button" id="layout-save" title="Use this layout for every project that has none of its own">Save as default</button>
+    <button type="button" id="layout-reset" title="Return this project to the default layout">Reset layout</button>
+  </span>
   <button type="button" id="stop" title="Stop hypha serve">Stop</button>
   <form id="adding" autocomplete="off" hidden>
     <input id="folder" name="folder" spellcheck="false" aria-label="Project folder"
@@ -39,54 +43,54 @@
 <p id="notice" hidden></p>
 <div id="stage">
 <main id="view" hidden>
-  <div id="rail">
-    <details id="needs" class="fold" open>
-      <summary><h2>Needs you</h2></summary>
-      <div class="body" id="needs-body"></div>
-      <form id="answering" class="stacked" autocomplete="off" hidden>
-        <strong id="asked" class="grow"></strong>
-        <label class="grow">Your answer in one line
-          <input id="answer" name="answer" maxlength="120">
+  <div id="tiles"></div>
+  <div id="drop" hidden></div>
+</main>
+</div>
+<div id="shelf" hidden>
+  <section id="needs" class="panel">
+    <div class="body" id="needs-body"></div>
+    <form id="answering" class="stacked" autocomplete="off" hidden>
+      <strong id="asked" class="grow"></strong>
+      <label class="grow">Your answer in one line
+        <input id="answer" name="answer" maxlength="120">
+      </label>
+      <label class="grow">Details
+        <textarea id="answer-more" name="more" rows="3" maxlength="1200"></textarea>
+      </label>
+      <span class="buttons">
+        <button type="submit">Answer</button>
+        <button type="button" id="unask">Cancel</button>
+      </span>
+    </form>
+  </section>
+  <section id="goals" class="panel">
+    <div class="body" id="goals-body"></div>
+    <details id="goaling-fold" class="inner">
+      <summary>Add a goal</summary>
+      <form id="goaling" class="stacked" autocomplete="off">
+        <label class="grow">Target: what to reach
+          <input id="target" name="target" maxlength="120" placeholder="like: the shop takes card payments">
         </label>
-        <label class="grow">Details
-          <textarea id="answer-more" name="more" rows="3" maxlength="1200"></textarea>
+        <label class="grow">How to tell that it is reached
+          <input id="check" name="check" placeholder="like: a test order paid by card arrives in the ledger">
         </label>
-        <span class="buttons">
-          <button type="submit">Answer</button>
-          <button type="button" id="unask">Cancel</button>
-        </span>
+        <label class="grow">Starting point: where the project stands
+          <textarea id="origin" name="origin" rows="2" maxlength="1200"
+                    placeholder="what exists, what is known, what must not change"></textarea>
+        </label>
+        <span class="buttons"><button type="submit">Add the goal</button></span>
       </form>
     </details>
-    <details id="goals" class="fold" open>
-      <summary><h2>Goals</h2></summary>
-      <div class="body" id="goals-body"></div>
-      <details id="goaling-fold" class="inner">
-        <summary>Add a goal</summary>
-        <form id="goaling" class="stacked" autocomplete="off">
-          <label class="grow">Target: what to reach
-            <input id="target" name="target" maxlength="120" placeholder="like: the shop takes card payments">
-          </label>
-          <label class="grow">How to tell that it is reached
-            <input id="check" name="check" placeholder="like: a test order paid by card arrives in the ledger">
-          </label>
-          <label class="grow">Starting point: where the project stands
-            <textarea id="origin" name="origin" rows="2" maxlength="1200"
-                      placeholder="what exists, what is known, what must not change"></textarea>
-          </label>
-          <span class="buttons"><button type="submit">Add the goal</button></span>
-        </form>
-      </details>
-    </details>
-    <details id="workers" class="fold" open>
-      <summary><h2>Agents</h2></summary>
-      <p class="body small">
-        <button type="button" id="follow" aria-pressed="false"
-                title="Keep a trace open for every live run, and close it when the run ends">Follow live runs</button>
-      </p>
-      <div class="body" id="agents-body"></div>
-    </details>
-  </div>
-  <section id="map">
+  </section>
+  <section id="workers" class="panel">
+    <p class="body small">
+      <button type="button" id="follow" aria-pressed="false"
+              title="Keep a trace open for every live run, and close it when the run ends">Follow live runs</button>
+    </p>
+    <div class="body" id="agents-body"></div>
+  </section>
+  <section id="map" class="panel">
     <div class="body" id="map-body"></div>
     <p class="legend small muted" title="Drag a node to move it, the background to pan, and scroll to zoom. Click a node to read it.">
       <span class="key ready">ready</span>
@@ -97,94 +101,79 @@
       <button type="button" id="tidy" title="Put every node back where the layout places it">Tidy</button>
     </p>
   </section>
-  <aside id="side" aria-label="Knowledge, runs, activity, setup and the node shown">
-    <div id="side-bar">
-      <div id="tabs" role="tablist" aria-label="Side panel">
-        <button type="button" role="tab" id="tab-knowledge" aria-controls="knowledge" aria-selected="true">Knowledge</button>
-        <button type="button" role="tab" id="tab-shifts" aria-controls="shifts" aria-selected="false" tabindex="-1">Runs</button>
-        <button type="button" role="tab" id="tab-activity" aria-controls="activity" aria-selected="false" tabindex="-1">Activity</button>
-        <button type="button" role="tab" id="tab-setup" aria-controls="setup" aria-selected="false" tabindex="-1">Setup</button>
-        <button type="button" role="tab" id="tab-detail" aria-controls="detail" aria-selected="false" tabindex="-1" hidden>Node</button>
+  <section id="knowledge" class="panel">
+    <div class="body" id="knowledge-body"></div>
+  </section>
+  <section id="shifts" class="panel">
+    <div class="body" id="runs-body"></div>
+  </section>
+  <section id="activity" class="panel">
+    <div class="body" id="activity-body"></div>
+  </section>
+  <section id="drive" class="panel">
+    <div class="body" id="drive-body"></div>
+    <form id="driving" class="stacked" autocomplete="off">
+      <label>Command template
+        <select id="template" name="template"></select>
+      </label>
+      <label class="grow" id="command-field">The command that starts one agent
+        <input id="command" name="command" spellcheck="false"
+               placeholder="your harness, with {brief} or {file}, and {model}, {arguments}, {mcp} where it takes them">
+      </label>
+      <p id="template-command" class="small muted grow" hidden></p>
+      <label>Model
+        <input id="model" name="model" spellcheck="false" placeholder="for roles that name none">
+      </label>
+      <label>Runs per start
+        <input id="runs" name="runs" type="number" min="1" max="10000" step="1">
+      </label>
+      <span class="buttons">
+        <button type="submit">Save</button>
+      </span>
+    </form>
+  </section>
+  <section id="roles" class="panel">
+    <div class="body" id="roles-body"></div>
+    <form id="roling" class="stacked" autocomplete="off" hidden>
+      <strong id="role-title" class="grow"></strong>
+      <label>Model
+        <input id="role-model" name="model" spellcheck="false" placeholder="the project's model">
+      </label>
+      <label>Minutes per run
+        <input id="role-minutes" name="minutes" type="number" min="1" max="120" step="1">
+      </label>
+      <label class="grow">Further arguments for {arguments}
+        <input id="role-arguments" name="arguments" spellcheck="false">
+      </label>
+      <label class="grow">Actions it may call
+        <input id="role-actions" name="actions" spellcheck="false" placeholder="show, find, add, conclude">
+      </label>
+      <label class="grow">What it is told
+        <textarea id="role-prompt" name="prompt" rows="12" spellcheck="false"></textarea>
+      </label>
+      <span class="buttons">
+        <button type="submit">Save</button>
+        <button type="button" id="role-reset" title="Drop the file and use the built-in role">Reset</button>
+        <button type="button" id="role-cancel">Cancel</button>
+      </span>
+    </form>
+  </section>
+  <section id="detail" class="panel">
+    <div class="bar">
+      <strong id="detail-title"></strong>
+      <button type="button" id="close" aria-label="Close">×</button>
+    </div>
+    <pre id="detail-text"></pre>
+  </section>
+  <section id="traces" class="panel">
+    <section id="dock" aria-label="Traces" hidden>
+      <div id="dock-bar">
+        <button type="button" id="dock-all" title="Close every open trace">Close all</button>
       </div>
-      <button type="button" id="side-toggle" aria-controls="tabs" aria-expanded="true" title="Fold the panel away">»</button>
-    </div>
-    <section id="knowledge" role="tabpanel" aria-labelledby="tab-knowledge">
-      <div class="body" id="knowledge-body"></div>
+      <div id="panes"></div>
     </section>
-    <section id="shifts" role="tabpanel" aria-labelledby="tab-shifts" hidden>
-      <div class="body" id="runs-body"></div>
-    </section>
-    <section id="activity" role="tabpanel" aria-labelledby="tab-activity" hidden>
-      <div class="body" id="activity-body"></div>
-    </section>
-    <div id="setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
-      <details id="drive" class="fold" open>
-        <summary><h2>Scheduler</h2></summary>
-        <div class="body" id="drive-body"></div>
-        <form id="driving" class="stacked" autocomplete="off">
-          <label>Command template
-            <select id="template" name="template"></select>
-          </label>
-          <label class="grow" id="command-field">The command that starts one agent
-            <input id="command" name="command" spellcheck="false"
-                   placeholder="your harness, with {brief} or {file}, and {model}, {arguments}, {mcp} where it takes them">
-          </label>
-          <p id="template-command" class="small muted grow" hidden></p>
-          <label>Model
-            <input id="model" name="model" spellcheck="false" placeholder="for roles that name none">
-          </label>
-          <label>Runs per start
-            <input id="runs" name="runs" type="number" min="1" max="10000" step="1">
-          </label>
-          <span class="buttons">
-            <button type="submit">Save</button>
-          </span>
-        </form>
-      </details>
-      <details id="roles" class="fold">
-        <summary><h2>Roles</h2></summary>
-        <div class="body" id="roles-body"></div>
-        <form id="roling" class="stacked" autocomplete="off" hidden>
-          <strong id="role-title" class="grow"></strong>
-          <label>Model
-            <input id="role-model" name="model" spellcheck="false" placeholder="the project's model">
-          </label>
-          <label>Minutes per run
-            <input id="role-minutes" name="minutes" type="number" min="1" max="120" step="1">
-          </label>
-          <label class="grow">Further arguments for {arguments}
-            <input id="role-arguments" name="arguments" spellcheck="false">
-          </label>
-          <label class="grow">Actions it may call
-            <input id="role-actions" name="actions" spellcheck="false" placeholder="show, find, add, conclude">
-          </label>
-          <label class="grow">What it is told
-            <textarea id="role-prompt" name="prompt" rows="12" spellcheck="false"></textarea>
-          </label>
-          <span class="buttons">
-            <button type="submit">Save</button>
-            <button type="button" id="role-reset" title="Drop the file and use the built-in role">Reset</button>
-            <button type="button" id="role-cancel">Cancel</button>
-          </span>
-        </form>
-      </details>
-    </div>
-    <div id="detail" role="tabpanel" aria-labelledby="tab-detail" hidden>
-      <div class="bar">
-        <strong id="detail-title"></strong>
-        <button type="button" id="close" aria-label="Close">×</button>
-      </div>
-      <pre id="detail-text"></pre>
-    </div>
-  </aside>
-</main>
+    <p id="traces-empty" class="empty">No trace is open: press Trace on a run to follow it here.</p>
+  </section>
 </div>
-<section id="dock" aria-label="Traces" hidden>
-  <div id="dock-bar">
-    <button type="button" id="dock-grip" title="Drag to resize, or use the up and down arrow keys" aria-label="Resize the traces"></button>
-    <button type="button" id="dock-all" title="Close every open trace">Close all</button>
-  </div>
-  <div id="panes"></div>
-</section>
 </body>
 </html>

@@ -21,12 +21,15 @@ import {
   unedit,
 } from './acts.js';
 import { call, look, Refused } from './api.js';
-import { clearDock, drawDock, listenDock, remembered, sizeDock } from './dock.js';
+import { keep, load, resetLayout, saveDefault } from './arrange.js';
+import { clearDock, drawDock, listenDock } from './dock.js';
+import { listenDrag } from './drag.js';
 import { draw, drawProjects, element, field, linked, live, say, stated, tune } from './draw.js';
-import { closeNode, listenFrame, openNode, showForm, sideKept } from './frame.js';
+import { arrange, closeNode, listenFrame, openNode, showForm, showPanel } from './frame.js';
 import { drawMap, placed, tidy, unplace } from './map.js';
 import { clock, pieces, signature, within } from './model.js';
-import { chooseTemplate, drawPanels, foldsKept, listenFolds } from './panels.js';
+import { chooseTemplate, drawPanels } from './panels.js';
+import { usual } from './tiles.js';
 
 /** @typedef {import('./types.js').Host} Host */
 /** @typedef {import('./types.js').View} View */
@@ -89,6 +92,7 @@ async function choose(view, project) {
     places: placed(host.localStorage, project),
     frame: null,
     drag: null,
+    before: '',
   });
   clearDock(view);
   closeNode(view);
@@ -99,6 +103,7 @@ async function choose(view, project) {
   drawProjects(view);
   await enroll(view);
   await offer(view);
+  await load(view);
   await refresh(view);
 }
 
@@ -175,6 +180,14 @@ async function create(view) {
     say(view, created.text, false);
   } catch (failure) {
     say(view, String(failure), true);
+  }
+}
+
+/** @param {View} view */
+function remap(view) {
+  const seen = view.state.snapshot;
+  if (seen !== null) {
+    drawMap(view, seen);
   }
 }
 
@@ -288,19 +301,21 @@ function listen(view) {
   on('roling', 'submit', (event) => save(view, event));
   on('role-reset', 'click', () => enrol(view, { reset: true }));
   on('role-cancel', 'click', () => unedit(view));
+  on('layout-save', 'click', () => saveDefault(view));
+  on('layout-reset', 'click', () => resetLayout(view));
   on('tidy', 'click', () => {
     tidy(view);
     paint(view);
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && view.state.moving === null && view.state.sizing === null) {
       closeNode(view);
     }
   });
   document.addEventListener('visibilitychange', () => refresh(view));
   listenDock(view);
-  listenFolds(view);
   listenFrame(view);
+  listenDrag(view);
 }
 
 /**
@@ -327,7 +342,6 @@ async function greet(view, hello) {
 async function begin(view) {
   listen(view);
   showFollow(view);
-  sizeDock(view);
   drawProjects(view);
   if (view.token === '') {
     say(view, 'Open the address that hypha serve printed, with its #token at the end.', true);
@@ -361,8 +375,15 @@ function start(host) {
       goal: '',
       filled: false,
       folded: false,
-      folds: foldsKept(host.localStorage),
-      side: sideKept(host.localStorage),
+      layout: usual(),
+      node: false,
+      before: '',
+      tracing: false,
+      arranged: '',
+      saving: false,
+      pending: false,
+      dropped: false,
+      moving: null,
       roles: [],
       templates: [],
       role: '',
@@ -370,7 +391,6 @@ function start(host) {
       panes: [],
       following: followKept(host.localStorage),
       hues: {},
-      dock: remembered(host.localStorage),
       sizing: null,
       places: {},
       frame: null,
@@ -391,7 +411,10 @@ function start(host) {
       copy: (text) => copy(view, text),
       halt: (name) => halt(view, name),
       refresh: () => refresh(view),
-      paint: () => paint(view),
+      paint: () => {
+        paint(view);
+        arrange(view);
+      },
       aim: (goal) => {
         Object.assign(view.state, { goal, frame: null });
         paint(view);
@@ -400,6 +423,9 @@ function start(host) {
       leave: (question, tags) => leave(view, question, tags),
       edit: (role) => edit(view, role),
       trace: (run) => trace(view, run),
+      remap: () => remap(view),
+      keep: () => keep(view),
+      panel: (name) => showPanel(view, name),
     },
   };
   return begin(view);

@@ -12,6 +12,17 @@ What changed for users, newest first.
 - The view is lighter to run: a look repaints only the sections whose content changed, so a lease that renews, or a
   look that shows nothing new, builds no element; a pane scrolls once per frame and holds at most 200 rows.
 
+## 0.7.0 - 2026-12-05
+
+- Every panel of the view is a unit you can move: drag its tab onto the middle of another area to join its tabs, onto an
+  edge of it to dock beside it, or onto an edge of the window to dock across all of it, and drag the bars between areas
+  (or focus one and press the arrow keys) to resize them. An area folds to its heading. Each project keeps its layout in
+  `.hypha/layout.json`; Save as default stores the layout you see in `layout.json` in Hypha's home folder for every
+  project that has none of its own, new ones included, and Reset layout returns a project to it. A layout that is
+  broken falls back to the default with a message. The side panel's Setup tab is now the two panels Scheduler and Roles,
+  the Node and the Traces are panels that are always there (Traces starts folded and opens with the first trace), and the
+  height of the dock, the folds and the side panel are no longer kept in the browser.
+
 ## 0.6.0 - 2026-12-05
 
 - Every task has one named state, computed once and shown in the view: ready, running (held by an agent or a live
