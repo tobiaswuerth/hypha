@@ -1,4 +1,4 @@
-import { cell, shrunk } from './cells.js';
+import { cell, meter } from './cells.js';
 
 /** @typedef {import('./cells.js').Arc} Arc */
 /** @typedef {{ rows: number[][], crossings: number, sweeps: number }} Ordered */
@@ -6,8 +6,7 @@ import { cell, shrunk } from './cells.js';
 export const MOST_SWEEPS = 12;
 export const PATIENCE = 3;
 export const MOST_SWAPS = 4;
-export const SWEEP_WORK = 6000;
-export const SWAP_WORK = 3000;
+export const SWEEP_WORK = 200_000;
 const NONE = -1;
 const PAIR = 2;
 
@@ -50,28 +49,56 @@ function slots(rows) {
 }
 
 /**
+ * @param {number[]} values
+ * @returns {number}
+ */
+function inversions(values) {
+  let total = 0;
+  let steps = values.length;
+  /** @type {(list: number[]) => number[]} */
+  const merge = (list) => {
+    if (list.length < PAIR) {
+      return list;
+    }
+    const middle = Math.floor(list.length / PAIR);
+    const [left, right] = [merge(list.slice(0, middle)), merge(list.slice(middle))];
+    const sorted = [];
+    let [low, high] = [0, 0];
+    while (low < left.length && high < right.length) {
+      steps += 1;
+      if (cell(left, low) <= cell(right, high)) {
+        sorted.push(cell(left, low));
+        low += 1;
+      } else {
+        total += left.length - low;
+        sorted.push(cell(right, high));
+        high += 1;
+      }
+    }
+    return [...sorted, ...left.slice(low), ...right.slice(high)];
+  };
+  merge(values);
+  meter.units += steps;
+  return total;
+}
+
+/**
  * @param {number[][]} rows
  * @param {number[][]} below
  */
 export function crossings(rows, below) {
   const at = slots(rows);
-  const wide = Math.max(1, ...rows.map((row) => row.length));
   let total = 0;
   for (const row of rows) {
-    const seen = new Array(wide).fill(0);
     const targets = row.flatMap((node) =>
       cell(below, node)
         .map((other) => cell(at, other))
         .sort((one, two) => one - two),
     );
-    for (const target of targets.reverse()) {
-      total += seen.slice(0, target).reduce((sum, count) => sum + count, 0);
-      seen[target] += 1;
-    }
+    total += inversions(targets);
   }
   return total;
 }
-
 /**
  * @param {number[]} row
  * @param {(node: number) => number} value
@@ -79,11 +106,14 @@ export function crossings(rows, below) {
  * @returns {number[]}
  */
 function resorted(row, value, at) {
+  const keys = new Map(row.map((node) => [node, value(node)]));
+  const key = (/** @type {number} */ node) => Number(keys.get(node));
   const free = row
-    .filter((node) => value(node) !== NONE)
-    .sort((one, other) => value(one) - value(other) || cell(at, one) - cell(at, other));
+    .filter((node) => key(node) !== NONE)
+    .sort((one, other) => key(one) - key(other) || cell(at, one) - cell(at, other));
+  meter.units += row.length;
   const next = free.values();
-  return row.map((node) => (value(node) === NONE ? node : Number(next.next().value)));
+  return row.map((node) => (key(node) === NONE ? node : Number(next.next().value)));
 }
 
 /**
@@ -97,12 +127,14 @@ function swept(rows, near, down) {
   const result = rows.map((row) => [...row]);
   const order = down ? [...rows.keys()] : [...rows.keys()].reverse();
   for (const index of order) {
-    const value = (/** @type {number} */ node) =>
-      median(
+    const value = (/** @type {number} */ node) => {
+      meter.units += cell(near, node).length;
+      return median(
         cell(near, node)
           .map((other) => cell(at, other))
           .sort((one, other) => one - other),
       );
+    };
     const row = resorted(cell(result, index), value, at);
     result[index] = row;
     for (const [place, node] of row.entries()) {
@@ -120,6 +152,7 @@ function swept(rows, near, down) {
  */
 function apart(near, at, left, right) {
   let total = 0;
+  meter.units += cell(near, left).length * cell(near, right).length;
   for (const one of cell(near, left)) {
     for (const other of cell(near, right)) {
       total += Number(cell(at, one) > cell(at, other));
@@ -132,15 +165,15 @@ function apart(near, at, left, right) {
  * @param {number[][]} rows
  * @param {number[][]} above
  * @param {number[][]} below
- * @param {number} passes
+ * @param {number} limit
  * @returns {number[][]}
  */
-export function transposed(rows, above, below, passes) {
+export function transposed(rows, above, below, limit) {
   const result = rows.map((row) => [...row]);
   const at = slots(result);
   const cost = (/** @type {number} */ left, /** @type {number} */ right) =>
     apart(above, at, left, right) + apart(below, at, left, right);
-  for (let pass = 0; pass < passes; pass += 1) {
+  for (let pass = 0; pass < MOST_SWAPS && (pass === 0 || meter.units < limit); pass += 1) {
     let swapped = false;
     for (const row of result) {
       for (let place = 0; place + 1 < row.length; place += 1) {
@@ -175,12 +208,11 @@ export function ordered(rows, arcs, count) {
   let best = { rows, crossings: crossings(rows, below) };
   let current = rows;
   let [stale, sweeps] = [0, 0];
-  const most = shrunk(MOST_SWEEPS, count, SWEEP_WORK);
-  const passes = shrunk(MOST_SWAPS, count, SWAP_WORK);
-  while (sweeps < most && best.crossings > 0 && stale < PATIENCE) {
+  const limit = meter.units + SWEEP_WORK;
+  while (sweeps < MOST_SWEEPS && best.crossings > 0 && stale < PATIENCE && (sweeps === 0 || meter.units < limit)) {
     sweeps += 1;
     const down = sweeps % PAIR === 1;
-    current = transposed(swept(current, down ? above : below, down), above, below, passes);
+    current = transposed(swept(current, down ? above : below, down), above, below, limit);
     const found = crossings(current, below);
     stale = found < best.crossings ? 0 : stale + 1;
     best = found < best.crossings ? { rows: current, crossings: found } : best;

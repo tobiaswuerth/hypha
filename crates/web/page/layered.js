@@ -1,4 +1,4 @@
-import { around, cell, meter, shrunk } from './cells.js';
+import { around, cell, meter } from './cells.js';
 import { ordered } from './order.js';
 import { placed, PULLS, SOLVE_WORK } from './place.js';
 import { ranks } from './rank.js';
@@ -12,6 +12,7 @@ export const GAP = 22;
 export const ROW_GAP = 44;
 export const DUMMY = 10;
 export const MARGIN = 6;
+export const MOST_SPAN = 4;
 const HALF = 2;
 const WEIGHTS = [1, 2, 8];
 
@@ -32,7 +33,8 @@ function stacked(layer, into) {
       return sources.length === 0 ? 0 : sources.reduce((sum, at) => sum + at, 0) / sources.length;
     };
     const members = [...layer.keys()].filter((node) => cell(layer, node) === depth);
-    group.push(...members.sort((one, other) => key(one) - key(other) || one - other));
+    const keys = new Map(members.map((node) => [node, key(node)]));
+    group.push(...members.sort((one, other) => Number(keys.get(one)) - Number(keys.get(other)) || one - other));
     for (const [at, node] of group.entries()) {
       slot[node] = at;
     }
@@ -41,16 +43,38 @@ function stacked(layer, into) {
 }
 
 /**
+ * @param {number[]} layer
+ * @param {Arc[]} arcs
+ * @returns {number[]}
+ */
+function passing(layer, arcs) {
+  const delta = layer.map(() => 0);
+  for (const arc of arcs) {
+    const [from, to] = [cell(layer, arc.from), cell(layer, arc.to)];
+    if (to - from > 1 && to - from <= MOST_SPAN) {
+      delta[from + 1] = cell(delta, from + 1) + 1;
+      delta[to] = cell(delta, to) - 1;
+    }
+  }
+  let running = 0;
+  return delta.map((each) => {
+    running += each;
+    return running;
+  });
+}
+
+/**
  * @param {number[][]} groups
  * @param {Box[]} boxes
- * @param {number} budget
+ * @param {{ budget: number, through: number[] }} room
  * @returns {number[][]}
  */
-function wrapped(groups, boxes, budget) {
-  return groups.flatMap((group) => {
+function wrapped(groups, boxes, { budget, through }) {
+  return groups.flatMap((group, depth) => {
+    const wide = Math.max(budget / HALF, budget - cell(through, depth) * DUMMY);
     const costs = group.map((node) => cell(boxes, node).wide + GAP);
     const total = costs.reduce((sum, each) => sum + each, 0);
-    const count = Math.max(1, Math.ceil(total / budget));
+    const count = Math.max(1, Math.ceil(total / wide));
     const parts = Array.from({ length: count }, () => /** @type {number[]} */ ([]));
     let before = 0;
     for (const [at, node] of group.entries()) {
@@ -90,6 +114,9 @@ function dummies(arc, rowOf, cells) {
   if (arc.short === true && span > 1) {
     return null;
   }
+  if (span > MOST_SPAN) {
+    return [];
+  }
   const first = cells.length;
   const middle = Array.from({ length: span - 1 }, (_, at) => first + at);
   for (const [at, dummy] of middle.entries()) {
@@ -109,7 +136,8 @@ function chained(arcs, rowOf, cells) {
   const plan = arcs.map((arc) => dummies(arc, rowOf, cells));
   for (const [at, arc] of arcs.entries()) {
     const middle = cell(plan, at);
-    const ends = middle === null ? [] : [arc.from, ...middle, arc.to];
+    const spans = cell(rowOf, arc.to) - cell(rowOf, arc.from) <= MOST_SPAN;
+    const ends = middle === null || !spans ? [] : [arc.from, ...middle, arc.to];
     for (let step = 0; step + 1 < ends.length; step += 1) {
       const thin = Number(step > 0) + Number(step + HALF < ends.length);
       links.push({ from: cell(ends, step), to: cell(ends, step + 1), weight: arc.weight * cell(WEIGHTS, thin) });
@@ -121,23 +149,21 @@ function chained(arcs, rowOf, cells) {
 
 /**
  * @param {number} budget
- * @param {number} count
  * @param {(at: number[]) => number} extent
  * @param {(centre: number) => number[]} solve
  * @returns {number[]}
  */
-function narrowest(budget, count, extent, solve) {
-  const tries = shrunk(PULLS.length, count, SOLVE_WORK);
+function narrowest(budget, extent, solve) {
+  const stop = meter.units + SOLVE_WORK;
   let x = solve(cell(PULLS, 0));
-  for (const centre of PULLS.slice(PULLS.length - tries + 1)) {
-    if (extent(x) <= budget) {
+  for (const centre of PULLS.slice(1)) {
+    if (extent(x) <= budget || meter.units >= stop) {
       break;
     }
     x = solve(centre);
   }
   return x;
 }
-
 /**
  * @param {Box[]} boxes
  * @param {Arc[]} arcs
@@ -151,7 +177,7 @@ export function layout(boxes, arcs, budget, foot) {
   const body = arcs.filter((arc) => arc.to !== foot);
   const layer = ranks(count, body);
   layer[foot] = Math.max(0, ...layer.filter((_, node) => node !== foot)) + 1;
-  const rows = wrapped(stacked(layer, around(count, body).into), boxes, budget);
+  const rows = wrapped(stacked(layer, around(count, body).into), boxes, { budget, through: passing(layer, body) });
   const rowOf = /** @type {number[]} */ ([]);
   for (const [at, row] of rows.entries()) {
     for (const node of row) {
@@ -170,9 +196,7 @@ export function layout(boxes, arcs, budget, foot) {
     cell(at, node) + (side * cell(boxes, node).wide) / HALF;
   const extent = (/** @type {number[]} */ at) =>
     Math.max(...real.map((node) => reach(at, node, 1))) - Math.min(...real.map((node) => reach(at, node, -1)));
-  const x = narrowest(budget, cells.length, extent, (centre) =>
-    placed({ rows: order.rows, arcs: links, cells, chains }, centre),
-  );
+  const x = narrowest(budget, extent, (centre) => placed({ rows: order.rows, arcs: links, cells, chains }, centre));
   const { y, height } = heights(rows, boxes);
   const others = real.filter((node) => node !== foot);
   const left = Math.min(...others.map((node) => reach(x, node, -1)));

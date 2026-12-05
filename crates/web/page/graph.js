@@ -135,14 +135,19 @@ function bounds({ body, count, tasks, stations, reached }) {
   const finished = (/** @type {number} */ at) => at >= 1 && at <= tasks.length && tasks[at - 1]?.status === 'done';
   const followers = (/** @type {number} */ from) => {
     const queue = [from];
+    const seen = new Set(queue);
+    const found = /** @type {number[]} */ ([]);
     for (const at of queue) {
-      queue.push(
-        ...cell(out, at)
-          .map((arc) => arc.to)
-          .filter((to) => to > stations && !queue.includes(to)),
-      );
+      for (const arc of cell(out, at)) {
+        if (arc.to <= stations) {
+          found.push(arc.to);
+        } else if (!seen.has(arc.to)) {
+          seen.add(arc.to);
+          queue.push(arc.to);
+        }
+      }
     }
-    return queue.flatMap((at) => cell(out, at).map((arc) => arc.to)).filter((to) => to <= stations);
+    return found;
   };
   const last = reached
     ? [...new Array(tasks.length).keys()]

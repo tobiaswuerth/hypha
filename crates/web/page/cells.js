@@ -14,15 +14,6 @@ export function cell(list, at) {
 }
 
 /**
- * @param {number} most
- * @param {number} count
- * @param {number} work
- */
-export function shrunk(most, count, work) {
-  return Math.max(1, Math.min(most, Math.floor(work / count)));
-}
-
-/**
  * @param {number} count
  * @param {Arc[]} arcs
  * @returns {{ into: Arc[][], out: Arc[][] }}

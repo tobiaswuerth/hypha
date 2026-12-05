@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { shrunk } from '../cells.js';
-import { GAP, layout } from '../layered.js';
+import { meter } from '../cells.js';
+import { GAP, layout, MOST_SPAN } from '../layered.js';
 import { MOST_SWEEPS, SWEEP_WORK } from '../order.js';
-import { PLACE_WORK, PULLS, SOLVE_WORK, SWEEPS } from '../place.js';
+import { PLACE_WORK, SOLVE_WORK } from '../place.js';
 
 const TASK = { wide: 168, up: 30, down: 30 };
 const NOTE = { wide: 26, up: 13, down: 13 };
 const FOOT = { wide: 60, up: 30, down: 60 };
 const BUDGET = 950;
+const WINDOW = 10;
 
 /** @param {number} seed */
 function dice(seed) {
@@ -19,15 +20,18 @@ function dice(seed) {
   };
 }
 
-/** @param {number} count */
-function dense(count) {
+/**
+ * @param {number} count
+ * @param {number} degree
+ */
+function plan(count, degree) {
   const next = dice(7);
   const boxes = [...Array(count).keys()].map(() => (next() < 0.7 ? TASK : NOTE));
   /** @type {{ from: number, to: number, weight: number }[]} */
   const arcs = [];
   for (let to = 1; to < count; to += 1) {
-    for (let at = 0; at < Math.floor(next() * 3) + 1; at += 1) {
-      const from = Math.floor(next() * to);
+    for (let at = 0; at < degree; at += 1) {
+      const from = Math.max(0, to - 1 - Math.floor(next() * WINDOW));
       if (!arcs.some((arc) => arc.from === from && arc.to === to)) {
         arcs.push({ from, to, weight: 4 });
       }
@@ -36,28 +40,39 @@ function dense(count) {
   return { boxes: [...boxes, FOOT], arcs, foot: count };
 }
 
-test('a bound is the most while the work fits, then shrinks with the size, and never reaches nothing', () => {
-  assert.equal(shrunk(10, 100, 3000), 10);
-  assert.equal(shrunk(10, 300, 3000), 10);
-  assert.equal(shrunk(10, 1500, 3000), 2);
-  assert.equal(shrunk(10, 1_000_000, 3000), 1);
-  assert.equal(shrunk(4, 1500, 3000), 2);
-});
-
-test('the sweeps, rounds and pulls of a plan with many dummy points are fewer than those of a small one', () => {
-  assert.ok(shrunk(MOST_SWEEPS, 1500, SWEEP_WORK) < shrunk(MOST_SWEEPS, 100, SWEEP_WORK));
-  assert.ok(shrunk(SWEEPS, 1500, PLACE_WORK) < shrunk(SWEEPS, 100, PLACE_WORK));
-  assert.ok(shrunk(PULLS.length, 1500, SOLVE_WORK) < PULLS.length);
-  assert.equal(shrunk(PULLS.length, 100, SOLVE_WORK), PULLS.length);
-});
-
-test('a dense plan of 300 nodes with long arcs is laid out within the sweeps its size allows, without overlap', () => {
-  const { boxes, arcs, foot } = dense(300);
+/** @param {{ boxes: { wide: number, up: number, down: number }[], arcs: { from: number, to: number, weight: number }[], foot: number }} made */
+function measured({ boxes, arcs, foot }) {
+  const before = meter.units;
   const laid = layout(boxes, arcs, BUDGET, foot);
-  const nodes = laid.rows.flat().length;
-  assert.ok(nodes > 800);
-  assert.ok(laid.sweeps <= shrunk(MOST_SWEEPS, nodes, SWEEP_WORK));
-  assert.ok(laid.sweeps < MOST_SWEEPS);
+  return { laid, spent: meter.units - before };
+}
+
+test('a dense plan does fewer sweeps than a sparse one, so that the work stays bounded by its edges', () => {
+  const sparse = measured(plan(300, 2));
+  const dense = measured(plan(500, 8));
+  assert.ok(sparse.laid.sweeps > dense.laid.sweeps);
+  assert.ok(dense.laid.sweeps < MOST_SWEEPS);
+  assert.ok(dense.spent < 3 * (SWEEP_WORK + SOLVE_WORK + PLACE_WORK));
+});
+
+test('the work of a layout grows far slower than the edges of a dense plan', () => {
+  const small = measured(plan(200, 8));
+  const large = measured(plan(800, 8));
+  assert.ok(large.spent < 3 * small.spent);
+  assert.ok(large.spent < 3 * (SWEEP_WORK + SOLVE_WORK + PLACE_WORK));
+});
+
+test('the sweeps of the dense plan stop once the work they may use is spent, and not before the first', () => {
+  const dense = measured(plan(500, 8));
+  assert.ok(dense.laid.sweeps >= 1);
+  assert.ok(dense.laid.sweeps <= MOST_SWEEPS);
+  assert.deepEqual(layout(plan(500, 8).boxes, plan(500, 8).arcs, BUDGET, 500), dense.laid);
+});
+
+test('a dense plan of 300 nodes is laid out without overlap, with every arc pointing down', () => {
+  const { boxes, arcs, foot } = plan(300, 4);
+  const laid = layout(boxes, arcs, BUDGET, foot);
+  assert.ok(laid.rows.flat().length > 400);
   assert.ok(arcs.every((arc) => Number(laid.y[arc.to]) > Number(laid.y[arc.from])));
   const touching = laid.y.flatMap((y, one) =>
     laid.y
@@ -71,5 +86,30 @@ test('a dense plan of 300 nodes with long arcs is laid out within the sweeps its
       ),
   );
   assert.deepEqual(touching, []);
-  assert.deepEqual(layout(boxes, arcs, BUDGET, foot), laid);
+});
+
+test('an arc that spans more rows than the most is routed without dummy points, and the others get one for each row between', () => {
+  const rows = 40;
+  const boxes = [...Array(rows).fill(TASK), FOOT];
+  const chain = [...Array(rows - 1).keys()].map((at) => ({ from: at, to: at + 1, weight: 4 }));
+  const long = [...Array(rows - 3).keys()].map((at) => ({ from: 0, to: at + 3, weight: 4 }));
+  const laid = layout(boxes, [...chain, ...long], BUDGET, rows);
+  const points = laid.routes.map((route) => route?.length ?? 0);
+  assert.ok(points.every((count) => count < MOST_SPAN));
+  assert.equal(laid.routes[rows - 1]?.length, 2);
+  assert.deepEqual(laid.routes.at(-1), []);
+  assert.ok(points.reduce((sum, count) => sum + count, 0) < (rows - 1 + rows - 3) * MOST_SPAN);
+});
+
+test('a wide layer is wrapped into rows that leave room for the dummy points that pass through, and stays near the budget', () => {
+  const boxes = [...Array(60).fill(TASK), ...Array(20).fill(TASK), FOOT];
+  const above = [...Array(20).keys()].map((at) => ({ from: at, to: 20 + at, weight: 4 }));
+  const across = [...Array(60).keys()].map((at) => ({ from: at % 20, to: 20 + (at % 40), weight: 1 }));
+  const laid = layout(
+    boxes,
+    [...above, ...across].filter((arc) => arc.from !== arc.to),
+    BUDGET,
+    80,
+  );
+  assert.ok(laid.width < 2.2 * BUDGET);
 });

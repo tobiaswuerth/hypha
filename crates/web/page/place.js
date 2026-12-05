@@ -1,13 +1,13 @@
-import { cell, shrunk } from './cells.js';
+import { cell, meter } from './cells.js';
 
 /** @typedef {import('./cells.js').Arc} Arc */
 /** @typedef {{ total: number, mass: number, count: number }} Block */
 
 export const SWEEPS = 10;
-export const PLACE_WORK = 3000;
-export const SOLVE_WORK = 3000;
+export const PLACE_WORK = 20_000;
+export const SOLVE_WORK = 40_000;
 const HALF = 2;
-export const PULLS = [0.001, 2, 8, 32];
+export const PULLS = [0.001, 2, 8, 32, 128, 512];
 
 /**
  * @param {number[]} row
@@ -48,10 +48,12 @@ function pooled(blocks, next) {
  */
 function squeeze(row, { cells, x, near }, centre) {
   const shifts = offsets(row, cells);
+  meter.units += row.length;
   /** @type {Block[]} */
   const blocks = [];
   for (const [at, node] of row.entries()) {
     const pulls = cell(near, node);
+    meter.units += pulls.length;
     const mass = pulls.reduce((sum, arc) => sum + arc.weight, centre);
     const pulled = pulls.reduce((sum, arc) => sum + arc.weight * cell(x, arc.from === node ? arc.to : arc.from), 0);
     pooled(blocks, { total: pulled - mass * cell(shifts, at), mass, count: 1 });
@@ -131,7 +133,8 @@ export function placed({ rows, arcs, cells, chains }, centre) {
       x[node] = cell(shifts, at) - cell(shifts, row.length - 1) / HALF;
     }
   }
-  for (let sweep = 0; sweep < shrunk(SWEEPS, cells.length, PLACE_WORK); sweep += 1) {
+  const stop = meter.units + PLACE_WORK;
+  for (let sweep = 0; sweep < SWEEPS && (sweep === 0 || meter.units < stop); sweep += 1) {
     for (const row of rows) {
       squeeze(row, { cells, x, near }, centre);
     }

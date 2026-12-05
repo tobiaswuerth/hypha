@@ -94,15 +94,15 @@ function holding(snapshot) {
   const nodes = new Map(snapshot.nodes.map((node) => [node.id, node]));
   const parts = snapshot.links.filter((link) => link.relation === 'part_of');
   const parents = new Map(parts.map((link) => [link.source, link.target]));
-  const homes = settled(snapshot, nodes, parents);
+  const where = settled(snapshot, nodes, parents);
   /** @type {Map<string, GraphNode[]>} */
   const members = new Map();
-  for (const [task, home] of homes) {
+  for (const [task, home] of where) {
     for (const goal of above(nodes, parents, home)) {
       members.set(goal, [...(members.get(goal) ?? []), /** @type {GraphNode} */ (nodes.get(task))]);
     }
   }
-  const made = { nodes, parents, homes, members };
+  const made = { nodes, parents, homes: where, members };
   held.set(snapshot, made);
   return made;
 }
