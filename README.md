@@ -52,7 +52,7 @@ cd hypha && cargo install --locked --path crates/hypha
    hypha add goal "Cut the import time below 2 s" --criterion "a 10k-row import takes under 2 s"
    ```
 
-4. In Setup, set the command that starts one agent for one job:
+4. In Setup, pick a template or write the command that starts one agent for one job:
 
    ```
    <your agent's harness> {brief}
@@ -63,6 +63,10 @@ cd hypha && cargo install --locked --path crates/hypha
    refuse a prompt like "read this file and do what it says". `{model}` takes the model of the run's role,
    `{arguments}` the role's further arguments, and `{mcp}` the path of a file that names Hypha as the run's MCP
    server, for a harness that takes such a file. From the command line, `hypha drive --command "<command>"` sets it.
+   The templates come from `templates.txt` in Hypha's home folder (the folder that holds the list of projects). Hypha
+   creates it with defaults for some well-known harnesses the first time and never changes it again: it is yours. A
+   line `[name]` starts a template, the lines under it are its command, and lines that start with `#` are comments.
+   Choosing a template fills the command; other lets you type one.
 5. Press Start in the command bar, or run `hypha drive --start`. The goal has no task yet, so the first agent plans
    and adds the steps as tasks; the server goes on from there until nothing is left to start, and then says what
    waits for you.
@@ -216,7 +220,8 @@ and you set `HYPHA_AGENT=human` to claim a task yourself. Such an agent works be
 `hypha serve` prints its address, such as `http://127.0.0.1:53124/#<token>`. It answers no address but `127.0.0.1` and
 `localhost`. `--port` picks the port, 0, the default, a free one; `--every` says how many seconds lie between two looks
 at the projects, 3 unless given. The server keeps no state of its own, so it can stop and start at any moment; it keeps
-the list of your projects in `~/.config/hypha/projects`, a folder to a line, or in the folder that `HYPHA_HOME` names.
+the list of your projects in `~/.config/hypha/projects`, a folder to a line, or in the folder that `HYPHA_HOME` names;
+the command templates of Setup are in `templates.txt` beside it.
 
 `hypha work` runs one job for a fresh agent, as [Roles](#roles) says. `hypha mcp` serves the agents' commands as tools
 over stdin and stdout, with a schema built from each command's parameters; every agent's harness starts its own, and it

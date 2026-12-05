@@ -44,6 +44,8 @@ from or held to.
   ``{file}``), the ``--model`` for ``{model}`` and the ``--check-seconds`` a goal's check may run. ``--start`` needs a command that every role can fill, drops a
   lapsed planning lease and starts the count of runs afresh; ``--pause`` stops further starts; both together are
   refused. The answer is the state, the command, the model and what the scheduler said last.
+- ``offered`` gives the command templates of the user's file in Hypha's home (store ``templates_file``, which creates
+  it with the defaults when missing), parsed by domain ``templates``; a malformed file is refused with its line and fix.
 - A role is the built-in profile (domain ``profiles``) unless ``.hypha/roles/<name>.md`` exists: ``roles`` lists them,
   ``keep`` writes one (its actions must be agent verbs), ``reset`` removes the file, ``fillable`` checks that the
   command fits every role, and ``filling`` takes the role's model, else the project's.

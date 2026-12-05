@@ -79,6 +79,10 @@
     </details>
     <details id="workers" class="fold" open>
       <summary><h2>Agents</h2></summary>
+      <p class="body small">
+        <button type="button" id="follow" aria-pressed="false"
+                title="Keep a trace open for every live run, and close it when the run ends">Follow live runs</button>
+      </p>
       <div class="body" id="agents-body"></div>
     </details>
   </div>
@@ -117,10 +121,14 @@
         <summary><h2>Scheduler</h2></summary>
         <div class="body" id="drive-body"></div>
         <form id="driving" class="stacked" autocomplete="off">
-          <label class="grow">The command that starts one agent
+          <label>Command template
+            <select id="template" name="template"></select>
+          </label>
+          <label class="grow" id="command-field">The command that starts one agent
             <input id="command" name="command" spellcheck="false"
                    placeholder="your harness, with {brief} or {file}, and {model}, {arguments}, {mcp} where it takes them">
           </label>
+          <p id="template-command" class="small muted grow" hidden></p>
           <label>Model
             <input id="model" name="model" spellcheck="false" placeholder="for roles that name none">
           </label>
