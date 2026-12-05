@@ -1,4 +1,6 @@
+use crate::answers::{Code, Failure};
 use crate::kinds::Kind;
+use crate::profiles::Profile;
 use crate::values::{Change, Lease, Operation};
 
 pub const PLAN: &str = "plan";
@@ -60,4 +62,33 @@ pub fn extended(held: &Lease, now: i64) -> Lease {
         until: now.saturating_add(PLAN_SECONDS),
         ..held.clone()
     }
+}
+
+pub fn sourced(profile: &Profile, parent: Option<Kind>, from: &[String]) -> Result<(), Failure> {
+    if profile.tasks == 0 || !from.is_empty() || parent == Some(Kind::Task) {
+        return Ok(());
+    }
+    let message = "say where this task comes from: --from names the findings and tasks it follows from, several when \
+                   several did, or the goal when it follows from nothing done yet";
+    Err(Failure::new(Code::Argument, message.to_owned()))
+}
+
+pub fn room(profile: &Profile, added: usize) -> Result<(), Failure> {
+    if added < profile.tasks {
+        return Ok(());
+    }
+    let message = if profile.tasks == 0 {
+        format!(
+            "a {} run adds no tasks: if your task is too big, end with hypha conclude --release --remaining \"<its \
+             parts>\", and the planner splits it",
+            profile.name
+        )
+    } else {
+        format!(
+            "this {} run added {} tasks, the most one run adds: stop here, and the next round plans on from their \
+             results",
+            profile.name, profile.tasks
+        )
+    };
+    Err(Failure::new(Code::Refused, message))
 }

@@ -63,7 +63,8 @@ Agents that explore through a persistent graph of facts and intents solved large
 spent more tokens for no gain on small ones. [doi:10.48550/arXiv.2609.32700](https://doi.org/10.48550/arXiv.2609.32700)
 
 **Hypha:** one agent works at once unless you set more, and the view draws a goal as such a graph: from the start
-over its tasks to the target, with what each task left beside it.
+over its tasks to the target, with what each task left beside it. As an intent there derives from the facts that
+prompted it, a task a planner adds names with `--from` the findings and tasks it follows from, or the goal.
 
 ## Claims and concurrency
 

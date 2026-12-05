@@ -51,6 +51,56 @@ fn names(setting: &Setting) -> Result<Vec<(String, bool)>, Box<dyn Error>> {
         .collect())
 }
 
+fn added(answer: &str) -> Result<String, Box<dyn Error>> {
+    let rest = answer.strip_prefix("added ").ok_or("nothing was added")?;
+    Ok(rest.split_whitespace().next().ok_or("no id")?.to_owned())
+}
+
+#[test]
+fn a_planner_names_what_each_task_it_adds_follows_from() -> Result<(), Box<dyn Error>> {
+    let setting = project("roles-sourced")?;
+    let goal = Arguments::default()
+        .with("kind", "goal")
+        .with("title", "Tables reach the warehouse")
+        .with("criterion", "a test load arrives");
+    let goal = added(&perform(&ADD, &call(&setting, goal))?)?;
+    let planner = within(&setting, "plan");
+    let task = |title: &str| {
+        Arguments::default()
+            .with("kind", "task")
+            .with("title", title)
+            .with("criterion", "it is there")
+    };
+    let bare = perform(
+        &ADD,
+        &call(&planner, task("Parse tables").with("parent", goal.as_str())),
+    );
+    let refused = bare.err().ok_or("a task from nowhere was added")?;
+    assert_eq!(refused.code, Code::Argument);
+    assert!(
+        refused.message.starts_with("say where this task comes from: --from"),
+        "{}",
+        refused.message
+    );
+    let loose = perform(&ADD, &call(&planner, task("Load rows")));
+    assert_eq!(loose.err().map(|failure| failure.code), Some(Code::Argument));
+    let first = task("Parse tables")
+        .with("parent", goal.as_str())
+        .with("from", vec![goal.clone()]);
+    let parsed = added(&perform(&ADD, &call(&planner, first))?)?;
+    let part = task("Parse rotated tables").with("parent", parsed.as_str());
+    assert!(
+        perform(&ADD, &call(&planner, part)).is_ok(),
+        "a part follows from its task"
+    );
+    let by_hand = task("Load rows").with("parent", goal.as_str());
+    assert!(
+        perform(&ADD, &call(&setting, by_hand)).is_ok(),
+        "the human places tasks as they like"
+    );
+    Ok(())
+}
+
 #[test]
 fn the_roles_of_a_project_are_the_four_built_in_profiles_until_a_file_changes_one() -> Result<(), Box<dyn Error>> {
     let setting = project("roles-usual")?;

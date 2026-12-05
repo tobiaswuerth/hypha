@@ -5,7 +5,8 @@ use hypha_domain::fields::{
     DEFAULT_PRIORITY, area, awaited, body, criterion, joined, priority, recipient, refs, tags, title, within,
 };
 use hypha_domain::kinds::{KIND_NAMES, Kind, kind_of};
-use hypha_domain::profiles::{profile, room};
+use hypha_domain::planning::{room, sourced};
+use hypha_domain::profiles::profile;
 use hypha_domain::relations::{Item, Relation, answering, item};
 use hypha_domain::render::outcomes::{Outcome, claimed, linked, new_area, no_area, no_goal, outcome, split, two_tasks};
 use hypha_domain::render::proofs::set;
@@ -107,6 +108,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     let distinct = given.flag("distinct") || answering(&addition.items);
     let similar = alike(draft.kind, pairs, &targets, distinct)?;
     if draft.kind == Kind::Task {
+        placed(ledger, call)?;
         leashed(ledger, call)?;
     }
     let check = asked(call, draft.kind)?;
@@ -134,6 +136,18 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     answer.notes = addition.notes;
     answer.similar = similar;
     Ok(outcome(&answer))
+}
+
+fn placed(ledger: &Ledger<'_>, call: &Call) -> Result<(), Failure> {
+    let Some(name) = call.setting.role.as_deref() else {
+        return Ok(());
+    };
+    let given = &call.arguments;
+    let parent = match given.text("parent") {
+        Some(id) => ledger.node(id)?.map(|node| node.kind),
+        None => None,
+    };
+    sourced(profile(name)?, parent, given.list("from"))
 }
 
 fn leashed(ledger: &Ledger<'_>, call: &Call) -> Result<(), Failure> {
