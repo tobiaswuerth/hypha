@@ -16,6 +16,8 @@ use hypha_testkit::fresh;
 use projects::{goal, shown, step};
 use serde_json::{Value, json};
 use tree::Tree;
+#[cfg(windows)]
+use tree::{answered, called, left};
 
 const HYPHA: &str = env!("CARGO_BIN_EXE_hypha");
 const MOST_LINES: usize = 400;
@@ -26,6 +28,12 @@ struct View {
     told: BufReader<ChildStdout>,
     port: u16,
     token: String,
+}
+
+impl Drop for View {
+    fn drop(&mut self) {
+        drop(self.server.kill());
+    }
 }
 
 fn view(mut server: Child) -> Result<View, Box<dyn Error>> {
@@ -84,13 +92,20 @@ fn quit(mut view: View) -> Result<String, Box<dyn Error>> {
     Ok(rest)
 }
 
-fn driven(folder: &Path, runs: &str) -> Result<(), Box<dyn Error>> {
-    let command = format!("{HYPHA} conclude --finding Settled --refs {{file}}");
+fn drive(folder: &Path, command: &str, runs: &str) -> Result<(), Box<dyn Error>> {
     let set = hypha(folder, None)
-        .args(["drive", "--command", &command, "--runs", runs, "--start"])
+        .args(["drive", "--command", command, "--runs", runs, "--start"])
         .output()?;
     assert!(set.status.success(), "{}", String::from_utf8_lossy(&set.stderr));
     Ok(())
+}
+
+fn driven(folder: &Path, runs: &str) -> Result<(), Box<dyn Error>> {
+    drive(
+        folder,
+        &format!("{HYPHA} conclude --finding Settled --refs {{file}}"),
+        runs,
+    )
 }
 
 #[test]
@@ -259,6 +274,65 @@ fn the_view_lists_the_processes_of_a_running_command_until_it_ends() -> Result<(
     assert!(tree.finish()?.status.success());
     let (status, ended) = trace()?;
     assert_eq!((status, ended.get("processes")), (200, Some(&json!([]))));
+    quit(view)?;
+    Ok(())
+}
+
+#[cfg(windows)]
+#[test]
+fn a_serve_that_dies_takes_the_agents_it_started_with_it() -> Result<(), Box<dyn Error>> {
+    let (folder, goal) = goal("serve-died")?;
+    step(&folder, &goal)?;
+    let (listener, words) = called(&folder)?;
+    drive(&folder, &words.join(" "), "1")?;
+    let mut view = serve(&folder)?;
+    let mut told = answered(&listener)?;
+    view.server.kill()?;
+    view.server.wait()?;
+    assert_eq!(
+        left(&mut told)?,
+        Vec::<String>::new(),
+        "an agent outlived the serve that started it"
+    );
+    Ok(())
+}
+
+#[cfg(windows)]
+#[test]
+fn an_agent_that_serve_starts_has_a_console_of_its_own_without_a_window() -> Result<(), Box<dyn Error>> {
+    let (folder, goal) = goal("serve-console")?;
+    step(&folder, &goal)?;
+    let listener = TcpListener::bind(("127.0.0.1", 0))?;
+    let port = listener.local_addr()?.port();
+    let script = format!(
+        "Add-Type -Namespace Probe -Name Console -MemberDefinition '\
+         [DllImport(\"kernel32.dll\")] public static extern System.IntPtr GetConsoleWindow(); \
+         [DllImport(\"kernel32.dll\")] public static extern uint GetConsoleProcessList(uint[] list, uint count);'\n\
+         $list = New-Object 'uint32[]' 64\n\
+         $count = [Probe.Console]::GetConsoleProcessList($list, 64)\n\
+         $client = New-Object System.Net.Sockets.TcpClient('127.0.0.1', {port})\n\
+         $writer = New-Object System.IO.StreamWriter($client.GetStream())\n\
+         $writer.WriteLine('window ' + [Probe.Console]::GetConsoleWindow())\n\
+         $writer.WriteLine('attached ' + (($list | Select-Object -First $count) -join ' '))\n\
+         $writer.Close()\n"
+    );
+    fs::write(folder.join("console.ps1"), script)?;
+    drive(
+        &folder,
+        "powershell -NoProfile -ExecutionPolicy Bypass -File console.ps1 {file}",
+        "1",
+    )?;
+    let view = serve(&folder)?;
+    let (stream, _) = listener.accept()?;
+    let mut lines = BufReader::new(stream).lines();
+    let window = lines.next().ok_or("the agent told no window")??;
+    let attached = lines.next().ok_or("the agent told no console")??;
+    let server = view.server.id().to_string();
+    assert_eq!(window, "window 0", "{attached}");
+    assert!(
+        !attached.split_whitespace().any(|pid| pid == server),
+        "the agent shares the console of serve: {attached}"
+    );
     quit(view)?;
     Ok(())
 }

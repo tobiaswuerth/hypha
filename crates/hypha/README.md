@@ -21,7 +21,10 @@ MCP server, one job or the server of the view and the scheduler, writes the answ
   view calls `now` for every call and `entropy` for its token and for every project it creates. Every `--every`
   seconds it gives app `round` a `Fleet` of its own, which starts `hypha work <name>` for each agent the scheduler
   wants, in the project's folder and with `HYPHA_AGENT` and `HYPHA_ROLE` removed, and reaps those that ended, and
-  prints each notice as `hypha serve: <project>: <notice>`.
+  prints each notice as `hypha serve: <project>: <notice>`. On Windows each `hypha work` starts with a console of its
+  own without a window, so that a serve started without a console opens no window per job, and in a job object that
+  is killed when the `Fleet` drops it or the serve dies, so that stopping or killing the serve ends every job it
+  started with all their processes.
 - Keeps the list of projects in the text file `projects` of the folder `HYPHA_HOME`, else of `.config/hypha` in the
   user's home folder (`USERPROFILE` on Windows, `HOME` elsewhere).
 - Works one job with `hypha work <name> [--task <id>] [-- <command>]` through app `work` with `Os`, the process it
