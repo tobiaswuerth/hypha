@@ -70,6 +70,22 @@ fn a_run_past_its_minutes_is_ended_and_its_task_waits_for_the_planner() -> Resul
 }
 
 #[test]
+fn a_task_a_planning_round_left_whole_goes_to_a_worker_again() -> Result<(), Box<dyn Error>> {
+    let setting = project("leash-whole")?;
+    goal_with_task(&setting)?;
+    work(&setting, &order("a"), &worker(&setting, Act::Releases))?;
+    let planner = worker(&setting, Act::Leaves);
+    work(&setting, &order("b"), &planner)?;
+    assert_eq!(planner.role.borrow().as_str(), "plan");
+    let again = worker(&setting, Act::Leaves);
+    work(&setting, &order("c"), &again)?;
+    assert_eq!(again.role.borrow().as_str(), "work");
+    let brief = again.brief.borrow().clone();
+    assert!(brief.contains("YOUR TASK\nclaimed t-0001 with fence 2\n"), "{brief}");
+    Ok(())
+}
+
+#[test]
 fn a_part_added_after_the_unfinished_run_is_worked_first_and_then_the_task_again() -> Result<(), Box<dyn Error>> {
     let setting = project("leash-parts")?;
     goal_with_task(&setting)?;

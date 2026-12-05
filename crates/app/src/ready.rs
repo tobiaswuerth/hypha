@@ -12,6 +12,8 @@ use hypha_store::{Filter, Ledger};
 
 use crate::graph::{inward, of_kind};
 
+const NO_NODE: &str = "";
+
 pub fn candidates(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Candidate>, Failure> {
     let busy = others(ledger, actor, now)?;
     let live: Vec<String> = ledger.runs(now)?.into_iter().map(|run| run.name).collect();
@@ -50,7 +52,8 @@ fn withheld(ledger: &Ledger<'_>, task: &str, live: &[String]) -> Result<bool, Fa
 
 pub fn left_unfinished(ledger: &Ledger<'_>, task: &str) -> Result<bool, Failure> {
     let parts = inward(ledger, task, Relation::PartOf)?;
-    Ok(unfinished(task, &ledger.jobs_of(task)?, &parts))
+    let rounds = ledger.jobs_of(NO_NODE)?;
+    Ok(unfinished(task, &ledger.jobs_of(task)?, &parts, &rounds))
 }
 
 pub fn others(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Node>, Failure> {
