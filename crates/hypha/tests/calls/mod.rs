@@ -1,14 +1,27 @@
 use std::error::Error;
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::TcpStream;
 
 use serde_json::Value;
 
+use crate::hearing::DEADLINE;
+
 pub fn exchange(port: u16, request: &str) -> Result<(u16, String), Box<dyn Error>> {
     let mut stream = TcpStream::connect(("127.0.0.1", port))?;
+    stream.set_read_timeout(Some(DEADLINE))?;
     stream.write_all(request.as_bytes())?;
     let mut answer = String::new();
-    stream.read_to_string(&mut answer)?;
+    if let Err(error) = stream.read_to_string(&mut answer) {
+        let head = request.lines().next().unwrap_or_default();
+        return Err(match error.kind() {
+            ErrorKind::WouldBlock | ErrorKind::TimedOut => format!(
+                "no complete answer to {head:?} on port {port} within {} seconds; heard {answer:?}",
+                DEADLINE.as_secs()
+            )
+            .into(),
+            _ => error.into(),
+        });
+    }
     let (head, body) = answer.split_once("\r\n\r\n").ok_or("no head")?;
     let status = head.split(' ').nth(1).ok_or("no status")?.parse()?;
     Ok((status, body.to_owned()))

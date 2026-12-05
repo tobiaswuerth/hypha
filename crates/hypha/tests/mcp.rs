@@ -1,5 +1,6 @@
 mod clients;
 mod common;
+mod hearing;
 
 use std::error::Error;
 use std::path::Path;

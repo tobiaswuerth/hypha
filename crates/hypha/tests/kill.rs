@@ -1,4 +1,6 @@
 mod common;
+mod hearing;
+mod listening;
 mod projects;
 mod tree;
 
@@ -20,9 +22,8 @@ fn stop_ends_every_process_the_command_started() -> Result<(), Box<dyn Error>> {
         Vec::<String>::new(),
         "a process of the command outlived it"
     );
-    let ended = tree.finish()?;
-    assert!(ended.status.success());
-    let (_, told, _) = said(&ended);
+    let (ended, told) = tree.finish()?;
+    assert!(ended);
     assert!(told.contains("stopped a: hypha stop ended its command"), "{told}");
     assert!(shown(&folder, &task)?.starts_with(&format!("{task} task open ")));
     Ok(())

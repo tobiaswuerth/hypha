@@ -1,15 +1,17 @@
 use std::error::Error;
 use std::fs;
-use std::io::{BufRead, BufReader, ErrorKind};
-use std::net::{TcpListener, TcpStream};
+use std::net::TcpListener;
 use std::path::Path;
-use std::process::{Child, Output, Stdio};
+use std::process::{Child, Stdio};
 
 use crate::common::hypha;
+use crate::hearing::{DEADLINE, Heard};
+use crate::listening::accepted;
 
 pub struct Tree {
     pub work: Child,
-    told: BufReader<TcpStream>,
+    told: Heard,
+    out: Heard,
 }
 
 #[cfg(windows)]
@@ -53,47 +55,37 @@ pub fn called(folder: &Path) -> Result<(TcpListener, Vec<String>), Box<dyn Error
     Ok((listener, words))
 }
 
-pub fn answered(listener: &TcpListener) -> Result<BufReader<TcpStream>, Box<dyn Error>> {
-    let (stream, _) = listener.accept()?;
-    let mut told = BufReader::new(stream);
-    let mut line = String::new();
-    told.read_line(&mut line)?;
-    assert_eq!(line.trim_end(), "ready", "the grandchild of the command did not report");
+pub fn answered(listener: &TcpListener) -> Result<Heard, Box<dyn Error>> {
+    let stream = accepted(listener, "the grandchild of the command to connect", DEADLINE)?;
+    let mut told = Heard::new(stream, DEADLINE);
+    let heard = told.collect("the grandchild of the command to report", |lines| !lines.is_empty())?;
+    assert_eq!(heard, ["ready"], "the grandchild of the command did not report");
     Ok(told)
 }
 
-pub fn left(told: &mut BufReader<TcpStream>) -> Result<Vec<String>, Box<dyn Error>> {
-    let mut lines = Vec::new();
-    loop {
-        let mut line = String::new();
-        match told.read_line(&mut line) {
-            Ok(0) => return Ok(lines),
-            Ok(_) => lines.push(line),
-            Err(error) if matches!(error.kind(), ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted) => {
-                return Ok(lines);
-            }
-            Err(error) => return Err(error.into()),
-        }
-    }
+pub fn left(told: &mut Heard) -> Result<Vec<String>, Box<dyn Error>> {
+    told.drain("the grandchild of the command to end")
 }
 
 impl Tree {
     pub fn start(folder: &Path) -> Result<Self, Box<dyn Error>> {
         let (listener, words) = called(folder)?;
-        let work = hypha(folder, None)
+        let mut work = hypha(folder, None)
             .args(["work", "a", "--"])
             .args(words)
             .stdout(Stdio::piped())
             .spawn()?;
+        let out = Heard::new(work.stdout.take().ok_or("the work has no output")?, DEADLINE);
         let told = answered(&listener)?;
-        Ok(Self { work, told })
+        Ok(Self { work, told, out })
     }
 
     pub fn rest(&mut self) -> Result<Vec<String>, Box<dyn Error>> {
         left(&mut self.told)
     }
 
-    pub fn finish(self) -> Result<Output, Box<dyn Error>> {
-        Ok(self.work.wait_with_output()?)
+    pub fn finish(mut self) -> Result<(bool, String), Box<dyn Error>> {
+        let told = self.out.text("the work to end")?;
+        Ok((self.work.wait()?.success(), told))
     }
 }
