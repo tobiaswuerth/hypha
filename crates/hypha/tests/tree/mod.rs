@@ -47,36 +47,50 @@ fn scripted(folder: &Path, port: u16) -> Result<Vec<String>, Box<dyn Error>> {
     Ok(["bash", "parent.sh", "{file}"].map(str::to_owned).to_vec())
 }
 
+pub fn called(folder: &Path) -> Result<(TcpListener, Vec<String>), Box<dyn Error>> {
+    let listener = TcpListener::bind(("127.0.0.1", 0))?;
+    let words = scripted(folder, listener.local_addr()?.port())?;
+    Ok((listener, words))
+}
+
+pub fn answered(listener: &TcpListener) -> Result<BufReader<TcpStream>, Box<dyn Error>> {
+    let (stream, _) = listener.accept()?;
+    let mut told = BufReader::new(stream);
+    let mut line = String::new();
+    told.read_line(&mut line)?;
+    assert_eq!(line.trim_end(), "ready", "the grandchild of the command did not report");
+    Ok(told)
+}
+
+pub fn left(told: &mut BufReader<TcpStream>) -> Result<Vec<String>, Box<dyn Error>> {
+    let mut lines = Vec::new();
+    loop {
+        let mut line = String::new();
+        match told.read_line(&mut line) {
+            Ok(0) => return Ok(lines),
+            Ok(_) => lines.push(line),
+            Err(error) if matches!(error.kind(), ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted) => {
+                return Ok(lines);
+            }
+            Err(error) => return Err(error.into()),
+        }
+    }
+}
+
 impl Tree {
     pub fn start(folder: &Path) -> Result<Self, Box<dyn Error>> {
-        let listener = TcpListener::bind(("127.0.0.1", 0))?;
-        let words = scripted(folder, listener.local_addr()?.port())?;
+        let (listener, words) = called(folder)?;
         let work = hypha(folder, None)
             .args(["work", "a", "--"])
             .args(words)
             .stdout(Stdio::piped())
             .spawn()?;
-        let (stream, _) = listener.accept()?;
-        let mut told = BufReader::new(stream);
-        let mut line = String::new();
-        told.read_line(&mut line)?;
-        assert_eq!(line.trim_end(), "ready", "the grandchild of the command did not report");
+        let told = answered(&listener)?;
         Ok(Self { work, told })
     }
 
     pub fn rest(&mut self) -> Result<Vec<String>, Box<dyn Error>> {
-        let mut lines = Vec::new();
-        loop {
-            let mut line = String::new();
-            match self.told.read_line(&mut line) {
-                Ok(0) => return Ok(lines),
-                Ok(_) => lines.push(line),
-                Err(error) if matches!(error.kind(), ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted) => {
-                    return Ok(lines);
-                }
-                Err(error) => return Err(error.into()),
-            }
-        }
+        left(&mut self.told)
     }
 
     pub fn finish(self) -> Result<Output, Box<dyn Error>> {

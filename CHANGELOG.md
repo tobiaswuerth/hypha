@@ -4,6 +4,10 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- On Windows, `hypha serve` opens no terminal window for the agents it starts, also when it runs without a console
+  of its own, and stopping or killing it ends every agent it started. Before, a serve started without a console
+  opened a window for each run that stayed open after it, and agents outlived a serve that was killed.
+
 ## 0.2.0 - 2026-12-05
 
 - A trace no longer shows a garbled character where a read ended inside it, as at the end of what an agent has
