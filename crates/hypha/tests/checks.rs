@@ -36,6 +36,7 @@ fn serve_runs_the_check_of_a_goal_and_marks_the_goal_met_once_it_passes() -> Res
     let (folder, goal) = checked("checks-pass", &format!("\"{HYPHA}\" --version"), "60")?;
     let mut view = serve(&folder)?;
     heard_until(&mut view, &format!("the check of {goal} passed, so it is met"))?;
+    heard_until(&mut view, "a1 concluded ")?;
     assert!(shown(&folder, &goal)?.starts_with(&format!("{goal} goal met ")));
     quit(view)?;
     Ok(())
@@ -76,7 +77,7 @@ fn serve_ends_a_check_that_runs_past_its_seconds() -> Result<(), Box<dyn Error>>
     let (folder, goal) = checked("checks-slow", SLEEPS, "1")?;
     let mut view = serve(&folder)?;
     let failed = format!("the check of {goal} failed: ran out of time");
-    heard_all(&mut view, &[&failed, "paused after 1 runs, "])?;
+    heard_all(&mut view, &[&failed, "paused after 1 runs, ", "a1 concluded "])?;
     assert!(shown(&folder, &goal)?.starts_with(&format!("{goal} goal open ")));
     quit(view)?;
     Ok(())
