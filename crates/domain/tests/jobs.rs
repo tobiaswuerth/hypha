@@ -158,7 +158,7 @@ fn a_task_whose_last_run_left_it_unfinished_waits_for_parts_that_came_after_that
 }
 
 #[test]
-fn a_task_left_unfinished_waits_only_until_a_planning_round_that_saw_it_has_ended() {
+fn a_task_left_unfinished_waits_only_until_a_planning_or_rethinking_round_that_saw_it_has_ended() {
     let returned = [Job {
         n: 1,
         ..job("t-0001", Yield::Returned)
@@ -190,7 +190,12 @@ fn a_task_left_unfinished_waits_only_until_a_planning_round_that_saw_it_has_ende
         profile: "rethink".to_owned(),
         ..round(170, 190, Yield::Planned)
     };
-    assert!(unfinished("t-0001", &returned, &[], &[rethought]));
+    assert!(!unfinished("t-0001", &returned, &[], &[rethought]));
+    let earlier = Job {
+        n: 0,
+        ..round(160, 160, Yield::Unplanned)
+    };
+    assert!(unfinished("t-0001", &returned, &[], &[earlier]));
 }
 
 #[test]
