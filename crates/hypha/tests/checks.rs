@@ -123,10 +123,12 @@ fn answering(folder: &std::path::Path, port: u16) -> Result<String, Box<dyn Erro
 }
 
 #[cfg(not(windows))]
-fn answering(_: &std::path::Path, port: u16) -> Result<String, Box<dyn Error>> {
-    Ok(format!(
-        "bash -c \"exec 3<>/dev/tcp/127.0.0.1/{port}; read -r line <&3; exit 0\""
-    ))
+fn answering(folder: &std::path::Path, port: u16) -> Result<String, Box<dyn Error>> {
+    std::fs::write(
+        folder.join("answer.sh"),
+        format!("exec 3<>/dev/tcp/127.0.0.1/{port}\nread -r line <&3\nexit 0\n"),
+    )?;
+    Ok("bash answer.sh".to_owned())
 }
 
 #[test]
