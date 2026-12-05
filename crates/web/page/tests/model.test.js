@@ -20,6 +20,7 @@ import {
   shelf,
   signature,
   tone,
+  within,
   workers,
 } from '../model.js';
 import fixture from './fixture.json' with { type: 'json' };
@@ -84,6 +85,22 @@ test('a status reads as settled, holding or in work', () => {
 
 test('a folder is named by its last part', () => {
   assert.deepEqual(['C:\\work\\shop', '/home/me/shop/', '/'].map(basename), ['shop', 'shop', '/']);
+});
+
+test('a folder is within a project when it is the project or below it, not when its name only starts alike', () => {
+  const cases = /** @type {[string, string][]} */ ([
+    ['/home/me/shop', '/home/me/shop'],
+    ['/home/me/shop/src', '/home/me/shop'],
+    ['C:\\work\\shop\\src', 'C:\\work\\shop'],
+    ['C:\\work', 'C:\\'],
+    ['/home/me/shop-old/src', '/home/me/shop'],
+    ['/home/me/shop2', '/home/me/shop'],
+    ['/home/me', '/home/me/shop'],
+  ]);
+  assert.deepEqual(
+    cases.map(([folder, project]) => within(folder, project)),
+    [true, true, true, true, false, false, false],
+  );
 });
 
 test('a text splits into its words and the ids in it', () => {

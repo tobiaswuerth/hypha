@@ -50,8 +50,12 @@ from or held to.
 - ``begin`` records a run under a name an agent may act under, or refuses one that runs; ``beat`` renews the run's
   claims by the setting's lease, extends a planning lease the run holds and answers whether ``stop`` asked for the end;
   ``finish`` removes the record. The binary's ``Process`` starts the command (with the role and a ``Trace`` that
-  keeps what it writes), says its process id, is polled, and ends it, and everything it started, when a beat says so.
+  keeps what it writes), says its process id, is polled, and ends it, and everything it started, when a beat says so
+  or when the minutes of its role are up (``watch`` with a ``Watch``: domain ``deadline`` from the job's start).
   ``attach`` records that id in the run, once the command has started. The verb ``stop`` sets the flag of a live run.
+- Every answer to a caller with a role and a live job (store ``live_job``) ends with domain ``clock``: the time its
+  run has left. ``add`` refuses a task past domain ``room`` of the caller's role, counting the tasks it added since its
+  job started.
 - ``work`` runs one job for ``hypha work``, from an ``Order`` (name, task, command, the binary's path, entropy). It
   refuses a name that cannot name a file, a command without ``{brief}`` or ``{file}``, and a command that a role
   cannot fill, then takes the name as ``begin`` does. In one write transaction it assigns the job: a pending review
@@ -66,7 +70,7 @@ from or held to.
   planning lease at the planner's own last change. The brief and tools files go once the job is settled. Each job is
   kept in the store from its assignment (``start_job``) and closed with how the command ended and what the run yielded
   (``end_job``, domain ``jobs``). When domain ``asks`` says so, after every second run that left the task without a
-  result, it adds a question to the human that blocks the task.
+  result, it adds a question to the human that blocks the task, unless another agent holds the task by then.
 - ``round`` is one beat of the scheduler of ``hypha serve``: it has the ``Starter`` reap what ended, then ``cycle`` for
   every project of the registry (``known``, ``enlist``, ``delist``), and says each notice once in ``Rounds.last``. A
   project whose store is missing is taken off the list; any other failure is only said. ``cycle`` reads the
@@ -80,7 +84,9 @@ from or held to.
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain
   render them. When it hears the delta, it acknowledges the hints to the actor that `HINTS` lists (domain `listed`).
 - A task is held by its unsettled blockers and by its unsettled parts (tasks `part_of` it): `candidates`, `blocked`
-  and `holders_of` read both.
+  and `holders_of` read both. A task a run left unfinished (domain `unfinished`, `left_unfinished`) is no candidate:
+  the planner's agenda lists it under `UNFINISHED` with what the last checkpoint left, and a handed-back task is news
+  that starts a planning round.
 - `next` lists the ranked ready tasks, filtered by area. With `claim` and no area, an open goal with no open task
   (domain `unplanned`) is planned first when the planning turn is free for the actor (`due`), and the answer counts
   the ready tasks that wait. With `claim` it answers with the actor's live claim, or its

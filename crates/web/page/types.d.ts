@@ -125,6 +125,7 @@ export interface Role {
   model: string;
   arguments: string;
   actions: string;
+  minutes: number;
   prompt: string;
   edited: boolean;
 }

@@ -100,6 +100,10 @@ impl Item {
     }
 }
 
+pub fn answering<'a>(items: impl IntoIterator<Item = &'a Item>) -> bool {
+    items.into_iter().any(|item| item.relation == Relation::Answers)
+}
+
 pub fn item(text: &str) -> Result<Item, Failure> {
     let Some((name, rest)) = text.trim().split_once(':') else {
         return Err(unlike(text));

@@ -12,6 +12,13 @@ use super::{Act, LINGERS, PID, order, worker};
 use super::{checkpoints, free, kept, tables, task};
 use crate::common::{NOW, claim, project, seed};
 
+fn again(name: &str) -> hypha_app::Order {
+    hypha_app::Order {
+        task: Some("t-0001".to_owned()),
+        ..order(name)
+    }
+}
+
 #[test]
 fn a_worker_gets_the_best_ready_task_as_its_brief_and_its_conclusion_settles_it() -> Result<(), Box<dyn Error>> {
     let setting = project("job-concludes")?;
@@ -262,7 +269,7 @@ fn every_run_is_kept_with_its_profile_how_it_ended_and_what_it_yielded() -> Resu
     let setting = project("job-ledger")?;
     tables(&setting)?;
     work(&setting, &order("a"), &worker(&setting, Act::Leaves))?;
-    work(&setting, &order("b"), &worker(&setting, Act::Concludes))?;
+    work(&setting, &again("b"), &worker(&setting, Act::Concludes))?;
     assert_eq!(
         kept(&setting, "t-0001")?,
         [
@@ -279,7 +286,7 @@ fn a_task_left_without_a_result_twice_waits_on_a_question_to_the_human() -> Resu
     tables(&setting)?;
     let first = work(&setting, &order("a"), &worker(&setting, Act::Leaves))?;
     assert!(!first.contains("waits on"), "{first}");
-    let second = work(&setting, &order("a"), &worker(&setting, Act::Leaves))?;
+    let second = work(&setting, &again("a"), &worker(&setting, Act::Leaves))?;
     let (_, asked) = second
         .split_once("\nt-0001 now waits on ")
         .ok_or("the second run without a result asked nothing")?;
@@ -312,7 +319,7 @@ fn a_task_handed_back_twice_waits_on_a_question_that_says_what_its_agents_left()
     tables(&setting)?;
     let first = work(&setting, &order("a"), &worker(&setting, Act::Releases))?;
     assert!(!first.contains("waits on"), "{first}");
-    let second = work(&setting, &order("b"), &worker(&setting, Act::Releases))?;
+    let second = work(&setting, &again("b"), &worker(&setting, Act::Releases))?;
     let (_, asked) = second
         .split_once("\nt-0001 now waits on ")
         .ok_or("the second hand-back asked nothing")?;

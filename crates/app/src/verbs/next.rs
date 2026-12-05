@@ -1,6 +1,7 @@
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::fields::{area, within};
 use hypha_domain::planning::PLAN;
+use hypha_domain::profiles::WORK;
 use hypha_domain::ranking::{Candidate, live};
 use hypha_domain::render::delta::took_over;
 use hypha_domain::render::next::{counted, holding, kept, listing, outside, taken};
@@ -10,8 +11,9 @@ use hypha_domain::work::{claimable, unnamed};
 use hypha_store::{Grab, Ledger};
 
 use crate::graph::{known, last_checkpoint, log};
-use crate::plan::{due, plan};
+use crate::plan::{Wanted, due, plan};
 use crate::ready::{candidates, holders_of};
+use crate::roles::role_of;
 use crate::table::{Context, Opening, Parameter, Tail, Verb};
 use crate::verbs::show::displayed;
 use crate::{Call, HUMAN};
@@ -67,13 +69,27 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     let (inside, beyond): (Vec<Candidate>, Vec<Candidate>) = candidates(ledger, &call.actor, call.now)?
         .into_iter()
         .partition(|candidate| place.is_empty() || within(&candidate.task.area, &place));
+    let minutes = role_of(context.site, WORK.name)?.minutes;
     if claim && place.is_empty() && !inside.is_empty() && due(ledger, call)? {
-        return plan(ledger, call, claim, inside.len());
+        let asked = Wanted {
+            claim,
+            ready: inside.len(),
+            minutes,
+        };
+        return plan(ledger, call, &asked);
     }
     match inside.first() {
         Some(best) if claim => grab(ledger, call, &best.task, false),
         Some(_) => Ok(listing(&inside, &place, counted(given.number("count")), call.now)),
-        None if beyond.is_empty() => plan(ledger, call, claim, 0),
+        None if beyond.is_empty() => plan(
+            ledger,
+            call,
+            &Wanted {
+                claim,
+                ready: 0,
+                minutes,
+            },
+        ),
         None => Ok(outside(&place, beyond.len())),
     }
 }

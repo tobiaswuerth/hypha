@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use hypha_domain::answers::Failure;
+use hypha_domain::jobs::unfinished;
 use hypha_domain::kinds::Kind;
 use hypha_domain::ranking::{Candidate, rank, ready};
 use hypha_domain::relations::Relation;
@@ -23,7 +24,7 @@ pub fn candidates(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Cand
     let mut candidates = Vec::new();
     for task in open.into_iter().chain(claimed) {
         let waiting = blockers.get(task.id.as_str()).map_or_default(Vec::as_slice);
-        if !ready(&task, waiting, actor, now) {
+        if !ready(&task, waiting, actor, now) || left_unfinished(ledger, &task.id)? {
             continue;
         }
         let unblocks = unblocking.get(task.id.as_str()).copied().unwrap_or_default();
@@ -40,6 +41,11 @@ pub fn candidates(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Cand
         });
     }
     Ok(rank(candidates, now))
+}
+
+pub fn left_unfinished(ledger: &Ledger<'_>, task: &str) -> Result<bool, Failure> {
+    let parts = inward(ledger, task, Relation::PartOf)?;
+    Ok(unfinished(task, &ledger.jobs_of(task)?, &parts))
 }
 
 pub fn others(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Node>, Failure> {

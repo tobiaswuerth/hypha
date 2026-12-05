@@ -1,5 +1,6 @@
 mod commands;
 mod fillings;
+mod leash;
 mod planning;
 mod reviews;
 mod tasks;
@@ -9,14 +10,16 @@ use std::error::Error;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use hypha_app::{ADD, Arguments, CONCLUDE, Call, DRIVE, ORIENT, Order, Process, STOP, Setting, UPDATE, Verb, perform};
+use hypha_app::{
+    ADD, Arguments, CONCLUDE, Call, DRIVE, ORIENT, Order, Process, SHOW, STOP, Setting, UPDATE, Verb, perform,
+};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::PLAN;
 use hypha_domain::values::{Checkpoint, Lease, Node};
 use hypha_store::{Trace, find, read};
 
-use crate::common::{NOW, named, seed};
+use crate::common::{NOW, claim, named, seed};
 
 pub const LINGERS: u32 = 3;
 pub const PID: u32 = 4242;
@@ -34,7 +37,18 @@ pub enum Act {
     Strays,
     Absent,
     Lingers,
+    Hangs,
+    Looks,
+    Adds,
+    Yields,
 }
+
+pub const ADDED: [&str; 4] = [
+    "Profile the importer",
+    "Count the rows of each table",
+    "Measure the parser alone",
+    "Name the slowest step",
+];
 
 pub struct Worker {
     pub setting: Setting,
@@ -49,12 +63,40 @@ pub struct Worker {
     pub said: RefCell<Vec<String>>,
     pub refused: RefCell<Vec<String>>,
     pub pids: RefCell<Vec<u32>>,
+    pub heard: RefCell<Vec<String>>,
 }
 
 impl Worker {
     fn recorded(&self) -> Result<u32, String> {
         let site = find(&self.setting.directory).map_err(|failure| failure.message)?;
         read(&site, |ledger| ledger.run_pid("a", self.now())).map_err(|failure| failure.message)
+    }
+
+    fn looks(&self, name: &str, role: &str) -> Result<u32, String> {
+        for later in [0, 250] {
+            let call = Call {
+                arguments: Arguments::default().with("id", "t-0001"),
+                ..named(&self.within(role), name, self.now() + later)
+            };
+            let heard = perform(&SHOW, &call).map_err(|failure| failure.message)?;
+            self.heard.borrow_mut().push(heard);
+        }
+        Ok(0)
+    }
+
+    fn adds(&self, name: &str, role: &str) -> u32 {
+        for title in ADDED {
+            let given = Arguments::default()
+                .with("kind", "task")
+                .with("title", title)
+                .with("parent", "g-0001")
+                .with("criterion", "a note says what was seen")
+                .with("distinct", true);
+            if let Err(refused) = self.does(name, role, &ADD, given) {
+                self.refused.borrow_mut().push(refused);
+            }
+        }
+        0
     }
 
     fn does(&self, name: &str, role: &str, verb: &Verb, arguments: Arguments) -> Result<u32, String> {
@@ -107,7 +149,19 @@ impl Process for Worker {
         let given = Arguments::default();
         match self.act {
             Act::Absent => Err("no such program".to_owned()),
-            Act::Leaves | Act::Lingers => Ok(0),
+            Act::Leaves | Act::Lingers | Act::Hangs => Ok(0),
+            Act::Looks => self.looks(name, role),
+            Act::Adds => Ok(self.adds(name, role)),
+            Act::Yields => {
+                self.does(
+                    name,
+                    role,
+                    &CONCLUDE,
+                    given.with("release", true).with("remaining", "all"),
+                )?;
+                claim(&self.setting, "t-0001", "z", 9, NOW + 3_600).map_err(|error| error.to_string())?;
+                Ok(0)
+            }
             Act::Waits => {
                 let call = Call::new(self.setting.clone(), self.now(), 3, given.with("name", name));
                 perform(&STOP, &call).map(|_| 0).map_err(|failure| failure.message)
@@ -168,7 +222,8 @@ impl Process for Worker {
         let recorded = self.recorded()?;
         self.pids.borrow_mut().push(recorded);
         let code = i32::from(self.act == Act::Leaves);
-        let waiting = self.act == Act::Waits || (self.act == Act::Lingers && *child < LINGERS);
+        let lingering = self.act == Act::Lingers && *child < LINGERS;
+        let waiting = matches!(self.act, Act::Waits | Act::Hangs) || lingering;
         Ok((!waiting).then_some(Some(code)))
     }
 
@@ -204,6 +259,7 @@ pub fn worker(setting: &Setting, act: Act) -> Worker {
         said: RefCell::new(Vec::new()),
         refused: RefCell::new(Vec::new()),
         pids: RefCell::new(Vec::new()),
+        heard: RefCell::new(Vec::new()),
     }
 }
 

@@ -144,6 +144,7 @@ pub fn role(role: &Role) -> Value {
         "model": role.model,
         "arguments": role.arguments,
         "actions": role.actions.join(", "),
+        "minutes": role.minutes,
         "prompt": role.prompt,
         "edited": role.edited,
     })

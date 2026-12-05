@@ -185,15 +185,15 @@ at least three ways that the settled tasks did not try, and adds the most promis
 Decomposes a sub-task only when the executor fails at it, recursively, which raised success by up to 28 to 33% over
 plan-and-execute. [doi:10.18653/v1/2024.findings-naacl.264](https://doi.org/10.18653/v1/2024.findings-naacl.264)
 
-**Hypha:** a task is split by whoever claims it and finds it too big: it waits on its parts, then is ready again to
-check its own criterion.
+**Hypha:** a task that a run left unfinished goes to the planner instead of the next worker, who splits it into parts;
+the task waits on its parts, then is ready again to check its own criterion. Workers split nothing themselves.
 
 ### LLMs can't plan, but can help planning in LLM-modulo frameworks (Kambhampati et al., 2024)
 
 Argues that LLMs cannot plan or verify plans alone, and pairs them with outside verifiers in a loop.
 [doi:10.48550/arXiv.2402.01817](https://doi.org/10.48550/arXiv.2402.01817)
 
-**Hypha:** the planning answer asks for a few broad steps with criteria, which the work and other agents then check,
+**Hypha:** a planning round adds at most three steps with criteria, which the work and other agents then check,
 instead of a long plan up front.
 
 ### Can large language models really improve by self-critiquing their own plans? (Valmeekam et al., 2023)
@@ -215,7 +215,31 @@ not bring the performance back. [doi:10.48550/arXiv.2606.22953](https://doi.org/
 Frontier agents finished tasks that take experts about 50 minutes half of the time, and their success fell as tasks
 got longer. [doi:10.48550/arXiv.2503.14499](https://doi.org/10.48550/arXiv.2503.14499)
 
-**Hypha:** a claim held for over two hours is flagged as possibly too big, with the command that splits it into parts.
+**Hypha:** a run has a few minutes, 5 unless its role sets others, and the planner sizes each task to fit one run; a
+claim held for over two hours is flagged as possibly too big.
+
+### Is there a half-life for the success rates of AI agents? (Ord, 2025)
+
+The success of agents on longer tasks fits a constant rate of failing per minute, so success falls exponentially with
+task length, as if failing any one of many sub-tasks fails the whole. [doi:10.48550/arXiv.2505.05115](https://doi.org/10.48550/arXiv.2505.05115)
+
+**Hypha:** many short runs instead of a few long ones: a run that fails costs its few minutes, not the goal, and Hypha
+ends a run when its time is up.
+
+### Large language models can be easily distracted by irrelevant context (Shi et al., 2023)
+
+Accuracy dropped sharply when a problem carried irrelevant information.
+[doi:10.48550/arXiv.2302.00093](https://doi.org/10.48550/arXiv.2302.00093)
+
+**Hypha:** a worker reads only its task and what the task names; the planner reads each goal's description and what
+unfinished tasks left, and nothing else.
+
+### The illusion of diminishing returns: measuring long horizon execution in LLMs (Sinha et al., 2025)
+
+Models grew more likely to err once their context held their own earlier errors.
+[doi:10.48550/arXiv.2509.09677](https://doi.org/10.48550/arXiv.2509.09677)
+
+**Hypha:** a fresh agent for every short job, with what earlier runs found in the graph rather than in its context.
 
 ## Done is not verified
 

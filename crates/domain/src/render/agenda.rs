@@ -1,14 +1,21 @@
 use crate::ago::lease;
 use crate::planning::Turn;
-use crate::render::lists::{DOT, brief, cut, number, section};
+use crate::profiles::PLAN;
+use crate::render::lists::{DOT, brief, cut, more, number, section};
 use crate::render::orient::Progress;
-use crate::values::Node;
+use crate::values::{Checkpoint, Node};
 use crate::work::complete;
 
 pub const MOST_PLANNED: usize = 5;
+pub const MOST_KNOWN_CHARS: usize = 600;
+pub const MOST_LEFT_CHARS: usize = 200;
 pub const NEW_GOAL: &str = "hypha add goal \"<what success means>\" --criterion \"<how to tell>\"";
-pub const HOW: &str = "a few broad steps for each goal, each with a criterion; whoever claims one and finds it too big \
-                       splits it into parts with --parent";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Left {
+    pub task: Node,
+    pub note: Option<Checkpoint>,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Blocked {
@@ -33,8 +40,21 @@ pub struct Agenda {
     pub hypotheses: Vec<Node>,
     pub blocked: Vec<Blocked>,
     pub claims: Vec<Node>,
+    pub unfinished: Vec<Left>,
     pub ready: usize,
+    pub minutes: u32,
     pub now: i64,
+}
+
+#[must_use]
+pub fn how(minutes: u32) -> String {
+    format!(
+        "each task is one step a worker finishes in {minutes} min: one change, one check, or one experiment that tests \
+         one idea, naming the files, commands or addresses it needs; its criterion is one thing anyone can see. Add at \
+         most {} now, the ones that can start; later rounds add more from their results. Split an unfinished task \
+         into parts with --parent <task>, or drop it with hypha update <task> --status dropped",
+        PLAN.tasks
+    )
 }
 
 #[must_use]
@@ -130,33 +150,75 @@ fn waited(waiting: &Waiting, now: i64) -> String {
 }
 
 fn plan(agenda: &Agenda) -> String {
-    let goals: Vec<String> = agenda.goals.iter().map(aim).collect();
-    let questions: Vec<String> = agenda.questions.iter().map(titled).collect();
-    let hypotheses: Vec<String> = agenda.hypotheses.iter().map(titled).collect();
-    let blocked: Vec<String> = agenda.blocked.iter().map(waits).collect();
-    let claims: Vec<String> = agenda.claims.iter().map(|task| holder(task, agenda.now)).collect();
+    let goals: Vec<Vec<String>> = agenda.goals.iter().map(aim).collect();
+    let unfinished: Vec<Vec<String>> = agenda.unfinished.iter().map(|each| vec![left(each)]).collect();
+    let questions: Vec<Vec<String>> = agenda.questions.iter().map(|node| vec![titled(node)]).collect();
+    let hypotheses: Vec<Vec<String>> = agenda.hypotheses.iter().map(|node| vec![titled(node)]).collect();
+    let blocked: Vec<Vec<String>> = agenda.blocked.iter().map(|each| vec![waits(each)]).collect();
+    let claims: Vec<Vec<String>> = agenda
+        .claims
+        .iter()
+        .map(|task| vec![holder(task, agenda.now)])
+        .collect();
     let lists = [
         ("GOALS", goals, "hypha find --kind goal --status open"),
+        ("UNFINISHED", unfinished, "hypha find --kind task --status open"),
         ("QUESTIONS", questions, "hypha find --kind question --status open"),
         ("UNTESTED", hypotheses, "hypha find --kind hypothesis --status open"),
         ("BLOCKED", blocked, "hypha find --kind task --status open"),
         ("CLAIMS", claims, "hypha find --status claimed"),
     ];
     let mut text = String::new();
-    for (label, lines, call) in lists {
-        if !lines.is_empty() {
-            text.push_str(&section(label, &cut(&lines, MOST_PLANNED, call)));
+    for (label, entries, call) in lists {
+        if entries.is_empty() {
+            continue;
         }
+        let hidden = entries.len().saturating_sub(MOST_PLANNED);
+        let mut lines: Vec<String> = entries.into_iter().take(MOST_PLANNED).flatten().collect();
+        lines.extend((hidden > 0).then(|| more(hidden, call)));
+        text.push_str(&section(label, &lines));
     }
     let parent = agenda
         .goals
         .first()
         .map_or("<goal>", |progress| progress.goal.id.as_str());
     let add = format!("hypha add task \"<title>\" --parent {parent} --criterion \"<how to tell>\"");
-    text + &section("ADD", &[add]) + &section("HOW", &[HOW.to_owned()])
+    text + &section("ADD", &[add]) + &section("HOW", &[how(agenda.minutes)])
 }
 
-fn aim(progress: &Progress) -> String {
+fn left(left: &Left) -> String {
+    let task = &left.task;
+    let mut parts = vec![format!("{} \"{}\"", task.id, task.title)];
+    if let Some(note) = &left.note {
+        parts.extend(
+            [note.remaining.as_str(), note.uncertain.as_str()]
+                .iter()
+                .map(|said| one_line(said, MOST_LEFT_CHARS))
+                .filter(|said| !said.is_empty()),
+        );
+    }
+    parts.join(DOT)
+}
+
+fn one_line(text: &str, most: usize) -> String {
+    let flat = text.split_whitespace().collect::<Vec<&str>>().join(" ");
+    if flat.chars().count() <= most {
+        return flat;
+    }
+    let kept: String = flat.chars().take(most).collect();
+    format!("{}…", kept.trim_end())
+}
+
+fn aim(progress: &Progress) -> Vec<String> {
+    let mut lines = vec![goal_line(progress)];
+    let known = one_line(&progress.goal.body, MOST_KNOWN_CHARS);
+    if !known.is_empty() {
+        lines.push(format!("known: {known}"));
+    }
+    lines
+}
+
+fn goal_line(progress: &Progress) -> String {
     let goal = &progress.goal;
     let mut parts = vec![format!("{} \"{}\"", goal.id, goal.title)];
     if !goal.criterion.is_empty() {

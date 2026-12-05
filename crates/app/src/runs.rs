@@ -1,7 +1,7 @@
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::fields::caller;
 use hypha_domain::planning::{PLAN, extended};
-use hypha_domain::render::runs::{RUN_SECONDS, busy, ended, running, stopped};
+use hypha_domain::render::runs::{RUN_SECONDS, busy, deadline, ended, out_of_time, running, stopped};
 use hypha_domain::values::Run;
 use hypha_store::{Ledger, Trace, find, write};
 
@@ -69,10 +69,23 @@ fn free(ledger: &Ledger<'_>, name: &str, now: i64) -> Result<(), Failure> {
     }
 }
 
-pub fn watch<P: Process>(setting: &Setting, name: &str, child: &mut P::Child, process: &P) -> Result<String, Failure> {
+pub struct Watch<'a> {
+    pub setting: &'a Setting,
+    pub name: &'a str,
+    pub started_at: i64,
+    pub minutes: u32,
+}
+
+pub fn watch<P: Process>(watched: &Watch<'_>, child: &mut P::Child, process: &P) -> Result<String, Failure> {
+    let Watch { setting, name, .. } = *watched;
+    let until = deadline(watched.started_at, watched.minutes);
     loop {
         if let Some(code) = process.poll(child).map_err(unwatched)? {
             return Ok(ended(name, code));
+        }
+        if process.now() >= until {
+            process.end(child).map_err(unwatched)?;
+            return Ok(out_of_time(name, watched.minutes));
         }
         if beat(setting, name, process.now())? {
             process.end(child).map_err(unwatched)?;

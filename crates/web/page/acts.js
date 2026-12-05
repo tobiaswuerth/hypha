@@ -157,6 +157,7 @@ function edit(view, role) {
   view.state.role = role.name;
   element(document, 'role-title').textContent = `Role ${role.name}: ${role.summary}`;
   field(document, 'role-model').value = role.model;
+  field(document, 'role-minutes').value = String(role.minutes);
   field(document, 'role-arguments').value = role.arguments;
   field(document, 'role-actions').value = role.actions;
   field(document, 'role-prompt').value = role.prompt;
@@ -195,6 +196,7 @@ async function save(view, event) {
   event.preventDefault();
   await enrol(view, {
     model: typed(view, 'role-model'),
+    minutes: typed(view, 'role-minutes'),
     arguments: typed(view, 'role-arguments'),
     actions: typed(view, 'role-actions'),
     prompt: field(view.document, 'role-prompt').value,

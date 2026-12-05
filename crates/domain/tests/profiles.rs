@@ -94,9 +94,10 @@ fn a_brief_says_who_the_agent_is_what_it_gets_and_how_it_ends() {
     );
     assert!(
         text.contains(
-            " nobody reads your chat. Your actions in Hypha are show, find, add, conclude: call each as the tool of \
-             that name where your harness lists Hypha's tools, and as the command written below where it does not.\n\nYOUR \
-             TASK\n"
+            " nobody reads your chat. You have 5 min for this job: then Hypha ends your command and every process it \
+             started, and each answer from Hypha says how much time is left. Your actions in Hypha are show, find, \
+             add, conclude: call each as the tool of that name where your harness lists Hypha's tools, and as the \
+             command written below where it does not.\n\nYOUR TASK\n"
         ),
         "{text}"
     );
