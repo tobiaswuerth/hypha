@@ -3,10 +3,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use hypha_app::{Rounds, Setting, enlist, known, round};
+use hypha_domain::kinds::Kind;
+use hypha_domain::values::Node;
 use hypha_testkit::fresh;
 
 use super::{Fleet, driven, task};
-use crate::common::{NOW, project};
+use crate::common::{NOW, project, seed};
+use crate::twins::{twins, unlogged};
 
 fn registry(name: &str) -> Result<PathBuf, Box<dyn Error>> {
     Ok(fresh!(name)?.join("projects.txt"))
@@ -17,6 +20,7 @@ fn rounds(registry: &Path) -> Rounds {
         hypha: "/bin/hypha".to_owned(),
         registry: registry.to_path_buf(),
         last: std::collections::BTreeMap::new(),
+        counted: std::collections::BTreeMap::new(),
     }
 }
 
@@ -131,5 +135,25 @@ fn a_list_that_cannot_be_written_is_said_beside_the_missing_project() -> Result<
     assert!(!text.ends_with("it is off the list of projects"), "{text}");
     assert!(text.contains("[storage]"), "{text}");
     assert_eq!(known(&list)?, [gone]);
+    Ok(())
+}
+
+#[test]
+fn a_round_counts_the_mess_of_a_project_again_only_when_its_graph_changed() -> Result<(), Box<dyn Error>> {
+    let setting = project("round-counted")?;
+    twins(&setting, 0..4)?;
+    driven(&setting, NOW, 1, 10)?;
+    let list = registry("round-counted-list")?;
+    enlist(&list, &setting.directory)?;
+    let mut fleet = Fleet::default();
+    let mut state = rounds(&list);
+    round(&mut state, NOW + 1, &mut fleet);
+    assert_eq!(fleet.started.len(), 0);
+    unlogged(&setting, 4..5)?;
+    round(&mut state, NOW + 2, &mut fleet);
+    assert_eq!(fleet.started.len(), 0, "the count of an unchanged graph is kept");
+    seed(&setting, Node::new("f-9z", Kind::Finding, "Cells escape"), "c")?;
+    round(&mut state, NOW + 3, &mut fleet);
+    assert_eq!(fleet.started.len(), 1, "a change counts the graph afresh");
     Ok(())
 }

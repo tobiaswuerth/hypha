@@ -17,7 +17,7 @@ use crate::proofs::{Check, Checked, proven};
 use crate::ready::{candidates, live};
 use crate::review::pending;
 use crate::tend::tended;
-use crate::tidy::items;
+use crate::tidy::{Counted, items};
 use crate::{Arguments, CLI_LEASE_SECONDS, Call, Setting};
 
 pub trait Starter {
@@ -33,6 +33,7 @@ pub struct Rounds {
     pub hypha: String,
     pub registry: PathBuf,
     pub last: BTreeMap<PathBuf, String>,
+    pub counted: BTreeMap<PathBuf, Counted>,
 }
 
 pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, starter: &mut S) -> Vec<String> {
@@ -49,7 +50,8 @@ pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, starter: &mut S) -> Vec<
             role: None,
             lease: CLI_LEASE_SECONDS,
         };
-        let notice = match cycle(&setting, now, &rounds.hypha, starter) {
+        let counted = rounds.counted.entry(project.clone()).or_default();
+        let notice = match cycle(&setting, now, &rounds.hypha, starter, counted) {
             Ok(notice) => notice,
             Err(failure) if failure.code != Code::Missing => Some(failure.to_string()),
             Err(failure) => {
@@ -69,7 +71,13 @@ pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, starter: &mut S) -> Vec<
     said
 }
 
-pub fn cycle<S: Starter>(setting: &Setting, now: i64, hypha: &str, starter: &mut S) -> Result<Option<String>, Failure> {
+pub fn cycle<S: Starter>(
+    setting: &Setting,
+    now: i64,
+    hypha: &str,
+    starter: &mut S,
+    counted: &mut Counted,
+) -> Result<Option<String>, Failure> {
     let site = find(&setting.directory)?;
     let driving = read(&site, |ledger| Ok(drive(&ledger.settings()?)))?;
     if !driving.on {
@@ -82,7 +90,7 @@ pub fn cycle<S: Starter>(setting: &Setting, now: i64, hypha: &str, starter: &mut
     let seconds = u64::try_from(driving.check_seconds).unwrap_or(u64::MAX);
     let mut said = proven(setting, now, seconds, starter)?;
     said.extend(tended(setting, now)?);
-    let notice = match tick(setting, now, driving.since, &limits)? {
+    let notice = match tick(setting, now, driving.since, &limits, counted)? {
         Tick::Start(names) => launched(setting, hypha, starter, &names),
         Tick::Rest if said.is_empty() => return Ok(None),
         Tick::Rest => String::new(),
@@ -97,7 +105,7 @@ pub fn cycle<S: Starter>(setting: &Setting, now: i64, hypha: &str, starter: &mut
     Ok(Some(notice))
 }
 
-pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits) -> Result<Tick, Failure> {
+pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &mut Counted) -> Result<Tick, Failure> {
     let site = find(&setting.directory)?;
     read(&site, |ledger| {
         let mut picture = Picture {
@@ -120,7 +128,7 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits) -> Result<
         let busy = picture.ready > 0 || picture.reviewable || !picture.live.is_empty();
         picture.plannable = plannable(ledger, &call, busy)?;
         if picture.quiet() {
-            picture.messy = items(ledger)?;
+            picture.messy = items(ledger, counted)?;
         }
         Ok(schedule(&picture, limits))
     })

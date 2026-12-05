@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use hypha_app::{Setting, cycle, snapshot};
+use hypha_app::{Counted, Setting, cycle, snapshot};
 use hypha_domain::kinds::Kind;
 use hypha_domain::summaries::BEHIND_NODES;
 use hypha_domain::values::Node;
@@ -37,13 +37,14 @@ fn a_driven_project_adds_once_the_task_that_summarises_an_area_far_behind_its_su
     }
     let mut fleet = Fleet::default();
     assert_eq!(
-        cycle(&setting, NOW + 1, "/bin/hypha", &mut fleet)?,
+        cycle(&setting, NOW + 1, "/bin/hypha", &mut fleet, &mut Counted::default())?,
         None,
         "nobody drives it"
     );
     assert_eq!(summaries(&setting)?, []);
     driven(&setting, NOW, 1, 10)?;
-    let said = cycle(&setting, NOW + 2, "/bin/hypha", &mut fleet)?.ok_or("nothing was said")?;
+    let said =
+        cycle(&setting, NOW + 2, "/bin/hypha", &mut fleet, &mut Counted::default())?.ok_or("nothing was said")?;
     let added = summaries(&setting)?;
     let [eval, load] = added.as_slice() else {
         return Err(format!("two summarising tasks were not added: {added:?}").into());
@@ -61,7 +62,7 @@ fn a_driven_project_adds_once_the_task_that_summarises_an_area_far_behind_its_su
         let notice = format!("added {} \"Summarise {area}\": {area} is behind its summary", task.id);
         assert!(said.contains(&notice), "{said}");
     }
-    cycle(&setting, NOW + 3, "/bin/hypha", &mut fleet)?;
+    cycle(&setting, NOW + 3, "/bin/hypha", &mut fleet, &mut Counted::default())?;
     assert_eq!(summaries(&setting)?.len(), 2);
     Ok(())
 }

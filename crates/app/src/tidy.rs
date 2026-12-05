@@ -8,12 +8,19 @@ use hypha_store::{Filter, Ledger};
 use crate::Call;
 use crate::ready::{NO_NODE, live};
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Counted {
+    at: Option<i64>,
+    items: usize,
+}
+
 const LINKED: [Relation; 3] = [Relation::PartOf, Relation::Supports, Relation::Opposes];
 
-pub fn looked(ledger: &Ledger<'_>) -> Result<Option<Mess>, Failure> {
-    if !changed(&ledger.jobs_of(NO_NODE)?, ledger.newest()?) {
-        return Ok(None);
-    }
+fn due(ledger: &Ledger<'_>) -> Result<bool, Failure> {
+    Ok(changed(&ledger.jobs_of(NO_NODE)?, ledger.newest()?))
+}
+
+fn scanned(ledger: &Ledger<'_>) -> Result<Mess, Failure> {
     let mut nodes = ledger.nodes(&Filter::default())?;
     nodes.sort_by_key(|node| node.created_seq);
     let mut links = Vec::new();
@@ -21,11 +28,20 @@ pub fn looked(ledger: &Ledger<'_>) -> Result<Option<Mess>, Failure> {
         links.extend(ledger.links_by(relation)?);
     }
     let similar = similar(ledger, &nodes)?;
-    Ok(Some(mess(&nodes, &links, &similar)))
+    Ok(mess(&nodes, &links, &similar))
 }
 
-pub fn items(ledger: &Ledger<'_>) -> Result<usize, Failure> {
-    Ok(looked(ledger)?.map_or(0, |found| found.items()))
+pub fn items(ledger: &Ledger<'_>, counted: &mut Counted) -> Result<usize, Failure> {
+    if !due(ledger)? {
+        return Ok(0);
+    }
+    let seq = ledger.newest()?;
+    if counted.at == Some(seq) {
+        return Ok(counted.items);
+    }
+    let items = scanned(ledger)?.items();
+    *counted = Counted { at: Some(seq), items };
+    Ok(items)
 }
 
 pub fn wanted(ledger: &Ledger<'_>, call: &Call) -> Result<Option<Mess>, Failure> {
@@ -33,7 +49,10 @@ pub fn wanted(ledger: &Ledger<'_>, call: &Call) -> Result<Option<Mess>, Failure>
     if !alone {
         return Ok(None);
     }
-    Ok(looked(ledger)?.filter(|found| messy(found.items())))
+    if !due(ledger)? {
+        return Ok(None);
+    }
+    Ok(Some(scanned(ledger)?).filter(|found| messy(found.items())))
 }
 
 fn similar(ledger: &Ledger<'_>, nodes: &[Node]) -> Result<Vec<(String, String)>, Failure> {

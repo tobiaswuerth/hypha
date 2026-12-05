@@ -9,7 +9,7 @@ use hypha_store::{find, write};
 
 use crate::common::seed;
 
-fn cited(id: &str, title: &str, area: &str) -> Node {
+pub fn cited(id: &str, title: &str, area: &str) -> Node {
     Node {
         refs: vec![format!("src/{id}.rs#L1")],
         area: area.to_owned(),

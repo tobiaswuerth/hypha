@@ -282,3 +282,49 @@ fn a_lapsed_claim_of_this_process_is_held_and_renewed_instead_of_a_second() -> R
     assert_eq!(left, Some(NOW + 600));
     Ok(())
 }
+
+#[test]
+fn a_task_that_is_part_only_of_goals_that_are_met_or_dropped_is_neither_offered_nor_claimed()
+-> Result<(), Box<dyn Error>> {
+    let setting = project("moot-next")?;
+    for (id, status) in [
+        ("g-0001", Status::Met),
+        ("g-0002", Status::Dropped),
+        ("g-0003", Status::Open),
+    ] {
+        let goal = Node {
+            status,
+            ..Node::new(id, Kind::Goal, "Load tables")
+        };
+        seed(&setting, goal, "human")?;
+    }
+    for id in ["t-0001", "t-0002", "t-0003", "t-0004"] {
+        seed(&setting, task(id, "", 2), "human")?;
+    }
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        for (part, goal) in [
+            ("t-0001", "g-0001"),
+            ("t-0002", "g-0002"),
+            ("t-0002", "g-0001"),
+            ("t-0003", "g-0001"),
+            ("t-0003", "g-0003"),
+        ] {
+            ledger.insert_link(&Link::new(part, Relation::PartOf, goal))?;
+        }
+        Ok(())
+    })?;
+    let listing = act(&NEXT, &named(&setting, "a", NOW), Arguments::default())?;
+    assert!(
+        listing.starts_with("ready: 2 tasks, best first\nt-0003 p2 \"Parse tables\"\nt-0004 p2 \"Parse tables\"\n"),
+        "{listing}"
+    );
+    for agent in ["a", "b", "c"] {
+        act(&NEXT, &named(&setting, agent, NOW), claimed())?;
+    }
+    assert_eq!(stored(&setting, "t-0003")?.status, Status::Claimed);
+    assert_eq!(stored(&setting, "t-0004")?.status, Status::Claimed);
+    assert_eq!(stored(&setting, "t-0001")?.status, Status::Open);
+    assert_eq!(stored(&setting, "t-0002")?.status, Status::Open);
+    Ok(())
+}

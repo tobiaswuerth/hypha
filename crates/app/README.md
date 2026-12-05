@@ -82,14 +82,17 @@ from or held to.
   back but not counted as tried, and a silent planning round drops its lease so the next run plans again. ``tick``
   counts the silent runs in a row since the start, and domain ``schedule`` stops at ``MOST_SILENT``.
 - ``round`` is one beat of the scheduler of ``hypha serve``: it has the ``Starter`` reap what ended, then ``cycle`` for
-  every project of the registry (``known``, ``enlist``, ``delist``), and says each notice once in ``Rounds.last``. A
+  every project of the registry (``known``, ``enlist``, ``delist``), and says each notice once in ``Rounds.last``. ``Rounds.counted`` keeps, for each project, the count of the items to
+  tidy with the newest change seq it was made at (``Counted``), which ``cycle`` passes to ``tick``: the duplicate scan
+  runs again only when that seq moved, and the count is derived state that the server can rebuild. A
   project whose store is missing is taken off the list; any other failure is only said. ``cycle`` reads the
   project's ``Drive`` (off means nothing), runs the checks that are due (``proven``), adds as ``hypha`` the task that
   summarises each area behind its summary (``tended``, domain ``summaries::lagging``; it writes only when one is
   behind), takes the ``tick`` and for a
   ``Start`` has the ``Starter`` run
   ``hypha work a<N>`` in the project's folder, saying who started and who did not; what it said is kept in the
-  settings (``said``, ``said_at``). ``tick`` reads the live runs, the ready tasks, whether a review is pending, whether
+  settings (``said``, ``said_at``). ``tick`` reads the live runs, the ready tasks (``candidates`` leaves out a
+  moot one, domain ``tidy::moot``: open, and part only of goals that are met or dropped), whether a review is pending, whether
   planning is due (``plannable``: a goal without an open task, or, with nothing ready, no review pending and no run
   live, news since the last round: a change that prompts planning, or a goal's check that failed after the round
   ended, domain ``failed_since``), the items to tidy (``tidy::items``, counted only while nothing else is due and

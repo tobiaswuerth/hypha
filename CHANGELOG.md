@@ -7,7 +7,8 @@ What changed for users, newest first.
 - A tidy run keeps the graph clean when it gets messy: once five items are to tidy, nothing else is due and nothing
   runs, an agent merges findings of one area that say the same into one that keeps their evidence, drops the open
   tasks of a goal that is met or dropped and settles the nodes that current nodes both support and oppose, then rests
-  until the graph changes.
+  until the graph changes. An open task that is part only of goals that are met or dropped is no longer ready: no
+  worker is started for it, and the tidy run drops it.
 - A worker that cannot go on hands its task back with `--blocked "<what must hold first>"`, and Hypha makes that a goal
   the task waits on, under the task's goals: a planner plans it, and the task is ready again once it is met or
   dropped. In a driven project a task without a result after every second run waits on such a goal too, which keeps

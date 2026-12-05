@@ -7,6 +7,7 @@ use hypha_domain::ranking::{Candidate, rank, ready};
 use hypha_domain::relations::Relation;
 use hypha_domain::render::agenda::Blocked;
 use hypha_domain::statuses::Status;
+use hypha_domain::tidy::moot;
 use hypha_domain::values::{Link, Node};
 use hypha_store::{Filter, Ledger};
 
@@ -26,12 +27,13 @@ pub fn candidates(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Cand
     let blocks = ledger.blocks()?;
     let parts = ledger.links_by(Relation::PartOf)?;
     let unsettled: Vec<Node> = open.iter().chain(&claimed).cloned().collect();
+    let mooted = mooted(ledger, &open, &parts)?;
     let blockers = holders(&blocks, &parts, &unsettled);
     let unblocking = unblocking(&blocks, &open);
     let mut candidates = Vec::new();
     for task in open.into_iter().chain(claimed) {
         let waiting = blockers.get(task.id.as_str()).map_or_default(Vec::as_slice);
-        if !ready(&task, waiting, actor, now) || withheld(ledger, &task.id, &live)? {
+        if mooted.contains(&task.id) || !ready(&task, waiting, actor, now) || withheld(ledger, &task.id, &live)? {
             continue;
         }
         let unblocks = unblocking.get(task.id.as_str()).copied().unwrap_or_default();
@@ -48,6 +50,12 @@ pub fn candidates(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Cand
         });
     }
     Ok(rank(candidates, now))
+}
+
+fn mooted(ledger: &Ledger<'_>, open: &[Node], parts: &[Link]) -> Result<BTreeSet<String>, Failure> {
+    let mut nodes = ledger.nodes(&of_kind(Kind::Goal, None))?;
+    nodes.extend(open.iter().cloned());
+    Ok(moot(&nodes, parts).into_iter().map(|task| task.id).collect())
 }
 
 fn withheld(ledger: &Ledger<'_>, task: &str, live: &[String]) -> Result<bool, Failure> {

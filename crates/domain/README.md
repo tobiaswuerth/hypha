@@ -205,7 +205,7 @@ store's health, and how answers and failures read.
   than `MOST_REVIEWS` (2) have: reviewers check a finding until it is settled or two of them left it open.
 - `tidy`: what the `TIDY` role is for. `duplicates` groups the current findings of one area that are similar into sets,
   from the pairs the check for similar nodes found (a chain of pairs makes one set); `moot` lists the open tasks that
-  are part of a goal that is met or dropped and of no open goal; `audit::contradictions` finds the nodes that current
+  are part of a goal that is met or dropped and of no open goal (such a task is no ready task either); `audit::contradictions` finds the nodes that current
   nodes both support and oppose (the audit's own rule), and `mess` joins the three, keeping the current ones. `Mess::items`
   counts each set, each moot task and each contradicted node once, and `messy` is true from `TIDY_AT` (5) items on.
   `changed` is true until a tidy run has ended, and again once the graph changed (a newer change than its `ended_seq`),

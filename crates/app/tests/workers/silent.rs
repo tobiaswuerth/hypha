@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use hypha_app::{tick, work};
+use hypha_app::{Counted, tick, work};
 use hypha_domain::kinds::Kind;
 use hypha_domain::schedule::{Limits, Tick};
 use hypha_domain::values::Node;
@@ -48,7 +48,7 @@ fn a_planning_run_that_never_calls_hypha_leaves_the_planning_to_the_next_run() -
     );
     assert_eq!(lease(&setting)?, None);
     assert_eq!(
-        tick(&setting, NOW + 1, NOW, &LIMITS)?,
+        tick(&setting, NOW + 1, NOW, &LIMITS, &mut Counted::default())?,
         Tick::Start(vec!["a2".to_owned()])
     );
     Ok(())
@@ -66,13 +66,16 @@ fn three_runs_in_a_row_that_never_call_hypha_stop_the_scheduler_until_the_next_s
         work(&setting, &order(name), &worker(&setting, Act::Mute))?;
     }
     assert_eq!(
-        tick(&setting, NOW + 1, NOW, &LIMITS)?,
+        tick(&setting, NOW + 1, NOW, &LIMITS, &mut Counted::default())?,
         Tick::Start(vec!["a3".to_owned()])
     );
     work(&setting, &order("a3"), &worker(&setting, Act::Mute))?;
-    assert_eq!(tick(&setting, NOW + 1, NOW, &LIMITS)?, Tick::Silenced);
     assert_eq!(
-        tick(&setting, NOW + 1, NOW + 1, &LIMITS)?,
+        tick(&setting, NOW + 1, NOW, &LIMITS, &mut Counted::default())?,
+        Tick::Silenced
+    );
+    assert_eq!(
+        tick(&setting, NOW + 1, NOW + 1, &LIMITS, &mut Counted::default())?,
         Tick::Start(vec!["a4".to_owned()])
     );
     Ok(())
