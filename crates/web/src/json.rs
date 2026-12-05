@@ -174,7 +174,7 @@ fn drive(drive: &Drive, spent: usize) -> Value {
     })
 }
 
-fn policy(policy: &Policy) -> Vec<Value> {
+pub fn policy(policy: &Policy) -> Vec<Value> {
     KEYS.iter()
         .map(|key| {
             let limit = key.limit();

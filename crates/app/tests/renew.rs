@@ -1,6 +1,7 @@
 mod common;
 
 use std::error::Error;
+use std::path::PathBuf;
 
 use common::{NOW, claim, named, project, seed};
 use hypha_app::{ADD, Arguments, Call, MCP_LEASE_SECONDS, NEXT, REVIEW, Setting, depart, integrity, perform, renew};
@@ -114,6 +115,7 @@ fn renewal_without_a_project_fails_as_missing() -> Result<(), Box<dyn Error>> {
         agent: Some("a".to_owned()),
         role: None,
         lease: MCP_LEASE_SECONDS,
+        home: PathBuf::new(),
     };
     let failure = renew(&away, "a", 5, NOW).err().ok_or("renewed without a project")?;
     assert_eq!(failure.code, Code::Missing);

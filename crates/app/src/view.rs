@@ -101,6 +101,7 @@ pub fn detail(directory: &Path, id: &str, now: i64) -> Result<String, Failure> {
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
+        home: PathBuf::new(),
     };
     let asked = Arguments::default().with("id", id).with("provenance", true);
     let call = Call::new(setting, now, 0, asked);

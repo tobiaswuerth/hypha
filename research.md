@@ -4,6 +4,16 @@ The papers behind Hypha's design. Each entry says in one sentence what the paper
 what it decided or backs in Hypha. Every change starts with a search of the literature and adds the papers that shaped
 it here, as [AGENTS.md](AGENTS.md) says.
 
+## Showing what the scheduler does
+
+### A comparative user study on control-flow visualizations of event log data (2026)
+
+A study with 48 participants found directly-follows graphs among the few control-flow views of event logs that beat
+the rest, and best for finding the most frequent activity. [doi:10.1111/cgf.70510](https://doi.org/10.1111/cgf.70510)
+
+**Hypha:** the flow's statistics are a directly-follows graph over the job log: which role followed which, most
+frequent first, with a count and the mean gap, beside each role's runs, endings and durations as plain numbers.
+
 ## Coordination through one shared graph
 
 ### The Hearsay-II speech-understanding system (Erman et al., 1980)

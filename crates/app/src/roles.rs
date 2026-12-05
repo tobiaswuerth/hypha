@@ -30,11 +30,7 @@ pub fn role_of(site: &Site, name: &str) -> Result<Role, Failure> {
 pub fn keep(directory: &Path, edit: &Edit) -> Result<Role, Failure> {
     let site = find(directory)?;
     let actions = named(&edit.actions);
-    for action in &actions {
-        if !VERBS.iter().any(|verb| verb.agents && verb.name == action) {
-            return Err(Failure::new(Code::Argument, unknown(action)));
-        }
-    }
+    known_actions(&actions)?;
     let known = role_of(&site, &edit.name)?;
     let edited = Role {
         model: edit.model.trim().to_owned(),
@@ -47,6 +43,15 @@ pub fn keep(directory: &Path, edit: &Edit) -> Result<Role, Failure> {
     };
     keep_role(&site, &edit.name, &written(&edited))?;
     Ok(edited)
+}
+
+pub fn known_actions(actions: &[String]) -> Result<(), Failure> {
+    for action in actions {
+        if !VERBS.iter().any(|verb| verb.agents && verb.name == action) {
+            return Err(Failure::new(Code::Argument, unknown(action)));
+        }
+    }
+    Ok(())
 }
 
 pub fn reset(directory: &Path, name: &str) -> Result<Role, Failure> {

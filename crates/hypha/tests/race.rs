@@ -2,7 +2,7 @@ mod common;
 
 use std::collections::BTreeSet;
 use std::error::Error;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Barrier;
 use std::thread;
 
@@ -138,6 +138,7 @@ fn five_agents_racing_for_thirty_tasks_claim_each_exactly_once() -> Result<(), F
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
+        home: PathBuf::new(),
     };
     assert_eq!(integrity(&setting)?, ["ok"]);
     Ok(())

@@ -2,13 +2,15 @@ use core::time::Duration;
 use std::error::Error;
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpStream};
+use std::path::PathBuf;
 use std::sync::mpsc;
 use std::thread;
 
-use hypha_app::Spawned;
+use hypha_app::{Arguments, CLI_LEASE_SECONDS, Call, INIT, Setting, Spawned, perform};
 use hypha_domain::answers::Code;
 use hypha_testkit::fresh;
 use hypha_web::{LOOPBACK, Pulse, open};
+use serde_json::{Value, json};
 
 type Answered = Result<(u16, String), String>;
 
@@ -150,5 +152,57 @@ fn a_pulse_beats_again_and_again_while_the_view_serves() -> Result<(), Box<dyn E
     assert_eq!(waited, [true, true, true]);
     assert_eq!(stopped.map(|(status, _)| status), Ok(200));
     assert_eq!(said, format!("stopped the web view on port {port}\n"));
+    Ok(())
+}
+
+fn beat_of(seen: &Value) -> Option<Value> {
+    seen.pointer("/flow/nodes")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .flat_map(|node| node.get("limits").and_then(Value::as_array).into_iter().flatten())
+        .find(|bound| bound.get("key") == Some(&json!("beat")))
+        .and_then(|bound| bound.get("value").cloned())
+}
+
+#[test]
+fn the_flow_shows_the_beat_the_scheduler_was_started_with_and_none_without_one() -> Result<(), Box<dyn Error>> {
+    let folder = fresh!("beat-shown")?;
+    let setting = Setting {
+        directory: folder.clone(),
+        agent: None,
+        role: None,
+        lease: CLI_LEASE_SECONDS,
+        home: PathBuf::new(),
+    };
+    perform(&INIT, &Call::new(setting, 1, 1, Arguments::default()))?;
+    let mut shown = Vec::new();
+    for every in [Some(Duration::from_secs(2)), None] {
+        let web = open(folder.clone(), folder.join("projects.txt"), 0, clock, entropy, listing)?;
+        let address = web.address();
+        let port = port_of(&address)?;
+        let token = address.split_once("/#").ok_or("no token in the address")?.1.to_owned();
+        let body = json!({ "folder": folder }).to_string();
+        let asking = thread::spawn(move || {
+            let head = format!(
+                "POST /api/flow HTTP/1.1\r\nHost: {LOOPBACK}:{port}\r\nAuthorization: Bearer {token}\r\nContent-Length: {}\r\n\r\n",
+                body.len()
+            );
+            let flowed = exchange(port, &[&head, &body], false);
+            quit(port, &token).ok();
+            flowed
+        });
+        match every {
+            Some(every) => web.pulsed(Pulse {
+                every,
+                beat: Box::new(|| {}),
+            })?,
+            None => web.serve()?,
+        };
+        let (status, body) = asking.join().map_err(|_| "the client broke off")??;
+        assert_eq!(status, 200, "{body}");
+        shown.push(beat_of(&serde_json::from_str(&body)?));
+    }
+    assert_eq!(shown, [Some(json!(2)), Some(json!(0))]);
     Ok(())
 }

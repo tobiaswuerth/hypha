@@ -4,6 +4,20 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The scheduler is data now: a flow describes which state of the graph calls which role (a task named or held, a
+  finding to review, a question to decide, a goal without an open task or whose tasks are all settled, a ready task,
+  news since the last planning round, a mess to tidy, nothing due), what each role may call and how its job ends, what
+  it writes back into the graph, and which write feeds which state, in the order a job tries them. Every node and edge
+  names the limits that bound it with their values: the policy's keys, the agents at once, the runs per start, the
+  seconds a check may run, a role's minutes, and the fixed intervals you cannot edit (the scheduler's beat, the beat of
+  a job, how long a run stays listed, the claim lease). A new call of the view, `/api/flow`, answers it with what
+  happened (per role the runs, how they ended and how long they took; and which role followed which, with the mean
+  gap), the policy, the drive and the playbooks, and only while the flow is asked for.
+- Playbooks: a project's setup without its graph (its policy, its agents, runs, check seconds and model, and its edited
+  roles) kept as a file `playbooks/<name>.txt` in Hypha's home folder. `hypha playbook` lists them, `--export <name>`
+  saves the project's (`--replace` to overwrite one), `--apply <name>` writes one into a project and changes only
+  what it lists, and `--default <name>` makes one the default, which `hypha init` applies to a new project and says
+  so. A broken file is refused with its line and the fix.
 - A project has a policy: the limits and intervals its scheduler and roles keep, which were fixed numbers before, are
   now thirteen settings of the project, each with a default equal to the old number and bounds. `hypha policy` lists
   them with value, default, unit and meaning; `hypha policy --set reviews=3` changes one (as many as you like in one

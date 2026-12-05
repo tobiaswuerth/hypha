@@ -6,13 +6,13 @@ from or held to.
 ## Inputs & outputs
 
 - In: a `Call`: the `Setting` the binary read once (folder, agent name, the role of the run the agent is in, the
-  interface's claim `lease`), the actor,
+  interface's claim `lease`, Hypha's `home` folder, empty when there is none), the actor,
   whether it is named, its session, `now`, an `entropy` value and the `Arguments`.
 - Out: the answer as text, or a `Failure` whose message names the fix; the store's writes.
 
 ## Core functionality
 
-- `VERBS` (14 verbs; `verb(name)` finds one) lists every verb: name, summary, whether agents get it as a tool, its `Tail`, its `Opening` (create the
+- `VERBS` (16 verbs; `verb(name)` finds one) lists every verb: name, summary, whether agents get it as a tool, its `Tail`, its `Opening` (create the
   store or find it), its `Parameter`s and the function that runs it. Each verb lives in `verbs/<name>.rs`.
 - A `Parameter` has a name, a summary, a `Form` (`Text`, `Number`, `Flag`, `List`, `Choice`) and may be positional
   or required; `const fn` builders make one: `Parameter::text("id", "...").positional().required()`.
@@ -56,6 +56,21 @@ from or held to.
   of the planner's lease), ``next`` (the planning round and its ``tasks``), ``add`` (the ``tasks`` of a run), the
   ``survey`` (``Survey::policy`` for the audit), ``status`` (``idle_seconds``), ``states`` and the ``Snapshot``, which
   carries the ``policy`` for the view.
+- ``playbook`` keeps the project's setup as files in the home folder (`Setting.home`, store `playbooks`; domain
+  `playbook` is their text): with no argument it lists them and the default, ``--export <name>`` saves the project's
+  policy, its agents, runs, check seconds and model (no command) and the files of its edited roles (``captured``; a role
+  file the role parser refuses stops it), and refuses a name that exists unless ``--replace`` comes with it; ``--apply
+  <name>`` parses the playbook and its roles and checks their actions first, then writes the policy (as ``policy`` does,
+  through `store_limit`), the drive settings and the role files it lists, and nothing else; ``--default <name>`` makes
+  a playbook that exists the default. The three exclude each other, ``--replace`` wants ``--export``, and the verb is
+  not for agents. ``init`` ends by applying the default playbook, when the home has one, in its own transaction, and
+  says so; a default that is missing or broken stops it with the fix, and the project it created stays, without the
+  setup.
+- ``flowing`` reads, for the route of the view that draws the flow, one `Flowing` in one read-only transaction: the
+  `flow` of domain over the project's policy, drive and roles, with the scheduler's beat the caller gives and the
+  fixed intervals (`BEAT_MILLISECONDS`, `MCP_LEASE_SECONDS`), the `history` of the newest `MOST_HISTORY` (1,000) jobs
+  with the runs that live, the policy, the drive with the runs spent since its start, and the playbooks of the home
+  as `Shelved` (each read, or marked with the problem of its file).
 - ``offered`` gives the command templates of the user's file in Hypha's home (store ``templates_file``, which creates
   it with the defaults when missing), parsed by domain ``templates``; a malformed file is refused with its line and fix.
 - A role is the built-in profile (domain ``profiles``) unless ``.hypha/roles/<name>.md`` exists: ``roles`` lists them,

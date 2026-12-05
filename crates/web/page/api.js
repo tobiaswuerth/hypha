@@ -1,5 +1,6 @@
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
+/** @typedef {import('./types.js').Flowing} Flowing */
 /** @typedef {import('./types.js').Refusal} Refusal */
 
 class Refused extends Error {
@@ -43,4 +44,12 @@ async function look(view, folder) {
   return /** @type {Snapshot} */ (await call(view, '/api/look', { folder }));
 }
 
-export { call, look, Refused };
+/**
+ * @param {View} view
+ * @param {string} folder
+ */
+async function flowing(view, folder) {
+  return /** @type {Flowing} */ (await call(view, '/api/flow', { folder }));
+}
+
+export { call, flowing, look, Refused };

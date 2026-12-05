@@ -1,4 +1,5 @@
 use std::error::Error;
+use std::path::PathBuf;
 
 use hypha_app::{Arguments, CLI_LEASE_SECONDS, Call, INIT, POLICY, Setting, perform, snapshot};
 use hypha_domain::answers::Code;
@@ -15,6 +16,7 @@ fn project(name: &str) -> Result<Setting, Box<dyn Error>> {
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
+        home: PathBuf::new(),
     };
     perform(&INIT, &Call::new(setting.clone(), NOW, 1, Arguments::default()))?;
     Ok(setting)
@@ -134,6 +136,7 @@ fn the_verb_works_from_a_folder_below_the_project() -> Result<(), Box<dyn Error>
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
+        home: PathBuf::new(),
     };
     assert_eq!(run(&from_below, Arguments::default())?, listed(&USUAL));
     Ok(())

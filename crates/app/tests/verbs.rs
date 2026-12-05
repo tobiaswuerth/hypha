@@ -4,7 +4,8 @@ use std::path::PathBuf;
 
 use hypha_app::{
     ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, CONCLUDE, Call, DRIVE, FIND, Form, Given, HINT, HUMAN, INIT, MCP,
-    NEXT, ORIENT, Opening, POLICY, Parameter, REVIEW, SHOW, STATUS, STOP, Setting, Tail, UPDATE, VERBS, Verb, verb,
+    NEXT, ORIENT, Opening, PLAYBOOK, POLICY, Parameter, REVIEW, SHOW, STATUS, STOP, Setting, Tail, UPDATE, VERBS, Verb,
+    verb,
 };
 use hypha_domain::fields::MOST_TITLE_CHARS;
 use hypha_domain::ids::ID_CHARS;
@@ -16,6 +17,7 @@ fn setting(agent: Option<&str>) -> Setting {
         agent: agent.map(str::to_owned),
         role: None,
         lease: CLI_LEASE_SECONDS,
+        home: PathBuf::new(),
     }
 }
 
@@ -44,7 +46,7 @@ fn the_table_lists_each_verb_once_with_how_it_opens_and_tails() {
         (STATUS.opening, STATUS.tail, STATUS.agents),
         (Opening::Find, Tail::Inline, false)
     );
-    for verb in [HINT, DRIVE, POLICY, STOP] {
+    for verb in [HINT, DRIVE, POLICY, PLAYBOOK, STOP] {
         assert_eq!(
             (verb.opening, verb.tail, verb.agents),
             (Opening::Find, Tail::Without, false),
@@ -56,7 +58,7 @@ fn the_table_lists_each_verb_once_with_how_it_opens_and_tails() {
 
 #[test]
 fn a_verb_is_found_by_its_name_and_only_the_verbs_of_the_table_are_found() {
-    assert_eq!(VERBS.len(), 15);
+    assert_eq!(VERBS.len(), 16);
     for each in VERBS {
         assert_eq!(verb(each.name).map(|found| found.name), Some(each.name));
     }
@@ -64,11 +66,19 @@ fn a_verb_is_found_by_its_name_and_only_the_verbs_of_the_table_are_found() {
 }
 
 #[test]
-fn only_init_status_hint_drive_policy_and_stop_are_kept_from_agents() {
+fn only_init_status_hint_drive_policy_playbook_and_stop_are_kept_from_agents() {
     let alone: Vec<&str> = VERBS.iter().filter(|verb| !verb.agents).map(|verb| verb.name).collect();
     assert_eq!(
         alone,
-        [INIT.name, STATUS.name, HINT.name, DRIVE.name, POLICY.name, STOP.name]
+        [
+            INIT.name,
+            STATUS.name,
+            HINT.name,
+            DRIVE.name,
+            POLICY.name,
+            PLAYBOOK.name,
+            STOP.name
+        ]
     );
 }
 

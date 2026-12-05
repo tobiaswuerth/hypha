@@ -49,6 +49,22 @@ projects through `app`.
   - `/api/templates`: the command templates of the file `templates.txt` beside the registry file, as `templates`, a
     list of `name` and `command`, through app `offered`; a malformed file is refused with its line and the fix.
     The page's select of Setup is built from them, with other for a free command.
+  - `/api/flow` with `folder`: the flow of the project, for the page's flow tab, which fetches it only while it is open
+    (it is no part of `/api/look`). It answers `flow` (`nodes`: `kind`, `id`, `label`, `detail` lines and `limits`;
+    `edges`: `from`, `to`, `label`, `order` and `limits`), `stats` (`jobs`; `roles`: `role`, `runs`, `live`, `endings`
+    as `result` and `count`, `meanSeconds`, `medianSeconds`; `transitions`: `from`, `to`, `count`, `meanGapSeconds`),
+    `policy` (as in `/api/look`), `drive` (`on`, `agents`, `runs`, `spent`, `checkSeconds`, `model`) and `playbooks`
+    (`name`, `default`, `problem`, `policy` as keys to values, `drive` with `agents`, `runs`, `checkSeconds` and
+    `model` or null, `roles` as names). A node `id` is `<kind>:<name>` with the kind `state`, `role`, `action`, `effect`
+    or `rest`. A limit (`key`, `value`, `unit`, `source`, `editable`, `least`, `most`, `meaning`) bounds a node or an
+    edge: edit a `policy` one with `/api/do` and the verb `policy` (`set`), a `drive` one (`agents`, `runs`,
+    `check_seconds`) with the verb `drive` (`agents`, `runs`, `check-seconds`), a `role` one (`minutes`) with
+    `/api/role`; a `fixed` one (the scheduler's beat, which is what `hypha serve --every` set and 0 without a
+    scheduler, the beat of a job, how long a run stays listed, the claim lease) has `editable` false. An edge's `order`
+    numbers the attempts of a job's assignment, 1 first (`otherwise` edges carry that of the last attempt of the
+    state they leave), and is 0 elsewhere. `/api/do` with the verb `playbook` and `export`, `apply` or `default` (and
+    `replace`) saves, applies and defaults the playbooks of the folder beside the registry file.
+    `tests/flowing.json` is what the route answers for the sample project of `tests/contract.rs`, for the page's tests.
   - `/api/quit`: answers, then the view stops.
   A failure answers 422 with its message and code; the folder must be a full path.
 - Every reply closes its connection and forbids caching, sniffing, framing, and scripts or styles from elsewhere.
@@ -105,7 +121,8 @@ projects through `app`.
 - The only crate that opens the network, held by `cargo xtask shape`. It reads projects with `app`'s `snapshot` and
   `detail`, which write nothing, so the view never moves an agent's cursor or takes a claim.
 - `tests/contract.rs` holds `page/tests/fixture.json` to what `/api/look` answers for a sample project, with its
-  folder written as `/home/me/shop`; `HYPHA_ACCEPT=1` writes the fixture anew.
+  folder written as `/home/me/shop`, and `tests/flowing.json` to what `/api/flow` answers for it (outside `page/`, whose formatter would rewrite it);
+  `HYPHA_ACCEPT=1` writes the fixtures anew.
 - The page's own tests in `page/tests/` run in Node against a fake window (`fake.js`) and reach every line, branch
   and function of it; `browser.e2e.js` drives the built binary in Chrome or Edge.
 - The view keeps nothing between runs, and its token changes with every start.

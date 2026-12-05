@@ -163,6 +163,43 @@ and a call with one bad item changes nothing.
 The number of agents, the runs per start and the seconds a check may run are the leash below, set with `hypha drive`.
 The prompts of a role may name `{tasks}` and `{tidied}`, which a run's brief fills with the policy's values.
 
+### Playbooks
+
+A playbook is a project's setup without its graph: its policy, its drive settings but the command (the agents at once,
+the runs per start, the seconds a check may run and the model) and its edited roles. A setup that worked is worth
+using again, so `hypha playbook --export <name>` saves the project's as a playbook (it refuses a name that is taken
+unless `--replace` comes with it), `hypha playbook --apply <name>` writes a playbook into a project, and `hypha
+playbook` alone lists them. `hypha playbook --default <name>` makes one the default, which `hypha init` applies to a
+new project and says so. An applied playbook changes only what it lists, so a playbook of three lines is a patch;
+one that is broken is refused, with its line and the fix, before anything is written.
+
+A playbook is a file `playbooks/<name>.txt` in Hypha's home folder (the folder `HYPHA_HOME` names, else
+`~/.config/hypha`), beside `projects` and `templates.txt`; the file `playbooks/default` holds the name of the default.
+Both belong to you: Hypha writes a playbook only for `--export` and the default only for `--default`, and never
+removes either. The format is lines of `key = value` under `[policy]` (the keys of the table above) and `[drive]`
+(`agents`, `runs`, `check_seconds` and `model`), and a `[role <name>]` section for each edited role, whose lines are
+the lines of its file, each indented by two spaces. Lines that start with `#` are comments.
+
+```
+[policy]
+reviews = 3
+tasks = 5
+
+[drive]
+agents = 2
+runs = 60
+check_seconds = 300
+
+[role work]
+  model:
+  arguments:
+  actions: show, find, add, conclude
+  minutes: 10
+  ---
+  HOW TO WORK
+  - Do this one task and nothing beyond it.
+```
+
 ### The scheduler and its leash
 
 Start lets the server start agents for the project, and Pause stops it from starting more; agents that run finish
@@ -247,7 +284,7 @@ and you set `HYPHA_AGENT=human` to claim a task yourself. Such an agent works be
 
 | Command | Answers | For |
 |---|---|---|
-| `hypha init` | Create the project's store in the current folder | you |
+| `hypha init` | Create the project's store in the current folder, with the default playbook's setup when there is one | you |
 | `hypha orient` | Where am I, and does anything need my attention? | agents and you |
 | `hypha next` | What should I work on next? With --claim, take it | agents and you |
 | `hypha show` | What does this node hold, and how is it linked? | agents and you |
@@ -261,6 +298,7 @@ and you set `HYPHA_AGENT=human` to claim a task yourself. Such an agent works be
 | `hypha hint` | Tell one agent or all of them what to look at | you |
 | `hypha drive` | Start or pause this project's agents, and set how many work at once and with which command | you |
 | `hypha policy` | Show or change the limits and intervals that this project's scheduler and roles keep | you |
+| `hypha playbook` | List the playbooks, save this project's setup as one, apply one to it, or make one the default for new projects | you |
 | `hypha stop` | End the command of an agent that hypha work started | you |
 
 `hypha serve` prints its address, such as `http://127.0.0.1:53124/#<token>`. It answers no address but `127.0.0.1` and

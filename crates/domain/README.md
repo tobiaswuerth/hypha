@@ -124,6 +124,35 @@ store's health, and how answers and failures read.
   text with the policy's values, as the briefs of the roles do for `{tasks}` and `{tidied}`.
 - `render::policy`: `listed` writes the sections `POLICY` (a line for each key: its value and unit, its default, its
   bounds and its meaning) and `CHANGE` (how `hypha policy` sets and resets).
+- `flow`: the scheduler described from values, as the page draws it. `flow` takes a `Setup` (the policy, the `Drive`,
+  the six roles as the project has them and the fixed `Intervals`) and answers a `Flow` of `Station`s (`Part`: `State`,
+  `Role`, `Action`, `Effect`, `Rest`; an `id` like `state:held`, `role:work`, `action:add`, `effect:finding`,
+  `rest:paused`; a label, detail lines and `limits`) and `Edge`s (`from`, `to`, a label, an `order` and `limits`). The
+  states are the occasions of a job in the order `assign` tries them, each called by an edge to the role it gives
+  (`order` 1 to 10: a named or held task, a finding to review, a question to decide, a goal whose tasks are all
+  settled, a goal without an open task, a ready task, the same two for news since the last planning round, a mess to
+  tidy, and nothing due), joined by `otherwise` edges; the rest of the edges are the scheduler's gates (paused, stopped,
+  every agent busy, waits for you), what each role writes (finding, task, goal, question, decision, status change) and
+  what each write feeds. A role node holds its summary, when it runs, its model, how a job of it ends and its minutes;
+  an action node is a verb some role may call, so an edited role shows. A `Bound` names a limit that bounds a node or an
+  edge, with its `key`, `value`, `unit`, `source` (an `Basis`: `Policy`, `Drive`, `Role`, or `Fixed` for the intervals the
+  user cannot edit: the scheduler's beat, the beat of a job, how long a run stays listed, the claim lease), its bounds
+  and its meaning; every key of the policy bounds something. The module holds its states, edges and gauges as data
+  tables, and a test of `app` holds their order to the one `assign` takes.
+- `history`: what happened, from the jobs of the log: per role `RoleStats` (runs, live runs, how the ended ones ended
+  as `Finish`s with a count each, the mean and the median seconds of the ended ones) and the directly-follows `Follow`s, over
+  the jobs ordered by start: for each role pair the count and the mean gap (the seconds from the end of the earlier job
+  to the start of the next, 0 when they overlapped or the earlier lives).
+- `playbook`: a project's setup without its graph as a `Playbook` (the policy keys it lists, the drive settings it
+  lists but the command, and role files), read by `parse` from the text of a file `playbooks/<name>.txt` and written
+  by `written`. The sections are `[policy]` (`key = value`), `[drive]` (`agents`, `runs`, `check_seconds`, `model`) and
+  `[role <name>]` (the lines of the role's file, each indented by two spaces); `#` starts a comment. A refusal says
+  `playbook <name> line <n>: <problem>: <fix>` for a line before a section, a section twice or unknown, a key that no
+  policy has or a value outside its bounds, a setting twice, a role that is none or has no lines or whose file the role
+  parser refuses. `named` takes a name of 1 to 32 letters, digits, `-` and `_`, so that it reaches no other folder;
+  `describe` says what a playbook holds in one line. `Shelved` is a playbook of the home as it was read, or its problem.
+- `render::playbooks`: `listed` (`PLAYBOOKS` with the default marked and a broken file's problem, `CHANGE`), and the
+  answers `exported`, `applied`, `initial` and `defaulted`.
 - `proofs`: a goal's check. A `Proof` is the goal, its command, the `seq` of the newest change and the time `at` when
   it last started, whether it passed and what it said. `command` takes one line of at most `MOST_COMMAND_CHARS` (500).
   `started` tells a check that started and has no outcome yet, and `failed_since` whether a check that started at or
@@ -187,7 +216,7 @@ store's health, and how answers and failures read.
   criterion (`when`, `done when`, `test`), the cause of a review mark, who verified it, the reason given with the move
   to its status (under the status, such as `retracted`), refs or how to add evidence, body, links out and in by
   relation (`MOST_LINKS` (8) each), the last and late checkpoints with each note in full (`notes`), and
-  the provenance from an `Origin` tree under `sources` (`MOST_DEPTH` (6) levels, `MOST_BRANCH` (4) per level,
+  the provenance from an `Basis` tree under `sources` (`MOST_DEPTH` (6) levels, `MOST_BRANCH` (4) per level,
   repeats marked).
 - `render::found`: the nodes `find` matched, one line each with their markers (a claimed task's checkpoint, a finding
   without evidence), the partial or empty result, and the rest past the limit (`MOST_FOUND` (20), at most 100).
@@ -218,7 +247,7 @@ store's health, and how answers and failures read.
   (`{model}` without a model is refused; a word that is exactly `{arguments}` becomes the role's words).
   `tools_file` writes the JSON that points an agent's harness at `hypha mcp`.
 - `json`: `quoted` quotes a text as JSON.
-- `jobs`: what a run yields. `of_task` reads it from the task once the command ended (`Concluded`, `Dropped`,
+- `jobs`: what a run yields (`yields_of` lists, for a role, how a job of it may end). `of_task` reads it from the task once the command ended (`Concluded`, `Dropped`,
   `Returned`, or `Nothing` while the worker still holds it), `of_plan` from the count of nodes a planner added
   (`Planned`, `Unplanned`) and `of_review` from the count of findings a reviewer settled (`Reviewed`, `Unreviewed`) and `of_tidy` from the count of nodes a tidier retired (`Tidied`, `Untidied`), and `of_decision` from whether the question the run took is answered by its end (`Decided`, `Left`).
   `judges` tells the operations (`verify`, `retract`) that settle a finding. `ending` keeps how the command ended,

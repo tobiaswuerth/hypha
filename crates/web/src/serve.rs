@@ -53,6 +53,7 @@ pub fn open(
         registry,
         port,
         token,
+        beat: 0,
         clock,
         entropy,
         listing,
@@ -84,6 +85,10 @@ impl Web {
             listener,
             door,
         } = self;
+        let door = Door {
+            beat: pulse.as_ref().map_or(0, |pulse| pulse.every.as_secs()),
+            ..door
+        };
         runtime.block_on(accept(listener, Arc::new(door), pulse))
     }
 }

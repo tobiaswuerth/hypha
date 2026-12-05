@@ -6,6 +6,7 @@ mod layout;
 mod ledger;
 mod links;
 mod nodes;
+mod playbooks;
 mod proofs;
 mod registry;
 mod runs;
@@ -27,6 +28,9 @@ pub use files::{
 pub use layout::LAYOUT;
 pub use ledger::Ledger;
 pub use nodes::Filter;
+pub use playbooks::{
+    DEFAULT, PLAYBOOKS, default_playbook, keep_playbook, playbook_exists, playbook_file, playbook_names, set_default,
+};
 pub use registry::{delist, enlist, known};
 pub use search::{Found, STOP_WORDS, Similar, words};
 pub use site::{IGNORE, IGNORED};

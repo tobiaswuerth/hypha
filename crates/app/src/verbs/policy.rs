@@ -27,6 +27,15 @@ pub const POLICY: Verb = Verb {
     salvage: None,
 };
 
+pub fn store_limit(ledger: &mut Ledger<'_>, key: Key, value: usize) -> Result<(), Failure> {
+    let limit = key.limit();
+    if value == limit.usual() {
+        ledger.unset(&limit.stored())
+    } else {
+        ledger.set(&limit.stored(), &value.to_string())
+    }
+}
+
 pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Failure> {
     let given = &context.call.arguments;
     let changes = given
@@ -48,12 +57,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         return Err(Failure::new(Code::Argument, message));
     }
     for (key, value) in changes {
-        let limit = key.limit();
-        if value == limit.usual() {
-            ledger.unset(&limit.stored())?;
-        } else {
-            ledger.set(&limit.stored(), &value.to_string())?;
-        }
+        store_limit(ledger, key, value)?;
     }
     for limit in resets {
         ledger.unset(&limit.stored())?;

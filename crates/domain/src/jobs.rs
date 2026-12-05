@@ -1,4 +1,4 @@
-use crate::profiles::{REVIEW, WORK};
+use crate::profiles::{DECIDE, REVIEW, TIDY, WORK};
 use crate::statuses::Status;
 use crate::values::{Checkpoint, Job, Node, Operation};
 
@@ -38,6 +38,23 @@ pub const YIELDS: [Yield; 13] = [
 ];
 
 pub const FRUITLESS: [Yield; 2] = [Yield::Nothing, Yield::Returned];
+
+#[must_use]
+pub fn yields_of(role: &str) -> &'static [Yield] {
+    match role {
+        name if name == WORK.name => &[
+            Yield::Concluded,
+            Yield::Dropped,
+            Yield::Returned,
+            Yield::Nothing,
+            Yield::Silent,
+        ],
+        name if name == REVIEW.name => &[Yield::Reviewed, Yield::Unreviewed, Yield::Silent],
+        name if name == TIDY.name => &[Yield::Tidied, Yield::Untidied, Yield::Silent],
+        name if name == DECIDE.name => &[Yield::Decided, Yield::Left, Yield::Silent],
+        _ => &[Yield::Planned, Yield::Unplanned, Yield::Silent],
+    }
+}
 
 impl Yield {
     #[must_use]

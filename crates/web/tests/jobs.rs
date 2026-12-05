@@ -93,6 +93,7 @@ fn driven(name: &str) -> Result<(PathBuf, String, Setting, Order), Box<dyn Error
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
+        home: PathBuf::new(),
     };
     let order = Order {
         name: "a".to_owned(),
@@ -184,6 +185,7 @@ fn a_look_while_an_agent_works_gives_its_run_the_minutes_of_its_role() -> Result
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
+        home: PathBuf::new(),
     };
     let order = Order {
         name: "a".to_owned(),

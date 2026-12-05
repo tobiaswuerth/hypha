@@ -1,12 +1,13 @@
 use std::path::{Path, PathBuf};
 
 use hypha_app::{
-    CLI_LEASE_SECONDS, Call, Edit, Setting, Spawned, delist, detail, enlist, keep, known, offered, perform, processes,
-    reset, roles, snapshot, trace, verb,
+    CLI_LEASE_SECONDS, Call, Edit, Setting, Spawned, delist, detail, enlist, flowing, keep, known, offered, perform,
+    processes, reset, roles, snapshot, trace, verb,
 };
 use hypha_domain::answers::{Code, Failure};
 use serde_json::{Value, json};
 
+use crate::flowed::flowed;
 use crate::http::{Asked, JSON, Reply};
 use crate::json::{arguments, pictured, role, template, traced};
 use crate::page::{
@@ -25,8 +26,11 @@ pub const TRACE: &str = "/api/trace";
 pub const ROLES: &str = "/api/roles";
 pub const ROLE: &str = "/api/role";
 pub const TEMPLATES: &str = "/api/templates";
+pub const FLOW: &str = "/api/flow";
 pub const QUIT: &str = "/api/quit";
-pub const CALLS: [&str; 11] = [HELLO, LOOK, SHOW, OPEN, FORGET, DO, TRACE, ROLES, ROLE, TEMPLATES, QUIT];
+pub const CALLS: [&str; 12] = [
+    HELLO, LOOK, SHOW, OPEN, FORGET, DO, TRACE, ROLES, ROLE, TEMPLATES, FLOW, QUIT,
+];
 pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
@@ -58,6 +62,7 @@ pub struct Door {
     pub registry: PathBuf,
     pub port: u16,
     pub token: String,
+    pub beat: u64,
     pub clock: fn() -> i64,
     pub entropy: fn() -> u64,
     pub listing: fn(u32) -> Vec<Spawned>,
@@ -116,6 +121,9 @@ fn called(path: &str, asked: &Asked, door: &Door) -> Reply {
         ROLE => edited(body),
         TEMPLATES => offered(&door.registry)
             .map(|offered| json!({ "templates": offered.iter().map(template).collect::<Vec<Value>>() })),
+        FLOW => folder(body)
+            .and_then(|folder| flowing(&setting(folder, door), now, door.beat))
+            .map(|flowing| flowed(&flowing)),
         QUIT => {
             let message = json!({ "text": "stopped: run hypha serve to start the view again" });
             return Reply {
@@ -157,15 +165,20 @@ fn done(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
         let message = format!("{name:?} is no command: run hypha --help for the list");
         return Err(Failure::new(Code::Argument, message));
     };
-    let setting = Setting {
-        directory: folder(body)?,
-        agent: None,
-        role: None,
-        lease: CLI_LEASE_SECONDS,
-    };
+    let setting = setting(folder(body)?, door);
     let given = arguments(body.get("arguments").unwrap_or(&Value::Null))?;
     let text = perform(verb, &Call::new(setting, now, (door.entropy)(), given))?;
     Ok(json!({ "text": text }))
+}
+
+fn setting(directory: PathBuf, door: &Door) -> Setting {
+    Setting {
+        directory,
+        agent: None,
+        role: None,
+        lease: CLI_LEASE_SECONDS,
+        home: door.registry.parent().map_or_else(PathBuf::new, Path::to_path_buf),
+    }
 }
 
 fn followed(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {

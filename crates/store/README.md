@@ -42,6 +42,13 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   the only file of the repository that names any) when it is missing: it writes a sibling `templates.hypha-new` and
   renames it. It belongs to the user, who edits it by hand: Hypha never rewrites or removes it, and a file the user
   emptied stays empty. Domain `templates` parses it.
+- `playbook_names`, `playbook_file`, `playbook_exists`, `keep_playbook`, `default_playbook` and `set_default` keep
+  the playbooks in the `playbooks` folder of Hypha's home (the folder beside the registry file): `<name>.txt` for each,
+  written whole through a sibling file, and `default`, which holds the name of the default. They belong to the user,
+  who may edit or remove them by hand: Hypha writes a playbook when asked to export one and the default when asked to
+  set it, and never removes either. A name that is no plain word (domain `named`) is refused before it reaches a path,
+  an empty home keeps none (`missing`, with the fix, but a list of an empty home is empty), and a list leaves out
+  what is no `<word>.txt` file.
 - `known`, `enlist` and `delist` read and change a registry: a text file with one project folder per line, written
   whole through a sibling file. A folder that resolves to one already listed, spelled another way, is not listed
   again. It belongs to the one that serves several projects and holds nothing about their
