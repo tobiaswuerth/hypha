@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aims, clock, driving, shifts } from '../model.js';
+import { clock } from '../model.js';
+import { aims, driving, shifts } from '../runs.js';
 import { like, sample } from './fake.js';
 
 const NOW = sample.now;

@@ -15,7 +15,8 @@ import {
 } from './draw.js';
 import { aimsOf, homes, running } from './homes.js';
 import { focusOn } from './map.js';
-import { cards, driving, hued, pieces, planning, shifts, workers } from './model.js';
+import { pieces } from './model.js';
+import { cards, driving, hued, planning, shifts, workers } from './runs.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */

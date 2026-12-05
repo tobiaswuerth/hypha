@@ -266,9 +266,11 @@ fn links_come_from_parent_from_after_blocks_and_link_items() -> Result<(), Box<d
     let refused = act(&ADD, &call, closing).err();
     let (code, message) = refused.map(|failure| (failure.code, failure.message)).unzip();
     assert_eq!(code, Some(Code::Refused));
-    assert!(message.unwrap_or_default().contains(&format!(
-        "blocks t-0001 blocks {merge} blocks t-0002: unlink one of these first"
+    let message = message.unwrap_or_default();
+    assert!(message.contains(&format!(
+        "blocks t-0001, t-0001 blocks {merge}, {merge} blocks t-0002: a task waits for what blocks it"
     )));
+    assert!(message.contains("would close a cycle of waiting"), "{message}");
     let loops = read(&site, |ledger| ledger.search("loop", &Filter::default()))?;
     assert_eq!(loops.nodes, Vec::new());
     Ok(())

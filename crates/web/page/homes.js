@@ -1,5 +1,6 @@
 import { meter } from './cells.js';
-import { aims, goalOf, stateOf } from './model.js';
+import { goalOf, stateOf } from './model.js';
+import { aims } from './runs.js';
 
 /** @typedef {import('./types.js').Snapshot} Snapshot */
 /** @typedef {import('./types.js').GraphNode} GraphNode */

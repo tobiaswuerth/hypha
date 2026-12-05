@@ -14,7 +14,7 @@ use crate::layouts::{checked, chosen};
 use crate::page::{
     ACTS, API, APP, ARRANGE, AWAY, BOARD, BOXES, CELLS, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, FIGURES, FLOW_STYLE,
     FLOWACTS, FLOWCHART, FLOWVIEW, FRAME, GRAPH, HOMES, ICON, INDEX, LANES, LAYERED, MAIN, MAP, MODEL, NOTES, ORDER,
-    PANELS, PLACE, RANK, ROUTE, SHAPES, SHELL, STYLE, TILES, WIRE_STYLE,
+    PANELS, PINNING, PLACE, RANK, ROUTE, ROWS, RUNS, SHAPES, SHELL, STYLE, TILES, TRACES, WIRE_STYLE,
 };
 
 pub const LOOPBACK: &str = "127.0.0.1";
@@ -56,7 +56,7 @@ pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
 pub const SVG: &str = "image/svg+xml";
-pub const PAGES: [(&str, &str, &str); 39] = [
+pub const PAGES: [(&str, &str, &str); 43] = [
     ("/", HTML, INDEX),
     ("/main.js", SCRIPT, MAIN),
     ("/app.js", SCRIPT, APP),
@@ -88,7 +88,11 @@ pub const PAGES: [(&str, &str, &str); 39] = [
     ("/panels.js", SCRIPT, PANELS),
     ("/digest.js", SCRIPT, DIGEST),
     ("/dock.js", SCRIPT, DOCK),
+    ("/pinning.js", SCRIPT, PINNING),
+    ("/traces.js", SCRIPT, TRACES),
     ("/model.js", SCRIPT, MODEL),
+    ("/rows.js", SCRIPT, ROWS),
+    ("/runs.js", SCRIPT, RUNS),
     ("/style.css", CSS, STYLE),
     ("/shell.css", CSS, SHELL),
     ("/board.css", CSS, BOARD),

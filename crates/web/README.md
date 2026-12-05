@@ -29,8 +29,8 @@ projects through `app`.
     without the lease times of claims and the planner and with `now` cut to the minute, so a look is full at
     least every minute). The project in or above that folder as JSON (`pictured`, keys in camelCase): its
     nodes (with body, criterion and refs), links, agents, the last checkpoint of each claimed task, the newest changes
-    first, the ready tasks best first, the state of each task (`states`: its `name` (`ready`, `running`, `waits`, `planning`,
-    `stuck`, `moot`, `later`, `review`, `done` or `dropped`) with the `ids` it waits on or is stuck on, who it runs
+    first, the ready tasks best first, the state of each task (`states`: its `name` (`ready`, `running`, `waits`, `deadlocked`, `planning`,
+    `stuck`, `moot`, `later`, `review`, `done` or `dropped`) with the `ids` it waits on, is deadlocked with or is stuck on, who it runs
     `by` and the `count` of findings in review), the blocked tasks with their blockers, what needs the human, who plans, the
     live runs (each with the minutes of its role), the recent jobs, `deciding` (for each open question to the human or
     to all: `question`, the decide `runs` that took it up, the `most` it gets and whether the human left it to them as
@@ -86,7 +86,7 @@ projects through `app`.
 
 - `index.html` loads `main.js`, which starts `app.js` on the window; `app.js` holds the state and the actions,
   `api.js` the calls, `draw.js` the elements, `frame.js` the areas with their tabs and folds, `drag.js` the moving of panels and the resizing, `arrange.js` the
-  layout kept on the server, `dock.js` the traces, and `model.js` decides from a snapshot what each section shows, and
+  layout kept on the server, `traces.js` the opening, reading and following of traces, `pinning.js` how a trace pane follows its end, `dock.js` the traces, and `model.js` decides from a snapshot what each section shows (`runs.js` what the agents and runs are doing, `rows.js` builds the rows of a trace), and
   `tiles.js` the tree of the layout, without the DOM; `digest.js` turns the lines of a trace into events and the events into
   milestones, also without it.
   `style.css` holds the colors and the basic elements, `shell.css` the layout of the window, `board.css` the map and
@@ -176,7 +176,7 @@ projects through `app`.
   size and a large one scales down; Tidy clears the places kept for the nodes so that this layout applies again. The
   link of the task an agent holds (Agents) opens its goal, centres the map on it and shows it, and the goals tabs count
   the running tasks of each goal with those of its sub-goals. Each
-  task shows its state under its id as a short label (`waits on t-1a2b`, `waits for planning`, `in review: 2
+  task shows its state under its id as a short label (`waits on t-1a2b`, `deadlocked with t-3c4d`, `waits for planning`, `in review: 2
   findings`), in the colour of its state, and the Node tab opens with the same label, whose ids lead on to those nodes.
 - Each live run has one colour, from a palette of eight that `model.js` hands out in the order the runs start (a run
   keeps its colour for its life, and a colour that its run left goes to the next run that starts), in `--agent-0` to
@@ -195,7 +195,7 @@ projects through `app`.
   checkpoint.
 - A colour means one thing everywhere (map, labels, tags, cards, runs, legend): grey a task not started (ready, or
   waiting for planning), blue one that a live run works on, amber one that waits on another node, red one stuck on a
-  question that reached you, a failed run ending and what Needs you lists, purple one in review (done, with findings not
+  question that reached you or deadlocked in a circle of tasks that wait on each other, a failed run ending and what Needs you lists, purple one in review (done, with findings not
   verified yet), green only what is done and verified, a met goal and a verified finding; later is light grey and
   dashed, dropped and moot are faded and struck through, a retracted finding is red and faded. A state also keeps its
   word or its shape (the label under the id, the dash, the strike, the icon), and the colours hold 3:1 against the panel
@@ -223,8 +223,11 @@ projects through `app`.
   line as it is, each once per line (an event that repeats an earlier one of its line, or a text that a call of its
   line was given, is left out); then "as written" shows every line as it is. A pane holds at most 200 rows, appends
   what comes without drawing the rows before it again, and scrolls once per animation frame for all the lines of a
-  read. It follows the end while the reader is within 24 px of it and otherwise keeps its place and counts what came
-  as "↓ N new". When `/api/trace` also answers `processes` (`pid`, `parent`, `name`,
+  read. It follows the end by default and stops only when the reader scrolls up (a wheel, touch, key or scrollbar move that
+  leaves the end, told apart from the pane's own scrolls); then it keeps its place, counts what came as "↓ N new" (or
+  offers "↓ follow"), and follows again when the reader is back within 24 px of the end or presses it. While it follows,
+  it pins to the end once per frame after every change of its rows or of their size, so trimming at the cap and late row
+  heights never end the following. When `/api/trace` also answers `processes` (`pid`, `parent`, `name`,
   `seconds`), the pane lists them as a tree under its head. Close all, in the Traces panel, closes every pane. The toggle Follow live runs in the Agents panel
   keeps a pane open for every live run and closes the panes it opened when their runs end (a pane opened by hand
   stays until closed by hand); turning it off leaves the panes, and the browser remembers it in `hypha.follow`.

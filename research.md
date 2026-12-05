@@ -910,3 +910,13 @@ on the size of windows and their relations so that the user keeps control. [doi:
 
 **Hypha:** an area keeps a least size while it is resized, a splitter changes only the two areas beside it, and a
 keyboard moves it too, so that the user controls the tiling without a pointer.
+
+### Deadlock detection is really cheap (Jiang, 1988)
+
+Detects every deadlock of a wait-for graph in time linear in its edges and lists all participants of each cycle.
+[doi:10.1145/51708.51709](https://doi.org/10.1145/51708.51709)
+
+**Hypha:** a task, a goal or a question waits on what blocks it and a whole on its parts, and these waits form one
+graph: a link that would close a cycle in it is refused with the cycle named, and a cycle an older store holds is
+found in linear time by pruning nodes without a way in or out, shown as a state and a trouble, and broken by unlinking
+its newest link.

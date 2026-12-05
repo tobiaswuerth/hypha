@@ -51,6 +51,7 @@ test('each state of a task has its label and its colour on the map, and the long
     [state('planning'), 'waits for planning', 'ready'],
     [state('stuck', { ids: ['q-9k2m'] }), 'stuck on question q-9k2m', 'stuck'],
     [state('waits', { ids: ['t-1a2b', 'g-3c4d', 'q-5e6f'] }), 'waits on t-1a2b +2', 'waiting'],
+    [state('deadlocked', { ids: ['t-1a2b', 'g-3c4d'] }), 'deadlocked with t-1a2b +1', 'stuck'],
     [state('moot'), 'moot: its goals are over', 'dropped'],
     [state('later'), 'later', 'later'],
     [state('review', { count: 2 }), 'in review: 2 findings', 'review'],
@@ -81,6 +82,15 @@ test('the detail of a task that is stuck names the question, as a link, and a hi
   assert.deepEqual(all(page.window, '#detail-text .state .id'), ['q-z88t']);
   assert.equal(text(page.window, '#detail-text .state'), 'stuck on question q-z88t');
   assert.ok(text(page.window, `${spot('t-z88t')} title`).includes('stuck on question q-z88t'));
+});
+
+test('the detail of a task in a cycle of waiting names every task it is deadlocked with, as links', async () => {
+  const seen = like({});
+  seen.states['t-z88t'] = state('deadlocked', { ids: ['t-wy7d', 'g-3c4d'] });
+  const page = await opened({ ...SHOW, '/api/look': () => ({ body: seen }) });
+  await pressed(page.window, 't-z88t');
+  assert.equal(text(page.window, '#detail-text .state'), 'deadlocked with t-wy7d, g-3c4d');
+  assert.deepEqual(all(page.window, '#detail-text .state .id'), ['t-wy7d', 'g-3c4d']);
 });
 
 test('a node that is no task shows no state, and nor does a stale button of a project that was left', async () => {

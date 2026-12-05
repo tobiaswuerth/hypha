@@ -5,12 +5,32 @@ What changed for users, newest first.
 ## Unreleased
 
 - The map of a goal is a layered drawing: every task, and every finding a task left or follows from, stands in a row
-  below what it follows from, with wires that bend through the rows between and an arrow at the head, so that blockers,
-  parts and the chain task, finding, task read top down; findings of one task pile up into a stack with a count, a
-  row wider than the map wraps into balanced rows, and the same snapshot is always drawn the same. A sub-goal is a box
-  on its parent goal's map, with the wire to the task it blocks and a click that opens its own map; a task that belongs
-  to no goal is drawn on the map of the goal it follows from, or under a No goal tab; the link of a task an agent
-  holds opens its goal and centres the map on it, and the goal tabs count the running tasks with those of sub-goals.
+  below what it follows from, with wires that bend through the rows between and an arrow at the head, so that
+  blockers, parts and the chain task, finding, task read top down; findings of one task pile up into a stack with a
+  count, a row wider than the map wraps into balanced rows, and the same snapshot is always drawn the same. A sub-goal
+  is a box on its parent goal's map, with the wire to the task it blocks and a click that opens its own map; a task
+  that belongs to no goal is drawn on the map of the goal it follows from, or under a No goal tab; the link of a task
+  an agent holds opens its goal and centres the map on it, and the goal tabs count the running tasks with those of
+  sub-goals. A wait on a task that another map draws shows as a small dashed stand-in with its id and state, which
+  opens that map; dragging and zooming the map no longer lay it out again, and large or dense plans lay out in a few
+  tens of milliseconds.
+
+## 0.9.3 - 2026-12-06
+
+- Tasks can no longer wait on each other in a circle. A task waits on what blocks it (`--after`, `--blocks`, a
+  `blocks` link) and a goal or a task on its parts (`--parent`, a `part_of` link), and a link that would close a circle
+  of these is refused with the circle named and the command that unlinks its newest link, whichever way the link is
+  made (`add`, `update --link`). A store that already holds such a circle shows its tasks as "deadlocked with" the
+  others on the map and in the task's tab, lists the circle under DEADLOCK in the planner's agenda with the command
+  that breaks it, makes a planning round due, and puts it under Needs you at once, or, while the project is driven,
+  once a planning round left it in place. A refusal names only a link that exists: when `add` closes the circle with
+  two of its own flags, it names the stored link to unlink, or asks to leave one flag out; a long circle is named by
+  its first and last three steps.
+
+## 0.9.2 - 2026-12-05
+
+- A trace pane follows the newest entry until you scroll up yourself, however its rows are trimmed or resized, and follows
+  again when you scroll back to the end or press the follow button.
 
 ## 0.9.1 - 2026-12-05
 

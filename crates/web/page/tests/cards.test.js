@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cards, holders, HUES, hued, timing } from '../model.js';
+import { HUES, timing } from '../model.js';
+import { cards, holders, hued } from '../runs.js';
 import { like, sample } from './fake.js';
 
 const NOW = sample.now;

@@ -1,8 +1,8 @@
 import { element, empty, icon, shape, unchanged } from './draw.js';
 import { chart, room } from './graph.js';
 import { aimsOf, homes } from './homes.js';
-import { holders } from './model.js';
 import { route } from './route.js';
+import { holders } from './runs.js';
 import { AWAY, GROUP, marked, TASK } from './shapes.js';
 
 /** @typedef {import('./types.js').View} View */
