@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-05
+
 - The view shows who works where: each live run has one colour and a card in the Agents panel (oldest run first) with its
   task, its time bar and the minutes left, the newest milestone of its trace and a state icon (working, waiting,
   blocked, finished or ended without a result); its task on the map and its pane in the dock carry the colour and the
