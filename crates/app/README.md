@@ -90,7 +90,8 @@ from or held to.
 - A task is held by its unsettled blockers and by its unsettled parts (tasks `part_of` it): `candidates`, `blocked`
   and `holders_of` read both. A task a run left unfinished (domain `unfinished`, `left_unfinished`) is no candidate:
   the planner's agenda lists it under `UNFINISHED` with what the last checkpoint left, and a handed-back task is news
-  that starts a planning round.
+  that starts a planning round. Nor is a task while a work run on it lives (domain `in_run`, over the store's live
+  runs): an agent that hands its task back while its command still runs keeps it from others until the run settles.
 - `next` lists the ranked ready tasks, filtered by area. With `claim` and no area, an open goal with no open task
   (domain `unplanned`) is planned first when the planning turn is free for the actor (`due`), and the answer counts
   the ready tasks that wait. With `claim` it answers with the actor's live claim, or its

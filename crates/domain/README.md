@@ -164,7 +164,8 @@ store's health, and how answers and failures read.
   cut at `MOST_ENDING_CHARS` (400). `fruitless` counts the runs that left a task open (`FRUITLESS`: left without a result, or handed back), `asks` is
   true at every multiple of `MOST_ATTEMPTS` (2), and `told` picks the checkpoints of the last two such runs.
   `unfinished` is true while a task's last ended run left it open and no part has been added since that run ended:
-  such a task goes to the planner, not to a worker.
+  such a task goes to the planner, not to a worker. `in_run` is true while a work job on the task has not ended and
+  its agent's run is among the live ones: the task waits for that run to settle.
 - `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count
   of ready tasks, whether planning or a review is due, the runs spent, the jobs so far, the open goals, the silent runs
   in a row) and the `Limits` (workers, runs): `Silenced` once `MOST_SILENT` (3) runs in a row never called Hypha,

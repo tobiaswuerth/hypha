@@ -1,3 +1,4 @@
+use crate::profiles::WORK;
 use crate::statuses::Status;
 use crate::values::{Checkpoint, Job, Node, Operation};
 
@@ -99,6 +100,12 @@ pub fn unfinished(task: &str, jobs: &[Job], parts: &[Node]) -> bool {
         let fruitless = FRUITLESS.iter().any(|yielded| job.result == yielded.name());
         fruitless && !parts.iter().any(|part| part.created_at >= job.ended_at)
     })
+}
+
+#[must_use]
+pub fn in_run(task: &str, jobs: &[Job], live: &[String]) -> bool {
+    jobs.iter()
+        .any(|job| job.node == task && job.ended_at == 0 && job.profile == WORK.name && live.contains(&job.name))
 }
 
 #[must_use]
