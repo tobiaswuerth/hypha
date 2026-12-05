@@ -102,6 +102,14 @@ test('in many random plans no two boxes overlap, every arc points down and the s
   }
 });
 
+test('a plan wider than the budget is drawn narrower by pulling its nodes to the middle, still without overlap', () => {
+  const { boxes, arcs, foot } = random(40, 11, 4);
+  const roomy = layout(boxes, arcs, 100 * COLUMN, foot);
+  const tight = layout(boxes, arcs, 2 * COLUMN, foot);
+  assert.ok(tight.width <= roomy.width);
+  assert.deepEqual(overlaps(tight, boxes), []);
+});
+
 test('the target stands alone in the last row, centred when nothing runs into it', () => {
   const { boxes, arcs, foot } = random(12, 3, 3);
   const laid = layout(boxes, arcs, BUDGET, foot);

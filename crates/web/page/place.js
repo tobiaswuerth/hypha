@@ -5,7 +5,7 @@ import { cell } from './cells.js';
 
 export const SWEEPS = 10;
 const HALF = 2;
-const TINY = 1e-6;
+export const PULLS = [0.001, 2, 8, 32];
 
 /**
  * @param {number[]} row
@@ -41,23 +41,18 @@ function pooled(blocks, next) {
 
 /**
  * @param {number[]} row
- * @param {number[]} cells
- * @param {number[]} x
- * @param {Arc[][]} near
+ * @param {{ cells: number[], x: number[], near: Arc[][] }} held
+ * @param {number} centre
  */
-function squeeze(row, cells, x, near) {
+function squeeze(row, { cells, x, near }, centre) {
   const shifts = offsets(row, cells);
   /** @type {Block[]} */
   const blocks = [];
   for (const [at, node] of row.entries()) {
     const pulls = cell(near, node);
-    const weight = pulls.reduce((sum, arc) => sum + arc.weight, 0);
-    const aim =
-      weight === 0
-        ? cell(x, node)
-        : pulls.reduce((sum, arc) => sum + arc.weight * cell(x, arc.from === node ? arc.to : arc.from), 0) / weight;
-    const mass = weight === 0 ? TINY : weight;
-    pooled(blocks, { total: mass * (aim - cell(shifts, at)), mass, count: 1 });
+    const mass = pulls.reduce((sum, arc) => sum + arc.weight, centre);
+    const pulled = pulls.reduce((sum, arc) => sum + arc.weight * cell(x, arc.from === node ? arc.to : arc.from), 0);
+    pooled(blocks, { total: pulled - mass * cell(shifts, at), mass, count: 1 });
   }
   let at = 0;
   for (const block of blocks) {
@@ -117,13 +112,11 @@ function settled(rows, cells, x) {
 }
 
 /**
- * @param {number[][]} rows
- * @param {Arc[]} arcs
- * @param {number[]} cells
- * @param {number[][]} chains
+ * @param {{ rows: number[][], arcs: Arc[], cells: number[], chains: number[][] }} plan
+ * @param {number} centre
  * @returns {number[]}
  */
-export function placed(rows, arcs, cells, chains) {
+export function placed({ rows, arcs, cells, chains }, centre) {
   const near = cells.map(() => /** @type {Arc[]} */ ([]));
   for (const arc of arcs) {
     cell(near, arc.from).push(arc);
@@ -138,10 +131,10 @@ export function placed(rows, arcs, cells, chains) {
   }
   for (let sweep = 0; sweep < SWEEPS; sweep += 1) {
     for (const row of rows) {
-      squeeze(row, cells, x, near);
+      squeeze(row, { cells, x, near }, centre);
     }
     for (const row of [...rows].reverse()) {
-      squeeze(row, cells, x, near);
+      squeeze(row, { cells, x, near }, centre);
     }
   }
   straightened(rows, cells, x, chains);

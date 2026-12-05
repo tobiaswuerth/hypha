@@ -1,6 +1,6 @@
 import { around, cell } from './cells.js';
 import { ordered } from './order.js';
-import { placed } from './place.js';
+import { placed, PULLS } from './place.js';
 import { ranks } from './rank.js';
 
 /** @typedef {import('./cells.js').Arc} Arc */
@@ -120,6 +120,23 @@ function chained(arcs, rowOf, cells) {
 }
 
 /**
+ * @param {number} budget
+ * @param {(at: number[]) => number} extent
+ * @param {(centre: number) => number[]} solve
+ * @returns {number[]}
+ */
+function narrowest(budget, extent, solve) {
+  let x = solve(cell(PULLS, 0));
+  for (const centre of PULLS.slice(1)) {
+    if (extent(x) <= budget) {
+      break;
+    }
+    x = solve(centre);
+  }
+  return x;
+}
+
+/**
  * @param {Box[]} boxes
  * @param {Arc[]} arcs
  * @param {number} budget
@@ -145,25 +162,27 @@ export function layout(boxes, arcs, budget, foot) {
     cell(full, cell(rowOf, node)).push(node);
   }
   const order = ordered(full, links, cells.length);
-  const x = placed(order.rows, links, cells, chains);
-  const { y, height } = heights(rows, boxes);
   const real = [...boxes.keys()];
+  const reach = (/** @type {number[]} */ at, /** @type {number} */ node, /** @type {number} */ side) =>
+    cell(at, node) + (side * cell(boxes, node).wide) / HALF;
+  const extent = (/** @type {number[]} */ at) =>
+    Math.max(...real.map((node) => reach(at, node, 1))) - Math.min(...real.map((node) => reach(at, node, -1)));
+  const x = narrowest(budget, extent, (centre) => placed({ rows: order.rows, arcs: links, cells, chains }, centre));
+  const { y, height } = heights(rows, boxes);
   const others = real.filter((node) => node !== foot);
-  const reach = (/** @type {number} */ node, /** @type {number} */ side) =>
-    cell(x, node) + (side * cell(boxes, node).wide) / HALF;
-  const left = Math.min(...others.map((node) => reach(node, -1)));
-  const right = Math.max(...others.map((node) => reach(node, 1)));
+  const left = Math.min(...others.map((node) => reach(x, node, -1)));
+  const right = Math.max(...others.map((node) => reach(x, node, 1)));
   if (!arcs.some((arc) => arc.to === foot)) {
     x[foot] = Math.round((left + right) / HALF);
   }
-  const shift = MARGIN - Math.min(left, reach(foot, -1));
+  const shift = MARGIN - Math.min(left, reach(x, foot, -1));
   return {
     x: real.map((node) => cell(x, node) + shift),
     y: real.map((node) => cell(y, cell(rowOf, node))),
     routes: plan.map((middle) =>
       middle === null ? null : middle.map((node) => [cell(x, node) + shift, cell(y, cell(rowOf, node))]),
     ),
-    width: Math.max(right, reach(foot, 1)) + shift + MARGIN,
+    width: Math.max(right, reach(x, foot, 1)) + shift + MARGIN,
     height,
     crossings: order.crossings,
     sweeps: order.sweeps,

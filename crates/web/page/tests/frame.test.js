@@ -43,7 +43,7 @@ test('the least frame is the size of the map body, and the old size stands for a
   const page = await opened();
   assert.deepEqual(frame(page.window), USUAL);
   await sized(page.window, 600, 900);
-  assert.deepEqual(frame(page.window), [-103, -237, 600, 900]);
+  assert.deepEqual(frame(page.window), [-109.5, -237, 600, 900]);
   await sized(page.window, 0, 0);
   assert.deepEqual(frame(page.window), USUAL);
 });

@@ -158,8 +158,8 @@ projects through `app`.
   is drawn on the map of the goal it follows from, else on the map of the last tab, No goal. The rows come from a
   promotion pass over longest-path layers (`rank.js`; a wire that would close a loop is dropped), the order in a row
   from sweeps of the weighted median with transpositions (`order.js`, at most 12 sweeps), the places across from a
-  fit of each row to its neighbours that holds the order and straightens long wires through their dummy points
-  (`place.js`), and `layered.js` joins these (it also wraps a row wider than the map body into balanced rows and puts
+  fit of each row to its neighbours that holds the order and straightens long wires through their dummy points, with a
+  pull to the middle that grows (four steps) while the plan is wider than the map body allows (`place.js`), and `layered.js` joins these (it also wraps a row wider than the map body into balanced rows and puts
   the target alone in the last row). `graph.js` builds the nodes and the wires from a snapshot, `homes.js` says which
   goal's map holds a task, `notes.js` which notes become nodes and which pile up, `shapes.js` how each is drawn and
   `route.js` the curve of a wire. Nothing random enters, so the same snapshot is drawn the same, and a task more moves
