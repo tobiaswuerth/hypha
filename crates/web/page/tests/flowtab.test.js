@@ -33,7 +33,7 @@ test('opening the tab fetches the flow of the project once and draws a box for e
   assert.equal(text(page.window, '.flow-box[data-id="role:plan"] .flow-name'), 'plan');
   assert.equal(page.window.document.querySelectorAll('.flow-wire').length, STILL.flow.edges.length);
   const numbered = all(page.window, '.flow-tag');
-  assert.equal(numbered.length, 6);
+  assert.equal(numbered.length, 7);
   assert.deepEqual(numbered.slice(0, 3), ['1', '2', '3']);
 });
 

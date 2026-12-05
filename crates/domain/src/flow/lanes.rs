@@ -29,6 +29,7 @@ const TASKS: &[Gauge] = &[Gauge::Policy(Key::Tasks)];
 const TIDIED: &[Gauge] = &[Gauge::Policy(Key::Tidied)];
 const REVIEWS: &[Gauge] = &[Gauge::Policy(Key::Reviews)];
 const ATTEMPTS: &[Gauge] = &[Gauge::Policy(Key::Attempts)];
+const HEAVY: &[Gauge] = &[Gauge::Policy(Key::TidyAt), Gauge::Policy(Key::SummaryAfter)];
 
 pub const LADDER: &[Lane] = &[
     lane!(
@@ -39,11 +40,12 @@ pub const LADDER: &[Lane] = &[
         NONE,
     ),
     lane!("state:held", "state:unreviewed", "otherwise", 1, NONE),
-    lane!("state:unreviewed", "state:unplanned", "otherwise", 2, NONE),
-    lane!("state:unplanned", "state:ready", "otherwise", 3, NONE),
-    lane!("state:ready", "state:news", "otherwise", 4, NONE),
-    lane!("state:news", "state:messy", "otherwise", 5, NONE),
-    lane!("state:messy", "rest:rest", "otherwise: nothing is due", 7, NONE),
+    lane!("state:unreviewed", "state:heavy", "otherwise", 2, NONE),
+    lane!("state:heavy", "state:unplanned", "otherwise", 3, NONE),
+    lane!("state:unplanned", "state:ready", "otherwise", 4, NONE),
+    lane!("state:ready", "state:news", "otherwise", 5, NONE),
+    lane!("state:news", "state:messy", "otherwise", 6, NONE),
+    lane!("state:messy", "rest:rest", "otherwise: nothing is due", 8, NONE),
 ];
 
 pub const CALLS: &[Lane] = &[
@@ -56,25 +58,32 @@ pub const CALLS: &[Lane] = &[
         REVIEWS,
     ),
     lane!(
+        "state:heavy",
+        "role:tidy",
+        "tidies the items it lists, beside the runs that are live or the tasks that are ready",
+        3,
+        HEAVY,
+    ),
+    lane!(
         "state:unplanned",
         "role:plan",
         "a goal has no open task or all its tasks are settled: plans the next steps, or checks the goal",
-        3,
+        4,
         PLANS,
     ),
-    lane!("state:ready", "role:work", "claims the best ready task", 4, NONE),
+    lane!("state:ready", "role:work", "claims the best ready task", 5, NONE),
     lane!(
         "state:news",
         "role:plan",
         "takes the planning lease and plans on from the news",
-        5,
+        6,
         PLANS,
     ),
     lane!(
         "state:messy",
         "role:tidy",
         "tidies the items it lists",
-        6,
+        7,
         &[Gauge::Policy(Key::TidyAt)],
     ),
 ];
@@ -88,13 +97,6 @@ pub const SCHEDULER: &[Lane] = &[
         &[Gauge::Agents, Gauge::Runs],
     ),
     lane!("state:beat", "state:check", "runs the checks that are due", 0, NONE),
-    lane!(
-        "state:beat",
-        "effect:task",
-        "an area gained nodes behind its summary: adds a summary task",
-        0,
-        &[Gauge::Policy(Key::SummaryAfter)],
-    ),
     lane!(
         "state:beat",
         "rest:paused",
@@ -217,6 +219,13 @@ pub const WRITES: &[Lane] = &[
         "merges duplicates into one finding",
         0,
         TIDIED,
+    ),
+    lane!(
+        "role:tidy",
+        "effect:summary",
+        "writes the summary of an area that is behind it",
+        0,
+        &[Gauge::Policy(Key::SummaryAfter)],
     ),
     lane!(
         "role:tidy",

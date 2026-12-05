@@ -46,24 +46,6 @@
       },
       {
         "from": "state:beat",
-        "label": "an area gained nodes behind its summary: adds a summary task",
-        "limits": [
-          {
-            "editable": true,
-            "key": "summary_after",
-            "least": 1,
-            "meaning": "nodes an area gains after its summary before a summary task is added",
-            "most": 1000,
-            "source": "policy",
-            "unit": "count",
-            "value": 10
-          }
-        ],
-        "order": 0,
-        "to": "effect:task"
-      },
-      {
-        "from": "state:beat",
         "label": "work is due and the runs of this start are spent",
         "limits": [
           {
@@ -170,34 +152,41 @@
         "label": "otherwise",
         "limits": [],
         "order": 2,
+        "to": "state:heavy"
+      },
+      {
+        "from": "state:heavy",
+        "label": "otherwise",
+        "limits": [],
+        "order": 3,
         "to": "state:unplanned"
       },
       {
         "from": "state:unplanned",
         "label": "otherwise",
         "limits": [],
-        "order": 3,
+        "order": 4,
         "to": "state:ready"
       },
       {
         "from": "state:ready",
         "label": "otherwise",
         "limits": [],
-        "order": 4,
+        "order": 5,
         "to": "state:news"
       },
       {
         "from": "state:news",
         "label": "otherwise",
         "limits": [],
-        "order": 5,
+        "order": 6,
         "to": "state:messy"
       },
       {
         "from": "state:messy",
         "label": "otherwise: nothing is due",
         "limits": [],
-        "order": 7,
+        "order": 8,
         "to": "rest:rest"
       },
       {
@@ -226,6 +215,34 @@
         "to": "role:review"
       },
       {
+        "from": "state:heavy",
+        "label": "tidies the items it lists, beside the runs that are live or the tasks that are ready",
+        "limits": [
+          {
+            "editable": true,
+            "key": "tidy_at",
+            "least": 1,
+            "meaning": "items to tidy that make a tidy run due",
+            "most": 100,
+            "source": "policy",
+            "unit": "count",
+            "value": 5
+          },
+          {
+            "editable": true,
+            "key": "summary_after",
+            "least": 1,
+            "meaning": "nodes an area gains after its summary before a summary task is added",
+            "most": 1000,
+            "source": "policy",
+            "unit": "count",
+            "value": 10
+          }
+        ],
+        "order": 3,
+        "to": "role:tidy"
+      },
+      {
         "from": "state:unplanned",
         "label": "a goal has no open task or all its tasks are settled: plans the next steps, or checks the goal",
         "limits": [
@@ -240,14 +257,14 @@
             "value": 600
           }
         ],
-        "order": 3,
+        "order": 4,
         "to": "role:plan"
       },
       {
         "from": "state:ready",
         "label": "claims the best ready task",
         "limits": [],
-        "order": 4,
+        "order": 5,
         "to": "role:work"
       },
       {
@@ -265,7 +282,7 @@
             "value": 600
           }
         ],
-        "order": 5,
+        "order": 6,
         "to": "role:plan"
       },
       {
@@ -283,7 +300,7 @@
             "value": 5
           }
         ],
-        "order": 6,
+        "order": 7,
         "to": "role:tidy"
       },
       {
@@ -409,6 +426,24 @@
         ],
         "order": 0,
         "to": "effect:finding"
+      },
+      {
+        "from": "role:tidy",
+        "label": "writes the summary of an area that is behind it",
+        "limits": [
+          {
+            "editable": true,
+            "key": "summary_after",
+            "least": 1,
+            "meaning": "nodes an area gains after its summary before a summary task is added",
+            "most": 1000,
+            "source": "policy",
+            "unit": "count",
+            "value": 10
+          }
+        ],
+        "order": 0,
+        "to": "effect:summary"
       },
       {
         "from": "role:tidy",
@@ -640,8 +675,7 @@
       {
         "detail": [
           "hypha serve looks at every project it lists, each beat",
-          "it starts agents only for a project that is driven",
-          "it adds a task that summarises an area that outgrew its summary"
+          "it starts agents only for a project that is driven"
         ],
         "id": "state:beat",
         "kind": "state",
@@ -656,16 +690,6 @@
             "source": "fixed",
             "unit": "seconds",
             "value": 3
-          },
-          {
-            "editable": true,
-            "key": "summary_after",
-            "least": 1,
-            "meaning": "nodes an area gains after its summary before a summary task is added",
-            "most": 1000,
-            "source": "policy",
-            "unit": "count",
-            "value": 10
           }
         ]
       },
@@ -784,6 +808,37 @@
       },
       {
         "detail": [
+          "at least twice the policy's count of items to tidy, or an area at least twice the summary threshold behind its summary",
+          "the graph changed since the last tidy run and no tidy run is live: a tidy run may start beside the other runs, and takes one free agent"
+        ],
+        "id": "state:heavy",
+        "kind": "state",
+        "label": "The graph is a heavy mess",
+        "limits": [
+          {
+            "editable": true,
+            "key": "tidy_at",
+            "least": 1,
+            "meaning": "items to tidy that make a tidy run due",
+            "most": 100,
+            "source": "policy",
+            "unit": "count",
+            "value": 5
+          },
+          {
+            "editable": true,
+            "key": "summary_after",
+            "least": 1,
+            "meaning": "nodes an area gains after its summary before a summary task is added",
+            "most": 1000,
+            "source": "policy",
+            "unit": "count",
+            "value": 10
+          }
+        ]
+      },
+      {
+        "detail": [
           "an open goal has no open task, or all its tasks are settled: the planner plans it, or checks it against its criterion",
           "the planning turn is free: the planner's lease is free, its own or expired with news",
           "tried before a ready task, so a goal is planned while tasks are ready"
@@ -858,7 +913,7 @@
       {
         "detail": [
           "nothing else is due, the agent is the only live run and the graph changed since the last tidy run",
-          "duplicate findings, moot tasks, contradictions and nodes marked for review add up to the policy's count"
+          "duplicate findings, moot tasks, contradictions, nodes marked for review and areas behind their summary add up to the policy's count"
         ],
         "id": "state:messy",
         "kind": "state",
@@ -1054,11 +1109,11 @@
       },
       {
         "detail": [
-          "Merges duplicate findings, drops moot tasks, settles contradictions and re-checks marked nodes when the graph gets messy",
-          "runs when the graph holds as many items to tidy as the policy asks (tidy_at), nothing else is due and the graph changed since the last tidy run",
+          "Merges duplicate findings, drops moot tasks, settles contradictions, re-checks marked nodes and writes the summaries that areas are behind with when the graph gets messy",
+          "runs when the graph holds as many items to tidy as the policy asks (tidy_at), nothing else is due and the graph changed since the last tidy run; with twice that many items, or an area twice the summary threshold behind its summary, also while other runs live or tasks are ready, but never beside another tidy run",
           "model: none named",
           "a job yields: tidied, untidied, silent, lost",
-          "ends: tidied: stop once each set is merged, each moot task dropped, each contradiction settled or left and each marked node settled",
+          "ends: tidied: stop once each set is merged, each moot task dropped, each contradiction settled or left, each marked node settled and each area behind its summary has a new one",
           "ends: nothing to tidy: stop when none of the items listed holds up when you read it"
         ],
         "id": "role:tidy",
@@ -1138,6 +1193,15 @@
         "id": "effect:task",
         "kind": "effect",
         "label": "Task",
+        "limits": []
+      },
+      {
+        "detail": [
+          "a digest of an area, which replaces the one before it"
+        ],
+        "id": "effect:summary",
+        "kind": "effect",
+        "label": "Summary",
         "limits": []
       },
       {

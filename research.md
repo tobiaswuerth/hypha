@@ -448,7 +448,7 @@ agent's own memory stays in its harness.
 Agents keep a stream of memories, retrieve them by recency, importance and relevance, and reflect them into
 higher-level summaries. [doi:10.48550/arXiv.2304.03442](https://doi.org/10.48550/arXiv.2304.03442)
 
-**Hypha:** a summary per area stands in for its many nodes, and `review` asks for a new one once 10 nodes pass it.
+**Hypha:** a summary per area stands in for its many nodes, and the tidy role writes a new one once 10 nodes pass it.
 
 ### Recursively summarizing books with human feedback (Wu et al., 2021)
 
@@ -716,7 +716,7 @@ Models a human reviewer who tires as escalations grow: past a point, more escala
 [doi:10.48550/arXiv.2606.08919](https://doi.org/10.48550/arXiv.2606.08919)
 
 **Hypha:** a stuck task reaches the human once, and only after a planning round left it as it was, as a task they
-can open, split or drop. A driven project adds its summary tasks itself, and Needs you leaves out what a role or a
+can open, split or drop. A driven project writes its summaries itself, and Needs you leaves out what a role or a
 rule settles. The counts are defaults of a per-project policy (`hypha policy`): the attention to spare differs.
 
 ### Careful judge: safe and efficient human-AI collaborative decision making (Zhang et al., 2026)

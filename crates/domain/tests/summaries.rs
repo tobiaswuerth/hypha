@@ -3,7 +3,7 @@ use std::error::Error;
 use hypha_domain::audit::{Survey, Trouble, audit};
 use hypha_domain::kinds::Kind;
 use hypha_domain::statuses::Status;
-use hypha_domain::summaries::{lag, lagging, summarising};
+use hypha_domain::summaries::{lag, lagging};
 
 const BEHIND_NODES: usize = 10;
 use hypha_domain::values::Node;
@@ -58,15 +58,9 @@ fn the_lag_of_an_area_counts_the_nodes_within_it_since_its_newest_current_summar
 }
 
 #[test]
-fn an_area_with_ten_nodes_past_its_summary_or_without_one_needs_a_summary_unless_one_is_planned()
--> Result<(), Box<dyn Error>> {
+fn an_area_with_ten_nodes_past_its_summary_or_without_one_needs_a_summary() -> Result<(), Box<dyn Error>> {
     let mut nodes = Vec::new();
-    for (area, count) in [
-        ("eval", BEHIND_NODES),
-        ("ingest", BEHIND_NODES),
-        ("ops", BEHIND_NODES),
-        ("misc", 3),
-    ] {
+    for (area, count) in [("eval", BEHIND_NODES), ("ingest", BEHIND_NODES), ("misc", 3)] {
         for place in 0..count {
             let seq = i64::try_from(place)?;
             nodes.push(Node {
@@ -83,29 +77,21 @@ fn an_area_with_ten_nodes_past_its_summary_or_without_one_needs_a_summary_unless
     };
     nodes.push(summary("s-1", "ingest"));
     nodes.push(summary("s-2", "eval/x"));
-    nodes.push(Node {
-        area: "ops/x".to_owned(),
-        title: "Summarise ops/x".to_owned(),
-        ..node("t-sum", Kind::Task, Status::Open)
-    });
     let concerns = behind(nodes);
     assert_eq!(
         concerns,
         [
             pair(
                 "eval/x: 10 nodes newer than s-2",
-                "hypha add task \"Summarise eval/x\" --criterion \"a current summary covers eval/x\" --area eval/x \
-                 --priority 3"
+                "hypha add summary \"<what eval/x holds>\" --area eval/x --body \"<its state>\""
             ),
             pair(
                 "ingest: 10 nodes newer than s-1",
-                "hypha add task \"Summarise ingest\" --criterion \"a current summary covers ingest\" --area ingest \
-                 --priority 3"
+                "hypha add summary \"<what ingest holds>\" --area ingest --body \"<its state>\""
             ),
             pair(
                 "ingest/x: 10 nodes and no summary",
-                "hypha add task \"Summarise ingest/x\" --criterion \"a current summary covers ingest/x\" --area \
-                 ingest/x --priority 3"
+                "hypha add summary \"<what ingest/x holds>\" --area ingest/x --body \"<its state>\""
             ),
         ]
     );
@@ -113,7 +99,7 @@ fn an_area_with_ten_nodes_past_its_summary_or_without_one_needs_a_summary_unless
 }
 
 #[test]
-fn an_area_far_behind_its_summary_and_without_a_summarising_task_needs_one() {
+fn an_area_far_behind_its_summary_is_named_until_the_policy_asks_for_more() {
     let placed = |id: &str, area: &str| Node {
         area: area.to_owned(),
         created_seq: id.len().try_into().unwrap_or_default(),
@@ -128,25 +114,5 @@ fn an_area_far_behind_its_summary_and_without_a_summarising_task_needs_one() {
         lagging(&nodes, BEHIND_NODES + 1),
         Vec::<String>::new(),
         "the policy waits for one more"
-    );
-    let task = summarising("eval");
-    assert_eq!(
-        (
-            task.kind,
-            task.title.as_str(),
-            task.criterion.as_str(),
-            task.area.as_str(),
-            task.priority
-        ),
-        (Kind::Task, "Summarise eval", "a current summary covers eval", "eval", 3)
-    );
-    nodes.push(Node {
-        status: Status::Open,
-        ..task
-    });
-    assert_eq!(
-        lagging(&nodes, BEHIND_NODES),
-        Vec::<String>::new(),
-        "a summarising task is open"
     );
 }

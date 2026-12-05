@@ -21,10 +21,11 @@ pub const REVIEW: Profile = Profile {
 
 pub const TIDY: Profile = Profile {
     name: "tidy",
-    summary: "Merges duplicate findings, drops moot tasks, settles contradictions and re-checks marked nodes when the graph \
-              gets messy",
+    summary: "Merges duplicate findings, drops moot tasks, settles contradictions, re-checks marked nodes and writes the \
+              summaries that areas are behind with when the graph gets messy",
     when: "the graph holds as many items to tidy as the policy asks (tidy_at), nothing else is due and the graph changed \
-     since the last tidy run",
+     since the last tidy run; with twice that many items, or an area twice the summary threshold behind its summary, \
+     also while other runs live or tasks are ready, but never beside another tidy run",
     doing: "tidies the graph",
     heading: "WHAT TO TIDY",
     rules: &[
@@ -43,11 +44,15 @@ pub const TIDY: Profile = Profile {
          <replacement> --link supersedes:<id>, then clear the mark with hypha update <id> --reviewed. It no longer \
          holds: hypha update <id> --status retracted --reason \"<what you saw instead>\", or, for a task, hypha update \
          <id> --status dropped --reason \"<why>\".",
+        "An area BEHIND its summary gained nodes since it: read what it gained with hypha find --area <area> and the old \
+         summary with hypha show <summary>, then write the summary of the area as it stands: hypha add summary \
+         \"<what the area holds, in one line>\" --area <area> --body \"<the state of it, in at most 1200 characters>\" \
+         --refs <the files or nodes it rests on>. Hypha links it as the successor of the old summary of the area.",
         "Add no task, and do none of the work of a task.",
     ],
     endings: &[
-        "tidied: stop once each set is merged, each moot task dropped, each contradiction settled or left and each marked \
-         node settled",
+        "tidied: stop once each set is merged, each moot task dropped, each contradiction settled or left, each marked \
+         node settled and each area behind its summary has a new one",
         "nothing to tidy: stop when none of the items listed holds up when you read it",
     ],
     actions: &["show", "find", "add", "update"],

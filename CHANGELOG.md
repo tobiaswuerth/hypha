@@ -4,6 +4,15 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- One role consolidates the graph. The tidy role also re-checks the nodes marked for review (already so) and writes
+  the summary of an area that is behind it, with `hypha add summary ... --area <area>`, which replaces the old one; the
+  areas behind their summary count as items toward `tidy_at`. Gone: the task "Summarise <area>" that a driven project
+  added for such an area, and the scheduler's step that added it. The tidy brief lists the areas under BEHIND, and the
+  `SUMMARY` concern now names the command that writes the summary. A tidy run may also start while other runs live or
+  tasks are ready, when the mess is large (twice `tidy_at` items, or an area twice `summary_after` nodes behind its
+  summary): it takes one free agent, never starts beside another tidy run, and still waits until the graph changed
+  since the last tidy run ended. The Flow shows it as a state of its own, "The graph is a heavy mess".
+
 - The decide role and the rethink role are gone, and with them the policy key `decisions` (a stored value is ignored
   and dropped the next time the policy is written; a playbook that lists it, or a role `decide` or `rethink`, applies
   the rest and says what it ignored). A file `.hypha/roles/decide.md` or `rethink.md` is ignored, and the roles panel

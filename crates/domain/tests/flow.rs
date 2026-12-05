@@ -68,6 +68,7 @@ fn the_occasions_are_tried_in_the_order_the_job_assigns_them() {
         [
             ("state:held", "role:work"),
             ("state:unreviewed", "role:review"),
+            ("state:heavy", "role:tidy"),
             ("state:unplanned", "role:plan"),
             ("state:ready", "role:work"),
             ("state:news", "role:plan"),
@@ -75,9 +76,9 @@ fn the_occasions_are_tried_in_the_order_the_job_assigns_them() {
         ]
     );
     let orders: Vec<usize> = calls.iter().map(|edge| edge.order).collect();
-    assert_eq!(orders, [1, 2, 3, 4, 5, 6]);
+    assert_eq!(orders, [1, 2, 3, 4, 5, 6, 7]);
     let last = edge(&flow, "state:messy", "rest:rest");
-    assert_eq!(last.map(|edge| edge.order), Some(7));
+    assert_eq!(last.map(|edge| edge.order), Some(8));
 }
 
 #[test]
@@ -88,6 +89,7 @@ fn each_state_calls_the_role_that_fits_its_occasion() {
         ("state:unreviewed", Occasion::Review),
         ("state:ready", Occasion::Task),
         ("state:messy", Occasion::Tidy),
+        ("state:heavy", Occasion::Tidy),
     ];
     for (state, occasion) in fits {
         let to = format!("role:{}", fitting(occasion).name);

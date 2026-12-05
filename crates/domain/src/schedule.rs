@@ -4,7 +4,7 @@ use crate::ago::lease;
 use crate::planning::Turn;
 use crate::policy::Policy;
 use crate::states::TaskState;
-use crate::tidy::messy;
+use crate::tidy::{crowded, messy};
 
 pub const AGENT: &str = "a";
 pub const WORK: &str = "work";
@@ -29,6 +29,8 @@ pub struct Picture {
     pub open: usize,
     pub silent: usize,
     pub messy: usize,
+    pub lag: usize,
+    pub tidying: bool,
 }
 
 impl Picture {
@@ -61,7 +63,8 @@ pub fn schedule(picture: &Picture, limits: &Limits) -> Tick {
     if picture.silent >= limits.policy.silent {
         return Tick::Silenced;
     }
-    let tidying = picture.quiet() && messy(picture.messy, limits.policy.tidy_at);
+    let tidying = (picture.quiet() && messy(picture.messy, limits.policy.tidy_at))
+        || (!picture.tidying && crowded(picture.messy, picture.lag, &limits.policy));
     let demand =
         picture.ready + usize::from(picture.plannable) + usize::from(picture.reviewable) + usize::from(tidying);
     let left = limits.runs.saturating_sub(picture.spent);

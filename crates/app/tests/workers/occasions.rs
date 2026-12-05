@@ -13,6 +13,7 @@ use hypha_store::{find, write};
 
 use super::{Act, order, worker};
 use crate::common::{project, seed};
+use crate::limited::limited;
 use crate::mess::messy;
 
 type Build = fn(&Setting) -> Result<(), Box<dyn Error>>;
@@ -92,11 +93,16 @@ fn ready(setting: &Setting) -> Result<(), Box<dyn Error>> {
     with_task(setting, "ready-c", Status::Open)
 }
 
+fn crowded(setting: &Setting) -> Result<(), Box<dyn Error>> {
+    messy(setting)?;
+    limited(setting, &["tidy_at=3"])
+}
+
 fn bare(setting: &Setting) -> Result<(), Box<dyn Error>> {
     goal(setting, "g-bare-b")
 }
 
-const CASES: [Case; 6] = [
+const CASES: [Case; 7] = [
     Case {
         state: "held",
         role: "work",
@@ -107,6 +113,12 @@ const CASES: [Case; 6] = [
         state: "unreviewed",
         role: "review",
         build: reviewing,
+        together: true,
+    },
+    Case {
+        state: "heavy",
+        role: "tidy",
+        build: crowded,
         together: true,
     },
     Case {

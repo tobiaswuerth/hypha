@@ -109,7 +109,7 @@ the graph says which role a run gets:
 | plan | a goal has no open task or all its tasks are settled, or nothing is ready and there is news (a new goal, question, finding, decision, hint or answer of yours, or a failed check) | `show`, `find`, `add`, `update` |
 | work | a task is ready | `show`, `find`, `add`, `conclude` |
 | review | a finding of a settled task is not verified yet, and fewer reviews than the policy allows (`reviews`, 2 unless set) left it open | `show`, `find`, `update` |
-| tidy | the graph holds at least `tidy_at` items to tidy (5 unless set: duplicate findings, moot tasks, contradictions and nodes marked for review), nothing else is due and nothing runs, and the graph changed since the last tidy run | `show`, `find`, `add`, `update` |
+| tidy | the graph holds at least `tidy_at` items to tidy (5 unless set: duplicate findings, moot tasks, contradictions, nodes marked for review and areas behind their summary), nothing else is due and nothing runs, and the graph changed since the last tidy run; with twice that many items, or an area twice `summary_after` nodes behind its summary, also while other runs live or tasks are ready, taking one free agent and never beside another tidy run | `show`, `find`, `add`, `update` |
 
 The planner adds at most `tasks` tasks at a time (3 unless set), each as much as one worker carries through in one run, and places each
 under what it follows from: the goal, or the findings of other tasks. A worker adds none. A task that does not fit its
@@ -148,7 +148,7 @@ and a call with one bad item changes nothing.
 | `tidy_at` | 5 | 1 to 100 | items to tidy that make a tidy run due |
 | `tidied` | 20 | 1 to 200 | nodes one tidy run may change |
 | `tasks` | 3 | 1 to 10 | tasks one plan run may add |
-| `summary_after` | 10 | 1 to 1000 | nodes an area gains after its summary before a summary task is added |
+| `summary_after` | 10 | 1 to 1000 | nodes an area gains after its summary before the tidy role writes a new one |
 | `idle_seconds` | 86400 | 60 to 2592000 | time an open task or an agent may lie untouched before it is called idle |
 | `long_seconds` | 7200 | 60 to 604800 | time a claim may be held before it is called long |
 | `plan_seconds` | 600 | 30 to 86400 | time a planning round holds the planner's lease |

@@ -88,9 +88,8 @@ store's health, and how answers and failures read.
   idle tasks; a stale or long claim is not one, since no role splits a hand-driven agent's claim) are not the human's then, so the human sees only what needs
   them.
 - `summaries`: `lag` gives an area's newest current summary and how many nodes of the area came after it, for `review`
-  and `MAP` alike. `overdue` says an area is behind: `after` (the policy's `summary_after`, 10) nodes past its summary or without one, and no
-  `Summarise <area>` task open or claimed. `lagging` names the areas behind, `summarising` is the task that catches
-  one up (priority 3, its criterion a current summary of the area), and `summarised` the notice of adding it.
+  and `MAP` alike. `overdue` says an area is behind: `after` (the policy's `summary_after`, 10) nodes past its summary or without one.
+  `lagging` names the areas behind; the tidy role writes their summaries.
 - `ids`: `mint` makes `<prefix>-<4 characters>` from splitmix64 over entropy, ordinal and attempt, and refuses after
   `MOST_ID_ATTEMPTS` (8); `nickname` makes `<adjective>-<noun>-<4 characters>`.
 - `ago`: `span` (`under 1 min`, `4 min`, `3 h`, `2 d`), `since` (`just now`, `4 min ago`), `lease`
@@ -135,7 +134,7 @@ store's health, and how answers and failures read.
   `Role`, `Action`, `Effect`, `Rest`; an `id` like `state:held`, `role:work`, `action:add`, `effect:finding`,
   `rest:paused`; a label, detail lines and `limits`) and `Edge`s (`from`, `to`, a label, an `order` and `limits`). The
   states are the occasions of a job in the order `assign` tries them, each called by an edge to the role it gives
-  (`order` 1 to 7: a named or held task, a finding to review, a goal without an open task or whose tasks are all
+  (`order` 1 to 8: a named or held task, a finding to review, a large mess to tidy beside other runs, a goal without an open task or whose tasks are all
   settled, a ready task, news since the last planning round, a mess to tidy, and nothing due), joined by `otherwise` edges; the rest of the edges are the scheduler's gates (paused, stopped,
   every agent busy, waits for you), what each role writes (finding, task, goal, question, decision, status change) and
   what each write feeds. A role node holds its summary, when it runs, its model, how a job of it ends and its minutes;
@@ -269,17 +268,17 @@ store's health, and how answers and failures read.
   from the pairs the check for similar nodes found (a chain of pairs makes one set); `moot` lists the open tasks that
   are part of a goal that is met or dropped and of no open or later goal, and `parked` those part of a later goal and
   of no open one (such tasks are no ready tasks either); `audit::contradictions` finds the nodes that current
-  nodes both support and oppose (the audit's own rule), `marked` lists the nodes with a mark that are not gone, each with the cause of its mark, and `mess` joins the four, keeping the current ones. `Mess::items`
-  counts each set, each moot task, each contradicted node and each marked node once, and `messy` is true from `at` (the policy's `tidy_at`, 5) items on.
+  nodes both support and oppose (the audit's own rule), `marked` lists the nodes with a mark that are not gone, each with the cause of its mark, and `behind` lists the areas that gained `after` nodes since their summary, and `mess` joins the five, keeping the current ones. `Mess::items`
+  counts each set, each moot task, each contradicted node, each marked node and each area behind its summary once, `Mess::lag` is the most nodes an area gained since its summary, `crowded` is true from twice `tidy_at` items or twice `summary_after` of lag, and `messy` is true from `at` (the policy's `tidy_at`, 5) items on.
   `changed` is true until a tidy run has ended, and again once the graph changed (a newer change than its `ended_seq`),
-  so the order of events decides, not the clock. `tidies` tells the changes (`status`, `retract`, `supersede`, and the edit that clears a mark, `REVIEW_CLEARED`) that
+  so the order of events decides, not the clock. `tidies` tells the changes (`status`, `retract`, `supersede`, the edit that clears a mark, `REVIEW_CLEARED`, and the add of a summary) that
   settle a node; a run is told to change at most the policy's `tidied` (20) nodes.
 - `render::tidy`: `matter` writes the brief's section: the items to tidy, then the sets of duplicates (each with the refs
-  of its findings), the moot tasks, the contradictions and the marked nodes with the cause of their mark, by id and title, at most `MOST_LISTED` (10) of each.
+  of its findings), the moot tasks, the contradictions, the marked nodes with the cause of their mark and the areas behind their summary, by id and title, at most `MOST_LISTED` (10) of each.
 - `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count
   of ready tasks, whether planning or a review is due, the runs spent, the jobs so far, the open goals, the silent runs
-  in a row, the items to tidy; `quiet` is true when nothing else is due and nothing runs, and only then a tidy run
-  counts as demand, once `messy`) and the `Limits` (workers, runs, the `policy`): `Silenced` once the policy's `silent` (3) runs in a row never called Hypha,
+  in a row, the items to tidy, the largest lag of an area behind its summary and whether a tidy run lives; `quiet` is true when nothing else is due and nothing runs, and only then a tidy run
+  counts as demand, once `messy`; a tidy run counts as demand also beside other runs once `crowded`, twice the items or twice the lag, and while none lives) and the `Limits` (workers, runs, the `policy`): `Silenced` once the policy's `silent` (3) runs in a row never called Hypha,
   `Start` with the `names` (`a<N>`, counting on from the jobs so far, skipping live ones)
   that the work can fill and the runs left allow, `Paused` when work is left and the runs are spent, `Still` with the
   open goals when nothing is due and nothing runs, else `Rest`. `worker` builds the words of `hypha work <name>`, and

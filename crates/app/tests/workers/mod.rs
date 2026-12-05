@@ -56,6 +56,7 @@ pub enum Act {
     Tidies,
     Clears,
     Splits,
+    Summarises,
 }
 
 pub const ADDED: [&str; 4] = [
@@ -226,6 +227,7 @@ impl Process for Worker {
                     .with("refs", vec!["src/tables.rs".to_owned()]),
             ),
             Act::Tidies => self.tidies(name, role),
+            Act::Summarises => self.summarises(name, role),
             Act::Clears => self.clears(name, role),
             Act::Splits => self.does(
                 name,

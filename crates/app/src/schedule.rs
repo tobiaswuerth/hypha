@@ -19,8 +19,7 @@ use crate::plan::plannable;
 use crate::proofs::{Check, Checked, proven};
 use crate::ready::{candidates, live};
 use crate::review::pending;
-use crate::tend::tended;
-use crate::tidy::{Counted, items};
+use crate::tidy::{Counted, items, running};
 use crate::{Arguments, CLI_LEASE_SECONDS, Call, Setting};
 
 pub trait Starter {
@@ -39,7 +38,7 @@ pub struct Rounds {
     pub counted: BTreeMap<PathBuf, Counted>,
 }
 
-pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, entropy: u64, starter: &mut S) -> Vec<String> {
+pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, starter: &mut S) -> Vec<String> {
     starter.reap();
     let projects = match known(&rounds.registry) {
         Ok(projects) => projects,
@@ -56,7 +55,7 @@ pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, entropy: u64, starter: &
             home: PathBuf::new(),
         };
         let counted = rounds.counted.entry(project.clone()).or_default();
-        let notice = match cycle(&setting, now, entropy, &rounds.hypha, starter, counted) {
+        let notice = match cycle(&setting, now, &rounds.hypha, starter, counted) {
             Ok(notice) => notice,
             Err(failure) if failure.code != Code::Missing => Some(failure.to_string()),
             Err(failure) => {
@@ -79,7 +78,6 @@ pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, entropy: u64, starter: &
 pub fn cycle<S: Starter>(
     setting: &Setting,
     now: i64,
-    entropy: u64,
     hypha: &str,
     starter: &mut S,
     counted: &mut Counted,
@@ -101,10 +99,6 @@ pub fn cycle<S: Starter>(
     let every = seconds(rules.proof_seconds);
     let mut said = attempted("the check of goals", proven(setting, now, check, every, starter));
     said.extend(attempted("the reclaim of lost runs", reclaimed(setting, now)));
-    said.extend(attempted(
-        "the summary of areas",
-        tended(setting, now, entropy, rules.summary_after),
-    ));
     let notice = match tick(setting, now, driving.since, &limits, counted)? {
         Tick::Start(names) => launched(setting, hypha, starter, &names),
         Tick::Rest if said.is_empty() => return Ok(None),
@@ -138,6 +132,8 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
             open: ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?.len(),
             silent: hushed(ledger, since, policy.silent)?,
             messy: 0,
+            lag: 0,
+            tidying: running(ledger, now)?,
         };
         let scout = Setting {
             agent: names(&picture, 1).into_iter().next(),
@@ -147,8 +143,9 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
         picture.ready = candidates(ledger, &call.actor, now, policy)?.len();
         let busy = picture.ready > 0 || picture.reviewable || !picture.live.is_empty();
         picture.plannable = plannable(ledger, &call, busy, policy)?;
-        if picture.quiet() {
-            picture.messy = items(ledger, counted)?;
+        let slot = picture.live.len() < limits.workers;
+        if picture.quiet() || (slot && !picture.tidying) {
+            (picture.messy, picture.lag) = items(ledger, counted, policy)?;
         }
         Ok(schedule(&picture, limits))
     })

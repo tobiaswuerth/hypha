@@ -50,14 +50,14 @@ fn a_check_is_started_on_one_beat_and_meets_its_goal_on_a_later_one_once_it_pass
     assert_eq!(proof(&setting, &goal)?, Some(Proof::new(&goal, "cargo test")));
     driven(&setting, NOW, 1, 10)?;
     let mut fleet = checking(0, "12 passed\n");
-    let first = cycle(&setting, NOW + 1, 3, "/bin/hypha", &mut fleet, &mut Counted::default())?.unwrap_or_default();
+    let first = cycle(&setting, NOW + 1, "/bin/hypha", &mut fleet, &mut Counted::default())?.unwrap_or_default();
     assert!(!first.contains("the check of"), "{first}");
     assert_eq!(fleet.proved, [("cargo test".to_owned(), setting.directory.clone())]);
     assert_eq!(fleet.limit, 120);
     let begun = proof(&setting, &goal)?.ok_or("no proof")?;
     assert_eq!((begun.at, begun.passed, begun.said.as_str()), (NOW + 1, false, ""));
     let notice =
-        cycle(&setting, NOW + 2, 3, "/bin/hypha", &mut fleet, &mut Counted::default())?.ok_or("nothing was said")?;
+        cycle(&setting, NOW + 2, "/bin/hypha", &mut fleet, &mut Counted::default())?.ok_or("nothing was said")?;
     assert!(
         notice.starts_with(&format!("the check of {goal} passed, so it is met")),
         "{notice}"
@@ -77,9 +77,9 @@ fn a_failing_check_is_kept_shown_to_the_planner_and_run_again_after_a_change() -
     let goal = checked_goal(&setting, "python -m unittest")?;
     driven(&setting, NOW, 1, 10)?;
     let mut fleet = checking(1, "budget warns on add ... FAILED\n");
-    cycle(&setting, NOW + 1, 3, "/bin/hypha", &mut fleet, &mut Counted::default())?;
+    cycle(&setting, NOW + 1, "/bin/hypha", &mut fleet, &mut Counted::default())?;
     let notice =
-        cycle(&setting, NOW + 2, 3, "/bin/hypha", &mut fleet, &mut Counted::default())?.ok_or("nothing was said")?;
+        cycle(&setting, NOW + 2, "/bin/hypha", &mut fleet, &mut Counted::default())?.ok_or("nothing was said")?;
     assert!(
         notice.starts_with(&format!(
             "the check of {goal} failed: exit 1: budget warns on add ... FAILED"
@@ -90,7 +90,6 @@ fn a_failing_check_is_kept_shown_to_the_planner_and_run_again_after_a_change() -
     cycle(
         &setting,
         NOW + 2 + PROOF_SECONDS,
-        3,
         "/bin/hypha",
         &mut fleet,
         &mut Counted::default(),
@@ -121,7 +120,6 @@ fn a_failing_check_is_kept_shown_to_the_planner_and_run_again_after_a_change() -
     cycle(
         &setting,
         NOW + 4 + PROOF_SECONDS,
-        3,
         "/bin/hypha",
         &mut fleet,
         &mut Counted::default(),
@@ -142,12 +140,12 @@ fn a_check_whose_command_changed_while_it_ran_counts_for_nothing_and_runs_anew()
         meanwhile: Some(Call::new(setting.clone(), NOW + 1, 3, changed)),
         ..checking(0, "")
     };
-    cycle(&setting, NOW + 1, 3, "/bin/hypha", &mut fleet, &mut Counted::default())?;
-    let second = cycle(&setting, NOW + 2, 3, "/bin/hypha", &mut fleet, &mut Counted::default())?.unwrap_or_default();
+    cycle(&setting, NOW + 1, "/bin/hypha", &mut fleet, &mut Counted::default())?;
+    let second = cycle(&setting, NOW + 2, "/bin/hypha", &mut fleet, &mut Counted::default())?.unwrap_or_default();
     assert!(!second.contains("the check of"), "{second}");
     assert_eq!(status(&setting, &goal)?, Status::Open);
     let third =
-        cycle(&setting, NOW + 3, 3, "/bin/hypha", &mut fleet, &mut Counted::default())?.ok_or("nothing was said")?;
+        cycle(&setting, NOW + 3, "/bin/hypha", &mut fleet, &mut Counted::default())?.ok_or("nothing was said")?;
     assert!(
         third.starts_with(&format!("the check of {goal} passed, so it is met")),
         "{third}"
@@ -165,11 +163,11 @@ fn a_check_is_said_also_when_every_agent_is_busy() -> Result<(), Box<dyn Error>>
     begin(&setting, "a1", "agent", NOW)?;
     let mut fleet = checking(1, "2 failed\n");
     assert_eq!(
-        cycle(&setting, NOW + 1, 3, "/bin/hypha", &mut fleet, &mut Counted::default())?,
+        cycle(&setting, NOW + 1, "/bin/hypha", &mut fleet, &mut Counted::default())?,
         None
     );
     let notice =
-        cycle(&setting, NOW + 2, 3, "/bin/hypha", &mut fleet, &mut Counted::default())?.ok_or("nothing was said")?;
+        cycle(&setting, NOW + 2, "/bin/hypha", &mut fleet, &mut Counted::default())?.ok_or("nothing was said")?;
     assert_eq!(notice, format!("the check of {goal} failed: exit 1: 2 failed"));
     assert_eq!(fleet.started, Vec::<(Vec<String>, PathBuf)>::new());
     Ok(())
@@ -185,7 +183,7 @@ fn a_check_that_cannot_start_or_be_watched_fails_with_why() -> Result<(), Box<dy
         ..Fleet::default()
     };
     let notice =
-        cycle(&setting, NOW + 1, 3, "/bin/hypha", &mut fleet, &mut Counted::default())?.ok_or("nothing was said")?;
+        cycle(&setting, NOW + 1, "/bin/hypha", &mut fleet, &mut Counted::default())?.ok_or("nothing was said")?;
     assert!(
         notice.starts_with(&format!("the check of {goal} failed: did not start: no such program")),
         "{notice}"
@@ -197,9 +195,9 @@ fn a_check_that_cannot_start_or_be_watched_fails_with_why() -> Result<(), Box<dy
         unwatchable: true,
         ..Fleet::default()
     };
-    cycle(&watched, NOW + 1, 3, "/bin/hypha", &mut blind, &mut Counted::default())?;
+    cycle(&watched, NOW + 1, "/bin/hypha", &mut blind, &mut Counted::default())?;
     let told =
-        cycle(&watched, NOW + 2, 3, "/bin/hypha", &mut blind, &mut Counted::default())?.ok_or("nothing was said")?;
+        cycle(&watched, NOW + 2, "/bin/hypha", &mut blind, &mut Counted::default())?.ok_or("nothing was said")?;
     assert!(
         told.starts_with(&format!(
             "the check of {lost} failed: could not be watched: the handle broke"
@@ -215,10 +213,10 @@ fn a_goal_settled_while_its_check_ran_stays_as_it_was_and_is_not_said_met() -> R
     let goal = checked_goal(&setting, "cargo test")?;
     driven(&setting, NOW, 1, 10)?;
     let mut fleet = checking(0, "");
-    cycle(&setting, NOW + 1, 3, "/bin/hypha", &mut fleet, &mut Counted::default())?;
+    cycle(&setting, NOW + 1, "/bin/hypha", &mut fleet, &mut Counted::default())?;
     let dropped = Arguments::default().with("id", goal.as_str()).with("status", "dropped");
     perform(&UPDATE, &Call::new(setting.clone(), NOW + 2, 3, dropped))?;
-    let notice = cycle(&setting, NOW + 3, 3, "/bin/hypha", &mut fleet, &mut Counted::default())?.unwrap_or_default();
+    let notice = cycle(&setting, NOW + 3, "/bin/hypha", &mut fleet, &mut Counted::default())?.unwrap_or_default();
     assert!(!notice.contains("the check of"), "{notice}");
     assert_eq!(status(&setting, &goal)?, Status::Dropped);
     assert!(proof(&setting, &goal)?.is_some_and(|kept| kept.passed));
@@ -258,7 +256,7 @@ fn a_check_that_still_runs_is_not_started_again() -> Result<(), Box<dyn Error>> 
         running: vec![goal],
         ..checking(0, "")
     };
-    cycle(&setting, NOW + 1, 3, "/bin/hypha", &mut fleet, &mut Counted::default())?;
+    cycle(&setting, NOW + 1, "/bin/hypha", &mut fleet, &mut Counted::default())?;
     assert_eq!(fleet.proved, Vec::<(String, PathBuf)>::new());
     Ok(())
 }

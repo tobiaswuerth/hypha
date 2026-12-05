@@ -319,8 +319,6 @@ fn behind(survey: &Survey, area: &str) -> Option<Concern> {
         Some(summary) => format!("{area}: {newer} nodes newer than {}", summary.id),
         None => format!("{area}: {newer} nodes and no summary"),
     };
-    let command = format!(
-        "hypha add task \"Summarise {area}\" --criterion \"a current summary covers {area}\" --area {area} --priority 3"
-    );
+    let command = format!("hypha add summary \"<what {area} holds>\" --area {area} --body \"<its state>\"");
     Some(concern(Trouble::Behind, subject, command))
 }

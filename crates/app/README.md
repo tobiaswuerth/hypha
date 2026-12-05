@@ -55,7 +55,7 @@ from or held to.
   limit reads the policy from the same settings where it reads the drive, once per call, and passes it down:
   ``work`` (the briefs fill ``{tasks}`` and ``{tidied}``), ``assign``, ``states``, ``next`` and the ``survey``
   (``attempts``, for the stuck tasks), ``cycle`` (``Limits`` holds the policy for ``tick``, which gives it to the review, tidy and
-  planning checks, to ``tended`` as ``summary_after`` and to ``proven`` as ``proof_seconds``), ``beat`` (``plan_seconds``
+  planning checks, to ``proven`` as ``proof_seconds``), ``beat`` (``plan_seconds``
   of the planner's lease), ``next`` (the planning round and its ``tasks``), ``add`` (the ``tasks`` of a run), the
   ``survey`` (``Survey::policy`` for the audit), ``status`` (``idle_seconds``), ``states`` and the ``Snapshot``, which
   carries the ``policy`` for the view.
@@ -102,7 +102,7 @@ from or held to.
   cannot fill, then takes the name as ``begin`` does. In one write transaction it assigns the job: a pending review
   (``review::pending``: a stated finding of a settled task that awaits review, domain ``awaits_review`` over the jobs
   of all its settled tasks and the live runs, given to a reviewer with the first of those tasks) unless the order names a task or the name holds a live claim, else the verb ``next``: the task given, the
-  claim the name holds, the best ready task, or the planning lease, which makes a planning round (it also checks a goal whose tasks are all settled); and when none of that is due, a tidy run if ``tidy::wanted`` says
+  claim the name holds, the best ready task, or the planning lease, which makes a planning round (it also checks a goal whose tasks are all settled); a tidy run comes before them when ``tidy::crowded_wanted`` says the mess is large (twice the policy's ``tidy_at`` items or twice ``summary_after`` of lag, the graph changed since the last tidy run ended, and no tidy run lives); and when none of that is due, a tidy run if ``tidy::wanted`` says
   so: the name is the only live run, the graph changed since the last tidy run ended and it holds the policy's ``tidy_at`` items to
   tidy (the store's check for similar nodes pairs the findings, domain ``tidy::mess`` decides), the brief's matter being
   domain ``render::tidy::matter``. When the name holds nothing, no command starts and the answer
@@ -123,11 +123,9 @@ from or held to.
   every project of the registry (``known``, ``enlist``, ``delist``), and says each notice once in ``Rounds.last``. ``Rounds.counted`` keeps, for each project, the count of the items to
   tidy with the newest change seq it was made at (``Counted``), which ``cycle`` passes to ``tick``: the duplicate scan
   runs again only when that seq moved, and the count is derived state that the server can rebuild. A
-  project whose store is missing is taken off the list; any other failure is only said. ``cycle`` takes the time and an
-  entropy value of the binary, reads the project's ``Drive`` (off means nothing), runs the checks that are due
-  (``proven``), reclaims the lost runs (``reclaimed``), adds as ``hypha`` the task that summarises each area behind its
-  summary (``tended``, domain ``summaries::lagging``; it writes only when one is behind, and mints its ids from the
-  entropy), each of the three failing alone: the notice says which failed and why (domain ``failed``) and the ``tick`` is
+  project whose store is missing is taken off the list; any other failure is only said. ``cycle`` takes the
+  time of the binary, reads the project's ``Drive`` (off means nothing), runs the checks that are due
+  (``proven``) and reclaims the lost runs (``reclaimed``), each of the two failing alone: the notice says which failed and why (domain ``failed``) and the ``tick`` is
   taken all the same; then it takes the ``tick`` and for a
   ``Start`` has the ``Starter`` run
   ``hypha work a<N>`` in the project's folder, saying who started and who did not; what it said is kept in the
@@ -136,8 +134,8 @@ from or held to.
   ``tidy::parked``: part of a later goal; a later task is no candidate either), whether a review is pending, whether
   planning is due (``plannable``: a goal without an open task, or, with nothing ready, no review pending and no run
   live, news since the last round: a change that prompts planning, or a goal's check that failed after the round
-  ended, domain ``failed_since``), the items to tidy (``tidy::items``, counted only while nothing else is due and
-  nothing runs) and the runs since the start, and lets domain ``schedule`` decide.
+  ended, domain ``failed_since``), the items to tidy and the largest lag of an area behind its summary (``tidy::items``, counted while nothing else is due and
+  nothing runs, and while an agent is free and no tidy run lives), whether a tidy run lives (``tidy::running``) and the runs since the start, and lets domain ``schedule`` decide.
 - ``proofs`` holds goals' checks. ``asked`` takes ``--check`` of ``add`` and ``update``: on a goal only, from the
   human only, one line (domain ``command``); the store's ``set_check`` keeps it. ``guarded`` refuses anyone but the
   human marking a goal with a check met. A check runs beside the beats and never holds one up. ``proven`` first takes

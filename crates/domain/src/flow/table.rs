@@ -39,9 +39,8 @@ pub const STATES: &[Place] = &[
         &[
             "hypha serve looks at every project it lists, each beat",
             "it starts agents only for a project that is driven",
-            "it adds a task that summarises an area that outgrew its summary",
         ],
-        &[Gauge::Beat, Gauge::Policy(Key::SummaryAfter)],
+        &[Gauge::Beat],
     ),
     place!(
         "state:check",
@@ -77,6 +76,15 @@ pub const STATES: &[Place] = &[
              then, and Needs you does not list it while the project is driven",
         ],
         &[Gauge::Policy(Key::Reviews)],
+    ),
+    place!(
+        "state:heavy",
+        "The graph is a heavy mess",
+        &[
+            "at least twice the policy's count of items to tidy, or an area at least twice the summary threshold behind its summary",
+            "the graph changed since the last tidy run and no tidy run is live: a tidy run may start beside the other runs, and takes one free agent",
+        ],
+        &[Gauge::Policy(Key::TidyAt), Gauge::Policy(Key::SummaryAfter)],
     ),
     place!(
         "state:unplanned",
@@ -117,7 +125,7 @@ pub const STATES: &[Place] = &[
         "The graph is messy",
         &[
             "nothing else is due, the agent is the only live run and the graph changed since the last tidy run",
-            "duplicate findings, moot tasks, contradictions and nodes marked for review add up to the policy's count",
+            "duplicate findings, moot tasks, contradictions, nodes marked for review and areas behind their summary add up to the policy's count",
         ],
         &[Gauge::Policy(Key::TidyAt)],
     ),
@@ -164,6 +172,12 @@ pub const RESTS: &[Place] = &[
 pub const EFFECTS: &[Place] = &[
     place!("effect:finding", "Finding", &["a fact with its evidence"], &[]),
     place!("effect:task", "Task", &["a step with a criterion"], &[]),
+    place!(
+        "effect:summary",
+        "Summary",
+        &["a digest of an area, which replaces the one before it"],
+        &[],
+    ),
     place!(
         "effect:goal",
         "Goal",

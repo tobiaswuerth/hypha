@@ -4,8 +4,8 @@ mod policy;
 mod proofs;
 mod rounds;
 mod standing;
-mod tending;
 mod ticks;
+mod tidying;
 
 use std::error::Error;
 use std::io::Write;

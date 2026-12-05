@@ -22,6 +22,8 @@ fn picture(live: &[&str], ready: usize, plannable: bool, spent: usize) -> Pictur
         open: 1,
         silent: 0,
         messy: 0,
+        lag: 0,
+        tidying: false,
     }
 }
 
@@ -56,6 +58,12 @@ fn the_scheduler_stops_starting_after_runs_that_never_called_hypha() {
          press Start"
     );
 }
+
+const THREE: Limits = Limits {
+    workers: 3,
+    runs: 10,
+    policy: USUAL,
+};
 
 const TWO: Limits = Limits {
     workers: 2,
@@ -133,6 +141,67 @@ fn a_mess_calls_one_tidy_run_only_when_nothing_else_is_due_and_nobody_runs() {
     seen.live = list(&["a1"]);
     assert!(!seen.quiet());
     assert_eq!(schedule(&seen, &TWO), Tick::Rest);
+}
+
+#[test]
+fn a_busy_project_does_not_tidy_a_small_mess_but_starts_one_tidy_run_beside_the_others_for_a_large_one() {
+    let mut seen = picture(&["a1"], 1, false, 0);
+    seen.messy = USUAL.tidy_at;
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Start(list(&["a2"])),
+        "the ready task takes the slot"
+    );
+    seen.ready = 0;
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Rest,
+        "a small mess waits until nothing else runs"
+    );
+    seen.messy = USUAL.tidy_at * 2 - 1;
+    assert_eq!(schedule(&seen, &THREE), Tick::Rest);
+    seen.messy = USUAL.tidy_at * 2;
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Start(list(&["a2"])),
+        "a large mess takes a free slot"
+    );
+    seen.ready = 1;
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Start(list(&["a2", "a3"])),
+        "beside the ready task, which keeps its own slot"
+    );
+    seen.tidying = true;
+    seen.live = list(&["a1", "a2"]);
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Start(list(&["a3"])),
+        "no second tidy run: only the task starts"
+    );
+    seen.ready = 0;
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Rest,
+        "no second tidy run beside the first"
+    );
+}
+
+#[test]
+fn an_area_far_behind_its_summary_makes_a_large_mess_too() {
+    let mut seen = picture(&["a1"], 0, false, 0);
+    seen.messy = 1;
+    seen.lag = USUAL.summary_after * 2 - 1;
+    assert_eq!(schedule(&seen, &THREE), Tick::Rest);
+    seen.lag = USUAL.summary_after * 2;
+    assert_eq!(schedule(&seen, &THREE), Tick::Start(list(&["a2"])));
+    let patient = Limits {
+        policy: USUAL.with(Key::SummaryAfter, 11),
+        ..THREE
+    };
+    assert_eq!(schedule(&seen, &patient), Tick::Rest);
+    let paused = Picture { spent: 10, ..seen };
+    assert_eq!(schedule(&paused, &THREE), Tick::Paused);
 }
 
 #[test]

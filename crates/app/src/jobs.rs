@@ -18,7 +18,7 @@ use crate::review::{matter, pending};
 use crate::roles::{fillable, filling, role_of};
 use crate::runs::{Process, Watch, attach, begin, finish, unwatched, watch};
 use crate::table::Context;
-use crate::tidy::wanted as tidy_wanted;
+use crate::tidy::{crowded_wanted, wanted as tidy_wanted};
 use crate::verbs::next::NEXT;
 use crate::{Arguments, Call, Setting};
 
@@ -170,6 +170,12 @@ fn assign(
         let shown = matter(ledger, &found, call.now)?;
         let assignment = begun(ledger, call, Occasion::Review, Some(found.task), seq)?;
         return Ok((shown, Some(assignment)));
+    }
+    if wanted.is_none()
+        && let Some(mess) = crowded_wanted(ledger, call, &rules)?
+    {
+        let assignment = begun(ledger, call, Occasion::Tidy, None, seq)?;
+        return Ok((tidy_matter(&mess), Some(assignment)));
     }
     let arguments = match &wanted {
         Some(id) => Arguments::default().with("task", id.as_str()),

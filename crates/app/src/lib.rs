@@ -24,7 +24,6 @@ mod survey;
 mod table;
 mod tail;
 mod templates;
-mod tend;
 mod texts;
 mod tidy;
 pub mod verbs;
