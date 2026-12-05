@@ -32,7 +32,7 @@ const FOUND = /Inserts take most of the time/u;
 const PROFILED = /Profile the importer/u;
 const GOAL = /Cut the import time below 2 s/u;
 const RAN = /^#1 a\d+ · plan/u;
-const SPAWNED = /^node(\.exe)? \d+ · /u;
+const SPAWNED = /^.+ \d+ · \d+ (s|min)$/u;
 const SPOTS = 4;
 const HALF = 2;
 const PATIENCE_MS = 15_000;
@@ -236,7 +236,7 @@ async function traced(page) {
   const pane = await page.locator('#panes .pane').first().boundingBox();
   const chip = page.locator('#panes .strip .chip').first();
   await chip.waitFor(VISIBLE);
-  const strip = SPAWNED.test((await chip.textContent()) ?? '');
+  const strip = (await chip.textContent()) ?? '';
   return { kept, wide: Number(pane?.width) >= LEAST_PANE, strip };
 }
 
@@ -351,7 +351,9 @@ test('the view follows a project live in a real browser, creates another, drives
     assert.equal(await created(page, String(other)), 2);
     const drove = await driven(page, agent);
     assert.match(drove.row, RAN);
-    assert.deepEqual(drove.dock, { kept: 0, wide: true, strip: true });
+    const { strip, ...dock } = drove.dock;
+    assert.deepEqual(dock, { kept: 0, wide: true });
+    assert.match(strip, SPAWNED);
     assert.deepEqual(drove.laid, { still: true, clear: true });
     await stopped(page);
     assert.equal(await ended, 0);
