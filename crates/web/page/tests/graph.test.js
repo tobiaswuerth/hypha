@@ -62,8 +62,6 @@ test('the chart runs from the start over the tasks to the target, with what the 
     [
       'start:g-z88t > t-wy7d flow',
       'start:g-z88t > t-cvzs flow',
-      't-cvzs > g-z88t flow',
-      't-z88t > g-z88t flow',
       't-wy7d > t-z88t blocked',
       't-wy7d > q-z88t note',
       't-cvzs > f-z88t note',
@@ -88,7 +86,7 @@ test('the chart runs from the start over the tasks to the target, with what the 
   assert.equal(question?.hint, 'q-z88t · question · open\nWhich database do we target first?');
 });
 
-test('a goal without tasks joins its start and its target, and says where it starts', () => {
+test('a goal without tasks stands apart from its target, and says where it starts', () => {
   const told = like({});
   node(told, 'g-wy7d').body = 'Nothing is written down yet';
   const made = chart(told, node(told, 'g-wy7d'), {}, ACROSS);
@@ -101,7 +99,7 @@ test('a goal without tasks joins its start and its target, and says where it sta
   );
   assert.deepEqual(
     made.wires.map((wire) => `${wire.from.key} > ${wire.to.key} ${wire.tone}`),
-    ['start:g-wy7d > g-wy7d flow'],
+    [],
   );
   assert.equal(made.spots[0]?.hint, 'Where the project stands\nNothing is written down yet');
   assert.deepEqual([made.width, made.height], [180, 224]);
@@ -127,5 +125,45 @@ test('a node that was moved stays where it was put, and a settled task frees the
   assert.deepEqual(at.get('t-z88t'), [185, 258, 'ready']);
   assert.ok(
     made.wires.some((wire) => wire.from.key === 't-wy7d' && wire.to.key === 't-z88t' && wire.tone === 'settled'),
+  );
+});
+
+/**
+ * @param {Snapshot} snapshot
+ * @param {string} goal
+ * @returns {string[]}
+ */
+function intoTarget(snapshot, goal) {
+  const made = chart(snapshot, node(snapshot, goal), {}, ACROSS);
+  return made.wires.filter((wire) => wire.to.key === goal).map((wire) => wire.from.key);
+}
+
+test('an open goal floats: no wire runs into its target, whatever its tasks have done', () => {
+  const open = like({});
+  for (const task of ['t-wy7d', 't-cvzs', 't-z88t']) {
+    node(open, task).status = 'done';
+  }
+  assert.deepEqual(intoTarget(open, 'g-z88t'), []);
+});
+
+test('a met goal takes a wire only from the done tasks that no done task follows from', () => {
+  const met = like({});
+  node(met, 'g-z88t').status = 'met';
+  for (const task of ['t-wy7d', 't-cvzs', 't-z88t']) {
+    node(met, task).status = 'done';
+  }
+  met.links.push({ source: 't-z88t', relation: 'derived_from', target: 't-wy7d', label: '' });
+  assert.deepEqual(intoTarget(met, 'g-z88t'), ['t-cvzs', 't-z88t']);
+  node(met, 't-z88t').status = 'open';
+  assert.deepEqual(intoTarget(met, 'g-z88t'), ['t-wy7d', 't-cvzs']);
+});
+
+test('a met goal without tasks joins its start and its target', () => {
+  const met = like({});
+  node(met, 'g-wy7d').status = 'met';
+  const made = chart(met, node(met, 'g-wy7d'), {}, ACROSS);
+  assert.deepEqual(
+    made.wires.map((wire) => `${wire.from.key} > ${wire.to.key}`),
+    ['start:g-wy7d > g-wy7d'],
   );
 });

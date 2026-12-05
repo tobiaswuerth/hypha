@@ -48,7 +48,7 @@ test('the map draws the start, the tasks, the target and what the tasks left, ea
     ],
   );
   assert.deepEqual(frame(page.window), USUAL);
-  assert.equal(all(page.window, '#map-body path.wire').length, 7);
+  assert.equal(all(page.window, '#map-body path.wire').length, 5);
   assert.equal(needed(page.window, '#map-body path.wire.blocked').getAttribute('d'), 'M90 154 L137.5 206 L185 258');
   assert.equal(
     text(page.window, `${TASK} title`),

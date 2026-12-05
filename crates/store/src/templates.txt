@@ -1,0 +1,32 @@
+# The commands that Setup offers for starting one agent. This file is yours: Hypha created it once and never
+# changes it again. Delete it to get these defaults back.
+#
+# A line [name] starts a template; the lines under it, up to the next [name], are its command, joined with
+# spaces. Lines that start with # and empty lines are ignored.
+#
+# Hypha fills {brief} (the brief as one word) or {file} (the path of a file that holds it), {model} (the model of
+# the run's role), {arguments} (the role's further arguments, when that word stands alone) and {mcp} (the path of a
+# file that names Hypha's tools for the agent).
+
+# Claude Code: -p runs one job and exits, stream-json prints its progress as JSON lines. Auto permission mode with
+# only the hypha tools allowed runs without asking.
+[claude]
+claude -p {brief} --model {model} --mcp-config {mcp} --strict-mcp-config --permission-mode auto
+--allowedTools "mcp__hypha__*" --output-format stream-json --verbose {arguments}
+
+# Codex CLI: exec runs one job and exits, --json prints its events as JSON lines, and the workspace-write sandbox
+# lets it write in the project (exec asks for no approvals). It reads MCP servers only from its config file, so
+# register Hypha there once, with codex mcp or by editing ~/.codex/config.toml (the command is hypha mcp).
+[codex]
+codex exec --json --model {model} --sandbox workspace-write {arguments} {brief}
+
+# Hermes Agent: --yolo skips the approval prompts for dangerous commands, chat -q --oneshot answers one prompt and
+# exits, and --format stream-json prints one JSON object per line. It reads MCP servers only from its config file
+# (see its documentation, "MCP Integration"), so register Hypha there once.
+[hermes]
+hermes --yolo chat --oneshot -q {brief} --model {model} --format stream-json {arguments}
+
+# Pi: --mode json prints JSON lines and exits, --no-session keeps no session file. Pi has no approval prompts. Its
+# built-in MCP support has no flag for a config file: register Hypha once with pi mcp add.
+[pi]
+pi --mode json --no-session --model {model} {arguments} -- {brief}

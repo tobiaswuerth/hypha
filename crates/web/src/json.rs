@@ -1,4 +1,4 @@
-use hypha_app::{Arguments, Drive, Given, Role, Running, Snapshot, Spawned, Traced};
+use hypha_app::{Arguments, Drive, Given, Role, Running, Snapshot, Spawned, Template, Traced};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::audit::Concern;
 use hypha_domain::render::agenda::Blocked;
@@ -158,6 +158,11 @@ fn drive(drive: &Drive, spent: usize) -> Value {
         "said": drive.said,
         "saidAt": drive.said_at,
     })
+}
+
+#[must_use]
+pub fn template(template: &Template) -> Value {
+    json!({ "name": template.name, "command": template.command })
 }
 
 #[must_use]

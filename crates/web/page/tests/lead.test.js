@@ -58,7 +58,7 @@ test('a task that follows a finding of another task stands below it, with a wire
   );
   assert.ok(Number(at.get('t-2')?.y) > Number(at.get('t-1')?.y));
   assert.equal(at.get('f-1')?.shape, 'note');
-  assert.deepEqual(wires, ['start:g-z88t > t-1 flow', 't-2 > g-z88t flow', 'f-1 > t-2 derived', 't-1 > f-1 note']);
+  assert.deepEqual(wires, ['start:g-z88t > t-1 flow', 'f-1 > t-2 derived', 't-1 > f-1 note']);
 });
 
 test('a task that follows two tasks stands below both, and only roots hang off the start', () => {
@@ -79,8 +79,6 @@ test('a task that follows two tasks stands below both, and only roots hang off t
     'start:g-z88t > t-1 flow',
     'start:g-z88t > t-2 flow',
     'start:g-z88t > t-4 flow',
-    't-4 > g-z88t flow',
-    't-3 > g-z88t flow',
     't-1 > t-3 derived',
     't-2 > t-3 derived',
   ]);

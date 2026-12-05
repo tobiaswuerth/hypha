@@ -291,13 +291,15 @@ export function chart(snapshot, goal, places, across) {
     tone: DERIVED,
   }));
   const held = new Set([...between.map((wire) => wire.to.key), ...sources.map((lead) => lead.to)]);
-  const holds = new Set([...between.map((wire) => wire.from.key), ...sources.map((lead) => lead.from)]);
+  const finished = (/** @type {Placed} */ each) => each.node.status === 'done';
+  const followed = new Set(sources.filter((lead) => finished(placedBy(placed, lead.to))).map((lead) => lead.from));
   const first = placed.filter((each) => !held.has(each.spot.key));
-  const final = placed.filter((each) => !holds.has(each.spot.key));
+  const reached = goal.status === 'met';
+  const ends = reached ? placed.filter((each) => finished(each) && !followed.has(each.spot.key)) : [];
   const through = [
     ...first.map((each) => ({ from: begin, to: each.spot, tone: FLOW })),
-    ...final.map((each) => ({ from: each.spot, to: end, tone: FLOW })),
-    ...(placed.length === 0 ? [{ from: begin, to: end, tone: FLOW }] : []),
+    ...ends.map((each) => ({ from: each.spot, to: end, tone: FLOW })),
+    ...(placed.length === 0 && reached ? [{ from: begin, to: end, tone: FLOW }] : []),
   ];
   const spots = [begin, ...placed.map((each) => each.spot), end, ...hung.map((wire) => wire.to)];
   return {
@@ -306,6 +308,15 @@ export function chart(snapshot, goal, places, across) {
     width: EDGE * HALF + half * HALF,
     height: Math.max(...spots.map((each) => each.y)) + FOOT,
   };
+}
+
+/**
+ * @param {Placed[]} placed
+ * @param {string} id
+ * @returns {Placed}
+ */
+function placedBy(placed, id) {
+  return /** @type {Placed} */ (placed.find((each) => each.node.id === id));
 }
 
 /**

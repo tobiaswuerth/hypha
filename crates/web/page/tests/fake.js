@@ -7,6 +7,7 @@ import fixture from './fixture.json' with { type: 'json' };
 /** @typedef {import('../types.js').Host} Host */
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 /** @typedef {import('../types.js').Role} Role */
+/** @typedef {import('../types.js').Template} Template */
 /** @typedef {{ status?: number, body?: unknown, broken?: boolean }} Reply */
 /** @typedef {Record<string, unknown>} Sent */
 /** @typedef {(body: Sent) => Reply | Promise<Reply>} Route */
@@ -34,6 +35,11 @@ const HERE = '/home/me/shop/src';
 const SHOP = '/home/me/shop';
 const BARN = '/home/me/barn';
 const MISSING = { status: 422, body: { error: 'no project in /home/me/barn or above it', code: 'missing' } };
+/** @type {Template[]} */
+const TEMPLATES = [
+  { name: 'alpha', command: 'alpha run {brief} --model {model}' },
+  { name: 'beta', command: 'beta -p {brief}' },
+];
 /** @type {Role[]} */
 const ROLES = [
   {
@@ -169,6 +175,7 @@ async function opened(routes = {}, options = {}) {
       '/api/look': looking({ [SHOP]: sample }),
       '/api/roles': () => ({ body: { roles: structuredClone(ROLES) } }),
       '/api/open': entering([SHOP]),
+      '/api/templates': () => ({ body: { templates: structuredClone(TEMPLATES) } }),
       ...routes,
     },
   });
@@ -226,6 +233,17 @@ function type(window, values) {
   for (const [selector, value] of Object.entries(values)) {
     field(window, selector).value = value;
   }
+}
+
+/**
+ * @param {Window} window
+ * @param {string} selector
+ * @param {string} value
+ */
+async function choose(window, selector, value) {
+  field(window, selector).value = value;
+  needed(window, selector).dispatchEvent(new window.Event('change', { bubbles: true }));
+  await settle();
 }
 
 /**
@@ -323,6 +341,7 @@ function shown(window, selector) {
 export {
   all,
   BARN,
+  choose,
   click,
   create,
   entering,
@@ -345,6 +364,7 @@ export {
   settle,
   shown,
   submit,
+  TEMPLATES,
   tap,
   text,
   type,
