@@ -2,101 +2,21 @@ use std::collections::BTreeMap;
 
 use crate::ago::span;
 use crate::kinds::Kind;
+use crate::marks::waiting;
 use crate::policy::{Policy, seconds};
 use crate::ranking::{live, stale};
 use crate::relations::Relation;
 use crate::render::line::line;
-use crate::render::lists::{DOT, number};
+use crate::render::lists::DOT;
 use crate::render::orient::Progress;
 use crate::statuses::Status;
 use crate::summaries::{areas, overdue};
 use crate::values::{Link, Node};
 use crate::work::complete;
 
+pub use crate::troubles::{TROUBLES, Trouble};
+
 pub const OWN_TEST: &str = "own test";
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Trouble {
-    Marked,
-    Unproven,
-    Unverified,
-    SelfVerified,
-    Contradicted,
-    Stale,
-    Long,
-    Settled,
-    Untested,
-    Behind,
-    Idle,
-}
-
-pub const TROUBLES: [Trouble; 11] = [
-    Trouble::Marked,
-    Trouble::Unproven,
-    Trouble::Unverified,
-    Trouble::SelfVerified,
-    Trouble::Contradicted,
-    Trouble::Stale,
-    Trouble::Long,
-    Trouble::Settled,
-    Trouble::Untested,
-    Trouble::Behind,
-    Trouble::Idle,
-];
-
-impl Trouble {
-    #[must_use]
-    pub const fn handled(self) -> bool {
-        matches!(
-            self,
-            Self::Stale | Self::Long | Self::Settled | Self::Untested | Self::Behind | Self::Idle
-        )
-    }
-
-    #[must_use]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Marked => "MARKED",
-            Self::Unproven => "EVIDENCE",
-            Self::Unverified => "VERIFY",
-            Self::SelfVerified => "OWN TEST",
-            Self::Contradicted => "CONTRADICT",
-            Self::Stale => "STALE",
-            Self::Long => "SPLIT",
-            Self::Settled => "SETTLED",
-            Self::Untested => "UNTESTED",
-            Self::Behind => "SUMMARY",
-            Self::Idle => "IDLE",
-        }
-    }
-
-    #[must_use]
-    pub fn counted(self, count: usize) -> String {
-        let (one, many) = match self {
-            Self::Marked => ("node marked for review", "nodes marked for review"),
-            Self::Unproven => ("finding without evidence", "findings without evidence"),
-            Self::Unverified => (
-                "finding of a done task not verified",
-                "findings of done tasks not verified",
-            ),
-            Self::SelfVerified => (
-                "finding verified by its author's test",
-                "findings verified by their author's test",
-            ),
-            Self::Contradicted => ("node both supported and opposed", "nodes both supported and opposed"),
-            Self::Stale => ("stale claim", "stale claims"),
-            Self::Long => ("claim held over 2 h", "claims held over 2 h"),
-            Self::Settled => (
-                "open goal with all its tasks settled",
-                "open goals with all their tasks settled",
-            ),
-            Self::Untested => ("hypothesis nothing tests", "hypotheses nothing tests"),
-            Self::Behind => ("area behind its summary", "areas behind their summary"),
-            Self::Idle => ("ready task nobody took for a day", "ready tasks nobody took for a day"),
-        };
-        number(count, one, many)
-    }
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Concern {
@@ -113,6 +33,7 @@ pub struct Survey {
     pub verified: BTreeMap<String, String>,
     pub checkpoints: BTreeMap<String, i64>,
     pub reviews: BTreeMap<String, usize>,
+    pub marks: BTreeMap<String, usize>,
     pub actor: String,
     pub human: bool,
     pub driven: bool,
@@ -194,12 +115,26 @@ fn marked(survey: &Survey, node: &Node) -> Option<Concern> {
     if !node.review {
         return None;
     }
+    let reviews = survey.marks.get(&node.id).copied().unwrap_or_default();
+    let reviewing = survey.human && survey.driven;
+    if reviewing && waiting(node, reviews, survey.policy.reviews) {
+        return None;
+    }
     let cause = survey
         .causes
         .get(&node.id)
         .map_or_else(String::new, |cause| format!("{DOT}{cause}"));
+    let left = if reviewing {
+        format!("{DOT}{reviews} reviews left it marked")
+    } else {
+        String::new()
+    };
     let command = format!("hypha update {} --reviewed", node.id);
-    Some(concern(Trouble::Marked, format!("{}{cause}", line(node, &[])), command))
+    Some(concern(
+        Trouble::Marked,
+        format!("{}{cause}{left}", line(node, &[])),
+        command,
+    ))
 }
 
 fn unproven(atlas: &Atlas<'_>, node: &Node) -> Option<Concern> {

@@ -48,10 +48,7 @@ fn a_finding_of_a_settled_task_is_reviewed_before_a_ready_task_is_worked() -> Re
     );
     assert_eq!(hand.role.borrow().as_str(), "review");
     let said = hand.said.borrow().concat();
-    assert!(
-        said.contains("\na reviews findings t-0001 \"Parse tables\"\n"),
-        "{said}"
-    );
+    assert!(said.contains("\na reviews t-0001 \"Parse tables\"\n"), "{said}");
     let brief = hand.brief.borrow().clone();
     assert!(
         brief.contains("\n\nWHAT TO REVIEW\nt-0001 \"Parse tables\" is settled, and the findings below"),

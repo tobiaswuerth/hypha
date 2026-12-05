@@ -2,6 +2,7 @@ mod commands;
 mod deciding;
 mod fillings;
 mod leash;
+mod marks;
 mod obstacles;
 mod planning;
 mod policy;
@@ -53,6 +54,7 @@ pub enum Act {
     Decides,
     Defers,
     Follows,
+    Clears,
 }
 
 pub const ADDED: [&str; 4] = [
@@ -240,6 +242,7 @@ impl Process for Worker {
             Act::Decides => self.decides(name, role),
             Act::Defers => self.defers(name, role),
             Act::Follows => self.follows(name, role),
+            Act::Clears => self.clears(name, role),
             Act::Plans => self.does(
                 name,
                 role,
