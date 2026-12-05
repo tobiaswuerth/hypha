@@ -4,6 +4,18 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A Flow tab beside the Map draws the scheduler as a state flow chart: the states it tries in order (numbered, left),
+  the roles they call (middle, each with its runs, those live now in the colours of their agents, mean and median
+  duration and a bar of how its runs ended), what the roles write and may call (right), the places it rests in (below),
+  and curves that return what a role wrote to the states it causes. Every limit and interval that bounds a state, a
+  role or an edge sits on it as a chip such as "reviews 2"; click one to change it in place (a policy limit, the agents,
+  runs or check seconds of the scheduler, or a role's minutes), with its range and meaning beside the field, a Reset to
+  the default, and a refusal shown where you typed. Fixed intervals are greyed with their meaning. "Who follows whom"
+  adds arcs between the roles with how often one followed another and the mean gap, and a click on a role opens its
+  editor. The bar over the chart lists the playbooks with the default marked: Export saves this setup under a name
+  (Replace when the name exists), Apply writes one into this project and Set as default makes new projects start from
+  it. The tab fetches its data only while it shows and at most every five seconds, draws the chart again only when it
+  changed, and its live runs pulse by opacity alone, not at all for a reader who asked for less motion.
 - The scheduler is data now: a flow describes which state of the graph calls which role (a task named or held, a
   finding to review, a question to decide, a goal without an open task or whose tasks are all settled, a ready task,
   news since the last planning round, a mess to tidy, nothing due), what each role may call and how its job ends, what

@@ -8,8 +8,14 @@ pub const DIGEST: &str = include_str!("../page/digest.js");
 pub const DOCK: &str = include_str!("../page/dock.js");
 pub const DRAG: &str = include_str!("../page/drag.js");
 pub const DRAW: &str = include_str!("../page/draw.js");
+pub const FIGURES: &str = include_str!("../page/figures.js");
+pub const FLOWVIEW: &str = include_str!("../page/flow.js");
+pub const FLOWACTS: &str = include_str!("../page/flowacts.js");
+pub const FLOWCHART: &str = include_str!("../page/flowchart.js");
 pub const FRAME: &str = include_str!("../page/frame.js");
 pub const GRAPH: &str = include_str!("../page/graph.js");
+pub const BOXES: &str = include_str!("../page/boxes.js");
+pub const LANES: &str = include_str!("../page/lanes.js");
 pub const MAP: &str = include_str!("../page/map.js");
 pub const PANELS: &str = include_str!("../page/panels.js");
 pub const MODEL: &str = include_str!("../page/model.js");
@@ -18,7 +24,9 @@ pub const STYLE: &str = include_str!("../page/style.css");
 pub const BOARD: &str = include_str!("../page/board.css");
 pub const SHELL: &str = include_str!("../page/shell.css");
 pub const DOCK_STYLE: &str = include_str!("../page/dock.css");
+pub const FLOW_STYLE: &str = include_str!("../page/flow.css");
 pub const ICON: &str = include_str!("../page/icon.svg");
-pub const SCRIPTS: [&str; 15] = [
-    MAIN, APP, ACTS, API, ARRANGE, DIGEST, DOCK, DRAG, DRAW, FRAME, GRAPH, MAP, PANELS, MODEL, TILES,
+pub const SCRIPTS: [&str; 21] = [
+    MAIN, APP, ACTS, API, ARRANGE, BOXES, DIGEST, DOCK, DRAG, DRAW, FIGURES, FLOWVIEW, FLOWACTS, FLOWCHART, FRAME,
+    GRAPH, LANES, MAP, PANELS, MODEL, TILES,
 ];

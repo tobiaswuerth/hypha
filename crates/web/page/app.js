@@ -25,6 +25,8 @@ import { keep, load, resetLayout, saveDefault } from './arrange.js';
 import { clearDock, drawDock, listenDock } from './dock.js';
 import { listenDrag } from './drag.js';
 import { draw, drawProjects, element, field, linked, live, say, stated, tune } from './draw.js';
+import { clearFlow, drawFlow, listenFlow } from './flow.js';
+import { flow, limit, restore, shelve } from './flowacts.js';
 import { arrange, closeNode, listenFrame, openNode, showForm, showPanel } from './frame.js';
 import { drawMap, placed, tidy, unplace } from './map.js';
 import { clock, pieces, signature, within } from './model.js';
@@ -67,6 +69,7 @@ function paint(view) {
   drawPanels(view, seen);
   drawMap(view, seen);
   drawDock(view, seen);
+  drawFlow(view);
 }
 
 /**
@@ -93,8 +96,14 @@ async function choose(view, project) {
     frame: null,
     drag: null,
     before: '',
+    flowing: null,
+    flowAt: 0,
+    flowBusy: false,
+    editing: null,
+    fault: '',
   });
   clearDock(view);
+  clearFlow(view);
   closeNode(view);
   host.localStorage.setItem(CURRENT, project);
   for (const id of OVERLAYS) {
@@ -253,6 +262,7 @@ async function refresh(view) {
       paint(view);
     }
     await follow(view);
+    await flow(view);
   } catch (failure) {
     if (!state.stopped) {
       live(view, `offline: ${String(failure)}`, true);
@@ -314,6 +324,7 @@ function listen(view) {
   });
   document.addEventListener('visibilitychange', () => refresh(view));
   listenDock(view);
+  listenFlow(view);
   listenFrame(view);
   listenDrag(view);
 }
@@ -395,6 +406,12 @@ function start(host) {
       places: {},
       frame: null,
       drag: null,
+      flowing: null,
+      flowAt: 0,
+      flowBusy: false,
+      follows: false,
+      editing: null,
+      fault: '',
     },
     acts: {
       show: (id) => show(view, id),
@@ -426,6 +443,10 @@ function start(host) {
       remap: () => remap(view),
       keep: () => keep(view),
       panel: (name) => showPanel(view, name),
+      flow: (force) => flow(view, force),
+      limit: (editing, value) => limit(view, editing, value),
+      restore: (editing) => restore(view, editing),
+      shelve: (verb, name, replace) => shelve(view, verb, name, replace),
     },
   };
   return begin(view);

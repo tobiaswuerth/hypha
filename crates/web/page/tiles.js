@@ -25,6 +25,7 @@ const PANELS = [
   { name: 'goals', title: 'Goals' },
   { name: 'workers', title: 'Agents' },
   { name: 'map', title: 'Map' },
+  { name: 'flow', title: 'Flow' },
   { name: 'knowledge', title: 'Knowledge' },
   { name: 'shifts', title: 'Runs' },
   { name: 'activity', title: 'Activity' },
@@ -93,7 +94,7 @@ function usual() {
     [group('g1', ['needs']), group('g2', ['goals']), group('g3', ['workers'])],
   );
   const side = group('g5', ['knowledge', 'shifts', 'activity', 'drive', 'roles', 'detail']);
-  const top = split('s2', ROW, [QUARTER, HALF, QUARTER], [rail, group('g4', ['map']), side]);
+  const top = split('s2', ROW, [QUARTER, HALF, QUARTER], [rail, group('g4', ['map', 'flow']), side]);
   const traces = { ...group('g6', ['traces']), folded: true };
   return { version: VERSION, root: split('s1', COLUMN, [FIVE_EIGHTHS, THREE_EIGHTHS], [top, traces]) };
 }

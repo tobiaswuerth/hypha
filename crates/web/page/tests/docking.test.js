@@ -54,7 +54,7 @@ test('a panel dragged onto the middle of an area becomes a tab of it, and is not
   assert.ok(!shown(page.window, '#drop'));
   assert.deepEqual(
     [...page.window.document.querySelectorAll('#group-g4 [role="tab"]')].map((tab) => tab.textContent),
-    ['Map', 'Goals'],
+    ['Map', 'Flow', 'Goals'],
   );
   assert.equal(page.window.document.getElementById('group-g2'), null);
   assert.equal(needed(page.window, '#goals'), goals);
@@ -90,7 +90,7 @@ test('a panel dragged to an edge of an area docks beside it, and the drop shows 
   assert.ok(beside && isSplit(beside));
   assert.deepEqual(
     beside.children.map((child) => (isSplit(child) ? '' : child.panels.join('+'))),
-    ['', 'goals', 'map', 'knowledge+shifts+activity+drive+roles+detail'],
+    ['', 'goals', 'map+flow', 'knowledge+shifts+activity+drive+roles+detail'],
   );
 });
 

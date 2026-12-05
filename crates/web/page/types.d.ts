@@ -484,6 +484,18 @@ export interface State {
   places: Record<string, Place>;
   frame: Frame | null;
   drag: Drag | null;
+  flowing: Flowing | null;
+  flowAt: number;
+  flowBusy: boolean;
+  follows: boolean;
+  editing: Editing | null;
+  fault: string;
+}
+
+/** The limit the flow tab's editor holds open: `owner` is the id of the node or edge that carries it. */
+export interface Editing {
+  owner: string;
+  bound: Bound;
 }
 
 export type Given = Record<string, string | number | boolean | string[]>;
@@ -506,6 +518,10 @@ export interface Acts {
   remap: () => void;
   keep: () => Promise<void>;
   panel: (name: string) => void;
+  flow: (force?: boolean) => Promise<void>;
+  limit: (editing: Editing, value: number) => Promise<void>;
+  restore: (editing: Editing) => Promise<void>;
+  shelve: (verb: string, name: string, replace: boolean) => Promise<void>;
 }
 
 export interface View {

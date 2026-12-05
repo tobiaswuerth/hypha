@@ -28,10 +28,10 @@ function mount(parent, wanted) {
 }
 
 /** @param {View} view */
-function changed(view) {
+async function changed(view) {
   arrange(view);
   view.acts.remap();
-  return view.acts.keep();
+  await Promise.all([view.acts.keep(), view.acts.flow()]);
 }
 
 /**

@@ -272,7 +272,10 @@ on top and, below it, panels that tile the window, which you arrange yourself.
   Stop for the server.
 - The panels: Needs you, Goals and Agents (each with the time of its run as a bar, Stop and Trace), the Map (the goal
   from its start at the top to its target at the bottom, with each task below what it follows from; drag a node, pan and
-  zoom, click a node to read it, press Tidy to lay it out again), Knowledge by kind, Runs with how each ended, Activity
+  zoom, click a node to read it, press Tidy to lay it out again), the Flow beside it (the scheduler as a chart of its
+  states, roles, actions and effects, with every limit and interval on its node or edge as a chip you click to change,
+  the runs, live agents and endings of each role, who followed whom, and the playbooks to export, apply or make the
+  default for new projects), Knowledge by kind, Runs with how each ended, Activity
   with every change as it happens, the Scheduler, the Roles, the Node you opened, and the Traces (a Trace opens as a pane
   with one line for each thing an agent said, called or got back, which opens on click).
 - Drag a panel by its tab: onto the middle of another area to join its tabs, onto an edge of it to dock beside it, above

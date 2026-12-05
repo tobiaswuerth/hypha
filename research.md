@@ -12,7 +12,26 @@ A study with 48 participants found directly-follows graphs among the few control
 the rest, and best for finding the most frequent activity. [doi:10.1111/cgf.70510](https://doi.org/10.1111/cgf.70510)
 
 **Hypha:** the flow's statistics are a directly-follows graph over the job log: which role followed which, most
-frequent first, with a count and the mean gap, beside each role's runs, endings and durations as plain numbers.
+frequent first, with a count and the mean gap, beside each role's runs, endings and durations as plain numbers. The
+flow panel draws those transitions as an overlay of arcs between the role nodes, with count and mean gap, which the
+reader switches on.
+
+### Efficient barycenter algorithm for drawing hierarchical graphs with minimum edge crossings (2011)
+
+A layer-by-layer ordering of a hierarchical graph by the barycenter of each node's neighbours in the layer before cuts
+edge crossings by 15 to 25 percent against the earlier layer-by-layer techniques.
+[doi:10.1117/12.913044](https://doi.org/10.1117/12.913044)
+
+**Hypha:** the flow panel places its columns (states, roles, effects, actions) one after the other, and orders the nodes
+of each by the mean height of their neighbours in the columns before it.
+
+### Layouts made in diagram editors are held by alignment and flow (2026, preprint)
+
+People who draw diagrams by hand align boxes into rows and columns and follow a reading direction, and do not hold
+edge lengths uniform. [doi:10.5281/zenodo.22313827](https://doi.org/10.5281/zenodo.22313827)
+
+**Hypha:** the flow panel aligns its nodes in columns and reads from left to right (states, then roles, then what they
+write), and spends no effort on equal edge lengths.
 
 ## Coordination through one shared graph
 
