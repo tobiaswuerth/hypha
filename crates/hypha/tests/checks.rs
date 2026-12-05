@@ -154,7 +154,7 @@ fn serve_answers_the_view_while_a_check_runs() -> Result<(), Box<dyn Error>> {
     let (mut stream, _) = listener.accept()?;
     let (status, _) = call(view.port, &view.token, "/api/look", &json!({ "folder": folder }))?;
     assert_eq!(status, 200);
-    heard_until(&mut view, "a1 concluded ")?;
+    heard_until(&mut view, "paused after 1 runs, ")?;
     stream.write_all(b"go\n")?;
     let heard = heard_until(&mut view, &format!("the check of {goal} "))?;
     let told = told_of(&heard, &goal)?;
