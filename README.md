@@ -285,9 +285,9 @@ rules:
 - Done is not verified: someone other than the author, or a test, verifies.
 - A goal and a task say how to tell they are reached (`--criterion`). A task serves a goal and holds one step: one
   that serves none, or whose title joins steps with "and", is warned.
-- Plans grow as the work goes: the planner adds at most three small steps at a time, each one a worker finishes in
-  one run, and a worker adds none. A step that does not fit its run goes back to the planner, who splits it into
-  parts (`--parent <task>`). A task waits on its open parts, then is ready again to check its own criterion.
+- Plans grow as the work goes: the planner adds at most three tasks at a time, each as much as one worker carries
+  through in one run, and a worker adds none. A task that does not fit its run goes back to the planner, who splits
+  it into parts (`--parent <task>`). A task waits on its open parts, then is ready again to check its own criterion.
 - Every entry is small: a title of one line, a criterion of at most 240 characters, a body of at most 1,200 and a
   checkpoint note of at most 500. Longer material stays in files that refs point to.
 - Every answer is small: ids and one line each, detail on request.

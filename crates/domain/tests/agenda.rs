@@ -124,6 +124,20 @@ fn the_planner_gets_goals_questions_hypotheses_blocked_tasks_claims_and_how_to_a
 }
 
 #[test]
+fn a_planner_sizes_a_task_to_fill_a_run_and_keeps_work_that_builds_on_itself_together() {
+    let told = how(5);
+    assert!(
+        told.starts_with(
+            "each task is as much as one worker carries through in 5 min: work that builds on what it \
+                          finds stays in one task, so that one agent keeps what it learned, and a small goal takes one \
+                          task."
+        ),
+        "{told}"
+    );
+    assert!(!told.contains("one step"), "{told}");
+}
+
+#[test]
 fn a_goal_without_an_open_task_is_planned_first_while_tasks_are_ready() {
     let first = Agenda {
         goals: vec![progress("g-2", "all load", Vec::new())],

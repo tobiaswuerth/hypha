@@ -49,10 +49,11 @@ pub struct Agenda {
 #[must_use]
 pub fn how(minutes: u32) -> String {
     format!(
-        "each task is one step a worker finishes in {minutes} min: one change, one check, or one experiment that tests \
-         one idea, naming the files, commands or addresses it needs; its criterion is one thing anyone can see. Add at \
-         most {} now, the ones that can start; later rounds add more from their results. Split an unfinished task \
-         into parts with --parent <task>, or drop it with hypha update <task> --status dropped",
+        "each task is as much as one worker carries through in {minutes} min: work that builds on what it finds stays \
+         in one task, so that one agent keeps what it learned, and a small goal takes one task. Name the files, \
+         commands or addresses it needs; its criterion is one thing anyone can see. Add at most {} now, the ones that \
+         can start; later rounds add more from their results. Split an unfinished task into parts with --parent \
+         <task>, or drop it with hypha update <task> --status dropped",
         PLAN.tasks
     )
 }
