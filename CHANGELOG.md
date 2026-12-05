@@ -11,6 +11,8 @@ What changed for users, newest first.
   creates with defaults for some well-known harnesses and never overwrites; other shows the free field.
 - The Agents panel has a toggle, Follow live runs, that keeps a trace open for every live run and closes it when the run
   ends.
+- The target of a goal floats below its plan while the goal is open; once it is met, wires run into it only from the
+  done tasks that no other done task follows from.
 
 ## 0.4.0 - 2026-12-05
 
