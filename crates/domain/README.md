@@ -83,6 +83,9 @@ store's health, and how answers and failures read.
   blocker settled); `rank` (open before lapsed claims, priority, tasks unblocked, other agents in the area, age in
   hours, creation); `reasons` (`p1 · unblocks 3 · b in area · 2 h old`); `live` and `stale` claims.
 - `worktrees`: `main_checkout` reads a worktree's `.git` file and returns the main checkout's folder.
+- `templates`: the file of command templates the user edits. `templates` reads `[name]` lines with the lines under
+  each, joined with spaces, as the command; empty lines and lines that start with `#` are ignored. It refuses a command
+  before any name, an empty or unplain name, a name twice and a name without command, each with its line and the fix.
 - `drive`: how a project is driven. The settings `ON`, `AGENTS`, `RUNS`, `SINCE`, `COMMAND`, `MODEL`, `SAID` and
   `SAID_AT` make a `Drive` (`drive`; a missing or non-numeric one takes the usual: off, 1 agent, 30 runs). `count`
   holds `--agents` and `--runs` to 1 up to a most (`MOST_AGENTS` 16, `MOST_RUNS` 10,000). `words` splits a command at

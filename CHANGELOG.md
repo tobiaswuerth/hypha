@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- Setup offers command templates for starting one agent from a file in Hypha's home, `templates.txt`, which Hypha
+  creates with defaults for some well-known harnesses and never overwrites; other shows the free field.
+
 ## 0.4.0 - 2026-12-05
 
 - A planner places each task it adds where it comes from: `--from` names the findings and tasks that led to it,

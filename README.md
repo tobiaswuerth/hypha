@@ -9,8 +9,8 @@ same SQLite file.
 
 ## A first look
 
-`hypha serve` opens the view. There you say where the project starts and what its target is, set the command that
-starts your agent for one job, and press Start. The same from the command line:
+`hypha serve` opens the view. There you say where the project starts and what its target is, pick or write the
+command that starts your agent for one job, and press Start. The same from the command line:
 
 ```
 $ hypha add goal "Cut the import time below 2 s" --criterion "a 10k-row import takes under 2 s" --body "The importer reads 10k rows in 9 s."
@@ -112,7 +112,11 @@ before; open another by its folder, or create one there. For each project you se
   harness that guards against instructions hidden in files may refuse a prompt like "read this file and do what it
   says", and its agent then never sees its brief. `{model}` takes the
   model of the run's role, `{arguments}` the role's further arguments, and `{mcp}` the path of a file that names
-  Hypha as the run's MCP server, for a harness that takes such a file;
+  Hypha as the run's MCP server, for a harness that takes such a file. The view's Setup offers templates for this
+  command from the file `templates.txt` in Hypha's home folder (the folder that holds the list of projects). Hypha
+  creates it with defaults for some well-known harnesses the first time and never changes it again: it is yours.
+  A line `[name]` starts a template, the lines under it are its command, and lines that start with `#` are comments.
+  Choosing a template fills the command; other lets you type one;
 - how many agents work at once, 1 unless set, and how many runs one start may spend, 30 unless set, so that a loop
   cannot spend without end. Several agents share one folder: give them tasks that touch different files until each
   run gets a folder of its own.
@@ -166,7 +170,8 @@ reason, so that no task is tried without end. `hypha stop <name>` ends a run's c
 as Stop in the view does. Another command than the project's follows `--`.
 
 The server keeps no state of its own, so it can stop and start at any moment. It keeps the list of your projects in
-`~/.config/hypha/projects`, a folder to a line, or in the folder that `HYPHA_HOME` names.
+`~/.config/hypha/projects`, a folder to a line, or in the folder that `HYPHA_HOME` names; the command templates of
+Setup are in `templates.txt` beside it.
 
 ### An agent you drive yourself
 

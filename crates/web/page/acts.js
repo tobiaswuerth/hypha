@@ -9,6 +9,7 @@ import { ID } from './model.js';
 /** @typedef {import('./types.js').Told} Told */
 /** @typedef {import('./types.js').Role} Role */
 /** @typedef {import('./types.js').Roles} Roles */
+/** @typedef {import('./types.js').Templates} Templates */
 /** @typedef {import('./types.js').Traced} Traced */
 /** @typedef {import('./types.js').Pane} Pane */
 
@@ -146,6 +147,17 @@ async function enroll(view) {
     const listed = /** @type {Roles} */ (await call(view, '/api/roles', { folder: view.state.current }));
     view.state.roles = listed.roles;
   } catch (failure) {
+    say(view, String(failure), true);
+  }
+}
+
+/** @param {View} view */
+async function offer(view) {
+  try {
+    const listed = /** @type {Templates} */ (await call(view, '/api/templates', {}));
+    view.state.templates = listed.templates;
+  } catch (failure) {
+    view.state.templates = [];
     say(view, String(failure), true);
   }
 }
@@ -289,4 +301,5 @@ async function trace(view, run) {
   view.acts.paint();
   await pullOne(view, pane);
 }
-export { answer, ask, drive, edit, enrol, enroll, perform, plan, pull, save, step, trace, unask, unedit };
+
+export { answer, ask, drive, edit, enrol, enroll, offer, perform, plan, pull, save, step, trace, unask, unedit };

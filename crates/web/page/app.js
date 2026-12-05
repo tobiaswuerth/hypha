@@ -5,6 +5,7 @@ import {
   edit,
   enrol,
   enroll,
+  offer,
   perform,
   plan,
   pull,
@@ -17,10 +18,10 @@ import {
 import { call, look, Refused } from './api.js';
 import { clearDock, drawDock, listenDock, remembered, sizeDock } from './dock.js';
 import { draw, drawProjects, element, field, linked, live, say, tune } from './draw.js';
-import { drawMap, placed, tidy, unplace } from './map.js';
 import { closeNode, listenFrame, openNode, showForm, sideKept } from './frame.js';
+import { drawMap, placed, tidy, unplace } from './map.js';
 import { clock, pieces, signature, within } from './model.js';
-import { drawPanels, foldsKept, listenFolds } from './panels.js';
+import { chooseTemplate, drawPanels, foldsKept, listenFolds } from './panels.js';
 
 /** @typedef {import('./types.js').Host} Host */
 /** @typedef {import('./types.js').View} View */
@@ -91,6 +92,7 @@ async function choose(view, project) {
   }
   drawProjects(view);
   await enroll(view);
+  await offer(view);
   await refresh(view);
 }
 
@@ -267,6 +269,7 @@ function listen(view) {
     event.preventDefault();
     return drive(view, {});
   });
+  on('template', 'change', () => chooseTemplate(view));
   on('start', 'click', () => drive(view, { start: true }));
   on('pause', 'click', () => perform(view, 'drive', { pause: true }));
   on('fewer', 'click', () => step(view, -1));
@@ -352,6 +355,7 @@ function start(host) {
       folds: foldsKept(host.localStorage),
       side: sideKept(host.localStorage),
       roles: [],
+      templates: [],
       role: '',
       asking: '',
       panes: [],

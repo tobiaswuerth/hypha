@@ -24,6 +24,7 @@ const CRITERION: &str = "--criterion";
 const PAGE: &str = "crates/web/page/";
 const SCRIPT: &str = ".js";
 const AGNOSTIC: &str = "crates/hypha/tests/docs.rs";
+const DEFAULTS: &str = "crates/store/src/templates.txt";
 const HARNESSES: &str = "anthropic chatgpt claude codex copilot gemini gpt haiku openai opus sonnet windsurf";
 const ESCAPES: [&str; 3] = ["\\n", "\\r", "\\t"];
 
@@ -358,7 +359,10 @@ fn a_link_is_judged_by_where_it_leads() {
 fn the_repository_names_no_agent_harness_or_model() -> Result<(), Box<dyn Error>> {
     let root = root();
     let mut named = Vec::new();
-    for path in tracked(&root)?.into_iter().filter(|path| path != AGNOSTIC) {
+    for path in tracked(&root)?
+        .into_iter()
+        .filter(|path| path != AGNOSTIC && path != DEFAULTS)
+    {
         if let Ok(text) = fs::read_to_string(root.join(&path)) {
             named.extend(harnesses(&path, &text));
         }
