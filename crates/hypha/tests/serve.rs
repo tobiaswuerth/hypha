@@ -57,16 +57,18 @@ fn serve(folder: &Path) -> Result<View, Box<dyn Error>> {
 }
 
 fn heard_until(view: &mut View, wanted: &str) -> Result<Vec<String>, Box<dyn Error>> {
-    let mut heard = Vec::new();
+    heard_all(view, &[wanted])
+}
+
+fn heard_all(view: &mut View, wanted: &[&str]) -> Result<Vec<String>, Box<dyn Error>> {
+    let mut heard: Vec<String> = Vec::new();
     for line in view.told.by_ref().lines().take(MOST_LINES) {
-        let line = line?;
-        let done = line.contains(wanted);
-        heard.push(line);
-        if done {
+        heard.push(line?);
+        if wanted.iter().all(|text| heard.iter().any(|line| line.contains(text))) {
             return Ok(heard);
         }
     }
-    Err(format!("{wanted:?} did not come in {heard:?}").into())
+    Err(format!("{wanted:?} did not all come in {heard:?}").into())
 }
 
 fn quit(mut view: View) -> Result<String, Box<dyn Error>> {
@@ -159,7 +161,7 @@ fn serve_starts_a_fresh_agent_for_each_job_and_pauses_when_its_runs_are_spent() 
     let task = step(&folder, &goal)?;
     driven(&folder, "2")?;
     let mut view = serve(&folder)?;
-    let heard = heard_until(&mut view, "a2 settled")?;
+    let heard = heard_all(&mut view, &["a2 settled", "paused after 2 runs, "])?;
     let spelled = heard
         .iter()
         .find_map(|line| line.strip_prefix("hypha serve: ")?.strip_suffix(": started a1"))
