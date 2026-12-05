@@ -362,6 +362,8 @@ async function trace(view, run, auto = false) {
     marks: [],
     unseen: 0,
     follows: true,
+    reading: false,
+    held: false,
     busy: false,
     over: false,
     done: false,

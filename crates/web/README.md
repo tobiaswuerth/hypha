@@ -197,8 +197,11 @@ projects through `app`.
   line as it is, each once per line (an event that repeats an earlier one of its line, or a text that a call of its
   line was given, is left out); then "as written" shows every line as it is. A pane holds at most 200 rows, appends
   what comes without drawing the rows before it again, and scrolls once per animation frame for all the lines of a
-  read. It follows the end while the reader is within 24 px of it and otherwise keeps its place and counts what came
-  as "↓ N new". When `/api/trace` also answers `processes` (`pid`, `parent`, `name`,
+  read. It follows the end by default and stops only when the reader scrolls up (a wheel, touch, key or scrollbar move that
+  leaves the end, told apart from the pane's own scrolls); then it keeps its place, counts what came as "↓ N new" (or
+  offers "↓ follow"), and follows again when the reader is back within 24 px of the end or presses it. While it follows,
+  it pins to the end once per frame after every change of its rows or of their size, so trimming at the cap and late row
+  heights never end the following. When `/api/trace` also answers `processes` (`pid`, `parent`, `name`,
   `seconds`), the pane lists them as a tree under its head. Close all, in the Traces panel, closes every pane. The toggle Follow live runs in the Agents panel
   keeps a pane open for every live run and closes the panes it opened when their runs end (a pane opened by hand
   stays until closed by hand); turning it off leaves the panes, and the browser remembers it in `hypha.follow`.

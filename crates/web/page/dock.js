@@ -81,8 +81,8 @@ function shownRows(view, pane) {
  */
 function news(view, pane) {
   const shown = element(view.document, `news-${pane.run}`);
-  shown.hidden = pane.unseen === 0;
-  shown.textContent = `↓ ${pane.unseen} new`;
+  shown.hidden = pane.follows;
+  shown.textContent = pane.unseen === 0 ? '↓ follow' : `↓ ${pane.unseen} new`;
 }
 
 /**
@@ -100,9 +100,23 @@ function jump(view, pane) {
  * @param {View} view
  * @param {Pane} pane
  */
+function lift(view, pane) {
+  if (!pane.reading) {
+    pane.reading = true;
+    view.host.requestAnimationFrame(() => {
+      pane.reading = false;
+    });
+  }
+}
+
+/**
+ * @param {View} view
+ * @param {Pane} pane
+ */
 function pin(view, pane) {
   const list = element(view.document, `events-${pane.run}`);
   if (pane.follows) {
+    pane.reading = false;
     list.scrollTop = list.scrollHeight;
   }
 }
@@ -134,6 +148,22 @@ function follow(view, pane) {
   }
 }
 
+const watchers = new WeakMap();
+
+/**
+ * @param {View} view
+ * @param {Pane} pane
+ */
+function watch(view, pane) {
+  const list = element(view.document, `events-${pane.run}`);
+  const observer = watchers.get(pane);
+  observer.disconnect();
+  observer.observe(list);
+  for (const one of list.children) {
+    observer.observe(one);
+  }
+}
+
 /**
  * @param {Element} list
  * @param {number} most
@@ -149,11 +179,16 @@ function trim(list, most) {
  * @param {Pane} pane
  */
 function seen(view, pane) {
-  pane.follows = near(element(view.document, `events-${pane.run}`));
-  if (pane.follows) {
+  if (near(element(view.document, `events-${pane.run}`))) {
+    pane.follows = true;
     pane.unseen = 0;
-    news(view, pane);
+    pane.held = false;
+  } else if (pane.reading || pane.held) {
+    pane.follows = false;
+  } else if (pane.follows) {
+    follow(view, pane);
   }
+  news(view, pane);
 }
 
 /**
@@ -188,6 +223,7 @@ function fill(view, pane, lines) {
   if (!pane.follows) {
     pane.unseen += added;
   }
+  watch(view, pane);
   follow(view, pane);
   news(view, pane);
 }
@@ -202,6 +238,7 @@ function refill(view, pane) {
   list.replaceChildren(...shownRows(view, pane));
   list.scrollTop = pane.follows ? list.scrollHeight : top;
   pane.unseen = 0;
+  watch(view, pane);
   news(view, pane);
 }
 
@@ -340,6 +377,19 @@ function build(view, pane) {
     tabindex: '0',
     onscroll: () => seen(view, pane),
   });
+  for (const kind of ['wheel', 'touchmove', 'keydown']) {
+    list.addEventListener(kind, () => lift(view, pane), { passive: true });
+  }
+  list.addEventListener('pointerdown', () => {
+    pane.held = true;
+  });
+  watchers.set(
+    pane,
+    new view.host.ResizeObserver(() => {
+      pane.reading = false;
+      follow(view, pane);
+    }),
+  );
   const more = el(document, 'button', {
     type: 'button',
     id: `news-${run}`,
@@ -408,6 +458,13 @@ export function take(view, pane, lines) {
 
 /** @param {View} view */
 export function listenDock(view) {
+  for (const kind of ['pointerup', 'pointercancel']) {
+    view.document.addEventListener(kind, () => {
+      for (const pane of view.state.panes) {
+        pane.held = false;
+      }
+    });
+  }
   element(view.document, 'dock-all').addEventListener('click', () =>
     Promise.all(view.state.panes.map((pane) => view.acts.trace(pane.run))),
   );
