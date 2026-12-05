@@ -3,6 +3,7 @@ mod given;
 mod graph;
 mod jobs;
 mod links;
+mod obstacles;
 mod perform;
 mod plan;
 mod processes;

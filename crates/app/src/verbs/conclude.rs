@@ -1,6 +1,7 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::fields::refs;
 use hypha_domain::kinds::Kind;
+use hypha_domain::obstacles::{blockable, obstacle};
 use hypha_domain::ranking::ready;
 use hypha_domain::relations::{Item, Relation};
 use hypha_domain::render::work::{Conclusion, conclusion};
@@ -14,6 +15,7 @@ use hypha_store::Ledger;
 use crate::Call;
 use crate::graph::{create, derived, inward, known, log, outward};
 use crate::links::connect;
+use crate::obstacles::obstruct;
 use crate::plan::progress;
 use crate::ready::holders_of;
 use crate::table::{Context, Opening, Parameter, Tail, Verb};
@@ -21,7 +23,7 @@ use crate::work::{DECISIONS, DONE, FENCE, REMAINING, TASK, UNCERTAIN, held, note
 
 const FINDINGS: &str = "findings";
 
-const PARAMETERS: [Parameter; 12] = [
+const PARAMETERS: [Parameter; 13] = [
     TASK,
     Parameter::list(
         "finding",
@@ -43,6 +45,10 @@ const PARAMETERS: [Parameter; 12] = [
     Parameter::flag(
         "release",
         "hand the task back open, for another agent to go on; needs a checkpoint since the claim",
+    ),
+    Parameter::text(
+        "blocked",
+        "with --release: what must hold before the task can go on, in one line; it becomes a goal the task waits on",
     ),
     DONE,
     REMAINING,
@@ -67,7 +73,9 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     let given = &call.arguments;
     unnamed(call.named, call.session)?;
     let ending = ending(given.flag("drop"), given.flag("release"))?;
+    blockable(ending, given.text("blocked").is_some())?;
     let task = task_of(ledger, call)?;
+    let obstacle = given.text("blocked").map(|must| obstacle(&task, must)).transpose()?;
     held(ledger, call, &task)?;
     let results = given.list("finding").len() + given.list(FINDINGS).len();
     grounded(&task, ending, results, given.text("nothing").is_some())?;
@@ -95,6 +103,10 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     ledger.set_status(&task.id, ending.status(), call.now)?;
     let detail = moved(Status::Claimed, ending.status());
     log(ledger, call, &task.id, ending.operation(), detail)?;
+    let waits = match obstacle {
+        Some(draft) => obstruct(ledger, call, &task, &draft)?,
+        None => String::new(),
+    };
     let mut unproven = Vec::new();
     for finding in &findings {
         let sources: Vec<Kind> = derived(ledger, &finding.id)?.iter().map(|source| source.kind).collect();
@@ -116,7 +128,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     if ending != Ending::Released {
         effects(ledger, call, &mut answer)?;
     }
-    Ok(conclusion(&answer))
+    Ok(conclusion(&answer) + &waits)
 }
 
 fn record(ledger: &mut Ledger<'_>, call: &Call, task: &Node, cited: Vec<Node>) -> Result<Vec<Node>, Failure> {

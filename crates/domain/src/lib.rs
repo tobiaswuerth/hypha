@@ -7,6 +7,7 @@ pub mod health;
 pub mod ids;
 pub mod jobs;
 pub mod kinds;
+pub mod obstacles;
 pub mod planning;
 pub mod profiles;
 pub mod proofs;

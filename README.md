@@ -140,9 +140,13 @@ without a result goes back open with a checkpoint that says how the run ended. `
 view, ends a run's command within seconds.
 
 When runs go wrong, the scheduler stops rather than spends. A task that a run left unfinished goes to no other worker
-until a planning round has seen it. After every second run that leaves a task open, the task waits on a question to
-you that says why. After three runs in a row whose agent never called Hypha, the scheduler stops starting agents and
-says what to check.
+until a planning round has seen it. A worker that cannot go on until something else holds hands its task back with
+`--blocked "<what must hold first>"`: that becomes a goal the task waits on, under the task's goals, which a planner
+plans like any other, and the task is ready again once that goal is met or dropped. After every second run that
+leaves a task open, a driven project does the same with a goal that clears the way for the task and keeps what those
+runs left; only when two such goals did not help, or the task lies two such goals deep, does the task wait on a
+question to you that says why. After three runs in a row whose agent never called Hypha, the scheduler stops starting
+agents and says what to check.
 
 ### Goal checks and review
 

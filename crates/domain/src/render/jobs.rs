@@ -69,8 +69,15 @@ pub fn stuck_title(id: &str, runs: usize) -> String {
 
 #[must_use]
 pub fn stuck(told: &[&Checkpoint]) -> String {
-    let left: String = told.iter().map(|note| left(note)).collect();
-    format!("No run finished this task. What the last runs left:\n{left}{ASKED}")
+    format!(
+        "No run finished this task. What the last runs left:\n{}{ASKED}",
+        leftovers(told)
+    )
+}
+
+#[must_use]
+pub fn leftovers(told: &[&Checkpoint]) -> String {
+    told.iter().map(|note| left(note)).collect()
 }
 
 fn left(note: &Checkpoint) -> String {

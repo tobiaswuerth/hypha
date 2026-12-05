@@ -115,7 +115,13 @@ fn a_brief_says_who_the_agent_is_what_it_gets_and_how_it_ends() {
         text.contains("\n- not finished: hypha conclude --release --done "),
         "{text}"
     );
-    assert!(text.ends_with("\"<what blocks you>\"\n"), "{text}");
+    assert!(
+        text.ends_with(
+            "\n- blocked: hypha conclude --release --done \"<what is done>\" --remaining \"<what remains>\" --blocked \
+             \"<what must hold before this task can go on>\": it becomes a goal that this task waits on\n"
+        ),
+        "{text}"
+    );
 }
 
 #[test]

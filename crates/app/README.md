@@ -73,7 +73,10 @@ from or held to.
   planning lease at the planner's own last change. The brief and tools files go once the job is settled. Each job is
   kept in the store from its assignment (``start_job``) and closed with how the command ended and what the run yielded
   (``end_job``, domain ``jobs``). When domain ``asks`` says so, after every second run that left the task without a
-  result, it adds a question to the human that blocks the task, unless another agent holds the task by then. A run
+  result, and unless another agent holds the task by then, a driven project adds the goal that clears the way for the
+  task (domain ``obstacles::clearing``) through ``obstacles::obstruct``, as ``conclude --blocked`` does, until
+  ``obstacles::spent`` says the task has had ``MOST_OBSTACLES`` such goals or lies that deep in them; then, and in a
+  project nobody drives, it adds a question to the human that blocks the task. A run
   whose agent never called Hypha (no call of the name since the job started) yields ``silent``: its task is handed
   back but not counted as tried, and a silent planning round drops its lease so the next run plans again. ``tick``
   counts the silent runs in a row since the start, and domain ``schedule`` stops at ``MOST_SILENT``.
@@ -126,7 +129,9 @@ from or held to.
   same, then rule 4 and the exclusive modes (domain `ending`, `grounded`), writes the given notes as a checkpoint,
   records new findings (derived from the task, its area, the call's refs) and links cited findings, decisions or
   summaries, and ends the task done or dropped (refused while it has open parts, domain `whole`), or released open
-  after a checkpoint or parts added since the claim. It answers with the findings, the tasks now ready (those it
+  after a checkpoint or parts added since the claim. A release with `--blocked` (refused otherwise, domain
+  `blockable`) adds the goal for what must hold first (domain `obstacles::obstacle`), which blocks the task, derives
+  from it and is part of the goals above it, and says that the task waits on it. It answers with the findings, the tasks now ready (those it
   blocked, and the task it is part of), the hypotheses the task tests and the goals whose tasks are all settled. An
   `add` of a part of the actor's claimed task notes how to hand that task back. A
   refused call of an agent whose claim was taken over keeps its notes as a late checkpoint (`salvage`). Without

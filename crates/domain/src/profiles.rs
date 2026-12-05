@@ -42,8 +42,9 @@ pub const WORK: Profile = Profile {
     endings: &[
         "finished: hypha conclude --finding \"<what you found or changed, in at most 120 characters>\" --refs <a file \
          or line that shows it>",
-        "not finished: hypha conclude --release --done \"<what is done>\" --remaining \"<what remains>\" --uncertain \
-         \"<what blocks you>\"",
+        "not finished: hypha conclude --release --done \"<what is done>\" --remaining \"<what remains>\"",
+        "blocked: hypha conclude --release --done \"<what is done>\" --remaining \"<what remains>\" --blocked \"<what \
+         must hold before this task can go on>\": it becomes a goal that this task waits on",
     ],
     actions: &["show", "find", "add", "conclude"],
     tasks: 0,
@@ -65,6 +66,9 @@ pub const PLAN: Profile = Profile {
          several did, or the goal when it follows from nothing done yet.",
         "An UNFINISHED task did not fit one run: split what remains into parts with --parent <task>, drop it, or leave \
          it whole to have a worker try it again once this round ends.",
+        "A goal that BLOCKED names as what a task waits on clears the way for that task: plan what resolves it, after \
+         hypha show <goal> for what the runs left, or link an open task that does it already with hypha update \
+         <task> --link part_of:<goal>. The task is ready again once that goal is met or dropped.",
         "Read before you plan: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
          project knows.",
         "Claim no task: Hypha hands the tasks to workers.",
