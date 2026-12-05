@@ -1,8 +1,9 @@
-use crate::profiles::WORK;
+use crate::profiles::{REVIEW, WORK};
 use crate::statuses::Status;
 use crate::values::{Checkpoint, Job, Node, Operation};
 
 pub const MOST_ATTEMPTS: usize = 2;
+pub const MOST_REVIEWS: usize = 2;
 pub const MOST_ENDING_CHARS: usize = 400;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,7 +99,7 @@ pub fn unfinished(task: &str, jobs: &[Job], parts: &[Node], rounds: &[Job]) -> b
         .max_by_key(|job| job.n);
     last.is_some_and(|job| {
         let fruitless = FRUITLESS.iter().any(|yielded| job.result == yielded.name());
-        let split = parts.iter().any(|part| part.created_at >= job.ended_at);
+        let split = parts.iter().any(|part| part.created_seq > job.ended_seq);
         let seen = rounds.iter().any(|round| saw(round, job));
         fruitless && !split && !seen
     })
@@ -108,14 +109,30 @@ fn saw(round: &Job, run: &Job) -> bool {
     let planned = [Yield::Planned, Yield::Unplanned]
         .iter()
         .any(|yielded| round.result == yielded.name());
-    let after = round.started_at > run.ended_at || (round.started_at == run.ended_at && round.n > run.n);
-    round.ended_at > 0 && after && planned
+    round.ended_at > 0 && round.n > run.ended_n && planned
+}
+
+#[must_use]
+pub fn reviews(finding: &Node, jobs: &[Job], live: &[String]) -> usize {
+    jobs.iter()
+        .filter(|job| job.profile == REVIEW.name && job.started_seq >= finding.created_seq && !running(job, live))
+        .count()
+}
+
+#[must_use]
+pub fn awaits_review(finding: &Node, jobs: &[Job], live: &[String]) -> bool {
+    let reviewing = jobs.iter().any(|job| job.profile == REVIEW.name && running(job, live));
+    !reviewing && reviews(finding, jobs, live) < MOST_REVIEWS
 }
 
 #[must_use]
 pub fn in_run(task: &str, jobs: &[Job], live: &[String]) -> bool {
     jobs.iter()
-        .any(|job| job.node == task && job.ended_at == 0 && job.profile == WORK.name && live.contains(&job.name))
+        .any(|job| job.node == task && job.profile == WORK.name && running(job, live))
+}
+
+fn running(job: &Job, live: &[String]) -> bool {
+    job.ended_at == 0 && live.contains(&job.name)
 }
 
 #[must_use]

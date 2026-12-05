@@ -1,6 +1,6 @@
 use hypha_domain::jobs::{
-    FRUITLESS, MOST_ATTEMPTS, MOST_ENDING_CHARS, YIELDS, Yield, asks, ending, fruitless, in_run, judges, of_plan,
-    of_review, of_task, told, unfinished,
+    FRUITLESS, MOST_ATTEMPTS, MOST_ENDING_CHARS, MOST_REVIEWS, YIELDS, Yield, asks, awaits_review, ending, fruitless,
+    in_run, judges, of_plan, of_review, of_task, reviews, told, unfinished,
 };
 use hypha_domain::kinds::Kind;
 use hypha_domain::render::jobs::{MOST_LEFT_CHARS, stuck, stuck_title, waits};
@@ -9,14 +9,12 @@ use hypha_domain::values::{Checkpoint, Job, Node, OPERATIONS, Operation};
 
 fn job(node: &str, result: Yield) -> Job {
     Job {
-        n: 0,
-        name: "a".to_owned(),
-        profile: "work".to_owned(),
-        node: node.to_owned(),
-        started_at: 100,
         ended_at: 160,
         ending: "a ended with exit code 1".to_owned(),
         result: result.name().to_owned(),
+        ended_seq: 20,
+        ended_n: 3,
+        ..Job::new("a", "work", node, 100)
     }
 }
 
@@ -113,9 +111,10 @@ fn a_task_asks_the_human_after_every_second_run_that_left_it_open_handed_back_or
 }
 
 #[test]
-fn a_task_whose_last_run_left_it_unfinished_waits_for_parts_that_came_after_that_run() {
-    let made = |created_at: i64| Node {
-        created_at,
+fn a_task_whose_last_run_left_it_unfinished_waits_for_parts_that_came_after_that_run_whatever_the_second() {
+    let made = |created_seq: i64| Node {
+        created_at: 160,
+        created_seq,
         ..Node::new("t-0009", Kind::Task, "A part")
     };
     let running = Job {
@@ -136,8 +135,8 @@ fn a_task_whose_last_run_left_it_unfinished_waits_for_parts_that_came_after_that
         running,
     ];
     assert!(unfinished("t-0001", &failed, &[], &[]));
-    assert!(unfinished("t-0001", &failed, &[made(159)], &[]));
-    assert!(!unfinished("t-0001", &failed, &[made(159), made(160)], &[]));
+    assert!(unfinished("t-0001", &failed, &[made(20)], &[]));
+    assert!(!unfinished("t-0001", &failed, &[made(20), made(21)], &[]));
     let returned = [Job {
         n: 1,
         ..job("t-0001", Yield::Returned)
@@ -158,44 +157,35 @@ fn a_task_whose_last_run_left_it_unfinished_waits_for_parts_that_came_after_that
 }
 
 #[test]
-fn a_task_left_unfinished_waits_only_until_a_planning_or_rethinking_round_that_saw_it_has_ended() {
+fn a_task_left_unfinished_waits_only_until_a_round_begun_after_its_run_ended_has_ended_whatever_the_second() {
     let returned = [Job {
         n: 1,
         ..job("t-0001", Yield::Returned)
     }];
-    let round = |started_at: i64, ended_at: i64, result: Yield| Job {
-        n: 2,
+    let round = |n: i64, ended_at: i64, result: Yield| Job {
+        n,
         profile: "plan".to_owned(),
         node: String::new(),
-        started_at,
+        started_at: 160,
         ended_at,
+        ended_n: n,
         ..job("", result)
     };
     assert!(!unfinished(
         "t-0001",
         &returned,
         &[],
-        &[round(160, 190, Yield::Unplanned)]
+        &[round(4, 160, Yield::Unplanned)]
     ));
-    assert!(!unfinished(
-        "t-0001",
-        &returned,
-        &[],
-        &[round(170, 190, Yield::Planned)]
-    ));
-    assert!(unfinished("t-0001", &returned, &[], &[round(150, 190, Yield::Planned)]));
-    assert!(unfinished("t-0001", &returned, &[], &[round(170, 0, Yield::Planned)]));
-    assert!(unfinished("t-0001", &returned, &[], &[round(170, 190, Yield::Silent)]));
+    assert!(!unfinished("t-0001", &returned, &[], &[round(4, 160, Yield::Planned)]));
+    assert!(unfinished("t-0001", &returned, &[], &[round(3, 160, Yield::Planned)]));
+    assert!(unfinished("t-0001", &returned, &[], &[round(4, 0, Yield::Planned)]));
+    assert!(unfinished("t-0001", &returned, &[], &[round(4, 160, Yield::Silent)]));
     let rethought = Job {
         profile: "rethink".to_owned(),
-        ..round(170, 190, Yield::Planned)
+        ..round(4, 160, Yield::Planned)
     };
     assert!(!unfinished("t-0001", &returned, &[], &[rethought]));
-    let earlier = Job {
-        n: 0,
-        ..round(160, 160, Yield::Unplanned)
-    };
-    assert!(unfinished("t-0001", &returned, &[], &[earlier]));
 }
 
 #[test]
@@ -221,6 +211,44 @@ fn a_task_stays_with_its_work_run_until_the_run_has_ended_or_lapsed() {
         ..open
     };
     assert!(!in_run("t-0001", &[elsewhere], &live));
+}
+
+#[test]
+fn a_finding_awaits_review_until_two_review_runs_that_were_given_it_have_ended_and_while_none_runs() {
+    let finding = Node {
+        created_seq: 10,
+        ..Node::new("f-0001", Kind::Finding, "Tables need lines")
+    };
+    let review = |started_seq: i64, ended_at: i64| Job {
+        profile: "review".to_owned(),
+        ended_at,
+        started_seq,
+        ..job("t-0001", Yield::Unreviewed)
+    };
+    let live = ["a".to_owned()];
+    assert_eq!(MOST_REVIEWS, 2);
+    assert!(awaits_review(&finding, &[], &live));
+    assert!(awaits_review(&finding, &[review(10, 160)], &live));
+    assert!(!awaits_review(&finding, &[review(10, 160), review(12, 170)], &live));
+    assert!(
+        awaits_review(&finding, &[review(9, 160), review(12, 170)], &live),
+        "a run begun before it never saw it"
+    );
+    assert!(
+        !awaits_review(&finding, &[review(12, 0)], &live),
+        "one reviewer at a time"
+    );
+    assert!(awaits_review(&finding, &[review(12, 0)], &[]), "a lapsed run ended");
+    assert!(!awaits_review(&finding, &[review(12, 0), review(10, 160)], &[]));
+    let worked = Job {
+        started_seq: 12,
+        ..job("t-0001", Yield::Concluded)
+    };
+    assert!(awaits_review(&finding, &[worked.clone(), worked], &live));
+    assert_eq!(
+        reviews(&finding, &[review(9, 160), review(10, 160), review(12, 0)], &live),
+        1
+    );
 }
 
 #[test]

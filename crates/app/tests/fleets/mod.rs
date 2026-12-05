@@ -33,17 +33,9 @@ fn goal(setting: &Setting, id: &str) -> Result<(), Box<dyn Error>> {
 
 fn ran(setting: &Setting, started_at: i64) -> Result<(), Box<dyn Error>> {
     let site = find(&setting.directory)?;
-    let job = Job {
-        n: 0,
-        name: "a1".to_owned(),
-        profile: "work".to_owned(),
-        node: "t-0001".to_owned(),
-        started_at,
-        ended_at: 0,
-        ending: String::new(),
-        result: String::new(),
-    };
-    write(&site, |ledger| ledger.start_job(&job))?;
+    write(&site, |ledger| {
+        ledger.start_job(&Job::new("a1", "work", "t-0001", started_at))
+    })?;
     Ok(())
 }
 

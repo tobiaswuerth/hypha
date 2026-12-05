@@ -239,5 +239,8 @@ pub fn job(row: &Row<'_>) -> rusqlite::Result<Job> {
         ended_at: row.get("ended_at")?,
         ending: row.get("ending")?,
         result: row.get("result")?,
+        started_seq: row.get("started_seq")?,
+        ended_seq: row.get("ended_seq")?,
+        ended_n: row.get("ended_n")?,
     })
 }

@@ -93,6 +93,14 @@ conflicts are rare. [doi:10.1145/319566.319567](https://doi.org/10.1145/319566.3
 **Hypha:** a change of a node's title, body or criterion names the version read, and a stale one is refused with the
 node as it is now (`conflict`).
 
+### Time, clocks, and the ordering of events in a distributed system (Lamport, 1978)
+
+Physical clocks cannot order events reliably, but counters that every event raises give a total order consistent
+with what could have caused what. [doi:10.1145/359545.359563](https://doi.org/10.1145/359545.359563)
+
+**Hypha:** whether a part or a planning round came after a run is read from counters, not from seconds: a job's end
+records the newest change and the newest job, and whatever came later has a higher seq or number.
+
 ## Knowledge that stays correct
 
 ### The truth, the whole truth, and nothing but the truth (Martins, 1990)
@@ -635,6 +643,14 @@ Models a human reviewer who tires as escalations grow: past a point, more escala
 
 **Hypha:** a stuck task asks the human once for every two runs without a result, in one question that says what
 happened and what the choices are.
+
+### Careful judge: safe and efficient human-AI collaborative decision making (Zhang et al., 2026)
+
+Routes a case to a human reviewer only after the model abstains, and so keeps decisions safe with 25 to 81% fewer
+human queries. [doi:10.48550/arXiv.2610.09043](https://doi.org/10.48550/arXiv.2610.09043)
+
+**Hypha:** while the project is driven, reviewers check each finding of a settled task, and the human is asked to
+verify one only after two review runs given it left it open.
 
 ## People in the loop
 

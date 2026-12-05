@@ -4,10 +4,11 @@ use rusqlite::named_params;
 
 use crate::ledger::{Ledger, job};
 
-const START: &str = "INSERT INTO job (name, profile, node, started_at)
-  VALUES (:name, :profile, :node, :started_at) RETURNING n";
+const START: &str = "INSERT INTO job (name, profile, node, started_at, started_seq)
+  VALUES (:name, :profile, :node, :started_at, (SELECT coalesce(max(seq), 0) FROM change)) RETURNING n";
 
-const END: &str = "UPDATE job SET ended_at = :ended_at, ending = :ending, result = :result
+const END: &str = "UPDATE job SET ended_at = :ended_at, ending = :ending, result = :result,
+  ended_seq = (SELECT coalesce(max(seq), 0) FROM change), ended_n = (SELECT max(n) FROM job)
   WHERE n = :n AND ended_at = 0";
 
 const OF: &str = "SELECT * FROM job WHERE node = ?1 ORDER BY n";

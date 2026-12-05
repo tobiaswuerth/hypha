@@ -1,20 +1,70 @@
 use std::error::Error;
 
-use hypha_domain::values::Job;
+use hypha_domain::values::{Change, Job, Operation};
 use hypha_store::{Site, create, read, write};
 use hypha_testkit::fresh;
 
 fn job(name: &str, node: &str, started_at: i64) -> Job {
-    Job {
-        n: 0,
-        name: name.to_owned(),
-        profile: "work".to_owned(),
-        node: node.to_owned(),
-        started_at,
-        ended_at: 0,
-        ending: String::new(),
-        result: String::new(),
+    Job::new(name, "work", node, started_at)
+}
+
+fn change(entity: &str) -> Change {
+    Change {
+        seq: 0,
+        at: 100,
+        actor: "a".to_owned(),
+        entity: entity.to_owned(),
+        operation: Operation::Add,
+        detail: String::new(),
     }
+}
+
+#[test]
+fn a_job_that_ends_records_the_newest_change_and_the_newest_job_whatever_it_is_given() -> Result<(), Box<dyn Error>> {
+    let site = site("jobs-order")?;
+    let ended = write(&site, |ledger| {
+        let n = ledger.start_job(&job("a", "t-0001", 100))?;
+        ledger.append(&change("t-0002"))?;
+        ledger.append(&change("t-0003"))?;
+        ledger.start_job(&job("b", "t-0002", 100))?;
+        let told = Job {
+            n,
+            ended_at: 100,
+            result: "nothing".to_owned(),
+            ended_seq: 99,
+            ended_n: 99,
+            ..job("a", "t-0001", 100)
+        };
+        ledger.end_job(&told)?;
+        ledger.append(&change("t-0004"))?;
+        ledger.start_job(&job("c", "t-0003", 100))?;
+        ledger.numbered_job(n)
+    })?;
+    let order = ended.map(|job| (job.ended_seq, job.ended_n));
+    assert_eq!(order, Some((2, 2)));
+    Ok(())
+}
+
+#[test]
+fn a_job_that_starts_records_the_newest_change_whatever_it_is_given() -> Result<(), Box<dyn Error>> {
+    let site = site("jobs-start-order")?;
+    let told = Job {
+        started_seq: 99,
+        ..job("a", "t-0001", 100)
+    };
+    let started = write(&site, |ledger| {
+        let first = ledger.start_job(&told)?;
+        ledger.append(&change("t-0002"))?;
+        ledger.append(&change("t-0003"))?;
+        let second = ledger.start_job(&told)?;
+        Ok([ledger.numbered_job(first)?, ledger.numbered_job(second)?])
+    })?;
+    let seqs: Vec<Option<i64>> = started
+        .iter()
+        .map(|job| job.as_ref().map(|job| job.started_seq))
+        .collect();
+    assert_eq!(seqs, [Some(0), Some(2)]);
+    Ok(())
 }
 
 fn site(name: &str) -> Result<Site, Box<dyn Error>> {
@@ -49,7 +99,8 @@ fn a_job_is_kept_from_its_start_and_gains_how_it_ended_once() -> Result<(), Box<
         n: 3,
         ..job("a", "t-0001", 200)
     };
-    assert_eq!(read(&site, |ledger| ledger.jobs_of("t-0001"))?, [ended, open]);
+    let recorded = Job { ended_n: 3, ..ended };
+    assert_eq!(read(&site, |ledger| ledger.jobs_of("t-0001"))?, [recorded, open]);
     assert_eq!(read(&site, |ledger| ledger.jobs_of("t-0009"))?, []);
     let counted = read(&site, |ledger| {
         Ok([ledger.jobs_since(0)?, ledger.jobs_since(110)?, ledger.jobs_since(201)?])
