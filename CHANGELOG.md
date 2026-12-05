@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-05
+
 - A trace no longer shows a garbled character where a read ended inside it, as at the end of what an agent has
   written so far or in a line longer than 64 KiB: the rest of the character waits for the next read.
 - A task a run left unfinished goes to a worker again once a planning round has seen it and left it whole. Before,
