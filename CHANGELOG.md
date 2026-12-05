@@ -8,7 +8,6 @@ What changed for users, newest first.
   the task waits on, under the task's goals: a planner plans it, and the task is ready again once it is met or
   dropped. In a driven project a task without a result after every second run waits on such a goal too, which keeps
   what the runs left, and asks you only after two of them did not help.
-
 - While a project is driven, Hypha adds the task that summarises an area once the area is far behind its summary, and
   Needs you no longer shows what a role or a rule of Hypha settles itself: stale and long claims, goals whose tasks
   are all settled, untested hypotheses, areas behind their summary and idle tasks.
