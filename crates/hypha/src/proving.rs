@@ -6,7 +6,7 @@ use std::time::Duration;
 use hypha_app::Trace;
 use process_wrap::std::{CommandWrap, KillOnDrop};
 
-use crate::launch::told;
+use crate::launch::{told, windowless};
 use crate::supervise::contain;
 use crate::{AGENT, ROLE, now};
 
@@ -26,6 +26,7 @@ pub fn proved(argv: &[String], folder: &Path, log: Trace, seconds: u64) -> Resul
         .stderr(Stdio::from(errors));
     let mut wrapped = CommandWrap::from(started);
     contain(&mut wrapped);
+    windowless(&mut wrapped);
     let mut child = wrapped.wrap(KillOnDrop).spawn().map_err(told())?;
     let until = now().saturating_add(i64::try_from(seconds).unwrap_or(i64::MAX));
     let (held, rest) = (Mutex::new(()), Condvar::new());

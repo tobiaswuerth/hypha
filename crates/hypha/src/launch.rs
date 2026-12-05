@@ -1,24 +1,50 @@
 use std::env;
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
+
+use process_wrap::std::{ChildWrapper, CommandWrap};
 
 use crate::{AGENT, ROLE};
+
+#[cfg(windows)]
+const NO_WINDOW: u32 = 0x0800_0000;
 
 pub fn this() -> String {
     env::current_exe().map_or(String::from("hypha"), |path| path.display().to_string())
 }
 
-pub fn started(argv: &[String], folder: &Path) -> Result<Child, String> {
+#[cfg(windows)]
+pub fn windowless(command: &mut CommandWrap) {
+    command.wrap(process_wrap::std::CreationFlags(NO_WINDOW));
+}
+
+#[cfg(unix)]
+pub fn windowless(_: &mut CommandWrap) {}
+
+#[cfg(windows)]
+fn owned(command: &mut CommandWrap) {
+    windowless(command);
+    command
+        .wrap(process_wrap::std::JobObject)
+        .wrap(process_wrap::std::KillOnDrop);
+}
+
+#[cfg(unix)]
+fn owned(_: &mut CommandWrap) {}
+
+pub fn started(argv: &[String], folder: &Path) -> Result<Box<dyn ChildWrapper>, String> {
     let program = argv.first().map_or("", String::as_str);
     let arguments = argv.get(1..).unwrap_or_default();
-    Command::new(program)
+    let mut command = Command::new(program);
+    command
         .args(arguments)
         .current_dir(folder)
         .env_remove(AGENT)
         .env_remove(ROLE)
-        .stdin(Stdio::null())
-        .spawn()
-        .map_err(told())
+        .stdin(Stdio::null());
+    let mut wrapped = CommandWrap::from(command);
+    owned(&mut wrapped);
+    wrapped.spawn().map_err(told())
 }
 
 pub fn told<Error: ToString>() -> impl Fn(Error) -> String {

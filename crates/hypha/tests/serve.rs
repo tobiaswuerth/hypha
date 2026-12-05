@@ -2,96 +2,29 @@ mod calls;
 mod common;
 mod projects;
 mod tree;
+mod views;
 
 use std::error::Error;
 use std::fs;
-use std::io::{BufRead, BufReader, Read};
+#[cfg(windows)]
+use std::io::{BufRead, BufReader};
 use std::net::TcpListener;
-use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdout, Stdio};
+use std::path::Path;
+use std::process::Stdio;
 
 use calls::{call, exchange};
 use common::{home, hypha, said};
 use hypha_testkit::fresh;
-use projects::{added, goal, shown, step};
+use projects::{goal, shown, step};
 use serde_json::{Value, json};
 use tree::Tree;
+#[cfg(windows)]
+use tree::{answered, called, left};
+#[cfg(windows)]
+use views::drive;
+use views::{driven, heard_all, heard_until, quit, serve, view};
 
-const HYPHA: &str = env!("CARGO_BIN_EXE_hypha");
-const MOST_LINES: usize = 400;
 const PROJECTS: &str = "projects";
-
-struct View {
-    server: Child,
-    told: BufReader<ChildStdout>,
-    port: u16,
-    token: String,
-}
-
-fn view(mut server: Child) -> Result<View, Box<dyn Error>> {
-    let mut told = BufReader::new(server.stdout.take().ok_or("the server has no output")?);
-    let mut line = String::new();
-    told.read_line(&mut line)?;
-    let address = line
-        .split_whitespace()
-        .find(|word| word.starts_with("http://"))
-        .ok_or(format!("no address in {line:?}"))?;
-    assert!(line.starts_with("hypha serve: open http://127.0.0.1:"), "{line}");
-    let (origin, token) = address.split_once("/#").ok_or("no token in the address")?;
-    let port = origin.rsplit_once(':').ok_or("no port")?.1.parse()?;
-    Ok(View {
-        server,
-        told,
-        port,
-        token: token.to_owned(),
-    })
-}
-
-fn serve(folder: &Path) -> Result<View, Box<dyn Error>> {
-    view(
-        hypha(folder, None)
-            .args(["serve", "--every", "1"])
-            .stdout(Stdio::piped())
-            .spawn()?,
-    )
-}
-
-fn heard_until(view: &mut View, wanted: &str) -> Result<Vec<String>, Box<dyn Error>> {
-    heard_all(view, &[wanted])
-}
-
-fn heard_all(view: &mut View, wanted: &[&str]) -> Result<Vec<String>, Box<dyn Error>> {
-    let mut heard: Vec<String> = Vec::new();
-    for line in view.told.by_ref().lines().take(MOST_LINES) {
-        heard.push(line?);
-        if wanted.iter().all(|text| heard.iter().any(|line| line.contains(text))) {
-            return Ok(heard);
-        }
-    }
-    Err(format!("{wanted:?} did not all come in {heard:?}").into())
-}
-
-fn quit(mut view: View) -> Result<String, Box<dyn Error>> {
-    let (status, _) = call(view.port, &view.token, "/api/quit", &json!({}))?;
-    assert_eq!(status, 200);
-    let mut rest = String::new();
-    view.told.read_to_string(&mut rest)?;
-    assert!(view.server.wait()?.success());
-    assert!(
-        rest.ends_with(&format!("stopped the web view on port {}\n", view.port)),
-        "{rest}"
-    );
-    Ok(rest)
-}
-
-fn driven(folder: &Path, runs: &str) -> Result<(), Box<dyn Error>> {
-    let command = format!("{HYPHA} conclude --finding Settled --refs {{file}}");
-    let set = hypha(folder, None)
-        .args(["drive", "--command", &command, "--runs", runs, "--start"])
-        .output()?;
-    assert!(set.status.success(), "{}", String::from_utf8_lossy(&set.stderr));
-    Ok(())
-}
 
 #[test]
 fn serve_prints_its_address_serves_the_page_and_stops_when_asked() -> Result<(), Box<dyn Error>> {
@@ -263,44 +196,61 @@ fn the_view_lists_the_processes_of_a_running_command_until_it_ends() -> Result<(
     Ok(())
 }
 
-fn checked(name: &str, check: &str, seconds: &str) -> Result<(PathBuf, String), Box<dyn Error>> {
-    let folder = fresh!(name)?;
-    assert!(hypha(&folder, None).arg("init").output()?.status.success());
-    let goal = added(
-        &folder,
-        &["goal", "Ship it", "--criterion", "its check passes", "--check", check],
-    )?;
-    driven(&folder, "1")?;
-    let limit = hypha(&folder, None)
-        .args(["drive", "--check-seconds", seconds])
-        .output()?;
-    assert!(limit.status.success(), "{}", String::from_utf8_lossy(&limit.stderr));
-    Ok((folder, goal))
-}
-
 #[cfg(windows)]
-const SLEEPS: &str = "powershell -NoProfile -Command Start-Sleep -Seconds 30";
-
-#[cfg(not(windows))]
-const SLEEPS: &str = "sleep 30";
-
 #[test]
-fn serve_runs_the_check_of_a_goal_and_marks_the_goal_met_once_it_passes() -> Result<(), Box<dyn Error>> {
-    let (folder, goal) = checked("serve-checked", &format!("\"{HYPHA}\" --version"), "60")?;
+fn a_serve_that_dies_takes_the_agents_it_started_with_it() -> Result<(), Box<dyn Error>> {
+    let (folder, goal) = goal("serve-died")?;
+    step(&folder, &goal)?;
+    let (listener, words) = called(&folder)?;
+    drive(&folder, &words.join(" "), "1")?;
     let mut view = serve(&folder)?;
-    heard_until(&mut view, &format!("the check of {goal} passed, so it is met"))?;
-    assert!(shown(&folder, &goal)?.starts_with(&format!("{goal} goal met ")));
-    quit(view)?;
+    let mut told = answered(&listener)?;
+    view.server.kill()?;
+    view.server.wait()?;
+    assert_eq!(
+        left(&mut told)?,
+        Vec::<String>::new(),
+        "an agent outlived the serve that started it"
+    );
     Ok(())
 }
 
+#[cfg(windows)]
 #[test]
-fn serve_ends_a_check_that_runs_past_its_seconds() -> Result<(), Box<dyn Error>> {
-    let (folder, goal) = checked("serve-slow-check", SLEEPS, "1")?;
-    let mut view = serve(&folder)?;
-    let failed = format!("the check of {goal} failed: ran out of time");
-    heard_all(&mut view, &[&failed, "paused after 1 runs, "])?;
-    assert!(shown(&folder, &goal)?.starts_with(&format!("{goal} goal open ")));
+fn an_agent_that_serve_starts_has_a_console_of_its_own_without_a_window() -> Result<(), Box<dyn Error>> {
+    let (folder, goal) = goal("serve-console")?;
+    step(&folder, &goal)?;
+    let listener = TcpListener::bind(("127.0.0.1", 0))?;
+    let port = listener.local_addr()?.port();
+    let script = format!(
+        "Add-Type -Namespace Probe -Name Console -MemberDefinition '\
+         [DllImport(\"kernel32.dll\")] public static extern System.IntPtr GetConsoleWindow(); \
+         [DllImport(\"kernel32.dll\")] public static extern uint GetConsoleProcessList(uint[] list, uint count);'\n\
+         $list = New-Object 'uint32[]' 64\n\
+         $count = [Probe.Console]::GetConsoleProcessList($list, 64)\n\
+         $client = New-Object System.Net.Sockets.TcpClient('127.0.0.1', {port})\n\
+         $writer = New-Object System.IO.StreamWriter($client.GetStream())\n\
+         $writer.WriteLine('window ' + [Probe.Console]::GetConsoleWindow())\n\
+         $writer.WriteLine('attached ' + (($list | Select-Object -First $count) -join ' '))\n\
+         $writer.Close()\n"
+    );
+    fs::write(folder.join("console.ps1"), script)?;
+    drive(
+        &folder,
+        "powershell -NoProfile -ExecutionPolicy Bypass -File console.ps1 {file}",
+        "1",
+    )?;
+    let view = serve(&folder)?;
+    let (stream, _) = listener.accept()?;
+    let mut lines = BufReader::new(stream).lines();
+    let window = lines.next().ok_or("the agent told no window")??;
+    let attached = lines.next().ok_or("the agent told no console")??;
+    let server = view.server.id().to_string();
+    assert_eq!(window, "window 0", "{attached}");
+    assert!(
+        !attached.split_whitespace().any(|pid| pid == server),
+        "the agent shares the console of serve: {attached}"
+    );
     quit(view)?;
     Ok(())
 }

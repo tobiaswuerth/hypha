@@ -576,6 +576,21 @@ and act on the difference, with all state kept in one store. [doi:10.1145/289078
 **Hypha:** the scheduler of `hypha serve` is such a loop: each beat reads the store and starts what is missing, and
 it keeps no state of its own, so it can stop and start at any moment.
 
+### A protocol to detect and kill orphan processes in distributed computer systems (Shamsudeen, 2012)
+
+Computations whose parent has died waste resources and can leave data inconsistent, so they are best killed as soon
+as they are orphaned rather than once the parent recovers. [doi:10.9790/0661-0511216](https://doi.org/10.9790/0661-0511216)
+
+**Hypha:** a run never outlives the serve that started it: when the serve stops or dies its jobs end with it, and
+the next serve finds their tasks again through their expired leases.
+
+### What is left after the parent dies: keeping child processes in a job object (Komura, 2026)
+
+On Windows a child outlives a killed parent unless both share a job object that kills its processes when its last
+handle closes, which the system does for a parent that dies however it dies. [doi:10.5281/zenodo.22640263](https://doi.org/10.5281/zenodo.22640263)
+
+**Hypha:** on Windows `hypha serve` starts each job in such a job object, with a console of its own without a window.
+
 ### Knowing when to stop: the evidence-action gap in coding agents (Chen et al., 2026)
 
 Coding agents that cannot finish keep trying: a third used up their budget, and a way to hand the work off cut that

@@ -442,6 +442,7 @@ export function outline(processes) {
   const byPid = new Map(processes.map((one) => [one.pid, one]));
   return processes.map((one) => ({ pid: one.pid, name: one.name, seconds: one.seconds, depth: depth(one, byPid) }));
 }
+
 /**
  * @param {Snapshot} snapshot
  * @param {string} wanted

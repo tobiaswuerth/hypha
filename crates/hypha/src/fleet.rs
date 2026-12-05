@@ -1,10 +1,10 @@
 use std::path::{Path, PathBuf};
-use std::process::Child;
 use std::time::Duration;
 
 use hypha_app::{Rounds, Starter, Trace, round};
 use hypha_cli::Hosting;
 use hypha_web::Pulse;
+use process_wrap::std::ChildWrapper;
 
 use crate::launch::{started, this};
 use crate::proving::proved;
@@ -12,7 +12,7 @@ use crate::{announce, now};
 
 #[derive(Debug, Default)]
 struct Fleet {
-    children: Vec<Child>,
+    children: Vec<Box<dyn ChildWrapper>>,
 }
 
 impl Starter for Fleet {

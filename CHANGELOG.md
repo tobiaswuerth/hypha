@@ -4,6 +4,14 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- On Windows, `hypha serve` opens no terminal window for the agents it starts, also when it runs without a console
+  of its own, and stopping or killing it ends every agent it started. Before, a serve started without a console
+  opened a window for each run that stayed open after it, and agents outlived a serve that was killed.
+
+## 0.2.0 - 2026-12-05
+
+- A trace no longer shows a garbled character where a read ended inside it, as at the end of what an agent has
+  written so far or in a line longer than 64 KiB: the rest of the character waits for the next read.
 - A task a run left unfinished goes to a worker again once a planning round has seen it and left it whole. Before,
   it waited until the planner split or dropped it, so a planner that did neither left the task and every task
   waiting on it standing, and the scheduler waited for you.
