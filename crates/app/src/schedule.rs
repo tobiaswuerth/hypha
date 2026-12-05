@@ -16,6 +16,7 @@ use crate::plan::plannable;
 use crate::proofs::{Check, Checked, proven};
 use crate::ready::{candidates, live};
 use crate::review::pending;
+use crate::tend::tended;
 use crate::{Arguments, CLI_LEASE_SECONDS, Call, Setting};
 
 pub trait Starter {
@@ -79,6 +80,7 @@ pub fn cycle<S: Starter>(setting: &Setting, now: i64, hypha: &str, starter: &mut
     };
     let seconds = u64::try_from(driving.check_seconds).unwrap_or(u64::MAX);
     let mut said = proven(setting, now, seconds, starter)?;
+    said.extend(tended(setting, now)?);
     let notice = match tick(setting, now, driving.since, &limits)? {
         Tick::Start(names) => launched(setting, hypha, starter, &names),
         Tick::Rest if said.is_empty() => return Ok(None),

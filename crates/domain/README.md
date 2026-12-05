@@ -68,13 +68,18 @@ store's health, and how answers and failures read.
   verifies them, or `--test`), findings verified by their author's test, nodes both supported and opposed by current
   nodes, stale claims of others, live claims held past `LONG_SECONDS` (two hours, `SPLIT`) with the command that
   splits the task into parts, open goals whose tasks are all settled (`work::complete`), to check their criterion
-  and set them met, open hypotheses without criterion or test, areas with
-  `BEHIND_NODES` (10) nodes past their summary or without one (unless a `Summarise <area>` task is open or claimed),
-  and ready tasks untouched for `IDLE_SECONDS` (a day). `lag` gives an area's newest current summary and how many
-  nodes of the area came after it, for `review` and `MAP` alike. For the human (`Survey::human`) a stale claim says
+  and set them met, open hypotheses without criterion or test, areas behind their summary (`summaries::overdue`),
+  and ready tasks untouched for `IDLE_SECONDS` (a day). For the human (`Survey::human`) a stale claim says
   `hypha update <id> --status open` and an idle task `HYPHA_AGENT=human hypha next --task <id>`. While the project is
   driven (`Survey::driven`), a finding of a done task is the reviewers' and reaches the human only once
-  `MOST_REVIEWS` review runs given it (`Survey::reviews`) left it open, which its subject says.
+  `MOST_REVIEWS` review runs given it (`Survey::reviews`) left it open, which its subject says. The troubles a role
+  or a rule settles in a driven project (`Trouble::handled`: stale and long claims, settled goals, untested
+  hypotheses, areas behind their summary and idle tasks) are not the human's then, so the human sees only what needs
+  them.
+- `summaries`: `lag` gives an area's newest current summary and how many nodes of the area came after it, for `review`
+  and `MAP` alike. `overdue` says an area is behind: `BEHIND_NODES` (10) nodes past its summary or without one, and no
+  `Summarise <area>` task open or claimed. `lagging` names the areas behind, `summarising` is the task that catches
+  one up (priority 3, its criterion a current summary of the area), and `summarised` the notice of adding it.
 - `ids`: `mint` makes `<prefix>-<4 characters>` from splitmix64 over entropy, ordinal and attempt, and refuses after
   `MOST_ID_ATTEMPTS` (8); `nickname` makes `<adjective>-<noun>-<4 characters>`.
 - `ago`: `span` (`under 1 min`, `4 min`, `3 h`, `2 d`), `since` (`just now`, `4 min ago`), `lease`

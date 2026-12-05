@@ -643,7 +643,8 @@ Models a human reviewer who tires as escalations grow: past a point, more escala
 [doi:10.48550/arXiv.2606.08919](https://doi.org/10.48550/arXiv.2606.08919)
 
 **Hypha:** a stuck task asks the human once for every two runs without a result, in one question that says what
-happened and what the choices are.
+happened and what the choices are. A driven project adds its summary tasks itself, and Needs you leaves out what a
+role or a rule settles.
 
 ### Careful judge: safe and efficient human-AI collaborative decision making (Zhang et al., 2026)
 

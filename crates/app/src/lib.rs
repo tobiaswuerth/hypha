@@ -16,6 +16,7 @@ mod schedule;
 mod survey;
 mod table;
 mod tail;
+mod tend;
 mod texts;
 pub mod verbs;
 mod view;

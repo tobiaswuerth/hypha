@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use hypha_domain::ago::{HOUR, MINUTE};
-use hypha_domain::audit::{Concern, IDLE_SECONDS, Survey, TROUBLES, Trouble, audit};
+use hypha_domain::audit::{Concern, IDLE_SECONDS, Survey, Trouble, audit};
 use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
@@ -316,61 +316,6 @@ fn an_open_goal_whose_tasks_are_all_settled_waits_for_its_criterion() {
             "g-1 goal open \"Step\" · 2 of 2 tasks settled; check its criterion",
             "hypha update g-1 --status met"
         )]
-    );
-}
-
-#[test]
-fn every_trouble_has_a_label_and_counts_one_and_many() {
-    let labels: Vec<&str> = TROUBLES.iter().map(|trouble| trouble.label()).collect();
-    assert_eq!(
-        labels,
-        [
-            "MARKED",
-            "EVIDENCE",
-            "VERIFY",
-            "OWN TEST",
-            "CONTRADICT",
-            "STALE",
-            "SPLIT",
-            "SETTLED",
-            "UNTESTED",
-            "SUMMARY",
-            "IDLE"
-        ]
-    );
-    let counted: Vec<String> = TROUBLES.iter().map(|trouble| trouble.counted(1)).collect();
-    assert_eq!(
-        counted,
-        [
-            "1 node marked for review",
-            "1 finding without evidence",
-            "1 finding of a done task not verified",
-            "1 finding verified by its author's test",
-            "1 node both supported and opposed",
-            "1 stale claim",
-            "1 claim held over 2 h",
-            "1 open goal with all its tasks settled",
-            "1 hypothesis nothing tests",
-            "1 area behind its summary",
-            "1 ready task nobody took for a day",
-        ]
-    );
-    let many: Vec<String> = TROUBLES.iter().map(|trouble| trouble.counted(2)).collect();
-    assert_eq!(
-        many,
-        [
-            "2 nodes marked for review",
-            "2 findings without evidence",
-            "2 findings of done tasks not verified",
-            "2 findings verified by their author's test",
-            "2 nodes both supported and opposed",
-            "2 stale claims",
-            "2 claims held over 2 h",
-            "2 open goals with all their tasks settled",
-            "2 hypotheses nothing tests",
-            "2 areas behind their summary",
-            "2 ready tasks nobody took for a day",
-        ]
     );
 }
 

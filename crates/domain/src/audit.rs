@@ -1,7 +1,6 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use crate::ago::span;
-use crate::fields::within;
 use crate::jobs::MOST_REVIEWS;
 use crate::kinds::Kind;
 use crate::ranking::{live, stale};
@@ -10,14 +9,13 @@ use crate::render::line::line;
 use crate::render::lists::{DOT, number};
 use crate::render::orient::Progress;
 use crate::statuses::Status;
+use crate::summaries::{areas, overdue};
 use crate::values::{Link, Node};
 use crate::work::complete;
 
 pub const IDLE_SECONDS: i64 = 86_400;
 pub const LONG_SECONDS: i64 = 7_200;
-pub const BEHIND_NODES: usize = 10;
 pub const OWN_TEST: &str = "own test";
-pub const SUMMARISING: &str = "summari";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Trouble {
@@ -49,6 +47,14 @@ pub const TROUBLES: [Trouble; 11] = [
 ];
 
 impl Trouble {
+    #[must_use]
+    pub const fn handled(self) -> bool {
+        matches!(
+            self,
+            Self::Stale | Self::Long | Self::Settled | Self::Untested | Self::Behind | Self::Idle
+        )
+    }
+
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
@@ -169,13 +175,10 @@ pub fn audit(survey: &Survey) -> Vec<Concern> {
         ];
         concerns.extend(checks.into_iter().flatten());
     }
-    let areas: BTreeSet<&str> = survey
-        .nodes
-        .iter()
-        .map(|node| node.area.as_str())
-        .filter(|area| !area.is_empty())
-        .collect();
-    concerns.extend(areas.into_iter().filter_map(|area| behind(survey, area)));
+    concerns.extend(areas(&survey.nodes).into_iter().filter_map(|area| behind(survey, area)));
+    if survey.human && survey.driven {
+        concerns.retain(|concern| !concern.trouble.handled());
+    }
     concerns.sort_by_key(|concern| concern.trouble);
     concerns
 }
@@ -366,29 +369,8 @@ fn idle(atlas: &Atlas<'_>, survey: &Survey, node: &Node) -> Option<Concern> {
     ))
 }
 
-#[must_use]
-pub fn lag<'a>(nodes: &'a [Node], area: &str) -> (Option<&'a Node>, usize) {
-    let summary = nodes
-        .iter()
-        .filter(|node| node.kind == Kind::Summary && node.status == Status::Current && node.area == area)
-        .max_by_key(|node| node.created_seq);
-    let since = summary.map_or(0, |summary| summary.created_seq);
-    let newer = nodes
-        .iter()
-        .filter(|node| within(&node.area, area) && node.created_seq > since)
-        .count();
-    (summary, newer)
-}
-
 fn behind(survey: &Survey, area: &str) -> Option<Concern> {
-    let (summary, newer) = lag(&survey.nodes, area);
-    let summarising = survey.nodes.iter().any(|node| {
-        let current = matches!(node.status, Status::Open | Status::Claimed);
-        node.kind == Kind::Task && current && node.area == area && node.title.to_lowercase().starts_with(SUMMARISING)
-    });
-    if newer < BEHIND_NODES || summarising {
-        return None;
-    }
+    let (summary, newer) = overdue(&survey.nodes, area)?;
     let subject = match summary {
         Some(summary) => format!("{area}: {newer} nodes newer than {}", summary.id),
         None => format!("{area}: {newer} nodes and no summary"),
