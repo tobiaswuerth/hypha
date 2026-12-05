@@ -137,8 +137,9 @@ test('a met goal takes a wire only from the done tasks that no done task follows
   const made = chart(met, node(met, 'g-z88t'), {}, ACROSS);
   const long = made.wires.find((wire) => wire.from.key === 't-cvzs' && wire.to.key === 'g-z88t');
   assert.deepEqual(long?.via, [[286, 252]]);
-  node(met, 't-z88t').status = 'open';
-  assert.deepEqual(intoTarget(met, 'g-z88t'), ['t-wy7d', 't-cvzs']);
+  const reopened = structuredClone(met);
+  node(reopened, 't-z88t').status = 'open';
+  assert.deepEqual(intoTarget(reopened, 'g-z88t'), ['t-wy7d', 't-cvzs']);
 });
 
 test('a met goal without tasks joins its start and its target', () => {

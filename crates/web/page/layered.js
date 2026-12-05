@@ -1,4 +1,4 @@
-import { around, cell, shrunk } from './cells.js';
+import { around, cell, meter, shrunk } from './cells.js';
 import { ordered } from './order.js';
 import { placed, PULLS, SOLVE_WORK } from './place.js';
 import { ranks } from './rank.js';
@@ -146,6 +146,7 @@ function narrowest(budget, count, extent, solve) {
  * @returns {Laid}
  */
 export function layout(boxes, arcs, budget, foot) {
+  meter.layouts += 1;
   const count = boxes.length;
   const body = arcs.filter((arc) => arc.to !== foot);
   const layer = ranks(count, body);

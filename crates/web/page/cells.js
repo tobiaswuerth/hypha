@@ -1,6 +1,8 @@
 /** @typedef {{ from: number, to: number, weight: number, short?: boolean }} Arc */
 /** @typedef {[number, number]} Point */
 
+export const meter = { layouts: 0, units: 0, homes: 0 };
+
 /**
  * @template T
  * @param {readonly T[]} list
