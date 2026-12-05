@@ -4,6 +4,38 @@ import { aims, driving, pieces, shifts } from './model.js';
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
 
+const FOLDS = 'hypha.folds';
+const PANELS = ['needs', 'workers', 'shifts', 'goals', 'drive', 'roles', 'activity'];
+
+/**
+ * @param {Storage} storage
+ * @returns {Record<string, boolean>}
+ */
+function foldsKept(storage) {
+  try {
+    const kept = JSON.parse(storage.getItem(FOLDS) ?? '{}');
+    const whole = Object.entries(kept).filter(([id, open]) => PANELS.includes(id) && typeof open === 'boolean');
+    return Object.fromEntries(whole);
+  } catch {
+    return {};
+  }
+}
+
+/** @param {View} view */
+function listenFolds(view) {
+  const { document, state, host } = view;
+  for (const id of PANELS) {
+    const panel = fold(document, id);
+    panel.open = state.folds[id] ?? panel.open;
+    panel.addEventListener('toggle', () => {
+      if (state.folds[id] !== panel.open) {
+        state.folds[id] = panel.open;
+        host.localStorage.setItem(FOLDS, JSON.stringify(state.folds));
+      }
+    });
+  }
+}
+
 /**
  * @param {View} view
  * @param {Snapshot} seen
@@ -19,7 +51,10 @@ function drawDrive(view, seen) {
   element(document, 'drive-state').textContent = `${told.state} · ${told.line}`;
   if (!state.folded) {
     state.folded = true;
-    fold(document, 'drive').open = seen.drive.command === '';
+    if (!('drive' in state.folds)) {
+      state.folds['drive'] = seen.drive.command === '';
+      fold(document, 'drive').open = state.folds['drive'];
+    }
   }
   if (state.filled) {
     return;
@@ -115,4 +150,4 @@ function drawPanels(view, seen) {
   drawRoles(view);
 }
 
-export { drawPanels };
+export { drawPanels, FOLDS, foldsKept, listenFolds };
