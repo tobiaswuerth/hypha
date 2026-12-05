@@ -4,6 +4,7 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- Needs you scrolls with the rest of the sidebar instead of staying pinned above it.
 - The dock of traces has a Close all button that closes every open trace.
 - Each panel of the sidebar folds and unfolds on a click of its heading, and Hypha remembers which are folded.
 

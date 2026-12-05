@@ -73,18 +73,6 @@ details.fold > summary h2 {
   overflow-y: auto;
 }
 
-#needs {
-  max-height: 45vh;
-  overflow-y: auto;
-}
-
-#needs:has(.rows),
-#needs:has(form:not([hidden])) {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-
 #map {
   flex: 1 1 0;
   min-height: 220px;
@@ -111,7 +99,6 @@ details.fold > summary h2 {
   .strip,
   .events,
   .event pre,
-  #needs,
   #runs-body,
   #knowledge-body,
   #notice,
