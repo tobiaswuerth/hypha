@@ -6,6 +6,7 @@ fn concern(trouble: Trouble, subject: &str, command: &str) -> Concern {
         trouble,
         subject: subject.to_owned(),
         command: command.to_owned(),
+        asking: true,
     }
 }
 

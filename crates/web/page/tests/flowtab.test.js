@@ -116,7 +116,7 @@ test('an editable chip opens an editor with its range and its meaning, a fixed c
   assert.deepEqual([input.value, input.min, input.max], ['2', '0', '10']);
   assert.equal(
     text(page.window, '#flow-help'),
-    'review runs a finding gets before it is left to you (0 to 10; default 2)',
+    'review runs a finding gets before it stays unverified (0 to 10; default 2)',
   );
   assert.equal(text(page.window, '#flow-title'), 'reviews · policy · state:unreviewed');
   await click(page.window, '#flow-cancel');

@@ -158,6 +158,7 @@ fn concern(concern: &Concern) -> Value {
         "trouble": concern.trouble.label(),
         "subject": concern.subject,
         "command": concern.command,
+        "asking": concern.asking,
     })
 }
 

@@ -21,12 +21,14 @@ export function needs(snapshot) {
       command: `hypha add decision "<answer>" --link answers:${node.id}`,
       question: node.id,
     }));
-  const concerns = snapshot.concerns.map((concern) => ({
-    label: concern.trouble,
-    subject: pieces(concern.subject),
-    command: concern.command,
-    question: '',
-  }));
+  const concerns = snapshot.concerns
+    .filter((concern) => concern.asking)
+    .map((concern) => ({
+      label: concern.trouble,
+      subject: pieces(concern.subject),
+      command: concern.command,
+      question: '',
+    }));
   return [...asked, ...concerns];
 }
 

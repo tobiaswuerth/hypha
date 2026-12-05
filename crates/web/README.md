@@ -31,7 +31,7 @@ projects through `app`.
     nodes (with body, criterion and refs), links, agents, the last checkpoint of each claimed task, the newest changes
     first, the ready tasks best first, the state of each task (`states`: its `name` (`ready`, `running`, `waits`, `planning`,
     `stuck`, `moot`, `later`, `review`, `done` or `dropped`) with the `ids` it waits on, who it runs
-    `by` and the `count` of findings in review or of runs behind a stuck task), the blocked tasks with their blockers, what needs the human, who plans, the
+    `by` and the `count` of findings in review or of runs behind a stuck task), the blocked tasks with their blockers, what needs the human (each concern with `asking`: false for a finding or mark that a driven project does not ask of the human), who plans, the
     live runs (each with the minutes of its role), the recent jobs, the nodes with their `tags` and the drive (whether agents are started, how many, with which command, what the
     scheduler last said) and the `policy`: an array in the order of the policy table, each row a `key` with its `value`,
     its `default`, its `unit` (`count` or `seconds`), its `meaning` and its `least` and `most`. `/api/do` with the verb

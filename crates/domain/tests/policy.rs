@@ -159,7 +159,9 @@ fn the_list_shows_each_key_with_its_value_default_unit_bounds_and_meaning() -> R
     assert_eq!(lines.len(), KEYS.len() + 1);
     assert_eq!(
         lines.first().copied(),
-        Some("POLICY     reviews 3 count · default 2 · 0 to 10 · review runs a finding gets before it is left to you")
+        Some(
+            "POLICY     reviews 3 count · default 2 · 0 to 10 · review runs a finding gets before it stays unverified"
+        )
     );
     let last = lines.get(KEYS.len() - 1).ok_or("no last key")?;
     assert_eq!(

@@ -207,7 +207,7 @@ test('a task that a live run holds names its holder and no reservation, since th
 test('the shelf lists a kind newest first with its marks and counts every kind', () => {
   const marked = copy();
   node(marked, 'f-wy7d').review = true;
-  marked.concerns.push({ trouble: 'SUMMARY', subject: 'area import', command: 'hypha add summary' });
+  marked.concerns.push({ trouble: 'SUMMARY', subject: 'area import', command: 'hypha add summary', asking: true });
   const { tabs, rows, noun } = shelf(marked, 'finding');
   assert.deepEqual(
     tabs.map((tab) => [tab.label, tab.on]),

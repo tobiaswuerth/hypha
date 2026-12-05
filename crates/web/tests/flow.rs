@@ -75,7 +75,7 @@ fn the_flow_route_answers_the_flow_the_stats_the_policy_the_drive_and_the_playbo
         policy.first(),
         Some(&json!({
             "key": "reviews", "value": 2, "default": 2, "unit": "count",
-            "meaning": "review runs a finding gets before it is left to you", "least": 0, "most": 10
+            "meaning": "review runs a finding gets before it stays unverified", "least": 0, "most": 10
         }))
     );
     let look = respond(&post(LOOK, &json!({ "folder": folder })), &door(&folder));
@@ -94,7 +94,7 @@ fn a_node_names_its_kind_its_lines_and_its_limits_and_an_edge_its_order() -> Res
         limits(reviewing, "reviews"),
         [&json!({
             "key": "reviews", "value": 2, "unit": "count", "source": "policy", "editable": true,
-            "least": 0, "most": 10, "meaning": "review runs a finding gets before it is left to you"
+            "least": 0, "most": 10, "meaning": "review runs a finding gets before it stays unverified"
         })]
     );
     let beat = node(&seen, "state:beat")?;
@@ -121,10 +121,7 @@ fn a_node_names_its_kind_its_lines_and_its_limits_and_an_edge_its_order() -> Res
         })
         .ok_or("no edge")?;
     assert_eq!(called.get("order"), Some(&json!(2)));
-    assert_eq!(
-        text(called, "/label"),
-        "checks the findings of the settled task, or a node marked for review"
-    );
+    assert_eq!(text(called, "/label"), "checks the findings of the settled task");
     assert_eq!(limits(called, "reviews").len(), 1);
     Ok(())
 }

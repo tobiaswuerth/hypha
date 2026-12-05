@@ -71,6 +71,7 @@ export interface Concern {
   trouble: string;
   subject: string;
   command: string;
+  asking: boolean;
 }
 
 export interface Planner {

@@ -51,7 +51,7 @@ pub const CALLS: &[Lane] = &[
     lane!(
         "state:unreviewed",
         "role:review",
-        "checks the findings of the settled task, or a node marked for review",
+        "checks the findings of the settled task",
         2,
         REVIEWS,
     ),
@@ -221,7 +221,7 @@ pub const WRITES: &[Lane] = &[
     lane!(
         "role:tidy",
         "effect:status",
-        "drops moot tasks, retracts what the evidence does not hold",
+        "drops moot tasks, retracts what the evidence does not hold, clears or settles the mark of a node",
         0,
         TIDIED,
     ),

@@ -2,9 +2,9 @@ use crate::profiles::Profile;
 
 pub const REVIEW: Profile = Profile {
     name: "review",
-    summary: "Checks the findings of other runs against their evidence, and the nodes marked for review",
-    when: "a finding of a settled task is not verified yet, or, in a driven project, a node is marked for review, and \
-     fewer review runs than the policy allows (reviews) left it open or marked",
+    summary: "Checks the findings of other runs against their evidence",
+    when: "a finding of a settled task is not verified yet, and fewer review runs than the policy allows (reviews) left \
+     it open",
     doing: "reviews",
     heading: "WHAT TO REVIEW",
     rules: &[
@@ -12,27 +12,17 @@ pub const REVIEW: Profile = Profile {
          author's word is no evidence.",
         "It holds: hypha update <finding> --status verified.",
         "It does not hold: hypha update <finding> --status retracted --reason \"<what you saw instead>\".",
-        "A node MARKED for review rests on something that changed. Read it, the node its mark names and what \
-         replaced that node: hypha show <id> opens one.",
-        "The marked node still holds: hypha update <id> --reviewed.",
-        "It needs a change: change it with hypha update <id> --title, --body or --link, or link the node that \
-         replaces it with hypha update <replacement> --link supersedes:<id>, then clear the mark with hypha update \
-         <id> --reviewed.",
-        "It no longer holds: hypha update <id> --status retracted --reason \"<what you saw instead>\", or, for a \
-         task, hypha update <id> --status dropped --reason \"<why>\".",
         "Change no file of the project, and do none of the work yourself: a planner reads what you retract.",
     ],
-    endings: &[
-        "reviewed: stop once every finding above is verified or retracted",
-        "marked node: stop once its mark is cleared, or it is retracted, dropped or superseded",
-    ],
+    endings: &["reviewed: stop once every finding above is verified or retracted"],
     actions: &["show", "find", "update"],
     adds: false,
 };
 
 pub const TIDY: Profile = Profile {
     name: "tidy",
-    summary: "Merges duplicate findings, drops moot tasks and settles contradictions when the graph gets messy",
+    summary: "Merges duplicate findings, drops moot tasks, settles contradictions and re-checks marked nodes when the graph \
+              gets messy",
     when: "the graph holds as many items to tidy as the policy asks (tidy_at), nothing else is due and the graph changed \
      since the last tidy run",
     doing: "tidies the graph",
@@ -47,10 +37,17 @@ pub const TIDY: Profile = Profile {
          update <id> --status retracted --reason \"<what the evidence shows>\". Leave it when you are unsure.",
         "Change at most {tidied} nodes in one run, and never retract or supersede a node you did not read: the next run \
          lists what is left. Each change goes through these commands, so Hypha keeps it and it can be undone.",
+        "A MARKED node rests on something that changed. Read it, the node its mark names and what replaced that node: \
+         hypha show <id> opens one. It still holds: hypha update <id> --reviewed. It needs a change: change it with \
+         hypha update <id> --title, --body or --link, or link the node that replaces it with hypha update \
+         <replacement> --link supersedes:<id>, then clear the mark with hypha update <id> --reviewed. It no longer \
+         holds: hypha update <id> --status retracted --reason \"<what you saw instead>\", or, for a task, hypha update \
+         <id> --status dropped --reason \"<why>\".",
         "Add no task, and do none of the work of a task.",
     ],
     endings: &[
-        "tidied: stop once each set is merged, each moot task dropped and each contradiction settled or left",
+        "tidied: stop once each set is merged, each moot task dropped, each contradiction settled or left and each marked \
+         node settled",
         "nothing to tidy: stop when none of the items listed holds up when you read it",
     ],
     actions: &["show", "find", "add", "update"],

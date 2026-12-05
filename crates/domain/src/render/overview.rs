@@ -164,7 +164,7 @@ fn needs(view: &Overview) -> String {
     lines.extend(
         view.concerns
             .iter()
-            .filter(|concern| NEEDING.contains(&concern.trouble))
+            .filter(|concern| concern.asking && NEEDING.contains(&concern.trouble))
             .map(|concern| format!("{}: {}", concern.subject, concern.command)),
     );
     if lines.is_empty() {

@@ -184,16 +184,19 @@ fn ready_blocked_needs_and_hints_are_listed_and_cut() {
             trouble: Trouble::Stale,
             subject: "b on t-3, no checkpoint for 2 h".to_owned(),
             command: "hypha next --task t-3".to_owned(),
+            asking: true,
         },
         Concern {
             trouble: Trouble::Marked,
             subject: "f-1 finding stated \"Spans\"".to_owned(),
             command: "hypha update f-1 --reviewed".to_owned(),
+            asking: false,
         },
         Concern {
             trouble: Trouble::Settled,
             subject: "g-1 goal open \"Parse\" · 2 of 2 tasks settled; check its criterion".to_owned(),
             command: "hypha update g-1 --status met".to_owned(),
+            asking: true,
         },
     ];
     let hints = vec![

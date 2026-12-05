@@ -108,8 +108,8 @@ the graph says which role a run gets:
 |---|---|---|
 | plan | a goal has no open task or all its tasks are settled, or nothing is ready and there is news (a new goal, question, finding, decision, hint or answer of yours, or a failed check) | `show`, `find`, `add`, `update` |
 | work | a task is ready | `show`, `find`, `add`, `conclude` |
-| review | a finding of a settled task is not verified yet, or, in a driven project, a node is marked for review, and fewer reviews than the policy allows (`reviews`, 2 unless set) left it open or marked | `show`, `find`, `update` |
-| tidy | the graph holds at least `tidy_at` items to tidy (5 unless set), nothing else is due and nothing runs, and the graph changed since the last tidy run | `show`, `find`, `add`, `update` |
+| review | a finding of a settled task is not verified yet, and fewer reviews than the policy allows (`reviews`, 2 unless set) left it open | `show`, `find`, `update` |
+| tidy | the graph holds at least `tidy_at` items to tidy (5 unless set: duplicate findings, moot tasks, contradictions and nodes marked for review), nothing else is due and nothing runs, and the graph changed since the last tidy run | `show`, `find`, `add`, `update` |
 
 The planner adds at most `tasks` tasks at a time (3 unless set), each as much as one worker carries through in one run, and places each
 under what it follows from: the goal, or the findings of other tasks. A worker adds none. A task that does not fit its
@@ -142,7 +142,7 @@ and a call with one bad item changes nothing.
 
 | Key | Default | Bounds | Meaning |
 |---|---|---|---|
-| `reviews` | 2 | 0 to 10 | review runs a finding gets before it is left to you |
+| `reviews` | 2 | 0 to 10 | review runs a finding gets before it stays unverified |
 | `attempts` | 2 | 1 to 10 | runs of a task that end without a result before it is stuck |
 | `silent` | 3 | 1 to 20 | runs in a row that never call Hypha before the scheduler stops |
 | `tidy_at` | 5 | 1 to 100 | items to tidy that make a tidy run due |
@@ -233,14 +233,16 @@ planning round starts the next one. The check runs without a shell, so a script 
 and every process it started.
 
 Findings are reviewed. A reviewer verifies or retracts each finding of a settled task, and a finding goes back to a
-reviewer until it is one or the other. A node marked for review, because a finding or decision it rests on was
-superseded or retracted, is a reviewer's work too while the project is driven: the reviewer reads what changed and clears
-the mark, changes the node, or retracts or drops it.
+reviewer until the reviews the policy allows (`reviews`) left it open. Then it stays as it is, unverified: the
+knowledge list marks it, and while the project is driven it is not asked of you, since nothing waits for it. A node
+marked for review, because a finding or decision it rests on was superseded or retracted, is an item of the tidy role
+while the project is driven: the tidier reads what changed and clears the mark, changes the node, or retracts or drops
+it. A mark it could not settle is not asked of you either while the project is driven.
 
 ### What needs you
 
-The server asks you only for what no agent can settle: a question addressed to you, a task that stays stuck after its runs
-and a planning round, a finding that the reviews the policy allows (two unless set) left open, and a node marked for review that as many reviews left marked. The view lists these in Needs you with a form to answer, and
+The server asks you only for what no agent can settle: a question addressed to you and a task that stays stuck after its runs
+and a planning round; in a project nobody drives, also the findings to verify and the nodes marked for review. The view lists these in Needs you with a form to answer, and
 `hypha status` and `hypha orient` say the same on the command line. Answer a question by adding the answer linked to
 it, and tell agents what to look at with `hypha hint`.
 

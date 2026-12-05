@@ -137,8 +137,16 @@ fn findings_of_done_tasks_wait_for_another_agent_and_own_tests_are_listed_apart(
     );
 }
 
+fn asking(survey: &Survey, trouble: Trouble) -> Vec<(String, bool)> {
+    audit(survey)
+        .into_iter()
+        .filter(|concern| concern.trouble == trouble)
+        .map(|concern| (concern.subject, concern.asking))
+        .collect()
+}
+
 #[test]
-fn while_the_project_is_driven_the_human_verifies_a_finding_only_once_its_reviews_left_it_open() {
+fn while_the_project_is_driven_a_finding_the_reviews_left_open_stays_listed_but_does_not_ask_the_human() {
     let nodes = vec![
         node("t-1", Kind::Task, Status::Done),
         node("f-1", Kind::Finding, Status::Stated),
@@ -148,49 +156,42 @@ fn while_the_project_is_driven_the_human_verifies_a_finding_only_once_its_review
         Link::new("f-1", Relation::DerivedFrom, "t-1"),
         Link::new("f-2", Relation::DerivedFrom, "t-1"),
     ];
-    let reviews = BTreeMap::from([("f-1".to_owned(), 1), ("f-2".to_owned(), 2)]);
     let human = Survey {
         actor: "human".to_owned(),
         human: true,
         driven: true,
-        reviews: reviews.clone(),
         ..survey(nodes.clone(), links.clone())
     };
     assert_eq!(
-        found(&human, Trouble::Unverified),
-        [pair(
-            "f-2 finding stated \"Step\" · from t-1 · 2 reviews left it open",
-            "hypha update f-2 --status verified"
-        )]
+        asking(&human, Trouble::Unverified),
+        [
+            ("f-1 finding stated \"Step\" \u{b7} from t-1".to_owned(), false),
+            ("f-2 finding stated \"Step\" \u{b7} from t-1".to_owned(), false),
+        ]
     );
-    let patient = Survey {
-        policy: USUAL.with(Key::Reviews, 3),
-        ..human.clone()
-    };
     assert_eq!(
-        found(&patient, Trouble::Unverified),
-        Vec::<(String, String)>::new(),
-        "the policy waits for a third review"
+        found(&human, Trouble::Unverified).first(),
+        Some(&pair(
+            "f-1 finding stated \"Step\" \u{b7} from t-1",
+            "hypha update f-1 --status verified"
+        ))
     );
     let undriven = Survey { driven: false, ..human };
     assert_eq!(
-        found(&undriven, Trouble::Unverified),
-        [
-            pair(
-                "f-1 finding stated \"Step\" · from t-1",
-                "hypha update f-1 --status verified"
-            ),
-            pair(
-                "f-2 finding stated \"Step\" · from t-1",
-                "hypha update f-2 --status verified"
-            ),
-        ]
+        asking(&undriven, Trouble::Unverified)
+            .iter()
+            .map(|each| each.1)
+            .collect::<Vec<bool>>(),
+        [true, true]
     );
-    let agent = Survey {
-        reviews,
-        ..survey(nodes, links)
-    };
-    assert_eq!(found(&agent, Trouble::Unverified).len(), 2);
+    let agent = survey(nodes, links);
+    assert_eq!(
+        asking(&Survey { driven: true, ..agent }, Trouble::Unverified)
+            .iter()
+            .map(|each| each.1)
+            .collect::<Vec<bool>>(),
+        [true, true]
+    );
 }
 
 #[test]

@@ -724,8 +724,8 @@ rule settles. The counts are defaults of a per-project policy (`hypha policy`): 
 Routes a case to a human reviewer only after the model abstains, and so keeps decisions safe with 25 to 81% fewer
 human queries. [doi:10.48550/arXiv.2610.09043](https://doi.org/10.48550/arXiv.2610.09043)
 
-**Hypha:** while the project is driven, reviewers check each finding of a settled task, and the human is asked to
-verify one only after two review runs given it left it open. A question to the human needs no such
+**Hypha:** while the project is driven, reviewers check each finding of a settled task, and one that two review runs
+left open stays unverified and is not asked of the human, since nothing waits for it. A question to the human needs no such
 check: no model can answer it better, so it goes straight to Needs you.
 
 ### ReDAct: uncertainty-aware deferral for LLM agents (Piatrashyn et al., 2026)

@@ -70,11 +70,27 @@ test('a task that stays stuck after a planning round is listed with the concerns
     subject: 't-tdsh "Profile the importer" · 2 runs without a result, and a planning round left it as it was',
     command:
       'hypha add task "<part>" --parent t-tdsh --criterion "<how to tell>", or hypha update t-tdsh --status dropped',
+    asking: true,
   });
   const listed = needs(stuck).find((need) => need.label === 'STUCK');
   assert.deepEqual(listed?.subject[0], { id: 't-tdsh' });
   assert.equal(listed?.question, '');
   assert.ok(listed?.command.includes('--status dropped'));
+});
+
+test('a finding or a mark that a driven project does not ask the human about stays out of Needs you', () => {
+  const quiet = copy();
+  for (const concern of quiet.concerns) {
+    concern.asking = concern.trouble !== 'VERIFY';
+  }
+  assert.deepEqual(
+    needs(quiet).map((need) => need.label),
+    ['QUESTION', 'EVIDENCE', 'UNTESTED'],
+  );
+  assert.deepEqual(
+    sample.concerns.map((concern) => concern.trouble),
+    ['EVIDENCE', 'VERIFY', 'UNTESTED'],
+  );
 });
 
 test('a task is held while it is claimed by someone', () => {

@@ -94,7 +94,7 @@ impl Key {
             Self::Reviews => Limit::new(
                 self,
                 "reviews",
-                "review runs a finding gets before it is left to you",
+                "review runs a finding gets before it stays unverified",
                 Unit::Count,
                 (0, 10),
             ),

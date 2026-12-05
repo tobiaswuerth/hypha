@@ -80,7 +80,7 @@ fn the_policy_is_set_through_the_policy_verb_and_comes_back_in_the_look() -> Res
             "value": 2,
             "default": 2,
             "unit": "count",
-            "meaning": "review runs a finding gets before it is left to you",
+            "meaning": "review runs a finding gets before it stays unverified",
             "least": 0,
             "most": 10,
         }))

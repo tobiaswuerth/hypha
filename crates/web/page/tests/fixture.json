@@ -208,16 +208,19 @@
   ],
   "concerns": [
     {
+      "asking": true,
       "command": "hypha update f-wy7d --refs <file#L10-20>",
       "subject": "f-wy7d finding stated \"The parser allocates per cell\"",
       "trouble": "EVIDENCE"
     },
     {
+      "asking": true,
       "command": "hypha update f-z88t --status verified",
       "subject": "f-z88t finding stated import \"Row-by-row inserts take 80% of the import time\" · from t-cvzs",
       "trouble": "VERIFY"
     },
     {
+      "asking": true,
       "command": "hypha add task \"<how to test it>\" --criterion \"<what result settles it>\" --link tests:hy-z88t",
       "subject": "hy-z88t hypothesis open \"Batching halves the import time\"",
       "trouble": "UNTESTED"
@@ -515,7 +518,7 @@
       "default": 2,
       "key": "reviews",
       "least": 0,
-      "meaning": "review runs a finding gets before it is left to you",
+      "meaning": "review runs a finding gets before it stays unverified",
       "most": 10,
       "unit": "count",
       "value": 2

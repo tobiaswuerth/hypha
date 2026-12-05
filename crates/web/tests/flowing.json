@@ -209,13 +209,13 @@
       },
       {
         "from": "state:unreviewed",
-        "label": "checks the findings of the settled task, or a node marked for review",
+        "label": "checks the findings of the settled task",
         "limits": [
           {
             "editable": true,
             "key": "reviews",
             "least": 0,
-            "meaning": "review runs a finding gets before it is left to you",
+            "meaning": "review runs a finding gets before it stays unverified",
             "most": 10,
             "source": "policy",
             "unit": "count",
@@ -412,7 +412,7 @@
       },
       {
         "from": "role:tidy",
-        "label": "drops moot tasks, retracts what the evidence does not hold",
+        "label": "drops moot tasks, retracts what the evidence does not hold, clears or settles the mark of a node",
         "limits": [
           {
             "editable": true,
@@ -436,7 +436,7 @@
             "editable": true,
             "key": "reviews",
             "least": 0,
-            "meaning": "review runs a finding gets before it is left to you",
+            "meaning": "review runs a finding gets before it stays unverified",
             "most": 10,
             "source": "policy",
             "unit": "count",
@@ -764,8 +764,7 @@
       {
         "detail": [
           "a finding of a settled task is not verified yet",
-          "no review run is live and fewer finished runs than the policy allows left it open",
-          "while the project is driven, a node marked for review waits here too, until that many finished runs left it marked"
+          "no review run is live and fewer finished runs than the policy allows left it open: it stays unverified then, and Needs you does not list it while the project is driven"
         ],
         "id": "state:unreviewed",
         "kind": "state",
@@ -775,7 +774,7 @@
             "editable": true,
             "key": "reviews",
             "least": 0,
-            "meaning": "review runs a finding gets before it is left to you",
+            "meaning": "review runs a finding gets before it stays unverified",
             "most": 10,
             "source": "policy",
             "unit": "count",
@@ -859,7 +858,7 @@
       {
         "detail": [
           "nothing else is due, the agent is the only live run and the graph changed since the last tidy run",
-          "duplicate findings, moot tasks and contradictions add up to the policy's count"
+          "duplicate findings, moot tasks, contradictions and nodes marked for review add up to the policy's count"
         ],
         "id": "state:messy",
         "kind": "state",
@@ -1031,12 +1030,11 @@
       },
       {
         "detail": [
-          "Checks the findings of other runs against their evidence, and the nodes marked for review",
-          "runs when a finding of a settled task is not verified yet, or, in a driven project, a node is marked for review, and fewer review runs than the policy allows (reviews) left it open or marked",
+          "Checks the findings of other runs against their evidence",
+          "runs when a finding of a settled task is not verified yet, and fewer review runs than the policy allows (reviews) left it open",
           "model: none named",
           "a job yields: reviewed, unreviewed, silent, lost",
-          "ends: reviewed: stop once every finding above is verified or retracted",
-          "ends: marked node: stop once its mark is cleared, or it is retracted, dropped or superseded"
+          "ends: reviewed: stop once every finding above is verified or retracted"
         ],
         "id": "role:review",
         "kind": "role",
@@ -1056,11 +1054,11 @@
       },
       {
         "detail": [
-          "Merges duplicate findings, drops moot tasks and settles contradictions when the graph gets messy",
+          "Merges duplicate findings, drops moot tasks, settles contradictions and re-checks marked nodes when the graph gets messy",
           "runs when the graph holds as many items to tidy as the policy asks (tidy_at), nothing else is due and the graph changed since the last tidy run",
           "model: none named",
           "a job yields: tidied, untidied, silent, lost",
-          "ends: tidied: stop once each set is merged, each moot task dropped and each contradiction settled or left",
+          "ends: tidied: stop once each set is merged, each moot task dropped, each contradiction settled or left and each marked node settled",
           "ends: nothing to tidy: stop when none of the items listed holds up when you read it"
         ],
         "id": "role:tidy",
@@ -1186,7 +1184,7 @@
       "default": 2,
       "key": "reviews",
       "least": 0,
-      "meaning": "review runs a finding gets before it is left to you",
+      "meaning": "review runs a finding gets before it stays unverified",
       "most": 10,
       "unit": "count",
       "value": 2

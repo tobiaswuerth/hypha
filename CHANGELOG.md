@@ -13,6 +13,13 @@ What changed for users, newest first.
   answer since its last round under ANSWERED, and who turns it into tasks or a decision. Decide yourself is gone from
   Needs you. A run of a role that was taken out stays in the history of runs but follows and is followed by no role in
   the Flow.
+- A finding that the review runs the policy allows (`reviews`) left open stays unverified and no longer reaches
+  Needs you while a project is driven: the knowledge list still marks it, and a project nobody drives lists it as
+  before. The policy key `reviews` now reads "review runs a finding gets before it stays unverified". A node marked
+  for review is no longer the reviewer's work: it is an item of the tidy role (counted toward `tidy_at`), whose brief
+  says to read what it rests on and clear the mark, change the node, or retract or drop it, and a mark the tidier could
+  not settle does not reach Needs you either while a project is driven. The look carries `asking` on each concern, which
+  says whether it is asked of you.
 
 - A task whose runs ended without a result as often as `attempts` (2 unless set) is stuck, and Hypha no longer adds a
   goal that clears the way for it or a question to you. Gone: those automatic goals, the policy key `obstacles` (a

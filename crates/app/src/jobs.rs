@@ -1,14 +1,11 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::drive::{Drive, agent_name, drive, startable, words};
 use hypha_domain::jobs::{Yield, ending, judges, of_plan, of_review, of_task, of_tidy};
-use hypha_domain::marks::cleared as unmarked;
 use hypha_domain::planning::{PLAN, closed as rounded_off};
 use hypha_domain::policy::{Policy, policy};
 use hypha_domain::profiles::{Occasion, Profile, TIDY, WORK, brief, briefed, filled, fitting, tools_file};
 use hypha_domain::ranking::live;
-use hypha_domain::render::jobs::{
-    assigned, idle, planned, rechecked as rechecked_by, reviewed, settled, silent, taken_back, tidied, traced,
-};
+use hypha_domain::render::jobs::{assigned, idle, planned, reviewed, settled, silent, taken_back, tidied, traced};
 use hypha_domain::render::runs::deadline;
 use hypha_domain::render::tidy::matter as tidy_matter;
 use hypha_domain::tidy::tidies;
@@ -17,7 +14,7 @@ use hypha_store::{Ledger, Site, Trace, drop_brief, find, keep_brief, keep_tools,
 
 use crate::graph::known;
 use crate::lost::release;
-use crate::review::{Pending, matter, pending};
+use crate::review::{matter, pending};
 use crate::roles::{fillable, filling, role_of};
 use crate::runs::{Process, Watch, attach, begin, finish, unwatched, watch};
 use crate::table::Context;
@@ -30,7 +27,6 @@ struct Assignment {
     node: Option<Node>,
     seq: i64,
     job: Job,
-    marked: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -172,11 +168,7 @@ fn assign(
         && let Some(found) = pending(ledger, call.now, &rules)?
     {
         let shown = matter(ledger, &found, call.now)?;
-        let marked = matches!(found, Pending::Marked(_));
-        let assignment = Assignment {
-            marked,
-            ..begun(ledger, call, Occasion::Review, Some(found.subject().clone()), seq)?
-        };
+        let assignment = begun(ledger, call, Occasion::Review, Some(found.task), seq)?;
         return Ok((shown, Some(assignment)));
     }
     let arguments = match &wanted {
@@ -239,7 +231,6 @@ fn begun(
         node,
         seq,
         job,
-        marked: false,
     })
 }
 
@@ -253,7 +244,6 @@ fn settle(site: &Site, call: &Call, assignment: &Assignment, how: &str, silent: 
     let (yielded, said) = match (&assignment.node, silent) {
         (Some(task), _) if profile == WORK.name => handed(site, call, &task.id, how, silent)?,
         (_, true) => write(site, |ledger| hushed(ledger, call))?,
-        (Some(node), false) if assignment.marked => write(site, |ledger| rechecked(ledger, call, node))?,
         (Some(_), false) => write(site, |ledger| checked(ledger, call, assignment.seq))?,
         (None, false) if profile == TIDY.name => write(site, |ledger| cleared(ledger, call, assignment.seq))?,
         (None, false) => write(site, |ledger| rounded(ledger, call, assignment.seq))?,
@@ -288,20 +278,12 @@ fn checked(ledger: &mut Ledger<'_>, call: &Call, seq: i64) -> Result<(Yield, Str
     Ok((of_review(settled), reviewed(name, settled)))
 }
 
-fn rechecked(ledger: &mut Ledger<'_>, call: &Call, node: &Node) -> Result<(Yield, String), Failure> {
-    let cleared = unmarked(&known(ledger, &node.id)?);
-    Ok((
-        of_review(usize::from(cleared)),
-        rechecked_by(&call.actor, &node.id, cleared),
-    ))
-}
-
 fn cleared(ledger: &mut Ledger<'_>, call: &Call, seq: i64) -> Result<(Yield, String), Failure> {
     let name = call.actor.as_str();
     let since = ledger.changes(seq)?;
     let retired = since
         .iter()
-        .filter(|change| change.actor == name && tidies(change.operation))
+        .filter(|change| change.actor == name && tidies(change))
         .count();
     Ok((of_tidy(retired), tidied(name, retired)))
 }

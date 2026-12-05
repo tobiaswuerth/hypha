@@ -2,22 +2,32 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::audit::contradictions;
 use crate::kinds::Kind;
+use crate::marks::gone;
 use crate::profiles::TIDY;
 use crate::relations::Relation;
 use crate::statuses::Status;
-use crate::values::{Job, Link, Node, Operation};
+use crate::values::{Change, Job, Link, Node, Operation};
+
+pub const REVIEW_CLEARED: &str = "review cleared";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Marked {
+    pub node: Node,
+    pub cause: String,
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Mess {
     pub duplicates: Vec<Vec<Node>>,
     pub moot: Vec<Node>,
     pub contradicted: Vec<Node>,
+    pub marked: Vec<Marked>,
 }
 
 impl Mess {
     #[must_use]
     pub const fn items(&self) -> usize {
-        self.duplicates.len() + self.moot.len() + self.contradicted.len()
+        self.duplicates.len() + self.moot.len() + self.contradicted.len() + self.marked.len()
     }
 }
 
@@ -27,7 +37,7 @@ pub const fn messy(items: usize, at: usize) -> bool {
 }
 
 #[must_use]
-pub fn mess(nodes: &[Node], links: &[Link], similar: &[(String, String)]) -> Mess {
+pub fn mess(nodes: &[Node], links: &[Link], similar: &[(String, String)], causes: &BTreeMap<String, String>) -> Mess {
     Mess {
         duplicates: duplicates(nodes, similar),
         moot: moot(nodes, links),
@@ -36,7 +46,20 @@ pub fn mess(nodes: &[Node], links: &[Link], similar: &[(String, String)]) -> Mes
             .filter(|node| node.status.current())
             .cloned()
             .collect(),
+        marked: marked(nodes, causes),
     }
+}
+
+#[must_use]
+pub fn marked(nodes: &[Node], causes: &BTreeMap<String, String>) -> Vec<Marked> {
+    nodes
+        .iter()
+        .filter(|node| node.review && !gone(node.status))
+        .map(|node| Marked {
+            node: node.clone(),
+            cause: causes.get(&node.id).cloned().unwrap_or_default(),
+        })
+        .collect()
 }
 
 #[must_use]
@@ -131,6 +154,10 @@ pub fn changed(jobs: &[Job], newest: i64) -> bool {
 }
 
 #[must_use]
-pub const fn tidies(operation: Operation) -> bool {
-    matches!(operation, Operation::Status | Operation::Retract | Operation::Supersede)
+pub fn tidies(change: &Change) -> bool {
+    match change.operation {
+        Operation::Status | Operation::Retract | Operation::Supersede => true,
+        Operation::Edit => change.detail == REVIEW_CLEARED,
+        _ => false,
+    }
 }

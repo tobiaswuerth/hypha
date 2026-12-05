@@ -1,17 +1,28 @@
+use std::collections::BTreeMap;
+
 use hypha_domain::audit::contradictions;
 use hypha_domain::kinds::Kind;
 use hypha_domain::profiles::TIDY;
 use hypha_domain::relations::Relation;
 use hypha_domain::render::tidy::{MOST_LISTED, matter};
 use hypha_domain::statuses::Status;
-use hypha_domain::tidy::{Mess, changed, duplicates, mess, messy, moot, parked, tidies};
-use hypha_domain::values::{Job, Link, Node, Operation};
+use hypha_domain::tidy::{
+    Marked, Mess, REVIEW_CLEARED, changed, duplicates, marked, mess, messy, moot, parked, tidies,
+};
+use hypha_domain::values::{Change, Job, Link, Node, Operation};
 
 fn finding(id: &str, status: Status, area: &str) -> Node {
     Node {
         status,
         area: area.to_owned(),
         ..Node::new(id, Kind::Finding, "Tables parse")
+    }
+}
+
+fn flagged(id: &str, status: Status) -> Node {
+    Node {
+        review: true,
+        ..finding(id, status, "")
     }
 }
 
@@ -173,12 +184,12 @@ fn a_current_node_that_current_nodes_both_support_and_oppose_is_contradicted() {
         .map(|node| node.id.as_str())
         .collect();
     assert_eq!(audited, ["f-0001", "f-0004"]);
-    let found = mess(&nodes, &links, &[]);
+    let found = mess(&nodes, &links, &[], &BTreeMap::new());
     assert_eq!(names(&found.contradicted), ["f-0001"]);
 }
 
 #[test]
-fn the_mess_counts_each_set_each_moot_task_and_each_contradicted_node_once() {
+fn the_mess_counts_each_set_each_moot_task_each_contradicted_node_and_each_marked_node_once() {
     let found = Mess {
         duplicates: vec![vec![
             finding("f-0001", Status::Stated, ""),
@@ -186,8 +197,12 @@ fn the_mess_counts_each_set_each_moot_task_and_each_contradicted_node_once() {
         ]],
         moot: vec![step("t-0001", Kind::Task, Status::Open)],
         contradicted: vec![finding("f-0003", Status::Stated, "")],
+        marked: vec![Marked {
+            node: flagged("f-0004", Status::Stated),
+            cause: String::new(),
+        }],
     };
-    assert_eq!(found.items(), 3);
+    assert_eq!(found.items(), 4);
     assert_eq!(Mess::default().items(), 0);
 }
 
@@ -221,10 +236,19 @@ fn only_a_tidy_run_that_has_ended_counts_for_the_last_tidy() {
 }
 
 #[test]
-fn a_tidy_run_is_counted_by_the_nodes_it_retired() {
+fn a_tidy_run_is_counted_by_the_nodes_it_retired_and_the_marks_it_cleared() {
+    let change = |operation: Operation, detail: &str| Change {
+        seq: 1,
+        at: 1,
+        actor: "a".to_owned(),
+        entity: "f-0001".to_owned(),
+        operation,
+        detail: detail.to_owned(),
+    };
     for operation in [Operation::Status, Operation::Retract, Operation::Supersede] {
-        assert!(tidies(operation), "{operation:?}");
+        assert!(tidies(&change(operation, "")), "{operation:?}");
     }
+    assert!(tidies(&change(Operation::Edit, REVIEW_CLEARED)));
     for operation in [
         Operation::Add,
         Operation::Edit,
@@ -232,8 +256,31 @@ fn a_tidy_run_is_counted_by_the_nodes_it_retired() {
         Operation::Verify,
         Operation::Claim,
     ] {
-        assert!(!tidies(operation), "{operation:?}");
+        assert!(!tidies(&change(operation, "title")), "{operation:?}");
     }
+}
+
+#[test]
+fn a_node_marked_for_review_is_a_mess_item_until_it_is_cleared_or_gone() {
+    let flag = |id: &str, status: Status| flagged(id, status);
+    let nodes = [
+        flag("f-0001", Status::Stated),
+        flag("f-0002", Status::Retracted),
+        Node {
+            review: false,
+            ..flag("f-0003", Status::Stated)
+        },
+        flag("t-0004", Status::Open),
+        flag("f-0005", Status::Superseded),
+    ];
+    let causes = BTreeMap::from([("f-0001".to_owned(), "f-0009 was retracted".to_owned())]);
+    let found = marked(&nodes, &causes);
+    let told: Vec<(&str, &str)> = found
+        .iter()
+        .map(|each| (each.node.id.as_str(), each.cause.as_str()))
+        .collect();
+    assert_eq!(told, [("f-0001", "f-0009 was retracted"), ("t-0004", "")]);
+    assert_eq!(mess(&nodes, &[], &[], &causes).marked, found);
 }
 
 #[test]
@@ -245,10 +292,20 @@ fn a_tidy_brief_lists_each_set_each_moot_task_and_each_contradiction_by_id_and_t
         ]],
         moot: vec![step("t-0001", Kind::Task, Status::Open)],
         contradicted: vec![finding("f-0003", Status::Stated, "")],
+        marked: vec![
+            Marked {
+                node: flagged("f-0004", Status::Stated),
+                cause: "f-0001 was superseded by f-0002".to_owned(),
+            },
+            Marked {
+                node: flagged("f-0005", Status::Stated),
+                cause: String::new(),
+            },
+        ],
     };
     assert_eq!(
         matter(&found),
-        "3 items to tidy\n\
+        "5 items to tidy\n\
          \n\
          DUPLICATES  findings of one area that say the same: merge each set into one finding\n\
          set 1\n\
@@ -259,7 +316,11 @@ fn a_tidy_brief_lists_each_set_each_moot_task_and_each_contradiction_by_id_and_t
          - t-0001 task open \"Step\"\n\
          \n\
          CONTRADICTED  current nodes that current nodes both support and oppose\n\
-         - f-0003 finding stated \"Tables parse\"\n"
+         - f-0003 finding stated \"Tables parse\"\n\
+         \n\
+         MARKED  nodes that rest on something that changed: read what it rests on, then settle the mark\n\
+         - f-0004 finding stated \"Tables parse\" \u{b7} f-0001 was superseded by f-0002\n\
+         - f-0005 finding stated \"Tables parse\"\n"
     );
 }
 

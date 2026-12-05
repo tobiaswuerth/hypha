@@ -89,14 +89,6 @@ pub fn reviewed(name: &str, settled: usize) -> String {
 }
 
 #[must_use]
-pub fn rechecked(name: &str, id: &str, cleared: bool) -> String {
-    if cleared {
-        return format!("{name} cleared the mark of {id}\n");
-    }
-    format!("{name} left {id} marked\n")
-}
-
-#[must_use]
 pub fn tidied(name: &str, retired: usize) -> String {
     if retired == 0 {
         return format!("{name} retired no node\n");
@@ -107,22 +99,6 @@ pub fn tidied(name: &str, retired: usize) -> String {
 #[must_use]
 pub fn traced(file: &str) -> String {
     format!("what its command writes is kept in {file}\n")
-}
-
-#[must_use]
-pub fn under_mark(node: &Node, cause: &str, shown: &str) -> String {
-    let because = if cause.is_empty() {
-        String::new()
-    } else {
-        format!(": {cause}")
-    };
-    format!(
-        "{} \"{}\" is marked for review{because}.\nWhat it rests on changed: read the node, and what replaced its \
-         source, before you decide.\n\n{}\n",
-        node.id,
-        node.title,
-        shown.trim_end()
-    )
 }
 
 #[must_use]

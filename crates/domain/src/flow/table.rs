@@ -73,9 +73,8 @@ pub const STATES: &[Place] = &[
         "A finding awaits review",
         &[
             "a finding of a settled task is not verified yet",
-            "no review run is live and fewer finished runs than the policy allows left it open",
-            "while the project is driven, a node marked for review waits here too, until that many finished runs left \
-             it marked",
+            "no review run is live and fewer finished runs than the policy allows left it open: it stays unverified \
+             then, and Needs you does not list it while the project is driven",
         ],
         &[Gauge::Policy(Key::Reviews)],
     ),
@@ -118,7 +117,7 @@ pub const STATES: &[Place] = &[
         "The graph is messy",
         &[
             "nothing else is due, the agent is the only live run and the graph changed since the last tidy run",
-            "duplicate findings, moot tasks and contradictions add up to the policy's count",
+            "duplicate findings, moot tasks, contradictions and nodes marked for review add up to the policy's count",
         ],
         &[Gauge::Policy(Key::TidyAt)],
     ),

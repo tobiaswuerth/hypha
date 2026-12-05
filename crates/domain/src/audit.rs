@@ -2,7 +2,6 @@ use std::collections::BTreeMap;
 
 use crate::ago::span;
 use crate::kinds::Kind;
-use crate::marks::waiting;
 use crate::policy::{Policy, seconds};
 use crate::ranking::{live, stale};
 use crate::relations::Relation;
@@ -23,6 +22,7 @@ pub struct Concern {
     pub trouble: Trouble,
     pub subject: String,
     pub command: String,
+    pub asking: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -32,8 +32,6 @@ pub struct Survey {
     pub causes: BTreeMap<String, String>,
     pub verified: BTreeMap<String, String>,
     pub checkpoints: BTreeMap<String, i64>,
-    pub reviews: BTreeMap<String, usize>,
-    pub marks: BTreeMap<String, usize>,
     pub stuck: BTreeMap<String, usize>,
     pub actor: String,
     pub human: bool,
@@ -110,6 +108,14 @@ fn concern(trouble: Trouble, subject: String, command: String) -> Concern {
         trouble,
         subject,
         command,
+        asking: true,
+    }
+}
+
+fn quietly(survey: &Survey, concern: Concern) -> Concern {
+    Concern {
+        asking: !(survey.human && survey.driven),
+        ..concern
     }
 }
 
@@ -117,26 +123,13 @@ fn marked(survey: &Survey, node: &Node) -> Option<Concern> {
     if !node.review {
         return None;
     }
-    let reviews = survey.marks.get(&node.id).copied().unwrap_or_default();
-    let reviewing = survey.human && survey.driven;
-    if reviewing && waiting(node, reviews, survey.policy.reviews) {
-        return None;
-    }
     let cause = survey
         .causes
         .get(&node.id)
         .map_or_else(String::new, |cause| format!("{DOT}{cause}"));
-    let left = if reviewing {
-        format!("{DOT}{reviews} reviews left it marked")
-    } else {
-        String::new()
-    };
     let command = format!("hypha update {} --reviewed", node.id);
-    Some(concern(
-        Trouble::Marked,
-        format!("{}{cause}{left}", line(node, &[])),
-        command,
-    ))
+    let marked = concern(Trouble::Marked, format!("{}{cause}", line(node, &[])), command);
+    Some(quietly(survey, marked))
 }
 
 fn stuck(survey: &Survey, node: &Node) -> Option<Concern> {
@@ -166,10 +159,7 @@ fn unproven(atlas: &Atlas<'_>, node: &Node) -> Option<Concern> {
 }
 
 fn unverified(atlas: &Atlas<'_>, survey: &Survey, node: &Node) -> Option<Concern> {
-    let reviews = survey.reviews.get(&node.id).copied().unwrap_or_default();
-    let reviewing = survey.human && survey.driven;
-    let queued = reviewing && reviews < survey.policy.reviews;
-    if node.kind != Kind::Finding || node.status != Status::Stated || node.no_result() || queued {
+    if node.kind != Kind::Finding || node.status != Status::Stated || node.no_result() {
         return None;
     }
     let done: Vec<&str> = atlas
@@ -181,12 +171,7 @@ fn unverified(atlas: &Atlas<'_>, survey: &Survey, node: &Node) -> Option<Concern
     if done.is_empty() {
         return None;
     }
-    let left = if reviewing {
-        format!("{DOT}{reviews} reviews left it open")
-    } else {
-        String::new()
-    };
-    let subject = format!("{}{DOT}from {}{left}", line(node, &[]), done.join(", "));
+    let subject = format!("{}{DOT}from {}", line(node, &[]), done.join(", "));
     let command = if node.author == survey.actor {
         format!(
             "another agent verifies it, or hypha update {} --status verified --test <name>",
@@ -195,7 +180,7 @@ fn unverified(atlas: &Atlas<'_>, survey: &Survey, node: &Node) -> Option<Concern
     } else {
         format!("hypha update {} --status verified", node.id)
     };
-    Some(concern(Trouble::Unverified, subject, command))
+    Some(quietly(survey, concern(Trouble::Unverified, subject, command)))
 }
 
 fn verified(survey: &Survey, node: &Node) -> Option<Concern> {

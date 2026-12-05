@@ -3,7 +3,9 @@ use hypha_domain::kinds::Kind;
 use hypha_domain::policy::Policy;
 use hypha_domain::relations::Relation;
 use hypha_domain::tidy::{Mess, changed, mess, messy};
-use hypha_domain::values::Node;
+use hypha_domain::values::{Change, Node, Operation};
+use std::collections::BTreeMap;
+
 use hypha_store::{Filter, Ledger};
 
 use crate::Call;
@@ -29,7 +31,11 @@ fn scanned(ledger: &Ledger<'_>) -> Result<Mess, Failure> {
         links.extend(ledger.links_by(relation)?);
     }
     let similar = similar(ledger, &nodes)?;
-    Ok(mess(&nodes, &links, &similar))
+    let mut causes = BTreeMap::new();
+    for node in nodes.iter().filter(|node| node.review) {
+        causes.extend(marking(ledger, &node.id)?.map(|change| (node.id.clone(), change.detail)));
+    }
+    Ok(mess(&nodes, &links, &similar, &causes))
 }
 
 pub fn items(ledger: &Ledger<'_>, counted: &mut Counted) -> Result<usize, Failure> {
@@ -69,4 +75,12 @@ fn similar(ledger: &Ledger<'_>, nodes: &[Node]) -> Result<Vec<(String, String)>,
         }
     }
     Ok(pairs)
+}
+
+pub fn marking(ledger: &Ledger<'_>, id: &str) -> Result<Option<Change>, Failure> {
+    let history: Vec<Change> = ledger.history(id)?;
+    Ok(history
+        .into_iter()
+        .rev()
+        .find(|change| change.operation == Operation::Review))
 }

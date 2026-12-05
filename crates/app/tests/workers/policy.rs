@@ -6,7 +6,7 @@ use hypha_domain::states::TaskState;
 use hypha_store::{find, write};
 
 use super::leash::goal_with_task;
-use super::reviews::{asked, settled};
+use super::reviews::{asked, settled, unverified};
 use super::stuck::on;
 use super::{Act, driven, order, tables, worker};
 use crate::common::{NOW, project};
@@ -14,7 +14,8 @@ use crate::limited::limited;
 use crate::mess::messy;
 
 #[test]
-fn a_project_asks_the_human_about_a_finding_after_as_many_reviews_as_its_policy_allows() -> Result<(), Box<dyn Error>> {
+fn a_project_leaves_a_finding_unverified_after_as_many_reviews_as_its_policy_allows_and_asks_nobody()
+-> Result<(), Box<dyn Error>> {
     for most in [1_usize, 3] {
         let setting = project(&format!("policy-reviews-{most}"))?;
         settled(&setting)?;
@@ -30,11 +31,14 @@ fn a_project_asks_the_human_about_a_finding_after_as_many_reviews_as_its_policy_
         let next = worker(&setting, Act::Concludes);
         work(&setting, &order("a"), &next)?;
         assert_eq!(next.role.borrow().as_str(), "work");
-        assert_eq!(
-            asked(&setting)?,
-            [format!(
-                "f-0001 finding stated \"Tables parse\" · from t-0001 · {most} reviews left it open"
-            )]
+        assert_eq!(asked(&setting)?, Vec::<String>::new());
+        let listed = unverified(&setting)?;
+        assert!(listed.iter().all(|(_, asking)| !asking), "{listed:?}");
+        assert!(
+            listed
+                .iter()
+                .any(|(subject, _)| subject == "f-0001 finding stated \"Tables parse\" · from t-0001"),
+            "{listed:?}"
         );
     }
     Ok(())
