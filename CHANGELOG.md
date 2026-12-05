@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.9.2 - 2026-12-05
+
 - A trace pane follows the newest entry until you scroll up yourself, however its rows are trimmed or resized, and follows
   again when you scroll back to the end or press the follow button.
 
