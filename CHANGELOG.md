@@ -4,6 +4,7 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The view is laid out as a cockpit: the scheduler's controls in the top bar, what needs you, the goals and the agents in a rail on the left, the map in the middle, and knowledge, runs, activity, setup and a node's detail as tabs of a side panel that folds away.
 - Needs you scrolls with the rest of the sidebar instead of staying pinned above it.
 - The dock of traces has a Close all button that closes every open trace.
 - Each panel of the sidebar folds and unfolds on a click of its heading, and Hypha remembers which are folded.

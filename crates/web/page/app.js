@@ -18,6 +18,7 @@ import { call, look, Refused } from './api.js';
 import { clearDock, drawDock, listenDock, remembered, sizeDock } from './dock.js';
 import { draw, drawProjects, element, field, linked, live, say, tune } from './draw.js';
 import { drawMap, placed, tidy, unplace } from './map.js';
+import { closeNode, listenFrame, openNode, showForm, sideKept } from './frame.js';
 import { clock, pieces, signature, within } from './model.js';
 import { drawPanels, foldsKept, listenFolds } from './panels.js';
 
@@ -30,7 +31,7 @@ import { drawPanels, foldsKept, listenFolds } from './panels.js';
 
 const POLL_MS = 1000;
 const CURRENT = 'hypha.current';
-const OVERLAYS = ['detail', 'answering', 'roling'];
+const OVERLAYS = ['answering', 'roling'];
 const NO_PROJECT = "No project yet: type a project's folder above and click Open, or Create to start one in it.";
 const QUIT = 'Stop hypha serve? This view closes and no further agent starts; agents that run finish their job.';
 
@@ -59,11 +60,6 @@ function paint(view) {
   drawDock(view, seen);
 }
 
-/** @param {View} view */
-function close(view) {
-  element(view.document, 'detail').hidden = true;
-}
-
 /**
  * @param {View} view
  * @param {string} project
@@ -88,6 +84,7 @@ async function choose(view, project) {
     drag: null,
   });
   clearDock(view);
+  closeNode(view);
   host.localStorage.setItem(CURRENT, project);
   for (const id of OVERLAYS) {
     element(document, id).hidden = true;
@@ -132,6 +129,7 @@ async function enter(view, folder) {
   field(view.document, 'folder').value = '';
   view.state.projects = opened.projects;
   await choose(view, opened.project);
+  showForm(view, false);
 }
 
 /**
@@ -207,7 +205,7 @@ async function show(view, id) {
     const shown = /** @type {Told} */ (await call(view, '/api/show', { folder: view.state.current, id }));
     element(document, 'detail-title').textContent = id;
     element(document, 'detail-text').replaceChildren(...linked(view, pieces(shown.text)));
-    element(document, 'detail').hidden = false;
+    openNode(view);
   } catch (failure) {
     say(view, String(failure), true);
   }
@@ -263,7 +261,7 @@ function listen(view) {
   on('adding', 'submit', (event) => open(view, event));
   on('create', 'click', () => create(view));
   on('stop', 'click', () => stop(view));
-  on('close', 'click', () => close(view));
+  on('close', 'click', () => closeNode(view));
   on('notice', 'click', () => say(view, '', false));
   on('driving', 'submit', (event) => {
     event.preventDefault();
@@ -285,12 +283,13 @@ function listen(view) {
   });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
-      close(view);
+      closeNode(view);
     }
   });
   document.addEventListener('visibilitychange', () => refresh(view));
   listenDock(view);
   listenFolds(view);
+  listenFrame(view);
 }
 
 /**
@@ -306,6 +305,7 @@ async function greet(view, hello) {
     .find((one) => hello.projects.includes(one));
   if (first === undefined) {
     drawProjects(view);
+    showForm(view, true);
     say(view, NO_PROJECT, false);
     return;
   }
@@ -350,6 +350,7 @@ function start(host) {
       filled: false,
       folded: false,
       folds: foldsKept(host.localStorage),
+      side: sideKept(host.localStorage),
       roles: [],
       role: '',
       asking: '',

@@ -48,17 +48,23 @@ projects through `app`.
 ## The page
 
 - `index.html` loads `main.js`, which starts `app.js` on the window; `app.js` holds the state and the actions,
-  `api.js` the calls, `draw.js` the elements, `dock.js` the dock of traces, and `model.js` decides from a snapshot what
+  `api.js` the calls, `draw.js` the elements, `frame.js` the tabs of the side panel, `dock.js` the dock of traces, and `model.js` decides from a snapshot what
   each section shows, without the DOM; `digest.js` turns the lines of a trace into events, also without it.
   `style.css` holds the colors and the basic elements, `shell.css` the layout of the window, `board.css` the map and
   the lists, `dock.css` the dock; `icon.svg` marks the tab.
-- The layout is a shell that never scrolls as a whole: the header, then the map and the knowledge on the left and a
-  column of 380 px on the right, each scrolling on its own with `overscroll-behavior: contain`, then the dock. The
-  panels are folds that a click on the heading folds; the scheduler and the roles start closed once the project has a
-  command.
+- The layout is a cockpit that never scrolls as a whole, with five regions that each scroll on their own with
+  `overscroll-behavior: contain`: the command bar, with the projects (a "+" shows the form to open or create one),
+  the scheduler's state, its agents at once, its runs spent, Start and Pause, the live status and Stop; a rail of 300 px
+  on the left with what needs you, the goals and the agents, each a fold; the map in the middle, with its legend and
+  Tidy on one line over its foot; a side panel of 360 px on the right, with the tabs Knowledge, Runs, Activity and
+  Setup (the scheduler's form and the roles) and, while a node or an id is open, Node, which selects itself and has
+  its close button; and the dock. The side panel folds to a strip with one button; below 1100 px it lies over the
+  map, and below 760 px everything stacks in one column that scrolls. The scheduler and the roles start closed once
+  the project has a command.
 - It polls `/api/look` every second while it is visible, redraws only when the project changed and moves the time bars
   of the runs on each look, counting from the view's clock. It keeps the folders of the projects you opened, and the
-  height of the dock and which panels are folded, in the browser's local storage.
+  height of the dock, which panels are folded, and whether the side panel is folded and which of its tabs is
+  selected, in the browser's local storage.
 - A trace opens with Trace on a run, as a pane of the dock (at least 360 px wide, the panes side by side, scrolling
   sideways). Each pane polls `/api/trace` from its own offset, again at once while more follows, and holds back a last
   line that has no end yet. It shows one line for each event of `digest.js`: a call as its name and its first

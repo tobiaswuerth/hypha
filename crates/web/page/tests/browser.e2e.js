@@ -38,7 +38,7 @@ const HALF = 2;
 const PATIENCE_MS = 15_000;
 const WHOLE_MS = 120_000;
 const FAILED = 400;
-const SIDE_BY_SIDE = { width: 901, height: 720 };
+const COCKPIT = { width: 1280, height: 800 };
 const ONE_LINE = 1.5;
 const LEAST_PANE = 360;
 const NEAR = 24;
@@ -177,6 +177,7 @@ async function first(page, address) {
  */
 async function followed(page, folder) {
   hypha(folder, ['add', 'finding', 'Inserts take most of the time', '--refs', 'bench/import.txt'], 'b');
+  await page.locator('#tab-activity').click();
   const fresh = page.locator('#activity-body li.fresh').first();
   await fresh.waitFor(VISIBLE);
   return (await fresh.textContent()) ?? '';
@@ -266,6 +267,7 @@ async function detailed(page) {
  * @param {string} other
  */
 async function created(page, other) {
+  await page.locator('#plus').click();
   await page.locator('#folder').fill(other);
   await page.locator('#create').click();
   await page.locator('#notice', { hasText: 'created the project in' }).waitFor(VISIBLE);
@@ -295,6 +297,7 @@ async function dragged(page) {
  * @param {string} agent
  */
 async function driven(page, agent) {
+  await page.locator('#tab-setup').click();
   await page.locator('#command').fill(`"${process.execPath}" "${agent}" {file}`);
   await page.locator('#target').fill('Ship the importer');
   await page.locator('#check').fill('the release notes name it');
@@ -304,6 +307,7 @@ async function driven(page, agent) {
   await page.locator('#agents-body .run').waitFor(VISIBLE);
   await page.locator('#agents-body progress').waitFor(VISIBLE);
   const dock = await traced(page);
+  await page.locator('#tab-activity').click();
   await page.locator('#activity-body .id').first().click();
   await page.locator('#detail').waitFor(VISIBLE);
   const laid = await shell(page);
@@ -315,6 +319,7 @@ async function driven(page, agent) {
   await page.locator('#notice', { hasText: ASKED }).waitFor(VISIBLE);
   await page.locator('#agents-body .run').waitFor(HIDDEN);
   await page.locator('#panes .pane.live').waitFor(HIDDEN);
+  await page.locator('#tab-shifts').click();
   return { dock, laid, row: (await page.locator('#runs-body li').first().textContent()) ?? '' };
 }
 
@@ -335,7 +340,7 @@ test('the view follows a project live in a real browser, creates another, drives
   const { child, address, ended } = await serve(place);
   const browser = await launch(CHANNELS, []);
   try {
-    const page = await browser.newPage({ viewport: SIDE_BY_SIDE });
+    const page = await browser.newPage({ viewport: COCKPIT });
     const errors = watched(page);
     const seen = await first(page, address);
     assert.equal(seen.title, `hypha · ${basename(place.folder)}`);

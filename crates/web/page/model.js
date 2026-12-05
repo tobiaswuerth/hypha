@@ -347,7 +347,7 @@ export function driving(snapshot) {
   const { drive } = snapshot;
   const line = `${drive.agents} at once · ${drive.spent} of ${drive.runs} runs spent`;
   const said = drive.said === '' ? '' : `${clock(drive.saidAt)} ${drive.said}`;
-  return { on: drive.on, state: drive.on ? 'on' : 'paused', line, said };
+  return { on: drive.on, state: drive.on ? 'on' : 'paused', line, spent: `${drive.spent} of ${drive.runs}`, said };
 }
 
 /**

@@ -668,7 +668,14 @@ Sets out the mantra for interfaces to large collections: overview first, zoom an
 [doi:10.1109/VL.1996.545307](https://doi.org/10.1109/VL.1996.545307)
 
 **Hypha:** the page is an overview that never scrolls as a whole, with the map, what needs you and one line for each
-agent; a trace opens only when you ask for it, as a pane of the dock, and its long calls and results open on click.
+agent; a trace opens only when you ask for it, as a pane of the dock, and its long calls and results open on click; a
+node opens on demand as a tab of the side panel.
+
+### Enhancing situation awareness in multi-robot supervision: the role of adaptive interfaces for multiple displays (Park et al., 2026)
+
+Operators supervising robots across 3 to 9 displays kept their situation awareness only up to five, and lost it beyond; an interface that brought unattended but relevant robots forward restored it. [doi:10.1080/10447318.2026.2706905](https://doi.org/10.1080/10447318.2026.2706905)
+
+**Hypha:** the view keeps five regions in sight, the command bar, what needs you with the goals and agents, the map, one side panel and the dock, and puts knowledge, runs, activity, setup and a node's detail in tabs of that panel.
 
 ### The importance of percent-done progress indicators for computer-human interfaces (Myers, 1985)
 

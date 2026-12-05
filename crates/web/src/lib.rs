@@ -7,8 +7,8 @@ mod serve;
 pub use http::{Asked, GUARDS, HEAD_END, JSON, MOST_BYTES, Reply, parse};
 pub use json::{arguments, pictured, role, traced};
 pub use page::{
-    ACTS, API, APP, BOARD, DIGEST, DOCK, DOCK_STYLE, DRAW, GRAPH, ICON, INDEX, MAIN, MAP, MODEL, PANELS, SCRIPTS,
-    SHELL, STYLE,
+    ACTS, API, APP, BOARD, DIGEST, DOCK, DOCK_STYLE, DRAW, FRAME, GRAPH, ICON, INDEX, MAIN, MAP, MODEL, PANELS,
+    SCRIPTS, SHELL, STYLE,
 };
 pub use routes::{
     CALLS, CSS, DO, Door, FORGET, HELLO, HTML, LOOK, LOOPBACK, OPEN, PAGES, QUIT, ROLE, ROLES, SCRIPT, SHOW, SVG,
