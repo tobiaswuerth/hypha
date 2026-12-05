@@ -52,6 +52,25 @@ fn every_profile_has_a_name_of_its_own_and_says_how_to_work_and_to_end() {
 }
 
 #[test]
+fn a_planner_parks_an_idea_that_serves_no_goal_now_and_takes_up_a_later_item_when_nothing_is_ready() {
+    let rules = PLAN.rules.join("\n");
+    assert!(
+        rules.contains(
+            "Park an idea that does not serve a goal now: add it as a task, then hypha update <id> --status later."
+        ),
+        "{rules}"
+    );
+    assert!(
+        rules.contains(
+            "When nothing is ready and no goal needs planning, take up the LATER item that serves an open goal best \
+             with hypha update <id> --status open."
+        ),
+        "{rules}"
+    );
+    assert!(PLAN.actions.contains(&"update"));
+}
+
+#[test]
 fn only_the_work_profile_concludes() {
     for profile in PROFILES {
         assert_eq!(

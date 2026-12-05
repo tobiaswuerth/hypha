@@ -32,6 +32,12 @@ pub struct Waiting {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Later {
+    pub item: Node,
+    pub serves: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Agenda {
     pub goals: Vec<Progress>,
     pub closed: usize,
@@ -43,6 +49,7 @@ pub struct Agenda {
     pub blocked: Vec<Blocked>,
     pub claims: Vec<Node>,
     pub unfinished: Vec<Left>,
+    pub later: Vec<Later>,
     pub proofs: Vec<Proof>,
     pub ready: usize,
     pub minutes: u32,
@@ -63,6 +70,13 @@ pub fn how(minutes: u32) -> String {
 
 #[must_use]
 pub fn agenda(agenda: &Agenda) -> String {
+    if agenda.goals.is_empty() && !agenda.later.is_empty() {
+        let head = format!(
+            "nothing ready: no goal is open; take a later one up with hypha update <id> --status open, or {NEW_GOAL} \
+             sets the next\n"
+        );
+        return head + &parking(&agenda.later);
+    }
     if agenda.goals.is_empty() && agenda.closed == 0 {
         return format!("nothing ready, and no goal yet: {NEW_GOAL}\n");
     }
@@ -186,14 +200,9 @@ fn plan(agenda: &Agenda) -> String {
     ];
     let mut text = String::new();
     for (label, entries, call) in lists {
-        if entries.is_empty() {
-            continue;
-        }
-        let hidden = entries.len().saturating_sub(MOST_PLANNED);
-        let mut lines: Vec<String> = entries.into_iter().take(MOST_PLANNED).flatten().collect();
-        lines.extend((hidden > 0).then(|| more(hidden, call)));
-        text.push_str(&section(label, &lines));
+        text.push_str(&listed(label, entries, call));
     }
+    text.push_str(&parking(&agenda.later));
     let parent = agenda
         .goals
         .first()
@@ -203,6 +212,31 @@ fn plan(agenda: &Agenda) -> String {
          --criterion \"<how to tell>\""
     );
     text + &section("ADD", &[add]) + &section("HOW", &[how(agenda.minutes)])
+}
+
+fn listed(label: &str, entries: Vec<Vec<String>>, call: &str) -> String {
+    if entries.is_empty() {
+        return String::new();
+    }
+    let hidden = entries.len().saturating_sub(MOST_PLANNED);
+    let mut lines: Vec<String> = entries.into_iter().take(MOST_PLANNED).flatten().collect();
+    lines.extend((hidden > 0).then(|| more(hidden, call)));
+    section(label, &lines)
+}
+
+fn parking(waiting: &[Later]) -> String {
+    let entries = waiting.iter().map(|each| vec![parked(each)]).collect();
+    listed("LATER", entries, "hypha find --status later")
+}
+
+fn parked(parked: &Later) -> String {
+    let item = &parked.item;
+    let mut parts = vec![titled(item)];
+    if !parked.serves.is_empty() {
+        parts.push(format!("serves {}", parked.serves.join(", ")));
+    }
+    parts.push(format!("hypha update {} --status open", item.id));
+    parts.join(DOT)
 }
 
 fn left(left: &Left) -> String {

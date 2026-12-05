@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { all, click, like, mouse, needed, opened, settle, text } from './fake.js';
+
+/** @typedef {import('../types.js').TaskState} TaskState */
+
+const SHOW = {
+  '/api/show': (/** @type {Record<string, unknown>} */ body) => ({ body: { text: `${String(body['id'])} shown` } }),
+};
+
+/**
+ * @param {string} name
+ * @param {Partial<TaskState>} more
+ * @returns {TaskState}
+ */
+function state(name, more = {}) {
+  return { name, ids: [], by: '', count: 0, ...more };
+}
+
+/** @param {string} key */
+function spot(key) {
+  return `#map-body .spot[data-key="${key}"]`;
+}
+
+/**
+ * @param {import('happy-dom').Window} window
+ * @param {string} key
+ */
+async function pressed(window, key) {
+  await mouse(window, spot(key), 'mousedown', { clientX: 100, clientY: 100 });
+  await mouse(window, '#map-body svg', 'mouseup');
+}
+
+test('a task that waits says on the map and in its detail what it waits on, and the id leads on', async () => {
+  const page = await opened(SHOW);
+  assert.equal(text(page.window, `${spot('t-z88t')} text.state`), 'waits on t-wy7d');
+  await pressed(page.window, 't-z88t');
+  assert.equal(text(page.window, '#detail-text .state'), 'waits on t-wy7d');
+  assert.equal(needed(page.window, '#detail-text .state').getAttribute('class'), 'state blocked');
+  assert.deepEqual(all(page.window, '#detail-text .state .id'), ['t-wy7d']);
+  assert.equal(text(page.window, '#detail-text'), 'waits on t-wy7d\nt-z88t shown');
+  await click(page.window, '#detail-text .state .id');
+  assert.equal(text(page.window, '#detail-title'), 't-wy7d');
+  assert.equal(text(page.window, '#detail-text .state'), 'running: a');
+  assert.deepEqual(all(page.window, '#detail-text .state .id'), []);
+});
+
+test('each state of a task has its label and its colour on the map, and the long ones are cut to one id', async () => {
+  /** @type {[TaskState, string, string][]} */
+  const cases = [
+    [state('planning'), 'waits for planning', 'blocked'],
+    [state('stuck', { ids: ['q-9k2m'] }), 'stuck on question q-9k2m', 'blocked'],
+    [state('waits', { ids: ['t-1a2b', 'g-3c4d', 'q-5e6f'] }), 'waits on t-1a2b +2', 'blocked'],
+    [state('moot'), 'moot: its goals are over', 'settled'],
+    [state('later'), 'later', 'later'],
+    [state('review', { count: 2 }), 'in review: 2 findings', 'settled'],
+    [state('ready'), 'ready', 'ready'],
+  ];
+  const shown = cases.map(async ([named, label, colour]) => {
+    const seen = like({});
+    seen.states['t-z88t'] = named;
+    const page = await opened({ ...SHOW, '/api/look': () => ({ body: seen }) });
+    return [
+      text(page.window, `${spot('t-z88t')} text.state`),
+      needed(page.window, spot('t-z88t')).classList.contains(colour),
+      label,
+    ];
+  });
+  const found = await Promise.all(shown);
+  assert.deepEqual(
+    found.map(([said, coloured, label]) => [said === label, coloured]),
+    cases.map(() => [true, true]),
+  );
+});
+
+test('the detail of a task that is stuck names the question, as a link, and a hint carries the whole state', async () => {
+  const seen = like({});
+  seen.states['t-z88t'] = state('stuck', { ids: ['q-z88t'] });
+  const page = await opened({ ...SHOW, '/api/look': () => ({ body: seen }) });
+  await pressed(page.window, 't-z88t');
+  assert.deepEqual(all(page.window, '#detail-text .state .id'), ['q-z88t']);
+  assert.equal(text(page.window, '#detail-text .state'), 'stuck on question q-z88t');
+  assert.ok(text(page.window, `${spot('t-z88t')} title`).includes('stuck on question q-z88t'));
+});
+
+test('a node that is no task shows no state, and nor does a stale button of a project that was left', async () => {
+  const page = await opened({ ...SHOW, '/api/forget': () => ({ body: { projects: [] } }) });
+  await click(page.window, '#needs-body .id');
+  assert.equal(text(page.window, '#detail-text'), 'q-z88t shown');
+  const stale = needed(page.window, '#activity-body .id');
+  await click(page.window, '#projects .project button:last-child');
+  stale.dispatchEvent(new page.window.MouseEvent('click', { bubbles: true }));
+  await settle();
+  assert.equal(text(page.window, '#detail-text'), `${stale.textContent} shown`);
+  assert.deepEqual(page.sent('/api/show').at(-1), { folder: null, id: stale.textContent });
+});

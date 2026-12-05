@@ -4,8 +4,8 @@ use hypha_domain::render::orient::Progress;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Change, Checkpoint, Claim, Node, Operation};
 use hypha_domain::work::{
-    Ending, UNNAMED_CLAIM, chosen, claimable, complete, ending, grounded, hold, noted, resumable, stalled, unnamed,
-    unplanned, whole,
+    Ending, UNNAMED_CLAIM, chosen, claimable, complete, ending, grounded, hold, noted, resumable, unnamed, unplanned,
+    whole,
 };
 
 fn task(id: &str, status: Status) -> Node {
@@ -79,6 +79,13 @@ fn only_an_unsettled_task_whose_blockers_are_settled_is_claimed() {
         Some((
             Code::Refused,
             "t-1 is done already: hypha update t-1 --status open opens it again".to_owned()
+        ))
+    );
+    assert_eq!(
+        said(claimable(&task("t-1", Status::Later), &[])),
+        Some((
+            Code::Refused,
+            "t-1 is later: hypha update t-1 --status open takes it up again".to_owned()
         ))
     );
     let blockers = [task("t-2", Status::Open), task("t-3", Status::Done)];
@@ -250,6 +257,14 @@ fn a_goal_needs_planning_while_none_of_its_tasks_is_open() {
         task("t-1", Status::Done),
         task("t-2", Status::Claimed)
     ])));
+    assert!(unplanned(&progress(vec![
+        task("t-1", Status::Done),
+        task("t-2", Status::Later)
+    ])));
+    assert!(!unplanned(&progress(vec![
+        task("t-2", Status::Later),
+        task("t-3", Status::Open)
+    ])));
 }
 
 #[test]
@@ -268,16 +283,8 @@ fn a_goal_is_complete_when_it_has_tasks_and_all_are_settled() {
         task("t-1", Status::Done),
         task("t-2", Status::Open)
     ])));
-}
-
-#[test]
-fn a_goal_has_stalled_when_it_has_tasks_and_none_is_open() {
-    let goal = Node::new("g-1", Kind::Goal, "Tables load");
-    let progress = |tasks: Vec<Node>| Progress {
-        goal: goal.clone(),
-        tasks,
-    };
-    assert!(!stalled(&progress(Vec::new())));
-    assert!(stalled(&progress(vec![task("t-1", Status::Done)])));
-    assert!(!stalled(&progress(vec![task("t-1", Status::Open)])));
+    assert!(!complete(&progress(vec![
+        task("t-1", Status::Done),
+        task("t-2", Status::Later)
+    ])));
 }

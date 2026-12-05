@@ -4,6 +4,19 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-05
+
+- Every task has one named state, computed once and shown in the view: ready, running (held by an agent or a live
+  run), waits on the nodes it waits for, waits for planning (a run left it unfinished), stuck on a question to you (once Needs you lists it: while a project is driven, after the decide runs left it open), moot
+  (its goals ended), later, in review (done, with findings not verified yet) and done or dropped. A task on the map
+  shows it under its id, in the node's tab it leads with it, and the ids in it open those nodes, so a blocked task says
+  what it waits on. Hypha decides which tasks are ready from the same state, and a conclusion lists as ready only the
+  tasks that are.
+- A task or goal can wait as `later`: `hypha update <id> --status later` parks it, and `--status open` takes it up
+  again. A later task is not ready and no worker is started for it, the tasks of a later goal are not ready, and a
+  goal whose tasks are all settled or later is planned again. A planner sees what waits under `LATER`, with the goals
+  each task serves, and takes up the one that serves an open goal best when nothing is ready.
+
 ## 0.5.0 - 2026-12-05
 
 - A decide run answers the questions to you itself while a project is on. It lays out at least three options with

@@ -22,7 +22,7 @@ import {
 } from './acts.js';
 import { call, look, Refused } from './api.js';
 import { clearDock, drawDock, listenDock, remembered, sizeDock } from './dock.js';
-import { draw, drawProjects, element, field, linked, live, say, tune } from './draw.js';
+import { draw, drawProjects, element, field, linked, live, say, stated, tune } from './draw.js';
 import { closeNode, listenFrame, openNode, showForm, sideKept } from './frame.js';
 import { drawMap, placed, tidy, unplace } from './map.js';
 import { clock, pieces, signature, within } from './model.js';
@@ -211,7 +211,7 @@ async function show(view, id) {
   try {
     const shown = /** @type {Told} */ (await call(view, '/api/show', { folder: view.state.current, id }));
     element(document, 'detail-title').textContent = id;
-    element(document, 'detail-text').replaceChildren(...linked(view, pieces(shown.text)));
+    element(document, 'detail-text').replaceChildren(...stated(view, id), ...linked(view, pieces(shown.text)));
     openNode(view);
   } catch (failure) {
     say(view, String(failure), true);

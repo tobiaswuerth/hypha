@@ -52,9 +52,14 @@ test('the map draws the start, the tasks, the target and what the tasks left, ea
   assert.equal(needed(page.window, '#map-body path.wire.blocked').getAttribute('d'), 'M90 154 L137.5 206 L185 258');
   assert.equal(
     text(page.window, `${TASK} title`),
-    't-wy7d · claimed\nProfile the importer\na, 1 h left · import\ndone when: the import benchmark passes',
+    't-wy7d · claimed\nProfile the importer\nrunning: a\na, 1 h left · import\ndone when: the import benchmark passes',
   );
-  assert.deepEqual(all(page.window, `${TASK} text`), ['t-wy7d', 'Profile the importer']);
+  assert.deepEqual(all(page.window, `${TASK} text`), ['t-wy7d', 'running: a', 'Profile the importer']);
+  assert.deepEqual(all(page.window, '#map-body .spot.task text.state'), [
+    'running: a',
+    'in review: 1 finding',
+    'waits on t-wy7d',
+  ]);
   assert.equal(all(page.window, `${TASK} rect`).length, 1);
   assert.equal(needed(page.window, '#map-body .spot.target circle').getAttribute('r'), '30');
 });
@@ -63,7 +68,7 @@ test('a click on a node shows it, also on the start, which is its goal', async (
   const page = await mapped();
   await mouse(page.window, TASK, 'mousedown', { clientX: 100, clientY: 100 });
   await mouse(page.window, '#map-body svg', 'mouseup');
-  assert.equal(text(page.window, '#detail-text'), 't-wy7d shown');
+  assert.equal(text(page.window, '#detail-text'), 'running: a\nt-wy7d shown');
   await mouse(page.window, '#map-body .spot.start', 'mousedown');
   await mouse(page.window, '#map-body svg', 'mouseleave');
   assert.equal(text(page.window, '#detail-text'), 'g-z88t shown');

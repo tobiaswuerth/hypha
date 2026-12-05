@@ -331,6 +331,12 @@ h3 {
 .blocked {
   color: var(--blocked);
 }
+.later {
+  color: var(--muted);
+}
+.state {
+  font-weight: 600;
+}
 .settled {
   color: var(--settled);
 }

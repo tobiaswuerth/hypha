@@ -3,8 +3,9 @@ use hypha_domain::answers::{Code, Failure};
 use hypha_domain::audit::Concern;
 use hypha_domain::decisions::Deciding;
 use hypha_domain::render::agenda::Blocked;
+use hypha_domain::states::TaskState;
 use hypha_domain::values::{Agent, Change, Checkpoint, Claim, Job, Lease, Link, Node};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 #[must_use]
 pub fn pictured(snapshot: &Snapshot) -> Value {
@@ -19,6 +20,7 @@ pub fn pictured(snapshot: &Snapshot) -> Value {
         "checkpoints": snapshot.checkpoints.iter().map(checkpoint).collect::<Vec<Value>>(),
         "changes": snapshot.changes.iter().map(change).collect::<Vec<Value>>(),
         "ready": snapshot.ready,
+        "states": snapshot.states.iter().map(|(id, each)| (id.clone(), state(each))).collect::<Map<String, Value>>(),
         "blocked": snapshot.blocked.iter().map(blocked).collect::<Vec<Value>>(),
         "concerns": snapshot.concerns.iter().map(concern).collect::<Vec<Value>>(),
         "planner": snapshot.planner.as_ref().map(lease),
@@ -100,6 +102,22 @@ fn change(change: &Change) -> Value {
         "operation": change.operation.name(),
         "detail": change.detail,
     })
+}
+
+fn state(state: &TaskState) -> Value {
+    let (ids, by, count) = match state {
+        TaskState::Waits(ids) => (ids.clone(), "", 0),
+        TaskState::Stuck(question) => (vec![question.clone()], "", 0),
+        TaskState::Running(runner) => (Vec::new(), runner.as_str(), 0),
+        TaskState::Review(findings) => (Vec::new(), "", *findings),
+        TaskState::Ready
+        | TaskState::Planning
+        | TaskState::Moot
+        | TaskState::Later
+        | TaskState::Done
+        | TaskState::Dropped => (Vec::new(), "", 0),
+    };
+    json!({ "name": state.name(), "ids": ids, "by": by, "count": count })
 }
 
 fn blocked(blocked: &Blocked) -> Value {

@@ -26,7 +26,9 @@ projects through `app`.
   - `/api/hello`: the folder `hypha serve` started in, the version and the listed projects.
   - `/api/look` with `folder`: the project in or above that folder as JSON (`pictured`, keys in camelCase): its
     nodes (with body, criterion and refs), links, agents, the last checkpoint of each claimed task, the newest changes
-    first, the ready tasks best first, the blocked tasks with their blockers, what needs the human, who plans, the
+    first, the ready tasks best first, the state of each task (`states`: its `name` (`ready`, `running`, `waits`, `planning`,
+    `stuck`, `moot`, `later`, `review`, `done` or `dropped`) with the `ids` it waits on or is stuck on, who it runs
+    `by` and the `count` of findings in review), the blocked tasks with their blockers, what needs the human, who plans, the
     live runs (each with the minutes of its role), the recent jobs, `deciding` (for each open question to the human or
     to all: `question`, the decide `runs` that took it up, the `most` it gets and whether the human left it to them as
     `yours`; the nodes carry their `tags`) and the drive (whether agents are started, how many, with which command, what the
@@ -74,7 +76,9 @@ projects through `app`.
   that blocks it, the tasks of a row side by side and ordered by the mean place of the tasks that block them. A step
   with more tasks than fit across the map body wraps into rows, each further row staggered by half a column, and the
   notes of a task hang below it. The least frame of the map is the size of its body, so a small plan is drawn at full
-  size and a large one scales down; Tidy clears the places kept for the nodes so that this layout applies again.
+  size and a large one scales down; Tidy clears the places kept for the nodes so that this layout applies again. Each
+  task shows its state under its id as a short label (`waits on t-1a2b`, `waits for planning`, `in review: 2
+  findings`), in the colour of its state, and the Node tab opens with the same label, whose ids lead on to those nodes.
 - It polls `/api/look` every second while it is visible, redraws only when the project changed and moves the time bars
   of the runs on each look, counting from the view's clock. It keeps the folders of the projects you opened, and the
   height of the dock, which panels are folded, and whether the side panel is folded and which of its tabs is

@@ -14,6 +14,13 @@ pub fn addressed(node: &Node) -> bool {
 }
 
 #[must_use]
+pub fn reaches(question: &Node, counted: Option<&Deciding>, driven: bool) -> bool {
+    let theirs = question.recipient == HUMAN || (driven && question.recipient == EVERYONE);
+    let decided = counted.is_none_or(|count| !driven || count.runs >= count.most);
+    question.kind == Kind::Question && question.status == Status::Open && theirs && decided
+}
+
+#[must_use]
 pub fn yours(question: &Node) -> bool {
     question.tags.iter().any(|tag| tag == YOURS)
 }

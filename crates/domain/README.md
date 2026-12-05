@@ -15,7 +15,8 @@ store's health, and how answers and failures read.
 
 - `kinds`: the eight kinds with name, plural, id prefix, statuses (the first is initial) and whether they block;
   `kind_of` reads one from its name.
-- `statuses`: the sixteen statuses; `settled` (no longer blocks), `current` (still holds); `status_of` reads a status
+- `statuses`: the seventeen statuses; `later` parks a goal or task (neither ready nor settled: `update --status later`
+  and back to `open`); `settled` (no longer blocks), `current` (still holds); `status_of` reads a status
   a kind has, `status_among` one of a kind or of all; `TRANSITIONS`, the manual changes `update` may make;
   `transition` refuses the rest and names the verb that does it (`next`, `conclude`, a `supersedes` link, or a new
   node for one no longer current), and tells freeing a claimed task apart; `moved` writes a change of status as
@@ -43,7 +44,7 @@ store's health, and how answers and failures read.
   distinct, drops those that no longer hold (`WITHDRAWN`) and those it is told to skip, and keeps at most
   `MOST_SIMILAR` (3); a summary is never similar, since it replaces the one of its area.
 - `work`: rules 2 and 4 for the work verbs. `unnamed` refuses an unnamed command-line claim (`UNNAMED_CLAIM`);
-  `claimable` refuses a non-task, a settled task and one with unsettled blockers, naming them; `chosen` takes the one
+  `claimable` refuses a non-task, a settled task, a later one and one with unsettled blockers, naming them; `chosen` takes the one
   claim when no task is named; `hold` lets the owner write in its own session, or another of its processes with the
   claim's fence, and refuses everyone else; `elsewhere` tells a claim of another served session; `lost` tells an
   agent whose claim another took over or freed since its last claim, which keeps its notes as a late checkpoint,
@@ -54,7 +55,7 @@ store's health, and how answers and failures read.
   added, since the claim) and `whole` (no open parts left, for done or dropped) check a conclusion; `finding_title`
   and `no_result_title` hold `--finding` and `--nothing` to one title and say how to fit them; `last_checkpoint` (the
   newest that is not late) and `claimed_since` (the seq of the last claim); `complete` tells a goal whose tasks are
-  all settled, `unplanned` one with no open task, and `stalled` one with tasks of which none is open.
+  all settled, and `unplanned` one with no open task (a later task is not open).
 - `obstacles`: what a task waits on when it cannot go on. `blockable` lets only a hand-back name what blocks it,
   `obstacle` makes the goal for it from `conclude --blocked` (one line, its criterion the same, its body naming the
   task), `clearing` the goal that clears the way for a task without a result after every second run (its body what
@@ -89,9 +90,17 @@ store's health, and how answers and failures read.
   `MOST_ID_ATTEMPTS` (8); `nickname` makes `<adjective>-<noun>-<4 characters>`.
 - `ago`: `span` (`under 1 min`, `4 min`, `3 h`, `2 d`), `since` (`just now`, `4 min ago`), `lease`
   (`12 min left`, `expired 5 min ago`), all clamped at zero.
-- `ranking`: `ready` (an open task, or a claim of another whose lease and `GRACE_SECONDS` (300) ran out, with every
-  blocker settled); `rank` (open before lapsed claims, priority, tasks unblocked, other agents in the area, age in
-  hours, creation); `reasons` (`p1 · unblocks 3 · b in area · 2 h old`); `live` and `stale` claims.
+- `states`: the one state of a task, from values: `state` takes the task and its `Facts` (the blockers and open parts
+  it holds on, the work run that holds it, whether its goals ended or are later, whether a run left it unfinished,
+  how many of its findings still wait for review) and answers one `TaskState` with its reason. Done is `Review(n)` while
+  `n` findings of it wait for review, else `Done`; dropped is `Dropped`; later is `Later`. Of an open or claimed task
+  the first that holds wins: a live claim or a work run (`Running(who)`), a later goal (`Later`), goals that ended
+  (`Moot`), an unsettled blocker that is a question that reaches the human (`decisions::reaches`: to the human, or to all while driven, and while driven only after the decide runs left it open, as Needs you has it; `Stuck(question)`), unsettled blockers and
+  parts (`Waits(ids)`), a run that left it unfinished (`Planning`), else `Ready`; a lapsed claim leaves it ready.
+  `TaskState::name` is what the view reads.
+- `ranking`: `rank` (open before lapsed claims, priority, tasks unblocked, other agents in the area, age in
+  hours, creation); `reasons` (`p1 · unblocks 3 · b in area · 2 h old`); `live` and `stale` claims, `GRACE_SECONDS`
+  (300).
 - `worktrees`: `main_checkout` reads a worktree's `.git` file and returns the main checkout's folder.
 - `templates`: the file of command templates the user edits. `templates` reads `[name]` lines with the lines under
   each, joined with spaces, as the command; empty lines and lines that start with `#` are ignored. It refuses a command
@@ -140,7 +149,9 @@ store's health, and how answers and failures read.
   `ready` tasks wait: how to add a goal, every goal met, goals to check, live claims others hold that tasks wait on,
   who plans, and for the planner its goals with what is known of each (`MOST_KNOWN_CHARS` (600)), the tasks runs left
   unfinished (`Left`, with what the last checkpoint says remains, `MOST_LEFT_CHARS` (200)), open questions, untested
-  hypotheses, blocked tasks, live claims, how to add a task (`MOST_PLANNED` (5) each) and `how`: each task as much
+  hypotheses, blocked tasks, live claims, the later tasks and goals (`Later`, under `LATER`, with the goals a task
+  serves and `hypha update <id> --status open` to take one up again; with no goal open they are all it lists), how to
+  add a task (`MOST_PLANNED` (5) each) and `how`: each task as much
   as a worker carries through in the minutes of a run, work that builds on itself in one task, at most `PLAN.tasks`
   at a time, unfinished tasks split into parts; `resting` says what starts the next planning round while it idles.
   A goal with a check shows it under the goal: not run yet, started with no outcome yet, passed, or failed with what
@@ -202,14 +213,15 @@ store's health, and how answers and failures read.
   `created_seq` above the run's `ended_seq`), and no plan or rethink round that started after it (a number above the
   run's `ended_n`) has ended with a plan or none (`saw`): such a task goes to the planner, not to a worker, and once a
   round has left it whole, to a worker again. The order of events decides, never the clock, so events in one second
-  are told apart. `in_run` is true while a work job on the task has not ended and
-  its agent's run is among the live ones: the task waits for that run to settle. `reviews` counts the review runs of
+  are told apart. `run_of` names the agent of a work job on the task that has not ended
+  while its run is among the live ones: the task waits for that run to settle. `reviews` counts the review runs of
   a task that were given a finding (started at or after the change that made it: `started_seq` against
   `created_seq`) and are no longer running, and `awaits_review` is true while no review of the task runs and fewer
   than `MOST_REVIEWS` (2) have: reviewers check a finding until it is settled or two of them left it open.
 - `tidy`: what the `TIDY` role is for. `duplicates` groups the current findings of one area that are similar into sets,
   from the pairs the check for similar nodes found (a chain of pairs makes one set); `moot` lists the open tasks that
-  are part of a goal that is met or dropped and of no open goal (such a task is no ready task either); `audit::contradictions` finds the nodes that current
+  are part of a goal that is met or dropped and of no open or later goal, and `parked` those part of a later goal and
+  of no open one (such tasks are no ready tasks either); `audit::contradictions` finds the nodes that current
   nodes both support and oppose (the audit's own rule), and `mess` joins the three, keeping the current ones. `Mess::items`
   counts each set, each moot task and each contradicted node once, and `messy` is true from `TIDY_AT` (5) items on.
   `changed` is true until a tidy run has ended, and again once the graph changed (a newer change than its `ended_seq`),

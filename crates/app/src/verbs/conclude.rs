@@ -2,9 +2,9 @@ use hypha_domain::answers::Failure;
 use hypha_domain::fields::refs;
 use hypha_domain::kinds::Kind;
 use hypha_domain::obstacles::{blockable, obstacle};
-use hypha_domain::ranking::ready;
 use hypha_domain::relations::{Item, Relation};
 use hypha_domain::render::work::{Conclusion, conclusion};
+use hypha_domain::states::TaskState;
 use hypha_domain::statuses::{Status, moved};
 use hypha_domain::values::{Node, Operation};
 use hypha_domain::work::{
@@ -17,7 +17,7 @@ use crate::graph::{create, derived, inward, known, log, outward};
 use crate::links::connect;
 use crate::obstacles::obstruct;
 use crate::plan::progress;
-use crate::ready::holders_of;
+use crate::states::states;
 use crate::table::{Context, Opening, Parameter, Tail, Verb};
 use crate::work::{DECISIONS, DONE, FENCE, REMAINING, TASK, UNCERTAIN, held, note, salvage, task_of};
 
@@ -171,8 +171,9 @@ fn effects(ledger: &Ledger<'_>, call: &Call, answer: &mut Conclusion) -> Result<
             .into_iter()
             .filter(|whole| whole.kind == Kind::Task),
     );
+    let states = states(ledger, call.now)?;
     for target in held {
-        if ready(&target, &holders_of(ledger, &target.id)?, &call.actor, call.now) {
+        if states.get(&target.id) == Some(&TaskState::Ready) {
             answer.ready.push(target);
         }
     }

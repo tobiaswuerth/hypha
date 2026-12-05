@@ -3,7 +3,7 @@ use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{PLAN, Turn};
 use hypha_domain::proofs::Proof;
 use hypha_domain::render::agenda::{
-    Agenda, Blocked, Left, MOST_PLANNED, NEW_GOAL, Waiting, agenda, holder, how, resting, waits,
+    Agenda, Blocked, Later, Left, MOST_PLANNED, NEW_GOAL, Waiting, agenda, holder, how, resting, waits,
 };
 use hypha_domain::render::orient::Progress;
 use hypha_domain::statuses::Status;
@@ -61,6 +61,7 @@ fn empty(turn: Turn, claim: bool) -> Agenda {
         blocked: Vec::new(),
         claims: Vec::new(),
         unfinished: Vec::new(),
+        later: Vec::new(),
         proofs: Vec::new(),
         ready: 0,
         minutes: 5,
@@ -311,6 +312,51 @@ fn the_planner_reads_what_is_known_of_each_goal_and_what_unfinished_tasks_left()
          before it concluded: a ran out of its 5 min\n            t-2 \"Parse\"\n"
     );
     assert!(text.contains(&expected), "{text}");
+}
+
+#[test]
+fn the_planner_gets_the_later_tasks_and_goals_with_the_goals_they_serve_and_how_to_take_one_up() {
+    let view = Agenda {
+        later: (0..=MOST_PLANNED)
+            .map(|place| Later {
+                item: task(&format!("t-{place}"), Status::Later),
+                serves: vec!["g-1".to_owned(), "g-2".to_owned()],
+            })
+            .chain([Later {
+                item: Node {
+                    status: Status::Later,
+                    ..Node::new("g-9", Kind::Goal, "Tables export")
+                },
+                serves: Vec::new(),
+            }])
+            .collect(),
+        ..empty(Turn::Plan(lease("a")), true)
+    };
+    let text = agenda(&view);
+    let expected = "LATER      t-0 \"Parse\" · serves g-1, g-2 · hypha update t-0 --status open\n           t-1 \"Parse\" · serves \
+                    g-1, g-2 · hypha update t-1 --status open\n";
+    assert!(text.contains(expected), "{text}");
+    assert!(
+        text.contains("\n           2 more: hypha find --status later\n"),
+        "{text}"
+    );
+    assert!(!text.contains("t-5 \"Parse\""), "{text}");
+    let only = Agenda {
+        later: vec![Later {
+            item: Node {
+                status: Status::Later,
+                ..Node::new("g-9", Kind::Goal, "Tables export")
+            },
+            serves: Vec::new(),
+        }],
+        ..empty(Turn::Plan(lease("a")), true)
+    };
+    let text = agenda(&only);
+    assert!(
+        text.contains("LATER      g-9 \"Tables export\" · hypha update g-9 --status open\n"),
+        "{text}"
+    );
+    assert!(!agenda(&empty(Turn::Plan(lease("a")), true)).contains("LATER"));
 }
 
 #[test]

@@ -1,6 +1,6 @@
 use hypha_domain::jobs::{
     FRUITLESS, MOST_ATTEMPTS, MOST_ENDING_CHARS, MOST_REVIEWS, YIELDS, Yield, asks, awaits_review, ending, fruitless,
-    in_run, judges, of_decision, of_plan, of_review, of_task, of_tidy, reviews, told, unfinished,
+    judges, of_decision, of_plan, of_review, of_task, of_tidy, reviews, run_of, told, unfinished,
 };
 use hypha_domain::kinds::Kind;
 use hypha_domain::render::jobs::{MOST_LEFT_CHARS, stuck, stuck_title, waits};
@@ -205,20 +205,20 @@ fn a_task_stays_with_its_work_run_until_the_run_has_ended_or_lapsed() {
         ..job("t-0001", Yield::Nothing)
     };
     let live = ["a".to_owned()];
-    assert!(in_run("t-0001", std::slice::from_ref(&open), &live));
-    assert!(!in_run("t-0001", std::slice::from_ref(&open), &[]));
-    assert!(!in_run("t-0002", std::slice::from_ref(&open), &live));
-    assert!(!in_run("t-0001", &[job("t-0001", Yield::Returned)], &live));
+    assert_eq!(run_of("t-0001", std::slice::from_ref(&open), &live), Some("a"));
+    assert_eq!(run_of("t-0001", std::slice::from_ref(&open), &[]), None);
+    assert_eq!(run_of("t-0002", std::slice::from_ref(&open), &live), None);
+    assert_eq!(run_of("t-0001", &[job("t-0001", Yield::Returned)], &live), None);
     let reviewing = Job {
         profile: "review".to_owned(),
         ..open.clone()
     };
-    assert!(!in_run("t-0001", &[reviewing], &live));
+    assert_eq!(run_of("t-0001", &[reviewing], &live), None);
     let elsewhere = Job {
         name: "b".to_owned(),
         ..open
     };
-    assert!(!in_run("t-0001", &[elsewhere], &live));
+    assert_eq!(run_of("t-0001", &[elsewhere], &live), None);
 }
 
 #[test]

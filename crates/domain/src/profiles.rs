@@ -75,6 +75,9 @@ pub const PLAN: Profile = Profile {
         "Read before you plan: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
          project knows.",
         "Claim no task: Hypha hands the tasks to workers.",
+        "Park an idea that does not serve a goal now: add it as a task, then hypha update <id> --status later. When \
+         nothing is ready and no goal needs planning, take up the LATER item that serves an open goal best with hypha \
+         update <id> --status open.",
     ],
     endings: &[
         "planned: stop once the steps are added",

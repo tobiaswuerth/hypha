@@ -3,7 +3,7 @@ use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{PLAN, Turn, fresh, turn};
 use hypha_domain::proofs::failed_since;
 use hypha_domain::relations::Relation;
-use hypha_domain::render::agenda::{Agenda, Left, Waiting, agenda};
+use hypha_domain::render::agenda::{Agenda, Later, Left, Waiting, agenda};
 use hypha_domain::render::orient::Progress;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Lease, Node};
@@ -71,6 +71,7 @@ pub fn plan(ledger: &mut Ledger<'_>, call: &Call, asked: &Wanted) -> Result<Stri
         blocked: blocked(ledger)?,
         claims: ledger.live_claims(call.now)?,
         unfinished: unfinished(ledger)?,
+        later: later(ledger)?,
         proofs: ledger.proofs()?,
         ready,
         minutes,
@@ -89,6 +90,25 @@ fn unfinished(ledger: &Ledger<'_>) -> Result<Vec<Left>, Failure> {
         }
     }
     Ok(left)
+}
+
+fn later(ledger: &Ledger<'_>) -> Result<Vec<Later>, Failure> {
+    let mut parked = Vec::new();
+    for task in ledger.nodes(&of_kind(Kind::Task, Some(Status::Later)))? {
+        let serves = outward(ledger, &task.id, Relation::PartOf)?
+            .into_iter()
+            .filter(|goal| goal.kind == Kind::Goal && goal.status == Status::Open)
+            .map(|goal| goal.id)
+            .collect();
+        parked.push(Later { item: task, serves });
+    }
+    for goal in ledger.nodes(&of_kind(Kind::Goal, Some(Status::Later)))? {
+        parked.push(Later {
+            item: goal,
+            serves: Vec::new(),
+        });
+    }
+    Ok(parked)
 }
 
 pub fn idle(ledger: &Ledger<'_>, call: &Call) -> Result<Option<Lease>, Failure> {

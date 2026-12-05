@@ -1,6 +1,6 @@
 use hypha_domain::decisions::{
     Deciding, MOST_DECISIONS, MOST_RECENT, YOURS, addressed, awaits_decision, awaits_follow_up, busy, deciding,
-    decisions, latest, most, newest, yours,
+    decisions, latest, most, newest, reaches, yours,
 };
 use hypha_domain::kinds::Kind;
 use hypha_domain::profiles::{DECIDE, REVIEW};
@@ -53,6 +53,29 @@ fn only_a_question_to_the_human_or_to_all_is_addressed_to_the_deciders() {
         ..Node::new("h-0001", Kind::Hint, "Mind the cache")
     };
     assert!(!addressed(&hint));
+}
+
+#[test]
+fn a_question_reaches_the_human_when_it_is_theirs_and_while_driven_only_after_the_decide_runs_left_it_open() {
+    let count = |runs: usize, yours: bool| Deciding {
+        question: "q-0001".to_owned(),
+        runs,
+        most: if yours { 3 } else { 2 },
+        yours,
+    };
+    let open = |to: &str| question(to, Status::Open);
+    assert!(reaches(&open(HUMAN), None, false));
+    assert!(reaches(&open(HUMAN), Some(&count(0, false)), false));
+    assert!(!reaches(&open(EVERYONE), None, false));
+    assert!(!reaches(&open("b"), None, true));
+    assert!(!reaches(&open(HUMAN), Some(&count(1, false)), true));
+    assert!(reaches(&open(HUMAN), Some(&count(2, false)), true));
+    assert!(!reaches(&open(EVERYONE), Some(&count(1, false)), true));
+    assert!(reaches(&open(EVERYONE), Some(&count(2, false)), true));
+    assert!(!reaches(&open(HUMAN), Some(&count(2, true)), true));
+    assert!(reaches(&open(HUMAN), Some(&count(3, true)), true));
+    assert!(!reaches(&question(HUMAN, Status::Answered), None, false));
+    assert!(!reaches(&Node::new("t-0001", Kind::Task, "A task"), None, false));
 }
 
 #[test]

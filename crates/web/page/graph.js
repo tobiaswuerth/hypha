@@ -1,11 +1,11 @@
-import { CLOSED, facts, goalOf, lane, tone } from './model.js';
+import { CLOSED, facts, goalOf, lane, stateLabel, stateOf, tone } from './model.js';
 
 /** @typedef {import('./types.js').Snapshot} Snapshot */
 /** @typedef {import('./types.js').GraphNode} GraphNode */
 /** @typedef {import('./types.js').Link} Link */
 /** @typedef {import('./types.js').Place} Place */
 /** @typedef {{ r: number, drop: number }} Size */
-/** @typedef {{ key: string, id: string, shape: string, tone: string, label: string, hint: string } & Size} Drawn */
+/** @typedef {{ key: string, id: string, shape: string, tone: string, label: string, caption: string, hint: string } & Size} Drawn */
 /** @typedef {Drawn & { x: number, y: number }} Spot */
 /** @typedef {{ from: Spot, to: Spot, tone: string }} Wire */
 /** @typedef {{ spots: Spot[], wires: Wire[], width: number, height: number }} Chart */
@@ -38,7 +38,7 @@ export const RING = { r: 30, drop: 50 };
 /** @type {Size} */
 export const DOT = { r: 13, drop: 5 };
 /** @type {Size} */
-export const BOX = { r: 0, drop: 13 };
+export const BOX = { r: 0, drop: 3 };
 
 /** @param {string} title */
 export function brief(title) {
@@ -215,7 +215,6 @@ export function chart(snapshot, goal, places, across) {
     },
     [HEAD + ROW],
   );
-  const stuck = new Set(snapshot.blocked.map((one) => one.task));
   /**
    * @param {Drawn} drawn
    * @param {Place} usual
@@ -233,6 +232,7 @@ export function chart(snapshot, goal, places, across) {
       shape: START,
       tone: FLOW,
       label: 'Start',
+      caption: '',
       hint: hinted(['Where the project stands', goal.body === '' ? 'No starting point is written.' : goal.body]),
     },
     [middle, HEAD],
@@ -245,6 +245,7 @@ export function chart(snapshot, goal, places, across) {
       shape: TARGET,
       tone: tone(goal.status),
       label: brief(goal.title),
+      caption: '',
       hint: hinted([`${goal.id} · ${goal.status}`, goal.title, `met when: ${goal.criterion}`]),
     },
     [middle, Number(down.at(-1))],
@@ -252,15 +253,23 @@ export function chart(snapshot, goal, places, across) {
   /** @type {Placed[]} */
   const placed = rows.flatMap((row, at) =>
     row.map((task) => {
+      const state = stateOf(snapshot, task);
       const said = facts(task, snapshot);
-      const hint = hinted([`${task.id} · ${task.status}`, task.title, said, `done when: ${task.criterion}`]);
+      const hint = hinted([
+        `${task.id} · ${task.status}`,
+        task.title,
+        stateLabel(state),
+        said,
+        `done when: ${task.criterion}`,
+      ]);
       const drawn = {
         ...BOX,
         key: task.id,
         id: task.id,
         shape: TASK,
-        tone: lane(task, stuck),
+        tone: lane(state),
         label: brief(task.title),
+        caption: stateLabel(state, 1),
         hint,
       };
       return { node: task, spot: spot(drawn, [middle + Number(offset.get(task.id)), Number(down.at(at))]) };
@@ -331,7 +340,7 @@ function noted(owned, anchors, places) {
       const label = node.kind.slice(0, 1).toUpperCase();
       return {
         from: each.spot,
-        to: { ...DOT, key: node.id, id: node.id, shape: NOTE, tone: tone(node.status), x, y, label, hint },
+        to: { ...DOT, key: node.id, id: node.id, shape: NOTE, tone: tone(node.status), x, y, label, caption: '', hint },
         tone: NOTE,
       };
     });

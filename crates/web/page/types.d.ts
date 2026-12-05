@@ -60,6 +60,13 @@ export interface Blocked {
   blockers: string[];
 }
 
+export interface TaskState {
+  name: string;
+  ids: string[];
+  by: string;
+  count: number;
+}
+
 export interface Concern {
   trouble: string;
   subject: string;
@@ -119,6 +126,7 @@ export interface Snapshot {
   checkpoints: Checkpoint[];
   changes: Change[];
   ready: string[];
+  states: Record<string, TaskState>;
   blocked: Blocked[];
   concerns: Concern[];
   planner: Planner | null;

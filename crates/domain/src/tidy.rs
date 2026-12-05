@@ -86,25 +86,39 @@ pub fn duplicates(nodes: &[Node], similar: &[(String, String)]) -> Vec<Vec<Node>
 
 #[must_use]
 pub fn moot(nodes: &[Node], parts: &[Link]) -> Vec<Node> {
+    of_goals(nodes, parts, |aims| {
+        !aims.is_empty() && aims.iter().all(|aim| ended(*aim))
+    })
+}
+
+#[must_use]
+pub fn parked(nodes: &[Node], parts: &[Link]) -> Vec<Node> {
+    of_goals(nodes, parts, |aims| {
+        aims.contains(&Status::Later) && aims.iter().all(|aim| ended(*aim) || *aim == Status::Later)
+    })
+}
+
+const fn ended(status: Status) -> bool {
+    matches!(status, Status::Met | Status::Dropped)
+}
+
+fn of_goals(nodes: &[Node], parts: &[Link], wanted: impl Fn(&[Status]) -> bool) -> Vec<Node> {
     let goals: BTreeMap<&str, Status> = nodes
         .iter()
         .filter(|node| node.kind == Kind::Goal)
         .map(|node| (node.id.as_str(), node.status))
         .collect();
-    let mut ended: BTreeSet<&str> = BTreeSet::new();
-    let mut running: BTreeSet<&str> = BTreeSet::new();
+    let mut aimed: BTreeMap<&str, Vec<Status>> = BTreeMap::new();
     for link in parts.iter().filter(|link| link.relation == Relation::PartOf) {
-        match goals.get(link.target.as_str()) {
-            Some(Status::Met | Status::Dropped) => ended.insert(link.source.as_str()),
-            Some(_) => running.insert(link.source.as_str()),
-            None => continue,
-        };
+        if let Some(status) = goals.get(link.target.as_str()) {
+            aimed.entry(link.source.as_str()).or_default().push(*status);
+        }
     }
     nodes
         .iter()
         .filter(|node| {
-            let id = node.id.as_str();
-            node.kind == Kind::Task && node.status == Status::Open && ended.contains(id) && !running.contains(id)
+            let aims = aimed.get(node.id.as_str()).map_or_default(Vec::as_slice);
+            node.kind == Kind::Task && node.status == Status::Open && wanted(aims)
         })
         .cloned()
         .collect()

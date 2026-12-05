@@ -94,7 +94,8 @@ from or held to.
   ``Start`` has the ``Starter`` run
   ``hypha work a<N>`` in the project's folder, saying who started and who did not; what it said is kept in the
   settings (``said``, ``said_at``). ``tick`` reads the live runs, the ready tasks (``candidates`` leaves out a
-  moot one, domain ``tidy::moot``: open, and part only of goals that are met or dropped), whether a review is pending, whether a question awaits a decision (``decidable``, which counts as busy so that nothing tidies or plans beside it), whether
+  moot one, domain ``tidy::moot``: open, and part only of goals that are met or dropped, and a parked one, domain
+  ``tidy::parked``: part of a later goal; a later task is no candidate either), whether a review is pending, whether a question awaits a decision (``decidable``, which counts as busy so that nothing tidies or plans beside it), whether
   planning is due (``plannable``: a goal without an open task, or, with nothing ready, no review pending and no run
   live, news since the last round: a change that prompts planning, or a goal's check that failed after the round
   ended, domain ``failed_since``), the items to tidy (``tidy::items``, counted only while nothing else is due and
@@ -115,12 +116,17 @@ from or held to.
   since the claim, questions to the actor, active hints, open goals with their tasks, live claims of others with
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain
   render them. When it hears the delta, it acknowledges the hints to the actor that `HINTS` lists (domain `listed`).
-- A task is held by its unsettled blockers and by its unsettled parts (tasks `part_of` it): `candidates`, `blocked`
+- A task is held by its unsettled blockers and by its unsettled parts (tasks `part_of` it, a later one too): `candidates`, `blocked`
   and `holders_of` read both. A task a run left unfinished (domain `unfinished`, `left_unfinished`) is no candidate
   until a planning round that started after that run has ended (the store's jobs without a node): the planner's
   agenda lists it under `UNFINISHED` with what the last checkpoint left, and a handed-back task is news that starts a
-  planning round. Nor is a task while a work run on it lives (domain `in_run`, over the store's live
+  planning round. Nor is a task while a work run on it lives (domain `run_of`, over the store's live
   runs): an agent that hands its task back while its command still runs keeps it from others until the run settles.
+- `states` names the state of each task once (domain `state`): it reads the tasks, the `blocks` and `part_of` links, the
+  goals, the live runs, each open or claimed task's jobs (`run_of`, `left_unfinished`) and, for findings that are not
+  verified, the reviews they had (`awaiting`), and answers a map of task id to `TaskState`. `candidates` keeps the tasks
+  that are `Ready` (but the actor's own lapsed claim), and `conclude` lists what a conclusion made ready from the same
+  map, so that no rule of readiness is written twice.
 - `next` lists the ranked ready tasks, filtered by area. With `claim` and no area, an open goal with no open task
   (domain `unplanned`) is planned first when the planning turn is free for the actor (`due`), and the answer counts
   the ready tasks that wait. With `claim` it answers with the actor's live claim, or its
@@ -173,7 +179,7 @@ from or held to.
   agent plans at once, and else released as a finished round. `integrity` runs SQLite's integrity check.
 - For the web view, `snapshot` reads a project as a `Snapshot` in one read-only transaction: the project and store,
   the time, the newest seq, every node and link, the agents, the last checkpoint of each claimed task, the newest
-  `MOST_CHANGES` (200) changes newest first, the ready tasks as the human would get them, the blocked tasks with
+  `MOST_CHANGES` (200) changes newest first, the ready tasks as the human would get them, the state of each task (`states`), the blocked tasks with
   their blockers, the human's concerns of the audit, the planning lease, the live runs (each a `Running`: the run and the `minutes` of its job's role, 0 when the run has no job), the newest `MOST_JOBS` (100) jobs, for each open question to the human or to all its decide runs and the most it gets (`deciding`: domain `Deciding`), the `Drive` and the runs spent since its start;
   `trace` reads what a job's command wrote from an offset. `processes` lists, for a job that has not ended and whose
   run lives, the process of its command and what that process started, through a function the binary passes in that

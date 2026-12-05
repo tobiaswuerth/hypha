@@ -3,14 +3,18 @@ use hypha_domain::kinds::{KINDS, Kind};
 use hypha_domain::statuses::{STATUSES, Status, TRANSITIONS, Transition, transition};
 use hypha_domain::values::Node;
 
-const MANUAL: [(Kind, Status, Status); 23] = [
+const MANUAL: [(Kind, Status, Status); 27] = [
     (Kind::Goal, Status::Open, Status::Met),
     (Kind::Goal, Status::Met, Status::Open),
     (Kind::Goal, Status::Open, Status::Dropped),
     (Kind::Goal, Status::Dropped, Status::Open),
+    (Kind::Goal, Status::Open, Status::Later),
+    (Kind::Goal, Status::Later, Status::Open),
     (Kind::Task, Status::Open, Status::Dropped),
     (Kind::Task, Status::Dropped, Status::Open),
     (Kind::Task, Status::Done, Status::Open),
+    (Kind::Task, Status::Open, Status::Later),
+    (Kind::Task, Status::Later, Status::Open),
     (Kind::Question, Status::Open, Status::Answered),
     (Kind::Question, Status::Answered, Status::Open),
     (Kind::Question, Status::Open, Status::Dropped),
@@ -70,7 +74,7 @@ fn every_transition_of_every_kind_is_allowed_or_refused_as_the_table_says() {
 #[test]
 fn a_status_the_kind_lacks_is_named_with_the_ones_it_has() {
     let message = refusal(Kind::Task, Status::Open, Status::Met).map(|failure| failure.message);
-    let expected = "t-1 is a task, which has no status met: use one of open, claimed, done, dropped";
+    let expected = "t-1 is a task, which has no status met: use one of open, claimed, done, dropped, later";
     assert_eq!(message.as_deref(), Some(expected));
 }
 

@@ -1,6 +1,6 @@
 use hypha_domain::ago::{HOUR, MINUTE};
-use hypha_domain::kinds::{KINDS, Kind};
-use hypha_domain::ranking::{Candidate, GRACE_SECONDS, STALE_SECONDS, live, rank, ready, reasons, stale};
+use hypha_domain::kinds::Kind;
+use hypha_domain::ranking::{Candidate, GRACE_SECONDS, STALE_SECONDS, live, rank, reasons, stale};
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Claim, Node};
 
@@ -63,56 +63,6 @@ fn a_claim_is_stale_after_an_hour_without_claim_or_checkpoint() {
     assert!(stale(&held, Some(NOW - 2 * STALE_SECONDS), NOW));
     assert!(!stale(&held, Some(NOW - 10 * MINUTE), NOW));
     assert!(!stale(&held, None, NOW - 1));
-}
-
-#[test]
-fn an_open_task_without_blockers_is_ready() {
-    assert!(ready(&task("t-1"), &[], "a", NOW));
-}
-
-#[test]
-fn a_task_is_ready_only_when_every_blocker_is_settled() {
-    for kind in KINDS.into_iter().filter(|kind| kind.blocker()) {
-        for &status in kind.statuses() {
-            let blocker = Node {
-                status,
-                ..Node::new("x-1", kind, "a blocker")
-            };
-            let settled = Node {
-                status: Status::Done,
-                ..task("t-2")
-            };
-            let blockers = [settled, blocker];
-            assert_eq!(
-                ready(&task("t-1"), &blockers, "a", NOW),
-                status.settled(),
-                "{kind} {status}"
-            );
-        }
-    }
-}
-
-#[test]
-fn only_an_open_task_or_a_lapsed_claim_of_another_is_ready() {
-    for status in [Status::Done, Status::Dropped] {
-        assert!(!ready(&Node { status, ..task("t-1") }, &[], "a", NOW), "{status}");
-    }
-    for kind in KINDS.into_iter().filter(|&kind| kind != Kind::Task) {
-        assert!(!ready(&Node::new("x-1", kind, "not a task"), &[], "a", NOW), "{kind}");
-    }
-    let unowned = Node {
-        status: Status::Claimed,
-        ..task("t-1")
-    };
-    assert!(!ready(&unowned, &[], "a", NOW));
-}
-
-#[test]
-fn a_claim_is_ready_for_another_actor_once_its_lease_and_grace_ran_out() {
-    assert!(!ready(&claimed("t-1", "b", NOW + MINUTE), &[], "a", NOW));
-    assert!(!ready(&claimed("t-1", "b", NOW - GRACE_SECONDS + 1), &[], "a", NOW));
-    assert!(ready(&claimed("t-1", "b", NOW - GRACE_SECONDS), &[], "a", NOW));
-    assert!(!ready(&claimed("t-1", "a", NOW - HOUR), &[], "a", NOW));
 }
 
 #[test]

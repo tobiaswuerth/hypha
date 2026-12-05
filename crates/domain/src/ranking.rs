@@ -2,7 +2,6 @@ use core::cmp::Reverse;
 use std::collections::BTreeSet;
 
 use crate::ago::{HOUR, lease};
-use crate::kinds::Kind;
 use crate::render::lists::DOT;
 use crate::statuses::Status;
 use crate::values::{Claim, Node};
@@ -26,16 +25,6 @@ pub fn live(claim: &Claim, now: i64) -> bool {
 pub fn stale(claim: &Claim, checkpoint: Option<i64>, now: i64) -> bool {
     let active = checkpoint.map_or(claim.taken_at, |at| at.max(claim.taken_at));
     now.saturating_sub(active) >= STALE_SECONDS
-}
-
-#[must_use]
-pub fn ready(task: &Node, blockers: &[Node], actor: &str, now: i64) -> bool {
-    let free = match (task.status, &task.claim) {
-        (Status::Open, _) => true,
-        (Status::Claimed, Some(claim)) => claim.owner != actor && !live(claim, now),
-        _ => false,
-    };
-    task.kind == Kind::Task && free && blockers.iter().all(|blocker| blocker.status.settled())
 }
 
 #[must_use]

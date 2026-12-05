@@ -73,7 +73,11 @@ test('the chart runs from the start over the tasks to the target, with what the 
   assert.equal(begin?.hint, 'Where the project stands\nNo starting point is written.');
   assert.equal(
     blocked?.hint,
-    't-z88t · open\nBatch the inserts\nafter t-wy7d · import\ndone when: the import benchmark passes',
+    't-z88t · open\nBatch the inserts\nwaits on t-wy7d\nimport\ndone when: the import benchmark passes',
+  );
+  assert.deepEqual(
+    made.spots.filter((spot) => spot.shape === 'task').map((spot) => spot.caption),
+    ['running: a', 'in review: 1 finding', 'waits on t-wy7d'],
   );
   assert.equal(
     target?.hint,
@@ -105,6 +109,8 @@ test('a node that was moved stays where it was put, and a settled task frees the
   const settled = like({ blocked: [] });
   node(settled, 't-wy7d').status = 'done';
   node(settled, 't-wy7d').claim = null;
+  settled.states['t-wy7d'] = { name: 'done', ids: [], by: '', count: 0 };
+  settled.states['t-z88t'] = { name: 'ready', ids: [], by: '', count: 0 };
   settled.links.push({ source: 't-z88t', relation: 'relates', target: 'd-z88t', label: '' });
   const places = {
     't-wy7d': /** @type {[number, number]} */ ([10, 20]),

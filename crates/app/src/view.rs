@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use hypha_domain::answers::Failure;
@@ -8,6 +9,7 @@ use hypha_domain::kinds::Kind;
 use hypha_domain::planning::PLAN;
 use hypha_domain::relations::RELATIONS;
 use hypha_domain::render::agenda::Blocked;
+use hypha_domain::states::TaskState;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Agent, Change, Checkpoint, Job, Lease, Link, Node, Run};
 use hypha_domain::work::last_checkpoint;
@@ -15,8 +17,9 @@ use hypha_store::{Filter, Ledger, Site, Traced, find, read, read_trace};
 
 use crate::decide::awaiting;
 use crate::graph::of_kind;
-use crate::ready::{blocked, candidates};
+use crate::ready::{blocked, candidates_in};
 use crate::roles::role_of;
+use crate::states::states;
 use crate::survey::concerns;
 use crate::table::Context;
 use crate::verbs::show::SHOW;
@@ -43,6 +46,7 @@ pub struct Snapshot {
     pub checkpoints: Vec<Checkpoint>,
     pub changes: Vec<Change>,
     pub ready: Vec<String>,
+    pub states: BTreeMap<String, TaskState>,
     pub blocked: Vec<Blocked>,
     pub concerns: Vec<Concern>,
     pub planner: Option<Lease>,
@@ -59,7 +63,8 @@ pub fn snapshot(directory: &Path, now: i64) -> Result<Snapshot, Failure> {
         let seq = ledger.newest()?;
         let mut changes = ledger.changes(seq.saturating_sub(MOST_CHANGES))?;
         changes.reverse();
-        let ready = candidates(ledger, HUMAN, now)?;
+        let states = states(ledger, now)?;
+        let ready = candidates_in(ledger, HUMAN, now, &states)?;
         let driving = drive(&ledger.settings()?);
         Ok(Snapshot {
             project: site.project.clone(),
@@ -72,6 +77,7 @@ pub fn snapshot(directory: &Path, now: i64) -> Result<Snapshot, Failure> {
             checkpoints: checkpoints(ledger)?,
             changes,
             ready: ready.into_iter().map(|candidate| candidate.task.id).collect(),
+            states,
             blocked: blocked(ledger)?,
             concerns: concerns(ledger, HUMAN, now)?,
             planner: ledger.lease(PLAN)?,

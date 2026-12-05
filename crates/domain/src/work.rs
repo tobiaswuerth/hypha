@@ -67,6 +67,11 @@ pub fn claimable(task: &Node, blockers: &[Node]) -> Result<(), Failure> {
             task.status
         )));
     }
+    if task.status == Status::Later {
+        return Err(refused(format!(
+            "{id} is later: hypha update {id} --status open takes it up again"
+        )));
+    }
     let waiting: Vec<String> = blockers
         .iter()
         .filter(|blocker| !blocker.status.settled())
@@ -312,14 +317,12 @@ pub fn complete(progress: &Progress) -> bool {
 
 #[must_use]
 pub fn unplanned(progress: &Progress) -> bool {
-    progress.tasks.iter().all(|task| task.status.settled())
+    progress
+        .tasks
+        .iter()
+        .all(|task| task.status.settled() || task.status == Status::Later)
 }
 
 fn refused(message: String) -> Failure {
     Failure::new(Code::Refused, message)
-}
-
-#[must_use]
-pub fn stalled(progress: &Progress) -> bool {
-    !progress.tasks.is_empty() && unplanned(progress)
 }

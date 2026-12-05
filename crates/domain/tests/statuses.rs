@@ -22,6 +22,7 @@ fn every_status_has_a_name_it_is_read_from() {
         "acknowledged",
         "expired",
         "current",
+        "later",
     ];
     assert_eq!(names, expected);
     for status in STATUSES {
@@ -90,7 +91,7 @@ fn a_status_is_read_for_a_kind_that_has_it() {
 fn a_status_the_kind_lacks_is_refused_with_the_ones_it_has() {
     let failure = status_of(Kind::Task, "met").err();
     let failure = failure.map(|failure| (failure.code, failure.message));
-    let message = "a task has no status met: use one of open, claimed, done, dropped".to_owned();
+    let message = "a task has no status met: use one of open, claimed, done, dropped, later".to_owned();
     assert_eq!(failure, Some((Code::Argument, message)));
     assert!(status_of(Kind::Goal, "ready").is_err());
 }
@@ -117,6 +118,6 @@ fn a_status_is_read_for_a_kind_or_among_all_statuses() {
         .err()
         .map(|failure| (failure.code, failure.message));
     let message = "ready is no status: use one of open, met, dropped, claimed, done, answered, supported, refuted, \
-                   stated, verified, superseded, retracted, active, acknowledged, expired, current";
+                   stated, verified, superseded, retracted, active, acknowledged, expired, current, later";
     assert_eq!(failure, Some((Code::Argument, message.to_owned())));
 }
