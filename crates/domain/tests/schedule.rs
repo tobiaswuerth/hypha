@@ -1,4 +1,6 @@
-use hypha_domain::schedule::{Limits, Picture, Tick, names, paused, schedule, started, still, unstarted, worker};
+use hypha_domain::schedule::{
+    Limits, MOST_SILENT, Picture, Tick, names, paused, schedule, silenced, started, still, unstarted, worker,
+};
 
 fn list(items: &[&str]) -> Vec<String> {
     items.iter().map(|name| (*name).to_owned()).collect()
@@ -13,7 +15,24 @@ fn picture(live: &[&str], ready: usize, plannable: bool, spent: usize) -> Pictur
         spent,
         jobs: 0,
         open: 1,
+        silent: 0,
     }
+}
+
+#[test]
+fn the_scheduler_stops_starting_after_runs_that_never_called_hypha() {
+    assert_eq!(MOST_SILENT, 3);
+    let mut seen = picture(&[], 5, true, 4);
+    seen.silent = 2;
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1", "a2"])));
+    seen.silent = 3;
+    assert_eq!(schedule(&seen, &TWO), Tick::Silenced);
+    assert_eq!(
+        silenced(),
+        "stopped: the last 3 runs ended without one call to Hypha, so their agents did not get their brief or could \
+         not reach Hypha. Read a run's trace in the view, fix the command (it passes the brief best as {brief}), then \
+         press Start"
+    );
 }
 
 const TWO: Limits = Limits { workers: 2, runs: 10 };

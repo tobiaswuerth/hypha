@@ -166,13 +166,15 @@ store's health, and how answers and failures read.
   `unfinished` is true while a task's last ended run left it open and no part has been added since that run ended:
   such a task goes to the planner, not to a worker.
 - `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count
-  of ready tasks, whether planning or a review is due, the runs spent, the jobs so far, the open goals) and the
-  `Limits` (workers, runs): `Start` with the `names` (`a<N>`, counting on from the jobs so far, skipping live ones)
+  of ready tasks, whether planning or a review is due, the runs spent, the jobs so far, the open goals, the silent runs
+  in a row) and the `Limits` (workers, runs): `Silenced` once `MOST_SILENT` (3) runs in a row never called Hypha,
+  `Start` with the `names` (`a<N>`, counting on from the jobs so far, skipping live ones)
   that the work can fill and the runs left allow, `Paused` when work is left and the runs are spent, `Still` with the
   open goals when nothing is due and nothing runs, else `Rest`. `worker` builds the words of `hypha work <name>`, and
-  `started`, `unstarted`, `paused` and `still` are what the server says.
-- `render::jobs`: what `hypha work` says: `assigned`, `idle`, `settled` (concluded, dropped, handed back, or left
-  without a result), `planned` (nodes added, statuses changed), `reviewed`, `traced` (where the command's output is
+  `started`, `unstarted`, `paused`, `silenced` and `still` are what the server says.
+- `render::jobs`: what `hypha work` says: `assigned`, `idle`, `settled` (concluded, dropped, handed back, left
+  without a result, or silent), `silent` (a planning or review run that never called Hypha), `planned` (nodes added,
+  statuses changed), `reviewed`, `traced` (where the command's output is
   kept), `under_review` (the settled task whose findings a reviewer gets), `unfinished`, the checkpoint note of a
   run without a result, cut at `MOST_UNFINISHED_CHARS` (400), and for a task that asks the human `stuck_title`,
   `stuck` (what the last runs left as the reason, each cut at `MOST_LEFT_CHARS` (400)) and `waits`.

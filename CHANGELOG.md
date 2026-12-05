@@ -4,6 +4,11 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A run whose agent never called Hypha, because its harness did not pass it the brief, refused it or could not
+  reach Hypha, now says so and counts against no task: the task goes back as it was, and a planning round that
+  heard nothing is planned again. After three such runs in a row the scheduler stops starting agents and says what
+  to check. The setup and the README now suggest passing the brief as `{brief}`: a harness that guards against
+  instructions in files may refuse "read this file and do what it says".
 - Stopping an agent ends every process its command started, not only the command itself, and so does a `hypha work`
   that dies where the system allows it. The view's server reports which processes a run has: `/api/trace` answers
   `processes`, each with its pid, its parent, its name and the seconds it has run, while the run lives.

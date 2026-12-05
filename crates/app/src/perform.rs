@@ -8,12 +8,17 @@ use hypha_store::{Ledger, Site, busy, create, find, write};
 use crate::checks::checked;
 use crate::roles::role_of;
 use crate::table::{Context, Opening, Tail, Verb};
-use crate::tail::tail;
+use crate::tail::{met, tail};
 use crate::{Call, Setting};
 
 pub fn perform(verb: &Verb, call: &Call) -> Result<String, Failure> {
     caller(&call.actor)?;
-    admitted(verb, call)?;
+    if let Err(refused) = admitted(verb, call) {
+        if call.named || call.session != 0 {
+            write(&find(&call.setting.directory)?, |ledger| met(ledger, call))?;
+        }
+        return Err(refused);
+    }
     let arguments = checked(verb, &call.arguments)?;
     let call = Call {
         arguments,

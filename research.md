@@ -234,6 +234,14 @@ Accuracy dropped sharply when a problem carried irrelevant information.
 **Hypha:** a worker reads only its task and what the task names; the planner reads each goal's description and what
 unfinished tasks left, and nothing else.
 
+### Fail fast (Shore, 2004)
+
+A system that stops and says so at the first sign of a fault, instead of working around it, makes the fault cheap to
+find and to fix. [doi:10.1109/MS.2004.1331296](https://doi.org/10.1109/MS.2004.1331296)
+
+**Hypha:** a run whose agent never once called Hypha did not fail at its task but at its start, so it counts against
+no task; after three such runs in a row the scheduler stops starting agents and says what to check.
+
 ### The illusion of diminishing returns: measuring long horizon execution in LLMs (Sinha et al., 2025)
 
 Models grew more likely to err once their context held their own earlier errors.
