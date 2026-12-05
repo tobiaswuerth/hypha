@@ -59,8 +59,8 @@ from or held to.
 - ``work`` runs one job for ``hypha work``, from an ``Order`` (name, task, command, the binary's path, entropy). It
   refuses a name that cannot name a file, a command without ``{brief}`` or ``{file}``, and a command that a role
   cannot fill, then takes the name as ``begin`` does. In one write transaction it assigns the job: a pending review
-  (``review::pending``: a stated finding of a settled task that no review job was started for after the finding was
-  created) unless the order names a task or the name holds a live claim, else the verb ``next``: the task given, the
+  (``review::pending``: a stated finding of a settled task that awaits review, domain ``awaits_review`` over the
+  task's jobs and the live runs) unless the order names a task or the name holds a live claim, else the verb ``next``: the task given, the
   claim the name holds, the best ready task, or the planning lease, which makes a planning round, or a rethinking
   one when an open goal has tasks and all are settled. When the name holds nothing, no command starts and the answer
   says why. It writes the brief and the tools file, fills the command (the order's, else the project's), starts it

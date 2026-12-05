@@ -139,7 +139,7 @@ the graph says which role a run gets:
 |---|---|---|
 | plan | a goal has no open task, or nothing is ready and there is news | `show`, `find`, `add`, `update` |
 | work | a task is ready | `show`, `find`, `add`, `conclude` |
-| review | a finding of a settled task is not verified yet | `show`, `find`, `update` |
+| review | a finding of a settled task is not verified yet, and fewer than two reviews left it open | `show`, `find`, `update` |
 | rethink | every task of a goal is settled and the goal is still open | `show`, `find`, `add`, `update` |
 
 A role is what its agent is told, the model it takes, further arguments for its command, the actions it may call and

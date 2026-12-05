@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::ago::span;
 use crate::fields::within;
+use crate::jobs::MOST_REVIEWS;
 use crate::kinds::Kind;
 use crate::ranking::{live, stale};
 use crate::relations::Relation;
@@ -107,8 +108,10 @@ pub struct Survey {
     pub causes: BTreeMap<String, String>,
     pub verified: BTreeMap<String, String>,
     pub checkpoints: BTreeMap<String, i64>,
+    pub reviews: BTreeMap<String, usize>,
     pub actor: String,
     pub human: bool,
+    pub driven: bool,
     pub now: i64,
 }
 
@@ -155,7 +158,7 @@ pub fn audit(survey: &Survey) -> Vec<Concern> {
         let checks = [
             marked(survey, node),
             unproven(&atlas, node),
-            unverified(&atlas, &survey.actor, node),
+            unverified(&atlas, survey, node),
             verified(survey, node),
             contradicted(&atlas, node),
             quiet(survey, node),
@@ -210,8 +213,11 @@ fn unproven(atlas: &Atlas<'_>, node: &Node) -> Option<Concern> {
     Some(concern(Trouble::Unproven, line(node, &[]), command))
 }
 
-fn unverified(atlas: &Atlas<'_>, actor: &str, node: &Node) -> Option<Concern> {
-    if node.kind != Kind::Finding || node.status != Status::Stated || node.no_result() {
+fn unverified(atlas: &Atlas<'_>, survey: &Survey, node: &Node) -> Option<Concern> {
+    let reviews = survey.reviews.get(&node.id).copied().unwrap_or_default();
+    let reviewing = survey.human && survey.driven;
+    let queued = reviewing && reviews < MOST_REVIEWS;
+    if node.kind != Kind::Finding || node.status != Status::Stated || node.no_result() || queued {
         return None;
     }
     let done: Vec<&str> = atlas
@@ -223,8 +229,13 @@ fn unverified(atlas: &Atlas<'_>, actor: &str, node: &Node) -> Option<Concern> {
     if done.is_empty() {
         return None;
     }
-    let subject = format!("{}{DOT}from {}", line(node, &[]), done.join(", "));
-    let command = if node.author == actor {
+    let left = if reviewing {
+        format!("{DOT}{reviews} reviews left it open")
+    } else {
+        String::new()
+    };
+    let subject = format!("{}{DOT}from {}{left}", line(node, &[]), done.join(", "));
+    let command = if node.author == survey.actor {
         format!(
             "another agent verifies it, or hypha update {} --status verified --test <name>",
             node.id
