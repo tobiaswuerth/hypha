@@ -1,14 +1,14 @@
 use std::path::{Path, PathBuf};
 
 use hypha_app::{
-    CLI_LEASE_SECONDS, Call, Edit, Setting, Spawned, delist, detail, enlist, keep, known, perform, processes, reset,
-    roles, snapshot, trace, verb,
+    CLI_LEASE_SECONDS, Call, Edit, Setting, Spawned, delist, detail, enlist, keep, known, offered, perform, processes,
+    reset, roles, snapshot, trace, verb,
 };
 use hypha_domain::answers::{Code, Failure};
 use serde_json::{Value, json};
 
 use crate::http::{Asked, JSON, Reply};
-use crate::json::{arguments, pictured, role, traced};
+use crate::json::{arguments, pictured, role, template, traced};
 use crate::page::{
     ACTS, API, APP, BOARD, DIGEST, DOCK, DOCK_STYLE, DRAW, FRAME, GRAPH, ICON, INDEX, MAIN, MAP, MODEL, PANELS, SHELL,
     STYLE,
@@ -24,8 +24,9 @@ pub const DO: &str = "/api/do";
 pub const TRACE: &str = "/api/trace";
 pub const ROLES: &str = "/api/roles";
 pub const ROLE: &str = "/api/role";
+pub const TEMPLATES: &str = "/api/templates";
 pub const QUIT: &str = "/api/quit";
-pub const CALLS: [&str; 10] = [HELLO, LOOK, SHOW, OPEN, FORGET, DO, TRACE, ROLES, ROLE, QUIT];
+pub const CALLS: [&str; 11] = [HELLO, LOOK, SHOW, OPEN, FORGET, DO, TRACE, ROLES, ROLE, TEMPLATES, QUIT];
 pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
@@ -113,6 +114,8 @@ fn called(path: &str, asked: &Asked, door: &Door) -> Reply {
             .and_then(|folder| roles(&folder))
             .map(|roles| json!({ "roles": roles.iter().map(role).collect::<Vec<Value>>() })),
         ROLE => edited(body),
+        TEMPLATES => offered(&door.registry)
+            .map(|offered| json!({ "templates": offered.iter().map(template).collect::<Vec<Value>>() })),
         QUIT => {
             let message = json!({ "text": "stopped: run hypha serve to start the view again" });
             return Reply {

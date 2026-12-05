@@ -37,6 +37,11 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
 - `open_proof_log` creates `.hypha/checks/<goal>.log` anew, where a goal's check writes its output each time it runs,
   and `read_proof_log` reads its last `MOST_PROOF_BYTES` (8,192), from the first whole character on (empty while
   there is none). The file belongs to the scheduler, which writes it over at every run of the check.
+- `templates_file` reads `templates.txt`, the file of command templates, beside the registry file, and creates it from
+  `DEFAULT_TEMPLATES` (the data file `src/templates.txt`, which holds the defaults of well-known harnesses and is
+  the only file of the repository that names any) when it is missing: it writes a sibling `templates.hypha-new` and
+  renames it. It belongs to the user, who edits it by hand: Hypha never rewrites or removes it, and a file the user
+  emptied stays empty. Domain `templates` parses it.
 - `known`, `enlist` and `delist` read and change a registry: a text file with one project folder per line, written
   whole through a sibling file. A folder that resolves to one already listed, spelled another way, is not listed
   again. It belongs to the one that serves several projects and holds nothing about their

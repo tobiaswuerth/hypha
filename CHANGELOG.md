@@ -7,6 +7,10 @@ What changed for users, newest first.
 - While a project is driven, Hypha adds the task that summarises an area once the area is far behind its summary, and
   Needs you no longer shows what a role or a rule of Hypha settles itself: stale and long claims, goals whose tasks
   are all settled, untested hypotheses, areas behind their summary and idle tasks.
+- Setup offers command templates for starting one agent from a file in Hypha's home, `templates.txt`, which Hypha
+  creates with defaults for some well-known harnesses and never overwrites; other shows the free field.
+- The Agents panel has a toggle, Follow live runs, that keeps a trace open for every live run and closes it when the run
+  ends.
 - The target of a goal floats below its plan while the goal is open; once it is met, wires run into it only from the
   done tasks that no other done task follows from.
 
