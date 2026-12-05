@@ -131,6 +131,18 @@ fn a_planner_is_told_to_plan_and_to_work_on_nothing() {
 }
 
 #[test]
+fn a_planner_and_a_rethinker_make_each_task_as_much_as_one_run_carries() {
+    for profile in [&PLAN, &RETHINK] {
+        let text = brief(&hypha_domain::profiles::usual(profile), "b", "nothing ready\n");
+        assert!(
+            text.contains("as much as one worker carries through in one run"),
+            "{text}"
+        );
+        assert!(!text.contains("one step"), "{text}");
+    }
+}
+
+#[test]
 fn the_terminal_hears_what_a_run_is_for_and_how_it_was_settled() {
     let task = Node::new("t-0001", Kind::Task, "Parse tables");
     assert_eq!(

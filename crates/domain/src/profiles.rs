@@ -57,9 +57,9 @@ pub const PLAN: Profile = Profile {
     heading: "WHAT TO PLAN",
     rules: &[
         "Plan only: add the next steps as tasks, each with a criterion, and do none of the work yourself.",
-        "A task is one step a worker finishes in a few minutes, as HOW says. Where the way is unknown, make the step \
+        "A task is as much as one worker carries through in one run, as HOW says. Where the way is unknown, make it \
          an experiment: what to try, and which result would tell.",
-        "Add only steps that can start now, at most three; say with --after which task waits for which. Later rounds \
+        "Add only tasks that can start now, at most three; say with --after which task waits for which. Later rounds \
          plan on from what these find.",
         "An UNFINISHED task did not fit one run: split what remains into parts with --parent <task>, or drop it.",
         "Read before you plan: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
@@ -85,8 +85,8 @@ pub const RETHINK: Profile = Profile {
          it.",
         "Reached? Mark it: hypha update <goal> --status met.",
         "Not reached? Say what is missing, name at least three different ways to get there that the settled tasks \
-         did not try, and add the most promising as tasks, at most three, each one step a worker finishes in a few \
-         minutes, with a criterion.",
+         did not try, and add the most promising as tasks, at most three, each as much as one worker carries through \
+         in one run, with a criterion.",
         "Read before you decide: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
          project knows.",
         "Claim no task, and do none of the work yourself: Hypha hands the tasks to workers.",

@@ -185,8 +185,18 @@ at least three ways that the settled tasks did not try, and adds the most promis
 Decomposes a sub-task only when the executor fails at it, recursively, which raised success by up to 28 to 33% over
 plan-and-execute. [doi:10.18653/v1/2024.findings-naacl.264](https://doi.org/10.18653/v1/2024.findings-naacl.264)
 
-**Hypha:** a task that a run left unfinished goes to the planner instead of the next worker, who splits it into parts;
-the task waits on its parts, then is ready again to check its own criterion. Workers split nothing themselves.
+**Hypha:** a planner makes each task as much as one worker carries through in one run, and splits only what a run
+left unfinished: such a task goes to the planner instead of the next worker, and waits on its parts, then is ready
+again to check its own criterion. Workers split nothing themselves.
+
+### Towards a science of scaling agent systems (Kim et al., 2025)
+
+Across 260 set-ups of six benchmarks, splitting work among agents raised success by 81% where the parts stood alone and
+lowered it by 70% on sequential planning, where each step needs what the last one found.
+[doi:10.48550/arXiv.2512.08296](https://doi.org/10.48550/arXiv.2512.08296)
+
+**Hypha:** work that builds on what it finds stays in one task, so that one agent keeps what it learned; only what
+stands alone goes to separate tasks and workers.
 
 ### LLMs can't plan, but can help planning in LLM-modulo frameworks (Kambhampati et al., 2024)
 

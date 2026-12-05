@@ -113,9 +113,9 @@ store's health, and how answers and failures read.
   `ready` tasks wait: how to add a goal, every goal met, goals to check, live claims others hold that tasks wait on,
   who plans, and for the planner its goals with what is known of each (`MOST_KNOWN_CHARS` (600)), the tasks runs left
   unfinished (`Left`, with what the last checkpoint says remains, `MOST_LEFT_CHARS` (200)), open questions, untested
-  hypotheses, blocked tasks, live claims, how to add a task (`MOST_PLANNED` (5) each) and `how`: steps a worker
-  finishes in the minutes of a run, at most `PLAN.tasks` at a time, unfinished tasks split into parts; `resting` says
-  what starts the next planning round while it idles.
+  hypotheses, blocked tasks, live claims, how to add a task (`MOST_PLANNED` (5) each) and `how`: each task as much
+  as a worker carries through in the minutes of a run, work that builds on itself in one task, at most `PLAN.tasks`
+  at a time, unfinished tasks split into parts; `resting` says what starts the next planning round while it idles.
 - `render::work`: a saved checkpoint with the lease left, and a `Conclusion`: the findings, tasks now ready,
   hypotheses to settle, goals to check (these three at most `MOST_DELTA` (8) each) and findings without evidence.
 - `render::review`: the audit's concerns by trouble, each with its total, at most `MOST_REVIEW` (5) and a command;
