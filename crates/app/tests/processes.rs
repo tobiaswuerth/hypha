@@ -1,7 +1,9 @@
 use std::error::Error;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use hypha_app::{
-    Arguments, CLI_LEASE_SECONDS, Call, INIT, Setting, Spawned, attach, begin, descendants, finish, perform, processes,
+    Arguments, CLI_LEASE_SECONDS, Call, Census, INIT, Setting, Spawned, attach, begin, descendants, finish, perform,
+    processes,
 };
 use hypha_domain::render::runs::RUN_SECONDS;
 use hypha_domain::values::Job;
@@ -32,8 +34,12 @@ fn spawned(pid: u32, parent: u32, name: &str) -> Spawned {
     }
 }
 
-fn listing(pid: u32) -> Vec<Spawned> {
-    vec![spawned(pid, 1, "agent")]
+fn listing() -> Vec<Spawned> {
+    vec![
+        spawned(PID, 1, "agent"),
+        spawned(PID + 1, PID, "child"),
+        spawned(PID + 2, 1, "other"),
+    ]
 }
 
 fn pids(found: &[Spawned]) -> Vec<u32> {
@@ -77,16 +83,28 @@ fn a_live_job_lists_the_processes_of_the_command_its_run_recorded() -> Result<()
     let setting = project("processes-live")?;
     let n = job(&setting, "a")?;
     begin(&setting, "a", "agent", NOW)?;
-    assert_eq!(processes(&setting.directory, n, NOW + 1, listing)?, []);
+    assert_eq!(
+        processes(&setting.directory, n, NOW + 1, &Census::default(), listing)?,
+        []
+    );
     attach(&setting, "a", PID)?;
     assert_eq!(
-        processes(&setting.directory, n, NOW + 1, listing)?,
-        [spawned(PID, 1, "agent")]
+        processes(&setting.directory, n, NOW + 1, &Census::default(), listing)?,
+        [spawned(PID, 1, "agent"), spawned(PID + 1, PID, "child")]
     );
-    assert_eq!(processes(&setting.directory, n, NOW + RUN_SECONDS, listing)?, []);
-    assert_eq!(processes(&setting.directory, n + 1, NOW + 1, listing)?, []);
+    assert_eq!(
+        processes(&setting.directory, n, NOW + RUN_SECONDS, &Census::default(), listing)?,
+        []
+    );
+    assert_eq!(
+        processes(&setting.directory, n + 1, NOW + 1, &Census::default(), listing)?,
+        []
+    );
     finish(&setting, "a")?;
-    assert_eq!(processes(&setting.directory, n, NOW + 1, listing)?, []);
+    assert_eq!(
+        processes(&setting.directory, n, NOW + 1, &Census::default(), listing)?,
+        []
+    );
     Ok(())
 }
 
@@ -105,6 +123,36 @@ fn an_ended_job_lists_no_processes_while_its_name_still_runs() -> Result<(), Box
         ..Job::new("a", "work", "", NOW)
     };
     write(&site, |ledger| ledger.end_job(&closed))?;
-    assert_eq!(processes(&setting.directory, n, NOW + 6, listing)?, []);
+    assert_eq!(
+        processes(&setting.directory, n, NOW + 6, &Census::default(), listing)?,
+        []
+    );
+    Ok(())
+}
+
+static LISTED: AtomicUsize = AtomicUsize::new(0);
+
+fn counted() -> Vec<Spawned> {
+    LISTED.fetch_add(1, Ordering::SeqCst);
+    listing()
+}
+
+#[test]
+fn calls_within_two_seconds_share_one_listing_of_the_machine() -> Result<(), Box<dyn Error>> {
+    let setting = project("processes-census")?;
+    let n = job(&setting, "a")?;
+    begin(&setting, "a", "agent", NOW)?;
+    attach(&setting, "a", PID)?;
+    let census = Census::default();
+    for _ in 0..5 {
+        assert_eq!(processes(&setting.directory, n, NOW + 1, &census, counted)?.len(), 2);
+    }
+    assert_eq!(LISTED.load(Ordering::SeqCst), 1);
+    processes(&setting.directory, n, NOW + 2, &census, counted)?;
+    assert_eq!(LISTED.load(Ordering::SeqCst), 1);
+    processes(&setting.directory, n, NOW + 3, &census, counted)?;
+    assert_eq!(LISTED.load(Ordering::SeqCst), 2);
+    processes(&setting.directory, n, NOW, &census, counted)?;
+    assert_eq!(LISTED.load(Ordering::SeqCst), 3);
     Ok(())
 }

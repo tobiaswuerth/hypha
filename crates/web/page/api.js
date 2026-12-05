@@ -1,5 +1,6 @@
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
+/** @typedef {{ unchanged: true, seq: number }} Unchanged */
 /** @typedef {import('./types.js').Refusal} Refusal */
 
 class Refused extends Error {
@@ -38,9 +39,13 @@ async function call(view, path, body) {
 /**
  * @param {View} view
  * @param {string} folder
+ * @param {Snapshot | null} held
+ * @returns {Promise<Snapshot>}
  */
-async function look(view, folder) {
-  return /** @type {Snapshot} */ (await call(view, '/api/look', { folder }));
+async function look(view, folder, held) {
+  const known = held === null ? {} : { seq: held.seq, stamp: held.stamp };
+  const answer = /** @type {Snapshot | Unchanged} */ (await call(view, '/api/look', { folder, ...known }));
+  return 'unchanged' in answer ? /** @type {Snapshot} */ (held) : answer;
 }
 
 export { call, look, Refused };

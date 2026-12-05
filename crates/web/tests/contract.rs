@@ -4,7 +4,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use hypha_app::{
-    ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, CONCLUDE, Call, HINT, INIT, NEXT, Setting, Spawned, Verb, perform,
+    ADD, Arguments, CHECKPOINT, CLI_LEASE_SECONDS, CONCLUDE, Call, Census, HINT, INIT, NEXT, Setting, Spawned, Verb,
+    perform,
 };
 use hypha_testkit::fresh;
 use hypha_web::{Asked, Door, LOOK, respond};
@@ -15,6 +16,7 @@ const FIXTURE: &str = "page/tests/fixture.json";
 const ACCEPT: &str = "HYPHA_ACCEPT";
 const PROJECT: &str = "/home/me/shop";
 const STORE: &str = "/home/me/shop/.hypha/store.db";
+const STAMP: &str = "0123456789abcdef";
 
 fn clock() -> i64 {
     NOW
@@ -24,7 +26,7 @@ fn entropy() -> u64 {
     11
 }
 
-fn listing(_pid: u32) -> Vec<Spawned> {
+fn listing() -> Vec<Spawned> {
     Vec::new()
 }
 
@@ -163,6 +165,7 @@ fn looked(folder: &Path) -> Result<Value, Box<dyn Error>> {
         token: "t".to_owned(),
         clock,
         entropy,
+        census: Census::default(),
         listing,
     };
     let asked = Asked {
@@ -175,6 +178,8 @@ fn looked(folder: &Path) -> Result<Value, Box<dyn Error>> {
     let fields = seen.as_object_mut().ok_or("the look answered no object")?;
     fields.insert("project".to_owned(), json!(PROJECT));
     fields.insert("store".to_owned(), json!(STORE));
+    let stamp = fields.insert("stamp".to_owned(), json!(STAMP));
+    assert_eq!(stamp.and_then(|real| real.as_str().map(str::len)), Some(STAMP.len()));
     Ok(seen)
 }
 

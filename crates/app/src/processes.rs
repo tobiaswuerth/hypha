@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use hypha_domain::answers::Failure;
 use hypha_store::{find, read};
@@ -28,11 +29,44 @@ pub fn descendants(root: u32, all: &[Spawned]) -> Vec<Spawned> {
     found
 }
 
-pub fn processes(directory: &Path, job: i64, now: i64, list: fn(u32) -> Vec<Spawned>) -> Result<Vec<Spawned>, Failure> {
+pub const CENSUS_SECONDS: i64 = 2;
+
+type Taken = Option<(i64, Vec<Spawned>)>;
+
+#[derive(Debug, Clone, Default)]
+pub struct Census(Arc<Mutex<Taken>>);
+
+impl Census {
+    fn within(&self, now: i64, list: fn() -> Vec<Spawned>) -> Vec<Spawned> {
+        let mut taken = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let fresh = taken.as_ref().filter(|(at, _)| {
+            now.checked_sub(*at)
+                .is_some_and(|age| (0..CENSUS_SECONDS).contains(&age))
+        });
+        if let Some((_, all)) = fresh {
+            return all.clone();
+        }
+        let all = list();
+        *taken = Some((now, all.clone()));
+        all
+    }
+}
+
+pub fn processes(
+    directory: &Path,
+    job: i64,
+    now: i64,
+    census: &Census,
+    list: fn() -> Vec<Spawned>,
+) -> Result<Vec<Spawned>, Failure> {
     let site = find(directory)?;
     let pid = read(&site, |ledger| match ledger.numbered_job(job)? {
         Some(running) if running.ended_at == 0 => ledger.run_pid(&running.name, now),
         _ => Ok(0),
     })?;
-    Ok(if pid == 0 { Vec::new() } else { list(pid) })
+    Ok(if pid == 0 {
+        Vec::new()
+    } else {
+        descendants(pid, &census.within(now, list))
+    })
 }

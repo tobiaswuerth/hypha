@@ -6,7 +6,7 @@ projects through `app`.
 ## Inputs & outputs
 
 - In: the folder `hypha serve` started in, the registry file that lists projects, a port (0 picks a free one), a clock,
-  an entropy source and a lister of the processes of a process id as `fn` pointers; HTTP/1.1 requests on `127.0.0.1`.
+  an entropy source and a lister of every process as `fn` pointers (the door shares one list among the trace calls of 2 s); HTTP/1.1 requests on `127.0.0.1`.
 - Out: the page of `page/`, built into the binary, and JSON answers; the failure `protocol` when the port cannot be
   bound.
 
@@ -24,7 +24,10 @@ projects through `app`.
   the view through DNS rebinding. `GET` serves the files of `PAGES`. `POST` serves the calls of `CALLS` and wants
   `Authorization: Bearer <token>` (401) and a JSON object (400):
   - `/api/hello`: the folder `hypha serve` started in, the version and the listed projects.
-  - `/api/look` with `folder`: the project in or above that folder as JSON (`pictured`, keys in camelCase): its
+  - `/api/look` with `folder`, and optionally the `seq` and `stamp` of the last full answer: when both are still
+    those of the project, only `{"unchanged": true, "seq": n}`, else in full with a `stamp` (a hash of the answer
+    without the lease times of claims and the planner and with `now` cut to the minute, so a look is full at
+    least every minute). The project in or above that folder as JSON (`pictured`, keys in camelCase): its
     nodes (with body, criterion and refs), links, agents, the last checkpoint of each claimed task, the newest changes
     first, the ready tasks best first, the state of each task (`states`: its `name` (`ready`, `running`, `waits`, `planning`,
     `stuck`, `moot`, `later`, `review`, `done` or `dropped`) with the `ids` it waits on or is stuck on, who it runs
@@ -139,6 +142,10 @@ projects through `app`.
   counter that move every second, and each section (needs, knowledge, activity, goals, runs, roles, the scheduler, each
   card, the map, each head of the dock) is built again only when the values it shows differ from the values it showed. It keeps the folders of the projects you opened, the places
   of the nodes of the map and whether to follow live runs in the browser's local storage.
+- It polls `/api/look` every second while it is visible, sends the `seq` and `stamp` it last saw and keeps its state on an unchanged answer, redraws only when the project changed and moves the time bars
+  of the runs on each look, counting from the view's clock. It keeps the folders of the projects you opened, and the
+  height of the dock, which panels are folded, and whether the side panel is folded and which of its tabs is
+  selected, in the browser's local storage.
 - A trace opens with Trace on a run, as a pane of the dock (at least 360 px wide, the panes side by side, scrolling
   sideways). Each pane polls `/api/trace` from its own offset, again at once while more follows, and holds back a last
   line that has no end yet. It opens as a summary of milestones, which `digest.js` decides from the events of the lines:

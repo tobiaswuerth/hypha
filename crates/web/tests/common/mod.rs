@@ -1,7 +1,7 @@
 use std::error::Error;
 use std::path::{Path, PathBuf};
 
-use hypha_app::{Arguments, CLI_LEASE_SECONDS, Call, INIT, Setting, Spawned, Verb, perform};
+use hypha_app::{Arguments, CLI_LEASE_SECONDS, Call, Census, INIT, Setting, Spawned, Verb, perform};
 use hypha_testkit::fresh;
 use hypha_web::{Asked, Door, Reply};
 use serde_json::Value;
@@ -19,7 +19,8 @@ fn entropy() -> u64 {
     7
 }
 
-fn listing(pid: u32) -> Vec<Spawned> {
+pub fn listing() -> Vec<Spawned> {
+    let pid = 4242;
     let spawned = |pid, parent, name: &str, seconds| Spawned {
         pid,
         parent,
@@ -37,6 +38,7 @@ pub fn door(directory: &Path) -> Door {
         token: TOKEN.to_owned(),
         clock,
         entropy,
+        census: Census::default(),
         listing,
     }
 }

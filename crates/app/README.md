@@ -190,7 +190,8 @@ from or held to.
   their blockers, the human's concerns of the audit, the planning lease, the live runs (each a `Running`: the run and the `minutes` of its job's role, 0 when the run has no job), the newest `MOST_JOBS` (100) jobs, for each open question to the human or to all its decide runs and the most it gets (`deciding`: domain `Deciding`), the `Drive` and the runs spent since its start;
   `trace` reads what a job's command wrote from an offset. `processes` lists, for a job that has not ended and whose
   run lives, the process of its command and what that process started, through a function the binary passes in that
-  lists the processes of a process id as `Spawned` values (pid, parent, name, seconds it has run); `descendants` picks
+  lists every process as `Spawned` values (pid, parent, name, seconds it has run), which a `Census` keeps for
+  `CENSUS_SECONDS` (2) so that calls within them list once; `descendants` picks
   those from a list of every process, the root first and the children by pid. `detail` answers for a node what `show`
   answers with `provenance`, also without writing. Neither registers a caller nor moves a cursor.
 

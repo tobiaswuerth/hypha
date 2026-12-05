@@ -4,6 +4,10 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The view costs `hypha serve` less with agents running: the processes of the machine are listed once every 2 s for
+  all open traces together, and a look at a project that did not change since the last one answers in a few bytes
+  instead of the whole project.
+
 - A claim made for a run, and each renewal of it by the run's agent, lasts until the run's end and a minute of grace, not an hour or a quarter of one; claims by hand keep their lease.
 - A trace pane shows what the agent thinks and says as rows of its summary (a burst of thoughts as its newest one), the
   card says what it thinks while that is the newest word, and `thinking` is on in every new pane, in both modes, until you
@@ -35,7 +39,6 @@ What changed for users, newest first.
   broken falls back to the default with a message. The side panel's Setup tab is now the two panels Scheduler and Roles,
   the Node and the Traces are panels that are always there (Traces starts folded and opens with the first trace), and the
   height of the dock, the folds and the side panel are no longer kept in the browser.
-
 ## 0.6.0 - 2026-12-05
 
 - Every task has one named state, computed once and shown in the view: ready, running (held by an agent or a live
