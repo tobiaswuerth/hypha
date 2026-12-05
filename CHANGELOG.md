@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-05
+
 - Every panel of the view is a unit you can move: drag its tab onto the middle of another area to join its tabs, onto an
   edge of it to dock beside it, or onto an edge of the window to dock across all of it, and drag the bars between areas
   (or focus one and press the arrow keys) to resize them. An area folds to its heading. Each project keeps its layout in
