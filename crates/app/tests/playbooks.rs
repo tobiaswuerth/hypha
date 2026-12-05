@@ -180,14 +180,14 @@ fn the_list_shows_the_playbooks_and_which_is_the_default() -> Result<(), Box<dyn
     );
     let listed = run(&target, Arguments::default())?;
     assert!(
-        listed.starts_with("PLAYBOOKS  fast · 12 limits, drive agents = 1"),
+        listed.starts_with("PLAYBOOKS  fast · 11 limits, drive agents = 1"),
         "{listed}"
     );
     assert!(
         listed.contains("\n           odd · broken: playbook odd line 2: reviews=99 is not allowed"),
         "{listed}"
     );
-    assert!(listed.contains("\n           slow (default) · 12 limits"), "{listed}");
+    assert!(listed.contains("\n           slow (default) · 11 limits"), "{listed}");
     assert!(
         listed.contains("\nCHANGE     hypha playbook --export <name>"),
         "{listed}"
@@ -370,7 +370,7 @@ fn a_playbook_that_lists_a_limit_taken_out_applies_the_rest_says_what_it_ignored
     fs::write(playbooks.join("old.txt"), "[policy]\nobstacles = 3\nreviews = 1\n")?;
     let said = run(&target, named("apply", "old"))?;
     assert!(
-        said.contains("ignored obstacles, which Hypha does not keep as limits any more"),
+        said.contains("ignored obstacles, which Hypha does not have any more"),
         "{said}"
     );
     assert_eq!(stored(&target)?, [("policy.reviews".to_owned(), "1".to_owned())]);

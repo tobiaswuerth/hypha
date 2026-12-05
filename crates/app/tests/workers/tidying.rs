@@ -102,7 +102,7 @@ fn a_tidy_run_that_never_calls_hypha_says_so_and_is_not_called_again() -> Result
     messy(&setting)?;
     assert_eq!(
         work(&setting, &order("a"), &worker(&setting, Act::Mute))?,
-        "a ended with exit code 0\na never called Hypha, so nothing was planned, reviewed, tidied or decided: its \
+        "a ended with exit code 0\na never called Hypha, so nothing was planned, reviewed or tidied: its \
          trace says why\n"
     );
     let idle = worker(&setting, Act::Tidies);

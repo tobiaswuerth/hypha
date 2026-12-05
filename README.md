@@ -106,25 +106,21 @@ the graph says which role a run gets:
 
 | Role | Runs when | May call |
 |---|---|---|
-| plan | a goal has no open task, or nothing is ready and there is news | `show`, `find`, `add`, `update` |
+| plan | a goal has no open task or all its tasks are settled, or nothing is ready and there is news (a new goal, question, finding, decision, hint or answer of yours, or a failed check) | `show`, `find`, `add`, `update` |
 | work | a task is ready | `show`, `find`, `add`, `conclude` |
 | review | a finding of a settled task is not verified yet, or, in a driven project, a node is marked for review, and fewer reviews than the policy allows (`reviews`, 2 unless set) left it open or marked | `show`, `find`, `update` |
-| rethink | every task of a goal is settled and the goal is still open | `show`, `find`, `add`, `update` |
 | tidy | the graph holds at least `tidy_at` items to tidy (5 unless set), nothing else is due and nothing runs, and the graph changed since the last tidy run | `show`, `find`, `add`, `update` |
-| decide | a question to you or to all is open and fewer decide runs than the policy allows (`decisions`, 2 unless set) left it open, or you answered one and no decide run has taken it up since; no decide run is live | `show`, `find`, `add`, `update` |
 
 The planner adds at most `tasks` tasks at a time (3 unless set), each as much as one worker carries through in one run, and places each
 under what it follows from: the goal, or the findings of other tasks. A worker adds none. A task that does not fit its
-run goes back to the planner, who splits it into parts. The rethinker marks a goal met or finds other ways. The tidier works while nothing else is due, as the last resort
-before Hypha rests: it merges findings of one area that say the same into one finding that keeps the evidence of all,
-drops the open tasks of a goal that is met or dropped, and settles the nodes that current nodes both support and
-oppose. Each change goes through the usual commands, so the ledger keeps it and it can be undone. The decider answers
-the questions that would wait for you in a project that is on, and runs right after a pending review and before
-planning and tasks, since a question usually blocks work: it lays out at least three options with what each costs and
-risks, chooses the one that serves the goals best, records it as a decision that answers the question (which frees what
-the question blocked), and turns it into work: tasks that follow from the decision, or a goal that blocks the task that
-waits. It leaves the question open only when the answer needs what only you have, an account, money, a secret or a
-preference, and says what it needs.
+run goes back to the planner, who splits it into parts. The planner also checks a goal whose tasks are all settled: it
+marks the goal met when its criterion holds, or else names at least three ways that the settled tasks did not try and
+adds the most promising as tasks. Your answer to a question is news for it: it turns each answer into tasks, or into a
+decision that answers the question. A question to you goes straight to Needs you. The tidier works while nothing else
+is due, as the last resort before Hypha rests: it merges findings of one area that say the same into one finding that
+keeps the evidence of all, drops the open tasks of a goal that is met or dropped, and settles the nodes that current
+nodes both support and oppose. Each change goes through the usual commands, so the ledger keeps it and it can be
+undone.
 
 A run may call only its role's actions: its MCP server lists no other tool, and the command line refuses the others,
 as it refuses every command that is yours alone, so that an agent cannot change the scheduler it runs under.
@@ -147,12 +143,11 @@ and a call with one bad item changes nothing.
 | Key | Default | Bounds | Meaning |
 |---|---|---|---|
 | `reviews` | 2 | 0 to 10 | review runs a finding gets before it is left to you |
-| `decisions` | 2 | 0 to 10 | decide runs a question to you gets before it reaches you |
 | `attempts` | 2 | 1 to 10 | runs of a task that end without a result before it is stuck |
 | `silent` | 3 | 1 to 20 | runs in a row that never call Hypha before the scheduler stops |
 | `tidy_at` | 5 | 1 to 100 | items to tidy that make a tidy run due |
 | `tidied` | 20 | 1 to 200 | nodes one tidy run may change |
-| `tasks` | 3 | 1 to 10 | tasks one plan, rethink or decide run may add |
+| `tasks` | 3 | 1 to 10 | tasks one plan run may add |
 | `summary_after` | 10 | 1 to 1000 | nodes an area gains after its summary before a summary task is added |
 | `idle_seconds` | 86400 | 60 to 2592000 | time an open task or an agent may lie untouched before it is called idle |
 | `long_seconds` | 7200 | 60 to 604800 | time a claim may be held before it is called long |
@@ -249,10 +244,9 @@ and a planning round, a finding that the reviews the policy allows (two unless s
 `hypha status` and `hypha orient` say the same on the command line. Answer a question by adding the answer linked to
 it, and tell agents what to look at with `hypha hint`.
 
-While a project is on, a question to you reaches Needs you only after the decide runs the policy allows (two unless
-set) left it open, and its line says so. Answer it with a few words: one more decide run turns the answer into tasks or a goal, so you never type commands.
-Decide yourself hands the question back with the choice left to the decide runs, who get one more run and must choose.
-In a project that is off, a question to you is listed at once.
+A question to you reaches Needs you at once, driven or not, and so does a question to all while a project is on. Answer
+it with a few words: the planner takes your answer up in its next round and turns it into tasks or a decision, so you
+never type commands.
 
 ### Agents you drive yourself
 

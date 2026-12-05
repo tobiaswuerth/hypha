@@ -2,7 +2,8 @@ import { call } from './api.js';
 import { split } from './digest.js';
 import { drawStrip, MOST_ROWS, take } from './dock.js';
 import { element, field, say } from './draw.js';
-import { EVERYONE, ID, timing } from './model.js';
+import { ID } from './model.js';
+import { timing } from './cards.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Given} Given */
@@ -153,20 +154,12 @@ async function answer(view, event) {
   }
 }
 
-/**
- * @param {View} view
- * @param {string} question
- * @param {string[]} tags
- */
-async function leave(view, question, tags) {
-  await perform(view, 'update', { id: question, to: EVERYONE, tags });
-}
-
 /** @param {View} view */
 async function enroll(view) {
   try {
     const listed = /** @type {Roles} */ (await call(view, '/api/roles', { folder: view.state.current }));
     view.state.roles = listed.roles;
+    view.state.ignored = listed.ignored;
   } catch (failure) {
     say(view, String(failure), true);
   }
@@ -384,7 +377,6 @@ export {
   follow,
   followKept,
   keepRole,
-  leave,
   offer,
   perform,
   plan,

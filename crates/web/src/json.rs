@@ -4,7 +4,6 @@ use std::hash::DefaultHasher;
 use hypha_app::{Arguments, Drive, Given, Role, Running, Snapshot, Spawned, Template, Traced};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::audit::Concern;
-use hypha_domain::decisions::Deciding;
 use hypha_domain::policy::{KEYS, Policy};
 use hypha_domain::render::agenda::Blocked;
 use hypha_domain::states::TaskState;
@@ -30,7 +29,6 @@ pub fn pictured(snapshot: &Snapshot) -> Value {
         "planner": snapshot.planner.as_ref().map(lease),
         "runs": snapshot.runs.iter().map(run).collect::<Vec<Value>>(),
         "jobs": snapshot.jobs.iter().map(job).collect::<Vec<Value>>(),
-        "deciding": snapshot.deciding.iter().map(asked).collect::<Vec<Value>>(),
         "drive": drive(&snapshot.drive, snapshot.spent),
         "policy": policy(&snapshot.policy),
     })
@@ -177,15 +175,6 @@ fn job(job: &Job) -> Value {
         "endedAt": job.ended_at,
         "ending": job.ending,
         "result": job.result,
-    })
-}
-
-fn asked(deciding: &Deciding) -> Value {
-    json!({
-        "question": deciding.question,
-        "runs": deciding.runs,
-        "most": deciding.most,
-        "yours": deciding.yours,
     })
 }
 

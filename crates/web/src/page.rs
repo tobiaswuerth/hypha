@@ -19,6 +19,11 @@ pub const LANES: &str = include_str!("../page/lanes.js");
 pub const MAP: &str = include_str!("../page/map.js");
 pub const PANELS: &str = include_str!("../page/panels.js");
 pub const MODEL: &str = include_str!("../page/model.js");
+pub const NEEDS: &str = include_str!("../page/needs.js");
+pub const CARDS: &str = include_str!("../page/cards.js");
+pub const SHELVES: &str = include_str!("../page/shelves.js");
+pub const ROWS: &str = include_str!("../page/rows.js");
+pub const PROJECTS: &str = include_str!("../page/projects.js");
 pub const TILES: &str = include_str!("../page/tiles.js");
 pub const STYLE: &str = include_str!("../page/style.css");
 pub const BOARD: &str = include_str!("../page/board.css");
@@ -26,7 +31,7 @@ pub const SHELL: &str = include_str!("../page/shell.css");
 pub const DOCK_STYLE: &str = include_str!("../page/dock.css");
 pub const FLOW_STYLE: &str = include_str!("../page/flow.css");
 pub const ICON: &str = include_str!("../page/icon.svg");
-pub const SCRIPTS: [&str; 21] = [
+pub const SCRIPTS: [&str; 26] = [
     MAIN, APP, ACTS, API, ARRANGE, BOXES, DIGEST, DOCK, DRAG, DRAW, FIGURES, FLOWVIEW, FLOWACTS, FLOWCHART, FRAME,
-    GRAPH, LANES, MAP, PANELS, MODEL, TILES,
+    GRAPH, LANES, MAP, PANELS, MODEL, NEEDS, CARDS, SHELVES, ROWS, PROJECTS, TILES,
 ];

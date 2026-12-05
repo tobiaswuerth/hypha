@@ -63,7 +63,7 @@ fn a_fresh_project_flows_with_the_usual_limits_no_history_and_no_playbooks() -> 
     assert_eq!(flowing.spent, 0);
     assert_eq!(flowing.playbooks, []);
     assert_eq!(flowing.stats.jobs, 0);
-    assert_eq!(flowing.stats.roles.len(), 6);
+    assert_eq!(flowing.stats.roles.len(), 4);
     assert!(flowing.flow.nodes.iter().any(|node| node.id == "role:work"));
     let beat = flowing
         .flow

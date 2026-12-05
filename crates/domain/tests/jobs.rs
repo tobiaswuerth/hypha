@@ -1,6 +1,6 @@
 use hypha_domain::jobs::{
-    FRUITLESS, MOST_ENDING_CHARS, YIELDS, Yield, awaits_review, ending, judges, of_decision, of_plan, of_review,
-    of_task, of_tidy, reviews, run_of, told, unfinished,
+    FRUITLESS, MOST_ENDING_CHARS, YIELDS, Yield, awaits_review, ending, judges, of_plan, of_review, of_task, of_tidy,
+    reviews, run_of, told, unfinished,
 };
 use hypha_domain::kinds::Kind;
 use hypha_domain::render::jobs::{MOST_LEFT_CHARS, leftover};
@@ -49,8 +49,6 @@ fn every_yield_has_a_name_of_its_own() {
             "silent",
             "tidied",
             "untidied",
-            "decided",
-            "left",
             "lost"
         ]
     );
@@ -80,8 +78,6 @@ fn a_run_yields_what_its_task_shows_once_the_command_ended() {
     assert_eq!(of_review(2), Yield::Reviewed);
     assert_eq!(of_tidy(0), Yield::Untidied);
     assert_eq!(of_tidy(2), Yield::Tidied);
-    assert_eq!(of_decision(false), Yield::Left);
-    assert_eq!(of_decision(true), Yield::Decided);
 }
 
 #[test]
@@ -177,11 +173,6 @@ fn a_task_left_unfinished_waits_only_until_a_round_begun_after_its_run_ended_has
     assert!(unfinished("t-0001", &returned, &[], &[round(3, 160, Yield::Planned)]));
     assert!(unfinished("t-0001", &returned, &[], &[round(4, 0, Yield::Planned)]));
     assert!(unfinished("t-0001", &returned, &[], &[round(4, 160, Yield::Silent)]));
-    let rethought = Job {
-        profile: "rethink".to_owned(),
-        ..round(4, 160, Yield::Planned)
-    };
-    assert!(!unfinished("t-0001", &returned, &[], &[rethought]));
 }
 
 #[test]

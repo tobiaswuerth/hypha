@@ -1,5 +1,7 @@
-use hypha_domain::planning::{PLAN, Turn, abandoned, closed, extended, fresh, turn};
-use hypha_domain::values::{Change, Lease, Operation};
+use hypha_domain::jobs::Yield;
+use hypha_domain::kinds::Kind;
+use hypha_domain::planning::{PLAN, Turn, abandoned, closed, extended, fresh, heard, turn};
+use hypha_domain::values::{Change, Job, Lease, Node, Operation};
 
 const NOW: i64 = 10_000;
 const PLAN_SECONDS: i64 = 600;
@@ -111,4 +113,52 @@ fn a_round_that_goes_on_is_held_for_another_stretch() {
     assert_eq!(extended(&held, NOW, PLAN_SECONDS), lease("a", NOW + PLAN_SECONDS, 5));
     assert_eq!(extended(&held, i64::MAX, PLAN_SECONDS).until, i64::MAX);
     assert_eq!(extended(&held, NOW, 90), lease("a", NOW + 90, 5));
+}
+
+fn answer(created_seq: i64) -> Node {
+    Node {
+        created_seq,
+        ..Node::new("d-0001", Kind::Decision, "Stream it")
+    }
+}
+
+fn round(profile: &str, started_seq: i64, ended_at: i64, result: Yield) -> Job {
+    Job {
+        started_seq,
+        ended_at,
+        result: result.name().to_owned(),
+        ..Job::new("a", profile, "", 100)
+    }
+}
+
+#[test]
+fn an_answer_is_heard_once_a_planning_round_that_began_after_it_has_ended_having_planned() {
+    let answered = answer(10);
+    let no_lease = None;
+    assert!(!heard(&answered, &[round("plan", 9, 160, Yield::Planned)], no_lease));
+    assert!(heard(&answered, &[round("plan", 10, 160, Yield::Planned)], no_lease));
+    assert!(heard(&answered, &[round("plan", 12, 160, Yield::Unplanned)], no_lease));
+    assert!(
+        !heard(&answered, &[round("plan", 12, 0, Yield::Planned)], no_lease),
+        "it is still running"
+    );
+    assert!(
+        !heard(&answered, &[round("plan", 12, 160, Yield::Silent)], no_lease),
+        "it never called Hypha"
+    );
+    assert!(!heard(&answered, &[round("plan", 12, 160, Yield::Lost)], no_lease));
+    assert!(!heard(&answered, &[round("tidy", 12, 160, Yield::Tidied)], no_lease));
+}
+
+#[test]
+fn where_no_round_ever_ran_an_answer_is_heard_once_the_planning_lease_passed_it() {
+    let answered = answer(10);
+    assert!(!heard(&answered, &[], None));
+    assert!(!heard(&answered, &[], Some(&lease("a", NOW, 9))));
+    assert!(heard(&answered, &[], Some(&lease("a", NOW, 10))));
+    let silent = round("plan", 12, 160, Yield::Silent);
+    assert!(
+        !heard(&answered, &[silent], Some(&lease("a", NOW, 40))),
+        "once rounds ran, the lease says nothing"
+    );
 }

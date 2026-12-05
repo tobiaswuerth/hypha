@@ -1,20 +1,20 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::jobs::told;
 use hypha_domain::kinds::Kind;
-use hypha_domain::planning::{PLAN, Turn, fresh, turn};
+use hypha_domain::planning::{PLAN, Turn, fresh, heard, turn};
 use hypha_domain::policy::{Policy, seconds};
 use hypha_domain::proofs::failed_since;
 use hypha_domain::relations::Relation;
-use hypha_domain::render::agenda::{Agenda, Later, Left, Stuck, Waiting, agenda};
+use hypha_domain::render::agenda::{Agenda, Answered, Later, Left, Stuck, Waiting, agenda};
 use hypha_domain::render::orient::Progress;
 use hypha_domain::statuses::Status;
-use hypha_domain::values::{Lease, Node};
+use hypha_domain::values::{HUMAN, Lease, Node};
 use hypha_domain::work::{last_checkpoint, unplanned};
 use hypha_store::Ledger;
 
 use crate::Call;
 use crate::graph::{inward, of_kind, outward};
-use crate::ready::{blocked, left_unfinished, others, stalled};
+use crate::ready::{NO_NODE, blocked, left_unfinished, others, stalled};
 
 pub fn due(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<bool, Failure> {
     let own = ledger
@@ -58,6 +58,7 @@ pub fn plan(ledger: &mut Ledger<'_>, call: &Call, asked: &Wanted) -> Result<Stri
     for goal in goals.iter().filter(|goal| goal.status == Status::Open) {
         open.push(progress(ledger, goal.clone())?);
     }
+    let before = ledger.lease(PLAN)?;
     let turn = round(ledger, call, &policy)?;
     if let (true, false, Turn::Plan(taken)) = (claim, open.is_empty(), &turn) {
         ledger.take_lease(taken, call.now)?;
@@ -80,6 +81,7 @@ pub fn plan(ledger: &mut Ledger<'_>, call: &Call, asked: &Wanted) -> Result<Stri
         claims: ledger.live_claims(call.now)?,
         unfinished: unfinished(ledger, policy.attempts)?,
         stuck: stuck(ledger, policy.attempts)?,
+        answered: answered(ledger, before.as_ref())?,
         later: later(ledger)?,
         proofs: ledger.proofs()?,
         ready,
@@ -119,6 +121,22 @@ fn stuck(ledger: &Ledger<'_>, attempts: usize) -> Result<Vec<Stuck>, Failure> {
         });
     }
     Ok(stuck)
+}
+
+fn answered(ledger: &Ledger<'_>, lease: Option<&Lease>) -> Result<Vec<Answered>, Failure> {
+    let rounds = ledger.jobs_of(NO_NODE)?;
+    let mut found = Vec::new();
+    for question in ledger.nodes(&of_kind(Kind::Question, Some(Status::Answered)))? {
+        let answers = inward(ledger, &question.id, Relation::Answers)?;
+        let newest = answers
+            .into_iter()
+            .filter(|answer| answer.author == HUMAN)
+            .max_by_key(|answer| answer.created_seq);
+        if let Some(answer) = newest.filter(|answer| !heard(answer, &rounds, lease)) {
+            found.push(Answered { question, answer });
+        }
+    }
+    Ok(found)
 }
 
 fn later(ledger: &Ledger<'_>) -> Result<Vec<Later>, Failure> {

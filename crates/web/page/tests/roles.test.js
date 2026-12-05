@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { all, click, field, opened, ROLES, SHOP, send, shown, tap, text, type } from './fake.js';
+import { all, click, field, send, shown, tap, text, type } from './dom.js';
+import { opened, ROLES, SHOP } from './fake.js';
 
 /** @typedef {import('./fake.js').Route} Route */
 
@@ -90,4 +91,16 @@ test('roles that cannot be read are said, and the rest of the project still show
   assert.equal(text(page.window, '#notice'), 'no project in /home/me/shop: run hypha init');
   assert.deepEqual(all(page.window, '#roles-body li'), []);
   assert.ok(shown(page.window, '#view'));
+});
+
+test('the file of a role that was taken out is named with the fix, beside the roles that stay', async () => {
+  const said =
+    'the file .hypha/roles/decide.md is ignored: Hypha has no decide role any more, and the plan role does its work: delete the file';
+  const page = await opened({ '/api/roles': () => ({ body: { roles: ROLES, ignored: [said] } }) });
+  const rows = [...page.window.document.querySelectorAll('#roles-body li')];
+  assert.equal(rows.length, ROLES.length + 1);
+  assert.deepEqual(
+    [...(rows.at(-1)?.children ?? [])].map((part) => part.textContent),
+    ['IGNORED', said],
+  );
 });

@@ -5,7 +5,6 @@ use hypha_domain::drive::{ON, YES};
 use hypha_domain::states::TaskState;
 use hypha_store::{find, write};
 
-use super::deciding::{asked as questioned, driving, roles};
 use super::leash::goal_with_task;
 use super::reviews::{asked, settled};
 use super::stuck::on;
@@ -38,41 +37,6 @@ fn a_project_asks_the_human_about_a_finding_after_as_many_reviews_as_its_policy_
             )]
         );
     }
-    Ok(())
-}
-
-#[test]
-fn a_project_that_allows_three_decide_runs_decides_three_times_before_the_human_is_asked() -> Result<(), Box<dyn Error>>
-{
-    let setting = project("policy-decisions")?;
-    driving(&setting)?;
-    limited(&setting, &["decisions=3"])?;
-    questioned(&setting, "all")?;
-    for name in ["a", "b", "c"] {
-        let (_, hand) = roles(&setting, Act::Defers, name)?;
-        assert_eq!(hand.role.borrow().as_str(), "decide", "{name}");
-    }
-    let fourth = worker(&setting, Act::Leaves);
-    work(&setting, &order("d"), &fourth)?;
-    assert_eq!(fourth.role.borrow().as_str(), "work");
-    let seen = snapshot(&setting.directory, NOW)?;
-    let counts: Vec<(usize, usize)> = seen.deciding.iter().map(|asking| (asking.runs, asking.most)).collect();
-    assert_eq!(counts, [(3, 3)]);
-    Ok(())
-}
-
-#[test]
-fn a_project_that_allows_no_decide_run_gives_the_human_its_questions_at_once() -> Result<(), Box<dyn Error>> {
-    let setting = project("policy-no-decisions")?;
-    driving(&setting)?;
-    limited(&setting, &["decisions=0"])?;
-    questioned(&setting, "all")?;
-    let hand = worker(&setting, Act::Leaves);
-    work(&setting, &order("a"), &hand)?;
-    assert_eq!(hand.role.borrow().as_str(), "work");
-    let seen = snapshot(&setting.directory, NOW)?;
-    let counts: Vec<(usize, usize)> = seen.deciding.iter().map(|asking| (asking.runs, asking.most)).collect();
-    assert_eq!(counts, [(0, 0)]);
     Ok(())
 }
 

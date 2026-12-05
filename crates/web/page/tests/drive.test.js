@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { clock } from '../model.js';
-import { click, field, like, opened, SHOP, sample, send, shown, text, type } from './fake.js';
+import { click, field, send, shown, text, type } from './dom.js';
+import { like, opened, SHOP, sample } from './fake.js';
 
 /** @typedef {import('./fake.js').Route} Route */
 /** @typedef {import('../types.js').Snapshot} Snapshot */

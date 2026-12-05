@@ -32,9 +32,7 @@ projects through `app`.
     first, the ready tasks best first, the state of each task (`states`: its `name` (`ready`, `running`, `waits`, `planning`,
     `stuck`, `moot`, `later`, `review`, `done` or `dropped`) with the `ids` it waits on, who it runs
     `by` and the `count` of findings in review or of runs behind a stuck task), the blocked tasks with their blockers, what needs the human, who plans, the
-    live runs (each with the minutes of its role), the recent jobs, `deciding` (for each open question to the human or
-    to all: `question`, the decide `runs` that took it up, the `most` it gets and whether the human left it to them as
-    `yours`; the nodes carry their `tags`) and the drive (whether agents are started, how many, with which command, what the
+    live runs (each with the minutes of its role), the recent jobs, the nodes with their `tags` and the drive (whether agents are started, how many, with which command, what the
     scheduler last said) and the `policy`: an array in the order of the policy table, each row a `key` with its `value`,
     its `default`, its `unit` (`count` or `seconds`), its `meaning` and its `least` and `most`. `/api/do` with the verb
     `policy` and the arguments `set` or `reset` (lists of strings) changes it.
@@ -47,7 +45,7 @@ projects through `app`.
   - `/api/trace` with `folder`, `run` and `from`: the text of `.hypha/runs/<run>.log` from byte `from`, the byte to
     continue from and whether more follows; and `processes`, the processes of the run's command while its job has not
     ended and its run lives (pid, parent, name and the seconds it has run, the command first), else an empty list.
-  - `/api/roles` with `folder`: the six roles of the project. `/api/role` with `folder`, `name` and the fields of a
+  - `/api/roles` with `folder`: the four roles of the project, and `ignored`, a line for the file of a role that was taken out, which says to delete it. `/api/role` with `folder`, `name` and the fields of a
     role keeps its file; with `reset: true` it drops the file.
   - `/api/templates`: the command templates of the file `templates.txt` beside the registry file, as `templates`, a
     list of `name` and `command`, through app `offered`; a malformed file is refused with its line and the fix.
@@ -85,7 +83,7 @@ projects through `app`.
 ## The page
 
 - `index.html` loads `main.js`, which starts `app.js` on the window; `app.js` holds the state and the actions,
-  `api.js` the calls, `draw.js` the elements, `frame.js` the areas with their tabs and folds, `drag.js` the moving of panels and the resizing, `arrange.js` the
+  `api.js` the calls, `draw.js` the elements, `shelves.js` the lists of Needs you, knowledge and activity, `needs.js` and `cards.js` what needs the human and how the runs read as cards, `rows.js` the rows of a trace, `projects.js` the choice of a project, `frame.js` the areas with their tabs and folds, `drag.js` the moving of panels and the resizing, `arrange.js` the
   layout kept on the server, `dock.js` the traces, and `model.js` decides from a snapshot what each section shows, and
   `tiles.js` the tree of the layout, without the DOM; `digest.js` turns the lines of a trace into events and the events into
   milestones, also without it.
@@ -122,10 +120,9 @@ projects through `app`.
   drop, resize, fold and tab; a save asked while another is under way is sent once more, last. A stored layout that
   the page cannot read falls back to the built-in one with a message. A first look at a project without a command
   shows the Scheduler.
-- Needs you lists a question to the human with Answer, and, while the project is driven, only once its decide runs
-  (`deciding`) left it open, which its line says; a question to all is listed then too. Decide yourself calls `update`
-  with `to` set to `all` and the tag `yours` added to the question's tags, which hands it back to the decide runs for
-  one more run, and is offered only before that. `model.js` decides it all from the snapshot.
+- Needs you lists a question to the human with Answer at once, and a question to all while the project is driven;
+  the answer is a decision that the planner takes up in its next round. A stuck task that a planning round left as it
+  was is listed as STUCK, with how to split or drop it. `needs.js` decides it all from the snapshot.
 - The Flow panel draws the answer of `/api/flow` as a chart. `figures.js` words what the chart shows (a limit as a chip
   such as `reviews 2` or `plan 10 min`, a time as `3 min 20 s`, a role's runs and endings, a playbook as what it
   holds), `boxes.js` places the boxes in four columns (states in the order the scheduler tries them, roles, effects,

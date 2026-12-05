@@ -13,7 +13,9 @@ import {
   section,
   traceButton,
 } from './draw.js';
-import { aims, cards, driving, hued, pieces, planning, shifts, workers } from './model.js';
+import { pieces } from './model.js';
+import { planning, workers } from './needs.js';
+import { aims, cards, driving, hued, shifts } from './cards.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
@@ -167,7 +169,7 @@ function ran(view, found) {
 
 /** @param {View} view */
 function drawRoles(view) {
-  section(view, 'roles', view.state.roles, () => roled(view));
+  section(view, 'roles', [view.state.roles, view.state.ignored], () => roled(view));
 }
 
 /** @param {View} view */
@@ -185,7 +187,10 @@ function roled(view) {
       button(view, 'Edit', () => view.acts.edit(role)),
     ),
   );
-  return [el(document, 'ul', { class: 'rows' }, rows)];
+  const ignored = view.state.ignored.map((said) =>
+    el(document, 'li', {}, el(document, 'span', { class: 'tag trouble' }, 'IGNORED'), el(document, 'span', {}, said)),
+  );
+  return [el(document, 'ul', { class: 'rows' }, [...rows, ...ignored])];
 }
 
 /**

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { like, opened, sample, text } from './fake.js';
+import { text } from './dom.js';
+import { like, opened, sample } from './fake.js';
 
 /** @typedef {import('./fake.js').Reply} Reply */
 

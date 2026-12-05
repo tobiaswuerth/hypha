@@ -87,7 +87,7 @@ fn the_policy_is_set_through_the_policy_verb_and_comes_back_in_the_look() -> Res
     );
     assert_eq!(
         before.pointer("/policy").and_then(Value::as_array).map(Vec::len),
-        Some(12)
+        Some(11)
     );
     let set = done(&folder, "policy", &json!({ "set": ["reviews=3", "plan_seconds=900"] }));
     assert_eq!(set.status, 200, "{}", set.body);
@@ -182,12 +182,13 @@ fn a_trace_is_read_from_where_it_ended() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-fn the_six_roles_are_listed_kept_and_reset() -> Result<(), Box<dyn Error>> {
+fn the_four_roles_are_listed_kept_and_reset_and_a_file_of_a_role_taken_out_is_named() -> Result<(), Box<dyn Error>> {
     let folder = project("roles")?;
     let door = door(&folder);
     let listed = answer(&respond(&post(ROLES, &json!({ "folder": folder })), &door))?;
     let roles = listed.get("roles").and_then(Value::as_array).ok_or("no roles")?;
-    assert_eq!(roles.len(), 6);
+    assert_eq!(roles.len(), 4);
+    assert_eq!(listed.get("ignored"), Some(&json!([])));
     let name = text(roles.first().ok_or("no role")?, "/name").to_owned();
     assert_eq!(roles.first().and_then(|role| role.get("edited")), Some(&json!(false)));
     let edit = json!({
@@ -204,6 +205,17 @@ fn the_six_roles_are_listed_kept_and_reset() -> Result<(), Box<dyn Error>> {
         &door,
     ))?;
     assert_eq!(reset.get("edited"), Some(&json!(false)));
+    let roles = std::path::Path::new(&folder).join(".hypha").join("roles");
+    std::fs::create_dir_all(&roles)?;
+    std::fs::write(roles.join("decide.md"), "Decide.\n")?;
+    let named = answer(&respond(&post(ROLES, &json!({ "folder": folder })), &door))?;
+    assert_eq!(
+        named.get("ignored"),
+        Some(&json!([
+            "the file .hypha/roles/decide.md is ignored: Hypha has no decide role any more, and the plan role does its \
+             work: delete the file"
+        ]))
+    );
     Ok(())
 }
 

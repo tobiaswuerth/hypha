@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { field, like, needed, opened, sample, send, shown, text } from './fake.js';
+import { field, needed, send, shown, text } from './dom.js';
+import { like, opened, sample } from './fake.js';
 
 /** @param {import('happy-dom').Window} window */
 function shownPanels(window) {

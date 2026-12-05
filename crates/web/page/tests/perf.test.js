@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MOST_ROWS } from '../dock.js';
 import { clock } from '../model.js';
-import { frame, like, needed, opened, sample } from './fake.js';
+import { needed } from './dom.js';
+import { frame, like, opened, sample } from './fake.js';
 
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 /** @typedef {import('./fake.js').Route} Route */

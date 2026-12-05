@@ -17,10 +17,7 @@ fn settings(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
 #[test]
 fn the_defaults_are_the_limits_the_scheduler_always_had() {
     assert_eq!(Policy::default(), USUAL);
-    assert_eq!(
-        (USUAL.reviews, USUAL.decisions, USUAL.attempts, USUAL.silent),
-        (2, 2, 2, 3)
-    );
+    assert_eq!((USUAL.reviews, USUAL.attempts, USUAL.silent), (2, 2, 3));
     assert_eq!(
         (USUAL.tidy_at, USUAL.tidied, USUAL.tasks, USUAL.summary_after),
         (5, 20, 3, 10)
@@ -51,7 +48,7 @@ fn each_key_has_one_name_a_meaning_a_unit_and_bounds_that_hold_its_default() {
         assert_eq!(named(limit.name), Ok(limit));
     }
     let seconds = KEYS.iter().filter(|key| key.limit().unit == Unit::Seconds).count();
-    assert_eq!((seconds, KEYS.len() - seconds), (4, 8));
+    assert_eq!((seconds, KEYS.len() - seconds), (4, 7));
     assert_eq!((Unit::Count.name(), Unit::Seconds.name()), ("count", "seconds"));
 }
 
@@ -83,10 +80,10 @@ fn a_stored_value_that_is_no_number_or_out_of_bounds_reads_as_the_default() {
         ("policy.reviews", "many"),
         ("policy.attempts", "0"),
         ("policy.tasks", "11"),
-        ("policy.decisions", "0"),
+        ("policy.silent", "0"),
         ("policy.nothing", "4"),
     ]));
-    assert_eq!(made, USUAL.with(Key::Decisions, 0));
+    assert_eq!(made, USUAL);
 }
 
 #[test]
@@ -99,7 +96,7 @@ fn a_key_and_value_make_an_assignment_that_holds_the_bounds() {
 
 #[test]
 fn a_bad_assignment_names_the_fix() {
-    let unknown = "no policy key \"reviewz\": use one of reviews, decisions, attempts, silent, tidy_at, \
+    let unknown = "no policy key \"reviewz\": use one of reviews, attempts, silent, tidy_at, \
                    tidied, tasks, summary_after, idle_seconds, long_seconds, plan_seconds, proof_seconds";
     let cases = [
         ("reviews", "\"reviews\" sets no key: write key=value, like reviews=3"),

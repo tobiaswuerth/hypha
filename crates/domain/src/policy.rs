@@ -2,7 +2,7 @@ use crate::answers::{Code, Failure};
 
 pub const PREFIX: &str = "policy.";
 pub const SEPARATOR: char = '=';
-pub const RETIRED: [&str; 1] = ["obstacles"];
+pub const RETIRED: [&str; 2] = ["obstacles", "decisions"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unit {
@@ -23,7 +23,6 @@ impl Unit {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Key {
     Reviews,
-    Decisions,
     Attempts,
     Silent,
     TidyAt,
@@ -36,9 +35,8 @@ pub enum Key {
     ProofSeconds,
 }
 
-pub const KEYS: [Key; 12] = [
+pub const KEYS: [Key; 11] = [
     Key::Reviews,
-    Key::Decisions,
     Key::Attempts,
     Key::Silent,
     Key::TidyAt,
@@ -100,13 +98,6 @@ impl Key {
                 Unit::Count,
                 (0, 10),
             ),
-            Self::Decisions => Limit::new(
-                self,
-                "decisions",
-                "decide runs a question to you gets before it reaches you",
-                Unit::Count,
-                (0, 10),
-            ),
             Self::Attempts => Limit::new(
                 self,
                 "attempts",
@@ -129,13 +120,7 @@ impl Key {
                 (1, 100),
             ),
             Self::Tidied => Limit::new(self, "tidied", "nodes one tidy run may change", Unit::Count, (1, 200)),
-            Self::Tasks => Limit::new(
-                self,
-                "tasks",
-                "tasks one plan, rethink or decide run may add",
-                Unit::Count,
-                (1, 10),
-            ),
+            Self::Tasks => Limit::new(self, "tasks", "tasks one plan run may add", Unit::Count, (1, 10)),
             Self::SummaryAfter => Limit::new(
                 self,
                 "summary_after",
@@ -178,7 +163,6 @@ impl Key {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Policy {
     pub reviews: usize,
-    pub decisions: usize,
     pub attempts: usize,
     pub silent: usize,
     pub tidy_at: usize,
@@ -193,7 +177,6 @@ pub struct Policy {
 
 pub const USUAL: Policy = Policy {
     reviews: 2,
-    decisions: 2,
     attempts: 2,
     silent: 3,
     tidy_at: 5,
@@ -217,7 +200,6 @@ impl Policy {
     pub const fn get(&self, key: Key) -> usize {
         match key {
             Key::Reviews => self.reviews,
-            Key::Decisions => self.decisions,
             Key::Attempts => self.attempts,
             Key::Silent => self.silent,
             Key::TidyAt => self.tidy_at,
@@ -235,10 +217,6 @@ impl Policy {
     pub const fn with(self, key: Key, value: usize) -> Self {
         match key {
             Key::Reviews => Self { reviews: value, ..self },
-            Key::Decisions => Self {
-                decisions: value,
-                ..self
-            },
             Key::Attempts => Self {
                 attempts: value,
                 ..self

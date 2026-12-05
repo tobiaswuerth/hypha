@@ -24,7 +24,6 @@ pub struct Picture {
     pub ready: usize,
     pub plannable: bool,
     pub reviewable: bool,
-    pub decidable: bool,
     pub spent: usize,
     pub jobs: usize,
     pub open: usize,
@@ -35,7 +34,7 @@ pub struct Picture {
 impl Picture {
     #[must_use]
     pub fn quiet(&self) -> bool {
-        self.ready == 0 && !self.plannable && !self.reviewable && !self.decidable && self.live.is_empty()
+        self.ready == 0 && !self.plannable && !self.reviewable && self.live.is_empty()
     }
 }
 
@@ -63,11 +62,8 @@ pub fn schedule(picture: &Picture, limits: &Limits) -> Tick {
         return Tick::Silenced;
     }
     let tidying = picture.quiet() && messy(picture.messy, limits.policy.tidy_at);
-    let demand = picture.ready
-        + usize::from(picture.plannable)
-        + usize::from(picture.reviewable)
-        + usize::from(picture.decidable)
-        + usize::from(tidying);
+    let demand =
+        picture.ready + usize::from(picture.plannable) + usize::from(picture.reviewable) + usize::from(tidying);
     let left = limits.runs.saturating_sub(picture.spent);
     if demand > 0 && left == 0 {
         return Tick::Paused;

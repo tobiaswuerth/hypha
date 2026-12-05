@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { all, click, field, like, needed, SHOP, sample, send, settle, shown, text, type } from './fake.js';
+import { all, click, field, needed, send, settle, shown, text, type } from './dom.js';
+import { like, SHOP, sample } from './fake.js';
 import { BOOKS, counting, JOBS, limited, onFlow, played, RUNS, STILL, watched, WORKING } from './flowkit.js';
 
 /** @typedef {import('./fake.js').Route} Route */
@@ -32,7 +33,7 @@ test('opening the tab fetches the flow of the project once and draws a box for e
   assert.equal(text(page.window, '.flow-box[data-id="role:plan"] .flow-name'), 'plan');
   assert.equal(page.window.document.querySelectorAll('.flow-wire').length, STILL.flow.edges.length);
   const numbered = all(page.window, '.flow-tag');
-  assert.equal(numbered.length, 9);
+  assert.equal(numbered.length, 6);
   assert.deepEqual(numbered.slice(0, 3), ['1', '2', '3']);
 });
 
@@ -324,7 +325,7 @@ test('Replace and Apply ask first, and when the reader declines nothing is sent'
 test('Apply and Set as default act on the chosen playbook, and Apply confirms first', async () => {
   const page = await onFlow({
     '/api/do': () => ({ body: { text: 'done' } }),
-    '/api/roles': () => ({ body: { roles: [] } }),
+    '/api/roles': () => ({ body: { roles: [], ignored: [] } }),
   });
   page.held.flowing = { ...STILL, playbooks: BOOKS };
   page.held.now = sample.now + 10;

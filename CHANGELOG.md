@@ -4,6 +4,16 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The decide role and the rethink role are gone, and with them the policy key `decisions` (a stored value is ignored
+  and dropped the next time the policy is written; a playbook that lists it, or a role `decide` or `rethink`, applies
+  the rest and says what it ignored). A file `.hypha/roles/decide.md` or `rethink.md` is ignored, and the roles panel
+  says so and tells you to delete it. The plan role does their work: it checks a goal whose tasks are all settled
+  (marks it met, or names three ways not tried and adds the most promising), and a question to you goes straight to
+  Needs you, without runs that try to answer it first. Your answer is news for the planner, whose agenda lists each
+  answer since its last round under ANSWERED, and who turns it into tasks or a decision. Decide yourself is gone from
+  Needs you. A run of a role that was taken out stays in the history of runs but follows and is followed by no role in
+  the Flow.
+
 - A task whose runs ended without a result as often as `attempts` (2 unless set) is stuck, and Hypha no longer adds a
   goal that clears the way for it or a question to you. Gone: those automatic goals, the policy key `obstacles` (a
   stored value is ignored and dropped the next time the policy is written; a playbook that lists it applies the rest

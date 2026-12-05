@@ -3,8 +3,7 @@ use hypha_domain::json::quoted;
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{room, sourced};
 use hypha_domain::profiles::{
-    DECIDE, Filling, MINUTES, PLAN, RETHINK, REVIEW, TIDY, WORK, allows, barred, filled, named, role, tools_file,
-    usual, written,
+    Filling, MINUTES, PLAN, REVIEW, TIDY, WORK, allows, barred, filled, named, role, tools_file, usual, written,
 };
 
 fn words(line: &[&str]) -> Vec<String> {
@@ -131,15 +130,15 @@ fn a_run_has_five_minutes_unless_the_file_of_its_role_sets_other_minutes() -> Re
 #[test]
 fn only_the_roles_that_plan_add_tasks_and_only_a_few_in_one_run() -> Result<(), String> {
     assert_eq!(
-        (PLAN.adds, RETHINK.adds, DECIDE.adds, WORK.adds, REVIEW.adds, TIDY.adds),
-        (true, true, true, false, false, false)
+        (PLAN.adds, WORK.adds, REVIEW.adds, TIDY.adds),
+        (true, false, false, false)
     );
     assert_eq!(room(&PLAN, 2, 3), Ok(()));
     assert_eq!(room(&PLAN, 4, 5), Ok(()));
     assert_eq!(
-        room(&RETHINK, 5, 5).err().map(|failure| failure.message),
+        room(&PLAN, 5, 5).err().map(|failure| failure.message),
         Some(
-            "this rethink run added 5 tasks, the most one run adds: stop here, and the next round plans on from their \
+            "this plan run added 5 tasks, the most one run adds: stop here, and the next round plans on from their \
              results"
                 .to_owned()
         )
@@ -162,24 +161,23 @@ fn only_the_roles_that_plan_add_tasks_and_only_a_few_in_one_run() -> Result<(), 
 #[test]
 fn a_task_a_planning_run_adds_says_what_it_follows_from() -> Result<(), String> {
     let from = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect::<Vec<String>>();
-    for planner in [&PLAN, &RETHINK] {
-        let bare = sourced(planner, None, &[])
-            .err()
-            .ok_or("a task from nowhere was let in")?;
-        assert_eq!(bare.code, Code::Argument);
-        assert_eq!(
-            bare.message,
-            "say where this task comes from: --from names the findings and tasks it follows from, several when \
-             several did, or the goal when it follows from nothing done yet"
-        );
-        assert!(sourced(planner, Some(Kind::Goal), &[]).is_err());
-        assert_eq!(sourced(planner, None, &from(&["f-1a2b", "t-3c4d"])), Ok(()));
-        assert_eq!(
-            sourced(planner, Some(Kind::Task), &[]),
-            Ok(()),
-            "a part follows from its task"
-        );
-    }
+    let planner = &PLAN;
+    let bare = sourced(planner, None, &[])
+        .err()
+        .ok_or("a task from nowhere was let in")?;
+    assert_eq!(bare.code, Code::Argument);
+    assert_eq!(
+        bare.message,
+        "say where this task comes from: --from names the findings and tasks it follows from, several when \
+         several did, or the goal when it follows from nothing done yet"
+    );
+    assert!(sourced(planner, Some(Kind::Goal), &[]).is_err());
+    assert_eq!(sourced(planner, None, &from(&["f-1a2b", "t-3c4d"])), Ok(()));
+    assert_eq!(
+        sourced(planner, Some(Kind::Task), &[]),
+        Ok(()),
+        "a part follows from its task"
+    );
     assert_eq!(sourced(&WORK, None, &[]), Ok(()));
     Ok(())
 }

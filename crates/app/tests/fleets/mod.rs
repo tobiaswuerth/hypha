@@ -1,5 +1,4 @@
 mod cycles;
-mod deciding;
 mod lost;
 mod policy;
 mod proofs;

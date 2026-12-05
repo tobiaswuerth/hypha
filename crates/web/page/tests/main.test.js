@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fake, text } from './fake.js';
+import { text } from './dom.js';
+import { fake } from './fake.js';
 
 test('the entry module starts the page on the window it is loaded in', async () => {
   const { host, window } = fake({ hash: '' });

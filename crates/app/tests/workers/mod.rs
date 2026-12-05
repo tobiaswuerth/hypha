@@ -1,5 +1,5 @@
+mod answers;
 mod commands;
-mod deciding;
 mod fillings;
 mod leases;
 mod leash;
@@ -54,9 +54,6 @@ pub enum Act {
     Mute,
     HandsBack,
     Tidies,
-    Decides,
-    Defers,
-    Follows,
     Clears,
     Splits,
 }
@@ -229,9 +226,6 @@ impl Process for Worker {
                     .with("refs", vec!["src/tables.rs".to_owned()]),
             ),
             Act::Tidies => self.tidies(name, role),
-            Act::Decides => self.decides(name, role),
-            Act::Defers => self.defers(name, role),
-            Act::Follows => self.follows(name, role),
             Act::Clears => self.clears(name, role),
             Act::Splits => self.does(
                 name,

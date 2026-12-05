@@ -86,7 +86,7 @@ fn a_task_a_planning_round_left_whole_goes_to_a_worker_again() -> Result<(), Box
 }
 
 #[test]
-fn a_task_a_rethinking_round_left_whole_goes_to_a_worker_again() -> Result<(), Box<dyn Error>> {
+fn a_task_a_round_that_checked_a_settled_goal_left_whole_goes_to_a_worker_again() -> Result<(), Box<dyn Error>> {
     let setting = project("leash-rethink")?;
     goal_with_task(&setting)?;
     let stalled = Node {
@@ -105,17 +105,17 @@ fn a_task_a_rethinking_round_left_whole_goes_to_a_worker_again() -> Result<(), B
     })?;
     let first = worker(&setting, Act::Leaves);
     work(&setting, &order("a"), &first)?;
-    assert_eq!(first.role.borrow().as_str(), "rethink");
+    assert_eq!(first.role.borrow().as_str(), "plan");
     let left = worker(&setting, Act::Releases);
     work(&setting, &order("b"), &left)?;
     assert_eq!(left.role.borrow().as_str(), "work");
-    let rethinker = worker(&setting, Act::Leaves);
-    work(&setting, &order("c"), &rethinker)?;
-    assert_eq!(rethinker.role.borrow().as_str(), "rethink");
+    let planner = worker(&setting, Act::Leaves);
+    work(&setting, &order("c"), &planner)?;
+    assert_eq!(planner.role.borrow().as_str(), "plan");
     assert!(
-        rethinker.brief.borrow().contains("\nUNFINISHED  t-0001"),
+        planner.brief.borrow().contains("\nUNFINISHED  t-0001"),
         "{}",
-        rethinker.brief.borrow()
+        planner.brief.borrow()
     );
     let again = worker(&setting, Act::Leaves);
     work(&setting, &order("d"), &again)?;

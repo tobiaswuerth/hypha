@@ -27,6 +27,12 @@ pub struct Stuck {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Answered {
+    pub question: Node,
+    pub answer: Node,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Blocked {
     pub task: Node,
     pub blockers: Vec<Node>,
@@ -57,6 +63,7 @@ pub struct Agenda {
     pub claims: Vec<Node>,
     pub unfinished: Vec<Left>,
     pub stuck: Vec<Stuck>,
+    pub answered: Vec<Answered>,
     pub later: Vec<Later>,
     pub proofs: Vec<Proof>,
     pub ready: usize,
@@ -190,6 +197,7 @@ fn plan(agenda: &Agenda) -> String {
         .map(|progress| aim(progress, &agenda.proofs, agenda.now))
         .collect();
     let unfinished: Vec<Vec<String>> = agenda.unfinished.iter().map(|each| vec![left(each)]).collect();
+    let answered: Vec<Vec<String>> = agenda.answered.iter().map(|each| vec![replied(each)]).collect();
     let stuck: Vec<Vec<String>> = agenda.stuck.iter().map(|each| vec![stalled(each)]).collect();
     let questions: Vec<Vec<String>> = agenda.questions.iter().map(|node| vec![titled(node)]).collect();
     let hypotheses: Vec<Vec<String>> = agenda.hypotheses.iter().map(|node| vec![titled(node)]).collect();
@@ -201,6 +209,7 @@ fn plan(agenda: &Agenda) -> String {
         .collect();
     let lists = [
         ("GOALS", goals, "hypha find --kind goal --status open"),
+        ("ANSWERED", answered, "hypha find --kind question --status answered"),
         ("UNFINISHED", unfinished, "hypha find --kind task --status open"),
         ("STUCK", stuck, "hypha find --kind task --status open"),
         ("QUESTIONS", questions, "hypha find --kind question --status open"),
@@ -260,6 +269,18 @@ fn left(left: &Left) -> String {
                 .filter(|said| !said.is_empty()),
         );
     }
+    parts.join(DOT)
+}
+
+fn replied(answered: &Answered) -> String {
+    let (question, answer) = (&answered.question, &answered.answer);
+    let mut parts = vec![
+        titled(question),
+        format!("answered by {}", answer.author),
+        format!("{} \"{}\"", answer.id, answer.title),
+    ];
+    let said = one_line(&answer.body, MOST_LEFT_CHARS);
+    parts.extend((!said.is_empty()).then_some(said));
     parts.join(DOT)
 }
 

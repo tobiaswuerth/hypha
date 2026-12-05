@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { all, click, frame, like, needed, opened, press, sample, settle, shown, tap, text } from './fake.js';
+import { all, click, needed, press, settle, shown, tap, text } from './dom.js';
+import { frame, like, opened, sample } from './fake.js';
 
 /** @typedef {import('./fake.js').Route} Route */
 /** @typedef {import('happy-dom').Window} Window */

@@ -56,37 +56,3 @@ pub const TIDY: Profile = Profile {
     actions: &["show", "find", "add", "update"],
     adds: false,
 };
-
-pub const DECIDE: Profile = Profile {
-    name: "decide",
-    summary: "Answers a question to the human itself, and turns an answer of the human into work",
-    when: "a question to the human or to all is open and fewer decide runs than the policy allows (decisions) left it \
-     open, or the human answered one and no decide run has taken it up since",
-    doing: "decides",
-    heading: "WHAT TO DECIDE",
-    rules: &[
-        "Read before you decide: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
-         project knows.",
-        "An OPEN question: lay out at least three options, each with what it costs and risks, and choose the one that \
-         best serves the goals of the project.",
-        "Record the choice: hypha add decision \"<the choice>\" --body \"<the options, and why this one>\" --link \
-         answers:<question>. Linking it settles the question, and the tasks that waited on it are free.",
-        "Then turn the decision into work: add the tasks that follow from it, each with a criterion and --from \
-         <the decision>, or, for what must hold before a waiting task can go on, a goal that blocks it: hypha add goal \
-         \"<what must hold>\" --criterion \"<how to tell>\" --blocks <the task>.",
-        "Leave the question open only when the answer needs what only the human has: an account, money, a secret or a \
-         preference only they can state. Say so: hypha update <question> --version <the version hypha show gives> \
-         --body \"<what only the human can give, and the options you see>\".",
-        "A question the human ANSWERED: that answer is the decision, so do not decide again: turn it into work as \
-         above, with --from naming the answer.",
-        "A question the human LEFT TO YOU: choose, and do not leave it open.",
-        "Claim no task, and do none of the work yourself: Hypha hands the tasks to workers.",
-    ],
-    endings: &[
-        "decided: stop once the decision is recorded and the work that follows from it is added",
-        "left to the human: hypha update <question> --version <the version> --body \"<what only the human can give, and \
-         the options you see>\"",
-    ],
-    actions: &["show", "find", "add", "update"],
-    adds: true,
-};

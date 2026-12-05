@@ -54,7 +54,7 @@ from or held to.
   bounds and meaning (domain ``render::policy``). It is not for agents (``agents: false``). Whoever decides with a
   limit reads the policy from the same settings where it reads the drive, once per call, and passes it down:
   ``work`` (the briefs fill ``{tasks}`` and ``{tidied}``), ``assign``, ``states``, ``next`` and the ``survey``
-  (``attempts``, for the stuck tasks), ``cycle`` (``Limits`` holds the policy for ``tick``, which gives it to the review, decide, tidy and
+  (``attempts``, for the stuck tasks), ``cycle`` (``Limits`` holds the policy for ``tick``, which gives it to the review, tidy and
   planning checks, to ``tended`` as ``summary_after`` and to ``proven`` as ``proof_seconds``), ``beat`` (``plan_seconds``
   of the planner's lease), ``next`` (the planning round and its ``tasks``), ``add`` (the ``tasks`` of a run), the
   ``survey`` (``Survey::policy`` for the audit), ``status`` (``idle_seconds``), ``states`` and the ``Snapshot``, which
@@ -101,9 +101,8 @@ from or held to.
   refuses a name that cannot name a file, a command without ``{brief}`` or ``{file}``, and a command that a role
   cannot fill, then takes the name as ``begin`` does. In one write transaction it assigns the job: a pending review
   (``review::pending``: a stated finding of a settled task that awaits review, domain ``awaits_review`` over the jobs
-  of all its settled tasks and the live runs, given to a reviewer with the first of those tasks; else, in a driven project, a marked node that domain `awaits_recheck` says has fewer than the policy's `reviews` review runs since its newest `Review` change, oldest first, given to a reviewer with the node itself and its cause in the brief (`under_mark`), whose run counts as reviewed once the mark is cleared or the node retracted, superseded or dropped, `left_marked` counting the runs for the survey) unless the order names a task or the name holds a live claim, then in a driven project a question to decide (``decide::pending``: no decide run is live; first an answered question whose newest answer the human gave and that no decide run took up since, domain ``awaits_follow_up``, then the oldest open question to the human or to all that domain ``awaits_decision`` says has fewer than the policy's ``decisions`` runs, one more once the human tagged it ``yours``), whose brief is domain ``render::decisions::matter`` over ``show``, else the verb ``next``: the task given, the
-  claim the name holds, the best ready task, or the planning lease, which makes a planning round, or a rethinking
-  one when an open goal has tasks and all are settled; and when none of that is due, a tidy run if ``tidy::wanted`` says
+  of all its settled tasks and the live runs, given to a reviewer with the first of those tasks; else, in a driven project, a marked node that domain `awaits_recheck` says has fewer than the policy's `reviews` review runs since its newest `Review` change, oldest first, given to a reviewer with the node itself and its cause in the brief (`under_mark`), whose run counts as reviewed once the mark is cleared or the node retracted, superseded or dropped, `left_marked` counting the runs for the survey) unless the order names a task or the name holds a live claim, else the verb ``next``: the task given, the
+  claim the name holds, the best ready task, or the planning lease, which makes a planning round (it also checks a goal whose tasks are all settled); and when none of that is due, a tidy run if ``tidy::wanted`` says
   so: the name is the only live run, the graph changed since the last tidy run ended and it holds the policy's ``tidy_at`` items to
   tidy (the store's check for similar nodes pairs the findings, domain ``tidy::mess`` decides), the brief's matter being
   domain ``render::tidy::matter``. When the name holds nothing, no command starts and the answer
@@ -112,7 +111,7 @@ from or held to.
   claimed is handed back through ``conclude --release`` with a checkpoint, run in the store and not as a call of the
   agent, so that it neither counts as one nor shows as the agent's last call; a review counts the verified and
   retracted findings of the name; a planning round counts the nodes added and the statuses changed and closes the
-  planning lease at the planner's own last change; a tidy run counts the nodes its name retired (domain ``tidies``); a decide run yields ``decided`` when its question is answered by its end, else ``left``. The brief and tools files go once the job is settled. Each job is
+  planning lease at the planner's own last change; a tidy run counts the nodes its name retired (domain ``tidies``); The brief and tools files go once the job is settled. Each job is
   kept in the store from its assignment (``start_job``) and closed with how the command ended and what the run yielded
   (``end_job``, domain ``jobs``). Settling a job adds no goal and no question: a task whose runs left no result is
   stuck by what ``ready::stalled`` reads from the jobs, the history and the links of the task (domain ``stuck``), and
@@ -134,7 +133,7 @@ from or held to.
   ``hypha work a<N>`` in the project's folder, saying who started and who did not; what it said is kept in the
   settings (``said``, ``said_at``). When nothing is due and nothing runs it says what holds the open goals (``holds``: each task of an open goal that is held, waits, is later or moot, and the planning turn), so that a scheduler that waits always says for what. ``tick`` reads the live runs, the ready tasks (``candidates`` leaves out a
   moot one, domain ``tidy::moot``: open, and part only of goals that are met or dropped, and a parked one, domain
-  ``tidy::parked``: part of a later goal; a later task is no candidate either), whether a review is pending, whether a question awaits a decision (``decidable``, which counts as busy so that nothing tidies or plans beside it), whether
+  ``tidy::parked``: part of a later goal; a later task is no candidate either), whether a review is pending, whether
   planning is due (``plannable``: a goal without an open task, or, with nothing ready, no review pending and no run
   live, news since the last round: a change that prompts planning, or a goal's check that failed after the round
   ended, domain ``failed_since``), the items to tidy (``tidy::items``, counted only while nothing else is due and
@@ -219,7 +218,7 @@ from or held to.
 - For the web view, `snapshot` reads a project as a `Snapshot` in one read-only transaction: the project and store,
   the time, the newest seq, every node and link, the agents, the last checkpoint of each claimed task, the newest
   `MOST_CHANGES` (200) changes newest first, the ready tasks as the human would get them, the state of each task (`states`), the blocked tasks with
-  their blockers, the human's concerns of the audit, the planning lease, the live runs (each a `Running`: the run and the `minutes` of its job's role, 0 when the run has no job), the newest `MOST_JOBS` (100) jobs, for each open question to the human or to all its decide runs and the most it gets (`deciding`: domain `Deciding`), the `Drive` and the runs spent since its start;
+  their blockers, the human's concerns of the audit, the planning lease, the live runs (each a `Running`: the run and the `minutes` of its job's role, 0 when the run has no job), the newest `MOST_JOBS` (100) jobs, the `Drive` and the runs spent since its start;
   `trace` reads what a job's command wrote from an offset. `processes` lists, for a job that has not ended and whose
   run lives, the process of its command and what that process started, through a function the binary passes in that
   lists every process as `Spawned` values (pid, parent, name, seconds it has run), which a `Census` keeps for

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GROW } from '../frame.js';
 import { toggled, usual } from '../tiles.js';
-import { all, click, like, needed, opened, SHOP, sample } from './fake.js';
+import { all, click, needed } from './dom.js';
+import { like, opened, SHOP, sample } from './fake.js';
 
 const AREAS = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'];
 const DRIVEN = like({ drive: { ...sample.drive, command: 'agent {brief}' } });

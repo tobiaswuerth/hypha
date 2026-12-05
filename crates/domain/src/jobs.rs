@@ -1,4 +1,4 @@
-use crate::profiles::{DECIDE, REVIEW, TIDY, WORK};
+use crate::profiles::{REVIEW, TIDY, WORK};
 use crate::statuses::Status;
 use crate::values::{Checkpoint, Job, Node, Operation};
 
@@ -17,12 +17,10 @@ pub enum Yield {
     Silent,
     Tidied,
     Untidied,
-    Decided,
-    Left,
     Lost,
 }
 
-pub const YIELDS: [Yield; 14] = [
+pub const YIELDS: [Yield; 12] = [
     Yield::Concluded,
     Yield::Dropped,
     Yield::Returned,
@@ -34,8 +32,6 @@ pub const YIELDS: [Yield; 14] = [
     Yield::Silent,
     Yield::Tidied,
     Yield::Untidied,
-    Yield::Decided,
-    Yield::Left,
     Yield::Lost,
 ];
 
@@ -54,7 +50,6 @@ pub fn yields_of(role: &str) -> &'static [Yield] {
         ],
         name if name == REVIEW.name => &[Yield::Reviewed, Yield::Unreviewed, Yield::Silent, Yield::Lost],
         name if name == TIDY.name => &[Yield::Tidied, Yield::Untidied, Yield::Silent, Yield::Lost],
-        name if name == DECIDE.name => &[Yield::Decided, Yield::Left, Yield::Silent, Yield::Lost],
         _ => &[Yield::Planned, Yield::Unplanned, Yield::Silent, Yield::Lost],
     }
 }
@@ -74,8 +69,6 @@ impl Yield {
             Self::Silent => "silent",
             Self::Tidied => "tidied",
             Self::Untidied => "untidied",
-            Self::Decided => "decided",
-            Self::Left => "left",
             Self::Lost => "lost",
         }
     }
@@ -108,11 +101,6 @@ pub const fn of_review(settled: usize) -> Yield {
 #[must_use]
 pub const fn of_tidy(retired: usize) -> Yield {
     if retired == 0 { Yield::Untidied } else { Yield::Tidied }
-}
-
-#[must_use]
-pub const fn of_decision(answered: bool) -> Yield {
-    if answered { Yield::Decided } else { Yield::Left }
 }
 
 #[must_use]

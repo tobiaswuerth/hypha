@@ -111,7 +111,7 @@ fn a_call_with_a_bad_item_changes_nothing_and_names_the_fix() -> Result<(), Box<
         ),
         (
             reset(&["reviewz"]),
-            "no policy key \"reviewz\": use one of reviews, decisions, ",
+            "no policy key \"reviewz\": use one of reviews, attempts, ",
         ),
         (
             set(&["reviews=3"]).with("reset", vec!["reviews".to_owned()]),

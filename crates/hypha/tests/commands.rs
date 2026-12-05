@@ -42,10 +42,7 @@ fn init_creates_the_store_and_says_how_to_start_the_agents() -> Result<(), Box<d
     assert_eq!(fs::canonicalize(named)?, fs::canonicalize(&folder)?);
     assert!(told.contains("\n  hypha serve\n"), "{told}");
     assert!(told.contains("\n  hypha drive --command \""), "{told}");
-    assert!(
-        told.ends_with("plan, work, review, rethink, tidy or decide.\n"),
-        "{told}"
-    );
+    assert!(told.ends_with("plan, work, review or tidy.\n"), "{told}");
     assert!(!folder.join("AGENTS.md").exists());
     Ok(())
 }
@@ -153,14 +150,14 @@ fn a_playbook_saved_in_one_project_is_listed_and_applied_by_the_init_of_the_next
     assert!(tuned.status.success());
     let (saved, told, _) = said(&hypha(&first, None).args(["playbook", "--export", "mine"]).output()?);
     assert!(
-        saved && told.starts_with("saved this project's setup as playbook mine: 12 limits"),
+        saved && told.starts_with("saved this project's setup as playbook mine: 11 limits"),
         "{told}"
     );
     assert!(common::home(&first).join("playbooks").join("mine.txt").is_file());
     let (made, told, _) = said(&hypha(&first, None).args(["playbook", "--default", "mine"]).output()?);
     assert!(made && told.starts_with("playbook mine is now the default"), "{told}");
     let (listed, told, _) = said(&hypha(&first, None).arg("playbook").output()?);
-    assert!(listed && told.contains("mine (default) · 12 limits"), "{told}");
+    assert!(listed && told.contains("mine (default) · 11 limits"), "{told}");
     let next = |verb: &str| {
         hypha(&second, None)
             .env("HYPHA_HOME", common::home(&first))
@@ -169,7 +166,7 @@ fn a_playbook_saved_in_one_project_is_listed_and_applied_by_the_init_of_the_next
     };
     let (created, told, _) = said(&next("init")?);
     assert!(
-        created && told.contains("\napplied the default playbook mine: 12 limits"),
+        created && told.contains("\napplied the default playbook mine: 11 limits"),
         "{told}"
     );
     let (_, shown, _) = said(&next("policy")?);

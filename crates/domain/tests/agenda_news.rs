@@ -1,7 +1,7 @@
 use hypha_domain::ago::MINUTE;
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{PLAN, Turn};
-use hypha_domain::render::agenda::{Agenda, MOST_PLANNED, Stuck, agenda};
+use hypha_domain::render::agenda::{Agenda, Answered, MOST_PLANNED, Stuck, agenda};
 use hypha_domain::render::orient::Progress;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Checkpoint, Lease, Node};
@@ -40,6 +40,7 @@ fn empty(turn: Turn) -> Agenda {
         claims: Vec::new(),
         unfinished: Vec::new(),
         stuck: Vec::new(),
+        answered: Vec::new(),
         later: Vec::new(),
         proofs: Vec::new(),
         ready: 0,
@@ -85,4 +86,36 @@ fn the_planner_reads_each_stuck_task_with_what_its_runs_left_and_the_list_is_cut
     assert!(agenda(&many).contains("hypha find --kind task --status open"));
     let plain = agenda(&empty(Turn::Plan(lease("a"))));
     assert!(!plain.contains("STUCK"), "{plain}");
+}
+
+#[test]
+fn the_planner_reads_each_answer_of_the_human_with_its_question_and_what_it_said() {
+    let question = |id: &str| Node {
+        status: Status::Answered,
+        ..Node::new(id, Kind::Question, "Which parser?")
+    };
+    let answer = |id: &str, body: &str| Node {
+        author: "human".to_owned(),
+        body: body.to_owned(),
+        ..Node::new(id, Kind::Decision, "Stream it")
+    };
+    let view = Agenda {
+        answered: vec![
+            Answered {
+                question: question("q-1"),
+                answer: answer("d-1", "buffering all rows costs too much memory"),
+            },
+            Answered {
+                question: question("q-2"),
+                answer: answer("d-2", ""),
+            },
+        ],
+        ..empty(Turn::Plan(lease("a")))
+    };
+    let text = agenda(&view);
+    let expected = "ANSWERED   q-1 \"Which parser?\" · answered by human · d-1 \"Stream it\" · buffering all rows costs too \
+                    much memory\n           q-2 \"Which parser?\" · answered by human · d-2 \"Stream it\"\n";
+    assert!(text.contains(expected), "{text}");
+    let none = agenda(&empty(Turn::Plan(lease("a"))));
+    assert!(!none.contains("ANSWERED"), "{none}");
 }

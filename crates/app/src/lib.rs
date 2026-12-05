@@ -1,6 +1,5 @@
 mod arrangements;
 mod checks;
-mod decide;
 mod flowing;
 mod given;
 mod graph;
@@ -55,7 +54,7 @@ pub use perform::{admitted, outside, perform};
 pub use processes::{CENSUS_SECONDS, Census, Spawned, descendants, processes};
 pub use proofs::{Check, Checked};
 pub use renew::{depart, integrity, renew};
-pub use roles::{Edit, keep, reset, roles};
+pub use roles::{Edit, ignored, keep, reset, roles};
 pub use runs::{BEAT_MILLISECONDS, Process, attach, beat, begin, finish};
 pub use schedule::{Rounds, Starter, cycle, round, tick};
 pub use table::{Context, Form, Opening, Parameter, Salvage, Tail, Verb};

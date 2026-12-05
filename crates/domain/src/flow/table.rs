@@ -80,19 +80,10 @@ pub const STATES: &[Place] = &[
         &[Gauge::Policy(Key::Reviews)],
     ),
     place!(
-        "state:asked",
-        "A question awaits a decision",
-        &[
-            "a question to you or to all is open, or you answered one that no decide run took up",
-            "no decide run is live and fewer runs than the policy allows left it open",
-        ],
-        &[Gauge::Policy(Key::Decisions)],
-    ),
-    place!(
         "state:unplanned",
         "A goal has no open task",
         &[
-            "an open goal has no open task, or all its tasks are settled",
+            "an open goal has no open task, or all its tasks are settled: the planner plans it, or checks it against its criterion",
             "the planning turn is free: the planner's lease is free, its own or expired with news",
             "tried before a ready task, so a goal is planned while tasks are ready",
         ],
@@ -118,7 +109,7 @@ pub const STATES: &[Place] = &[
         "News since the last planning round",
         &[
             "nothing is ready and a goal is open",
-            "a goal, question, finding, decision or hint was added since the last round, or a check failed",
+            "a goal, question, finding, decision (also your answer to a question) or hint was added since the last round, or a check failed",
         ],
         &[Gauge::Policy(Key::PlanSeconds)],
     ),
@@ -180,11 +171,16 @@ pub const EFFECTS: &[Place] = &[
         &["a target, or what a blocked task waits on"],
         &[]
     ),
-    place!("effect:question", "Question", &["a question to you"], &[]),
+    place!(
+        "effect:question",
+        "Question",
+        &["a question to you, listed in Needs you at once"],
+        &[]
+    ),
     place!(
         "effect:decision",
         "Decision",
-        &["a choice that answers a question"],
+        &["a choice that answers a question: yours, or one a planner records from your answer"],
         &[],
     ),
     place!(

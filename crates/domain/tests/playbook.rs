@@ -111,7 +111,7 @@ fn a_broken_playbook_is_refused_with_its_line_and_the_fix() {
         ),
         (
             "[policy]\nlimit = 3\n",
-            "playbook mine line 2: no policy key \"limit\": use one of reviews, decisions, attempts, silent, \
+            "playbook mine line 2: no policy key \"limit\": use one of reviews, attempts, silent, \
              tidy_at, tidied, tasks, summary_after, idle_seconds, long_seconds, plan_seconds, proof_seconds",
         ),
         (
@@ -152,7 +152,7 @@ fn a_broken_playbook_is_refused_with_its_line_and_the_fix() {
         ),
         (
             "[role chef]\n  x\n",
-            "playbook mine line 1: no role chef: use one of plan, work, review, rethink, tidy, decide",
+            "playbook mine line 1: no role chef: use one of plan, work, review, tidy",
         ),
         (
             "[role work]\n",
@@ -259,7 +259,25 @@ fn a_key_taken_out_of_the_policy_is_ignored_with_the_rest_applied_and_said_once(
     let book = parse("old", "[policy]\nobstacles = 3\nreviews = 3\nobstacles = 1\n")?;
     assert_eq!(book.policy, [(Key::Reviews, 3)]);
     assert_eq!(book.ignored, ["obstacles"]);
-    assert!(describe(&book).contains("ignored obstacles, which Hypha does not keep as limits any more"));
+    assert!(describe(&book).contains("ignored obstacles, which Hypha does not have any more"));
     assert!(!written(&book).contains("obstacles"));
+    Ok(())
+}
+
+#[test]
+fn a_role_taken_out_is_ignored_with_its_lines_and_the_rest_of_the_playbook_applies() -> Result<(), Box<dyn Error>> {
+    let text = "[policy]\nreviews = 3\n\n[role decide]\n  model: big\n  ---\n  Decide.\n\n[role rethink]\n  Think.\n\n[role tidy]\n  Tidy up.\n";
+    let book = parse("old", text)?;
+    assert_eq!(book.policy, [(Key::Reviews, 3)]);
+    assert_eq!(book.roles, [("tidy".to_owned(), "Tidy up.\n".to_owned())]);
+    assert_eq!(book.ignored, ["role decide", "role rethink"]);
+    assert!(describe(&book).contains("ignored role decide, role rethink, which Hypha does not have any more"));
+    let twice = refusal("[role decide]\n  x\n[role decide]\n  y\n");
+    assert_eq!(
+        twice,
+        "playbook mine line 3: [role decide] is there twice: merge the two sections"
+    );
+    let loose = refusal("[role rethink]\n  x\nstray\n");
+    assert!(loose.contains("a line of a role is not indented"), "{loose}");
     Ok(())
 }

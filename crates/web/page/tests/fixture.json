@@ -223,14 +223,6 @@
       "trouble": "UNTESTED"
     }
   ],
-  "deciding": [
-    {
-      "most": 2,
-      "question": "q-z88t",
-      "runs": 0,
-      "yours": false
-    }
-  ],
   "drive": {
     "agents": 1,
     "command": "",
@@ -530,15 +522,6 @@
     },
     {
       "default": 2,
-      "key": "decisions",
-      "least": 0,
-      "meaning": "decide runs a question to you gets before it reaches you",
-      "most": 10,
-      "unit": "count",
-      "value": 2
-    },
-    {
-      "default": 2,
       "key": "attempts",
       "least": 1,
       "meaning": "runs of a task that end without a result before it is stuck",
@@ -577,7 +560,7 @@
       "default": 3,
       "key": "tasks",
       "least": 1,
-      "meaning": "tasks one plan, rethink or decide run may add",
+      "meaning": "tasks one plan run may add",
       "most": 10,
       "unit": "count",
       "value": 3

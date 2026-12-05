@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use hypha_app::{Arguments, Order, Setting, work};
+use hypha_app::{Order, Setting, work};
 use hypha_domain::drive::Drive;
 use hypha_domain::flow::{Intervals, Setup, flow};
 use hypha_domain::kinds::Kind;
@@ -11,7 +11,7 @@ use hypha_domain::statuses::Status;
 use hypha_domain::values::{Link, Node};
 use hypha_store::{find, write};
 
-use super::{Act, driven, order, worker};
+use super::{Act, order, worker};
 use crate::common::{project, seed};
 use crate::mess::messy;
 
@@ -78,22 +78,6 @@ fn reviewing(setting: &Setting) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn asking(setting: &Setting) -> Result<(), Box<dyn Error>> {
-    let question = Node {
-        recipient: "all".to_owned(),
-        body: "Buffer, stream or chunk?".to_owned(),
-        ..Node::new("q-ask", Kind::Question, "Which parser?")
-    };
-    seed(setting, question, "b")?;
-    driven(
-        setting,
-        Arguments::default()
-            .with("command", "agent {brief}")
-            .with("start", true),
-    )?;
-    Ok(())
-}
-
 fn settled_with_a_ready_task(setting: &Setting) -> Result<(), Box<dyn Error>> {
     with_task(setting, "settled-a", Status::Done)?;
     with_task(setting, "ready-a", Status::Open)
@@ -108,15 +92,11 @@ fn ready(setting: &Setting) -> Result<(), Box<dyn Error>> {
     with_task(setting, "ready-c", Status::Open)
 }
 
-fn settled(setting: &Setting) -> Result<(), Box<dyn Error>> {
-    with_task(setting, "settled-b", Status::Done)
-}
-
 fn bare(setting: &Setting) -> Result<(), Box<dyn Error>> {
     goal(setting, "g-bare-b")
 }
 
-const CASES: [Case; 9] = [
+const CASES: [Case; 6] = [
     Case {
         state: "held",
         role: "work",
@@ -130,21 +110,9 @@ const CASES: [Case; 9] = [
         together: true,
     },
     Case {
-        state: "asked",
-        role: "decide",
-        build: asking,
-        together: true,
-    },
-    Case {
-        state: "unplanned",
-        role: "rethink",
-        build: settled_with_a_ready_task,
-        together: true,
-    },
-    Case {
         state: "unplanned",
         role: "plan",
-        build: bare_with_a_ready_task,
+        build: settled_with_a_ready_task,
         together: true,
     },
     Case {
@@ -152,12 +120,6 @@ const CASES: [Case; 9] = [
         role: "work",
         build: ready,
         together: false,
-    },
-    Case {
-        state: "news",
-        role: "rethink",
-        build: settled,
-        together: true,
     },
     Case {
         state: "news",
@@ -258,4 +220,30 @@ fn when_nothing_holds_the_job_ends_at_once_as_the_last_edge_of_the_flow_says() -
     assert!(said.starts_with("nothing for a to do"), "{said}");
     assert_eq!(hand.role.borrow().as_str(), "");
     Ok(())
+}
+
+#[test]
+fn a_goal_with_no_open_task_and_one_with_every_task_settled_are_both_planned() -> Result<(), Box<dyn Error>> {
+    assert_eq!(
+        called("occasion-bare-goal", &[&unplanned(bare_with_a_ready_task)], None)?,
+        "plan"
+    );
+    assert_eq!(
+        called("occasion-settled-goal", &[&unplanned(settled_alone)], None)?,
+        "plan"
+    );
+    Ok(())
+}
+
+fn unplanned(build: Build) -> Case {
+    Case {
+        state: "unplanned",
+        role: "plan",
+        build,
+        together: true,
+    }
+}
+
+fn settled_alone(setting: &Setting) -> Result<(), Box<dyn Error>> {
+    with_task(setting, "settled-b", Status::Done)
 }
