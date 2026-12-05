@@ -98,12 +98,17 @@ pub fn words(command: &str) -> Vec<String> {
     found
 }
 
-pub fn agent_name(name: &str) -> Result<(), Failure> {
+#[must_use]
+pub fn plain_name(name: &str) -> bool {
     let length = name.chars().count();
     let plain = name
         .chars()
         .all(|character| character.is_ascii_alphanumeric() || character == '-' || character == '_');
-    if (1..=MOST_NAME_CHARS).contains(&length) && plain && name != EVERYONE {
+    (1..=MOST_NAME_CHARS).contains(&length) && plain
+}
+
+pub fn agent_name(name: &str) -> Result<(), Failure> {
+    if plain_name(name) && name != EVERYONE {
         return Ok(());
     }
     Err(Failure::new(

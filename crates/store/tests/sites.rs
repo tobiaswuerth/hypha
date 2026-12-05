@@ -142,6 +142,14 @@ fn a_file_that_is_no_database_is_refused_with_its_path() -> Result<(), Box<dyn E
     let failure = find(&project).err().ok_or("a text file was opened as a store")?;
     assert_eq!(failure.code, Code::Storage);
     assert!(failure.message.starts_with(&store.display().to_string()));
+    assert!(
+        failure.message.ends_with(
+            ": the store cannot be read: restore it from a backup, or move it away and run hypha init in the project's \
+             folder to start afresh"
+        ),
+        "{}",
+        failure.message
+    );
     Ok(())
 }
 
