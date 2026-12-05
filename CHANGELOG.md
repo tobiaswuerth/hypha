@@ -4,6 +4,14 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The map of a goal is a layered drawing: every task, and every finding a task left or follows from, stands in a row
+  below what it follows from, with wires that bend through the rows between and an arrow at the head, so that blockers,
+  parts and the chain task, finding, task read top down; findings of one task pile up into a stack with a count, a
+  row wider than the map wraps into balanced rows, and the same snapshot is always drawn the same. A sub-goal is a box
+  on its parent goal's map, with the wire to the task it blocks and a click that opens its own map; a task that belongs
+  to no goal is drawn on the map of the goal it follows from, or under a No goal tab; the link of a task an agent
+  holds opens its goal and centres the map on it, and the goal tabs count the running tasks with those of sub-goals.
+
 ## 0.9.1 - 2026-12-05
 
 - Several servers on one project can reclaim the same lost run without one of them failing: a run's claims are freed

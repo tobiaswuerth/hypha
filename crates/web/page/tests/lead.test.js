@@ -6,6 +6,8 @@ import { like, sample } from './fake.js';
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 
 const GOAL = 'g-z88t';
+const WRONG = /^f-\d > t-\d/u;
+const compare = (/** @type {string} */ one, /** @type {string} */ other) => one.localeCompare(other);
 
 /** @param {string} id */
 function found(id) {
@@ -58,7 +60,7 @@ test('a task that follows a finding of another task stands below it, with a wire
   );
   assert.ok(Number(at.get('t-2')?.y) > Number(at.get('t-1')?.y));
   assert.equal(at.get('f-1')?.shape, 'note');
-  assert.deepEqual(wires, ['start:g-z88t > t-1 flow', 'f-1 > t-2 derived', 't-1 > f-1 note']);
+  assert.deepEqual(wires.sort(compare), ['f-1 > t-2 derived', 'start:g-z88t > t-1 flow', 't-1 > f-1 derived']);
 });
 
 test('a task that follows two tasks stands below both, and only roots hang off the start', () => {
@@ -75,7 +77,7 @@ test('a task that follows two tasks stands below both, and only roots hang off t
   );
   const rows = ['t-1', 't-2', 't-3'].map((id) => Number(at.get(id)?.y));
   assert.ok(Number(rows[2]) > Number(rows[0]) && Number(rows[2]) > Number(rows[1]));
-  assert.deepEqual(wires, [
+  assert.deepEqual(wires.sort(compare), [
     'start:g-z88t > t-1 flow',
     'start:g-z88t > t-2 flow',
     'start:g-z88t > t-4 flow',
@@ -99,7 +101,22 @@ test('what does not follow a task of the goal leaves no wire, also a task that f
     ),
   );
   assert.deepEqual(
-    wires.filter((wire) => wire.endsWith('derived')),
+    wires.filter((wire) => WRONG.test(wire)),
     [],
+  );
+});
+
+test('a met goal takes no wire from a done task that a done task follows from', () => {
+  const met = follow(['t-1', 't-2', 't-3'], [], [['t-2', 't-1']]);
+  const goal = found(GOAL);
+  const target = met.nodes.find((one) => one.id === GOAL) ?? goal;
+  target.status = 'met';
+  for (const one of met.nodes.filter((each) => each.kind === 'task')) {
+    one.status = 'done';
+  }
+  const made = chart(met, target, {}, 5);
+  assert.deepEqual(
+    made.wires.filter((wire) => wire.to.key === GOAL).map((wire) => wire.from.key),
+    ['t-2', 't-3'],
   );
 });

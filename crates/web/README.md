@@ -145,11 +145,28 @@ projects through `app`.
   role (runs, times, endings, live runs) are drawn again only when they changed, each in its own group, and the
   follows arcs only when their data or the toggle changed. The live runs come from every look of the project, not from
   the flow. Its only animation is the pulse of a live run by opacity, off for a reader who prefers reduced motion.
-- The map of a goal flows top down: the start at the top, the target at the bottom, a task one row below the last task
-  that blocks it, the tasks of a row side by side and ordered by the mean place of the tasks that block them. A step
-  with more tasks than fit across the map body wraps into rows, each further row staggered by half a column, and the
-  notes of a task hang below it. The least frame of the map is the size of its body, so a small plan is drawn at full
-  size and a large one scales down; Tidy clears the places kept for the nodes so that this layout applies again. Each
+- The map of a goal is a layered drawing, top down, of the tasks and of what hangs between them: the start at the top,
+  the target at the bottom (it floats until a done path reaches it), and every node in a row below all that it follows
+  from. A wire runs from the foot of what comes first to the head of what follows, with an arrow at the head, so a
+  blocker, a part (the part above its whole), a task that follows a task or a finding, and the finding a task left read
+  top down as the dependency they are: task, finding, task is three rows. A finding, decision or other note is a node of
+  the layers when a task follows from it or another note does (it stands alone, on a dashed wire); the notes that only
+  hang from a node (a finding nobody follows, a question, a tied decision) are the dotted leaves below it, and once
+  two of one kind hang from one node they are one stack, `F×3`, that names its notes in its hint (ten at most). A
+  sub-goal is one dashed box of its parent goal's map, with the count and states of the tasks under it (those of its
+  own sub-goals too) and the wire to the task it blocks; a click on it opens its map. A task that belongs to no goal
+  is drawn on the map of the goal it follows from, else on the map of the last tab, No goal. The rows come from a
+  promotion pass over longest-path layers (`rank.js`; a wire that would close a loop is dropped), the order in a row
+  from sweeps of the weighted median with transpositions (`order.js`, at most 12 sweeps), the places across from a
+  fit of each row to its neighbours that holds the order and straightens long wires through their dummy points
+  (`place.js`), and `layered.js` joins these (it also wraps a row wider than the map body into balanced rows and puts
+  the target alone in the last row). `graph.js` builds the nodes and the wires from a snapshot, `homes.js` says which
+  goal's map holds a task, `notes.js` which notes become nodes and which pile up, `shapes.js` how each is drawn and
+  `route.js` the curve of a wire. Nothing random enters, so the same snapshot is drawn the same, and a task more moves
+  few of the others. The least frame of the map is the size of its body, so a small plan is drawn at full
+  size and a large one scales down; Tidy clears the places kept for the nodes so that this layout applies again. The
+  link of the task an agent holds (Agents) opens its goal, centres the map on it and shows it, and the goals tabs count
+  the running tasks of each goal with those of its sub-goals. Each
   task shows its state under its id as a short label (`waits on t-1a2b`, `waits for planning`, `in review: 2
   findings`), in the colour of its state, and the Node tab opens with the same label, whose ids lead on to those nodes.
 - Each live run has one colour, from a palette of eight that `model.js` hands out in the order the runs start (a run

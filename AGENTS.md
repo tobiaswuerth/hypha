@@ -71,7 +71,10 @@ The view's page lives in `crates/web/page`: JavaScript modules and CSS, built in
 and no build step.
 
 - `model.js`, `graph.js` and `digest.js` decide from values and know no DOM: what the sections show, where the
-  nodes of the map stand, and what a trace says in short. `draw.js` builds the elements and the lists, `map.js` the
+  nodes of the map stand, and what a trace says in short. The map's layout lives in `cells.js`, `rank.js`, `order.js`,
+  `place.js` and `layered.js` (layers, order within a layer, places across, and the three joined), `homes.js`,
+  `notes.js` and `shapes.js` say which goal's map holds a task, which notes become nodes and how each is drawn, and
+  `route.js` makes the curve of a wire. `draw.js` builds the elements and the lists, `map.js` the
   map, `panels.js` the scheduler, the goals, the runs and the roles, `frame.js` the tabs and the fold of the side panel and
   the form to open a project, `dock.js` the dock of traces. `api.js` calls the server, `acts.js` holds the
   actions that change a project, `app.js` the state and the start, and `main.js` starts the page on its window.
