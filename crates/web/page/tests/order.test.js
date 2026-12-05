@@ -22,6 +22,7 @@ const ORDER = [
   'pinning.js',
   'dock.js',
   'api.js',
+  'traces.js',
   'arrange.js',
   'acts.js',
   'flowacts.js',
