@@ -30,6 +30,12 @@ What changed for users, newest first.
   saves the project's (`--replace` to overwrite one), `--apply <name>` writes one into a project and changes only
   what it lists, and `--default <name>` makes one the default, which `hypha init` applies to a new project and says
   so. A broken file is refused with its line and the fix.
+- While a project is driven, a node marked for review is the reviewers' work: when a finding or decision it rests on is
+  superseded or retracted, a review run gets the node, the cause of its mark and the rule (clear the mark with
+  `hypha update <id> --reviewed` if it still holds, change it, or retract or drop it). Needs you lists a marked node only once
+  as many finished review runs (not a lost one) as the policy's `reviews` (two unless set) left it marked, and its subject says how many did; in a
+  project nobody drives it shows at once, as before. A review run's line now says `reviews <id>` instead of `reviews
+  findings <id>`.
 - A project has a policy: the limits and intervals its scheduler and roles keep, which were fixed numbers before, are
   now thirteen settings of the project, each with a default equal to the old number and bounds. `hypha policy` lists
   them with value, default, unit and meaning; `hypha policy --set reviews=3` changes one (as many as you like in one

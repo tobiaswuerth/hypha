@@ -53,7 +53,7 @@ pub const CALLS: &[Lane] = &[
     lane!(
         "state:unreviewed",
         "role:review",
-        "checks the findings of the settled task",
+        "checks the findings of the settled task, or a node marked for review",
         2,
         REVIEWS,
     ),

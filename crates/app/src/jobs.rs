@@ -4,6 +4,7 @@ use hypha_domain::jobs::{
     FRUITLESS, Yield, asks, ending, fruitless, judges, of_decision, of_plan, of_review, of_task, of_tidy, told,
 };
 use hypha_domain::kinds::Kind;
+use hypha_domain::marks::cleared as unmarked;
 use hypha_domain::obstacles::clearing;
 use hypha_domain::planning::{PLAN, closed as rounded_off};
 use hypha_domain::policy::{Policy, policy};
@@ -11,7 +12,8 @@ use hypha_domain::profiles::{DECIDE, Occasion, Profile, TIDY, WORK, brief, brief
 use hypha_domain::ranking::live;
 use hypha_domain::relations::{Item, Relation};
 use hypha_domain::render::jobs::{
-    assigned, decided, idle, planned, reviewed, settled, silent, stuck, stuck_title, taken_back, tidied, traced, waits,
+    assigned, decided, idle, planned, rechecked as rechecked_by, reviewed, settled, silent, stuck, stuck_title,
+    taken_back, tidied, traced, waits,
 };
 use hypha_domain::render::runs::deadline;
 use hypha_domain::render::tidy::matter as tidy_matter;
@@ -27,7 +29,7 @@ use crate::links::connect;
 use crate::lost::release;
 use crate::obstacles::{obstruct, spent};
 use crate::plan::progress;
-use crate::review::{matter, pending};
+use crate::review::{Pending, matter, pending};
 use crate::roles::{fillable, filling, role_of};
 use crate::runs::{Process, Watch, attach, begin, finish, unwatched, watch};
 use crate::table::Context;
@@ -40,6 +42,7 @@ struct Assignment {
     node: Option<Node>,
     seq: i64,
     job: Job,
+    marked: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -181,7 +184,11 @@ fn assign(
         && let Some(found) = pending(ledger, call.now, &rules)?
     {
         let shown = matter(ledger, &found, call.now)?;
-        let assignment = begun(ledger, call, Occasion::Review, Some(found.task), seq)?;
+        let marked = matches!(found, Pending::Marked(_));
+        let assignment = Assignment {
+            marked,
+            ..begun(ledger, call, Occasion::Review, Some(found.subject().clone()), seq)?
+        };
         return Ok((shown, Some(assignment)));
     }
     if wanted.is_none()
@@ -261,6 +268,7 @@ fn begun(
         node,
         seq,
         job,
+        marked: false,
     })
 }
 
@@ -275,6 +283,7 @@ fn settle(site: &Site, call: &Call, assignment: &Assignment, how: &str, silent: 
         (Some(task), _) if profile == WORK.name => handed(site, call, &task.id, how, silent)?,
         (_, true) => write(site, |ledger| hushed(ledger, call))?,
         (Some(question), false) if profile == DECIDE.name => write(site, |ledger| judged(ledger, call, question))?,
+        (Some(node), false) if assignment.marked => write(site, |ledger| rechecked(ledger, call, node))?,
         (Some(_), false) => write(site, |ledger| checked(ledger, call, assignment.seq))?,
         (None, false) if profile == TIDY.name => write(site, |ledger| cleared(ledger, call, assignment.seq))?,
         (None, false) => write(site, |ledger| rounded(ledger, call, assignment.seq))?,
@@ -307,6 +316,14 @@ fn checked(ledger: &mut Ledger<'_>, call: &Call, seq: i64) -> Result<(Yield, Str
         .filter(|change| change.actor == name && judges(change.operation))
         .count();
     Ok((of_review(settled), reviewed(name, settled)))
+}
+
+fn rechecked(ledger: &mut Ledger<'_>, call: &Call, node: &Node) -> Result<(Yield, String), Failure> {
+    let cleared = unmarked(&known(ledger, &node.id)?);
+    Ok((
+        of_review(usize::from(cleared)),
+        rechecked_by(&call.actor, &node.id, cleared),
+    ))
 }
 
 fn judged(ledger: &mut Ledger<'_>, call: &Call, question: &Node) -> Result<(Yield, String), Failure> {

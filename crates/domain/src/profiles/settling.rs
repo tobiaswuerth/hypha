@@ -2,18 +2,30 @@ use crate::profiles::Profile;
 
 pub const REVIEW: Profile = Profile {
     name: "review",
-    summary: "Checks the findings of other runs against their evidence",
-    when: "a finding of a settled task is not verified yet, and fewer review runs than the policy allows (reviews) left it open",
-    doing: "reviews findings",
+    summary: "Checks the findings of other runs against their evidence, and the nodes marked for review",
+    when: "a finding of a settled task is not verified yet, or, in a driven project, a node is marked for review, and \
+     fewer review runs than the policy allows (reviews) left it open or marked",
+    doing: "reviews",
     heading: "WHAT TO REVIEW",
     rules: &[
         "Check each finding yourself: open its refs, read the files, run the test or command that shows it. Its \
          author's word is no evidence.",
         "It holds: hypha update <finding> --status verified.",
         "It does not hold: hypha update <finding> --status retracted --reason \"<what you saw instead>\".",
+        "A node MARKED for review rests on something that changed. Read it, the node its mark names and what \
+         replaced that node: hypha show <id> opens one.",
+        "The marked node still holds: hypha update <id> --reviewed.",
+        "It needs a change: change it with hypha update <id> --title, --body or --link, or link the node that \
+         replaces it with hypha update <replacement> --link supersedes:<id>, then clear the mark with hypha update \
+         <id> --reviewed.",
+        "It no longer holds: hypha update <id> --status retracted --reason \"<what you saw instead>\", or, for a \
+         task, hypha update <id> --status dropped --reason \"<why>\".",
         "Change no file of the project, and do none of the work yourself: a planner reads what you retract.",
     ],
-    endings: &["reviewed: stop once every finding above is verified or retracted"],
+    endings: &[
+        "reviewed: stop once every finding above is verified or retracted",
+        "marked node: stop once its mark is cleared, or it is retracted, dropped or superseded",
+    ],
     actions: &["show", "find", "update"],
     adds: false,
 };

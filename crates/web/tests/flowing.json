@@ -216,7 +216,7 @@
       },
       {
         "from": "state:unreviewed",
-        "label": "checks the findings of the settled task",
+        "label": "checks the findings of the settled task, or a node marked for review",
         "limits": [
           {
             "editable": true,
@@ -1002,7 +1002,8 @@
       {
         "detail": [
           "a finding of a settled task is not verified yet",
-          "no review run is live and fewer runs than the policy allows left it open"
+          "no review run is live and fewer finished runs than the policy allows left it open",
+          "while the project is driven, a node marked for review waits here too, until that many finished runs left it marked"
         ],
         "id": "state:unreviewed",
         "kind": "state",
@@ -1278,11 +1279,12 @@
       },
       {
         "detail": [
-          "Checks the findings of other runs against their evidence",
-          "runs when a finding of a settled task is not verified yet, and fewer review runs than the policy allows (reviews) left it open",
+          "Checks the findings of other runs against their evidence, and the nodes marked for review",
+          "runs when a finding of a settled task is not verified yet, or, in a driven project, a node is marked for review, and fewer review runs than the policy allows (reviews) left it open or marked",
           "model: none named",
           "a job yields: reviewed, unreviewed, silent, lost",
-          "ends: reviewed: stop once every finding above is verified or retracted"
+          "ends: reviewed: stop once every finding above is verified or retracted",
+          "ends: marked node: stop once its mark is cleared, or it is retracted, dropped or superseded"
         ],
         "id": "role:review",
         "kind": "role",

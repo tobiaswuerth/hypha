@@ -79,7 +79,7 @@ store's health, and how answers and failures read.
   and ready tasks untouched for `Policy::idle_seconds` (a day). For the human (`Survey::human`) a stale claim says
   `hypha update <id> --status open` and an idle task `HYPHA_AGENT=human hypha next --task <id>`. While the project is
   driven (`Survey::driven`), a finding of a done task is the reviewers' and reaches the human only once
-  `Policy::reviews` review runs given it (`Survey::reviews`) left it open, which its subject says. The troubles a role
+  `Policy::reviews` review runs given it (`Survey::reviews`) left it open, which its subject says; so is a node marked for review, once `Policy::reviews` finished review runs of it (`Survey::marks`) left it marked (a node that is retracted, superseded or dropped, or in a project nobody drives, shows at once). The troubles a role
   or a rule settles in a driven project (`Trouble::handled`: settled goals, untested hypotheses, areas behind their summary and
   idle tasks; a stale or long claim is not one, since no role splits a hand-driven agent's claim) are not the human's then, so the human sees only what needs
   them.
@@ -235,7 +235,7 @@ store's health, and how answers and failures read.
   whether its run may add tasks (`PLAN`, `RETHINK` and `DECIDE` may, up to the policy's `tasks`; the others add none;
   `planning::room` refuses one more); the rules and endings hold `{tasks}` and `{tidied}` where a policy value belongs,
   which `brief` fills from the `Policy` it is given;
-  `PROFILES` holds `PLAN`, `WORK` (one ready task), `REVIEW` (findings not yet verified), `RETHINK` (a goal whose
+  `PROFILES` holds `PLAN`, `WORK` (one ready task), `REVIEW` (findings not yet verified, and nodes marked for review), `RETHINK` (a goal whose
   tasks are all settled), `TIDY` (a graph with items to tidy, which adds no task) and `DECIDE` (a question to the
   human or to all, or an answer of the human, which it turns into work). `fitting` picks the profile of an `Occasion`, `profile` one by its name. A `Role` is a
   profile with a model, arguments, actions, the minutes of a run (`MINUTES` (5) unless set, 1 to `MOST_MINUTES` (120))
@@ -263,6 +263,7 @@ store's health, and how answers and failures read.
   a task that were given a finding (started at or after the change that made it: `started_seq` against
   `created_seq`) and are no longer running, and `awaits_review` is true while no review of the task runs and fewer
   than `most` (the policy's `reviews`, 2) have: reviewers check a finding until it is settled or that many left it open.
+- `marks`: what the `REVIEW` role does with a node marked for review. `gone` is true for a retracted, superseded or dropped status and `cleared` when the mark is down or the node gone; `rechecks` counts the review runs of the node that started at or after the change that marked it (`started_seq` against that change's `seq`) and are no longer running, `waiting` is true for a marked node that is not gone and has fewer than `most` of them, and `awaits_recheck` adds that no review of the node runs. The audit uses `waiting` too, so that the two never disagree. `troubles` holds `Trouble`, its labels and its counted texts, which `audit` re-exports.
 - `tidy`: what the `TIDY` role is for. `duplicates` groups the current findings of one area that are similar into sets,
   from the pairs the check for similar nodes found (a chain of pairs makes one set); `moot` lists the open tasks that
   are part of a goal that is met or dropped and of no open or later goal, and `parked` those part of a later goal and
@@ -300,8 +301,8 @@ store's health, and how answers and failures read.
   turn; with nothing to name it says that is a fault of Hypha.
 - `render::jobs`: what `hypha work` says: `assigned`, `idle`, `settled` (concluded, dropped, handed back, left
   without a result, or silent), `silent` (a planning, review, tidy or decide run that never called Hypha), `planned` (nodes added,
-  statuses changed), `reviewed`, `tidied` (nodes retired), `decided` (a question answered, or left to the human), `traced` (where the command's output is
-  kept), `under_review` (the settled task whose findings a reviewer gets), `unfinished`, the checkpoint note of a
+  statuses changed), `reviewed`, `rechecked` (a marked node's mark cleared, or left), `tidied` (nodes retired), `decided` (a question answered, or left to the human), `traced` (where the command's output is
+  kept), `under_review` (the settled task whose findings a reviewer gets), `under_mark` (a marked node, the cause of its mark and the node as `show` gives it), `unfinished`, the checkpoint note of a
   run without a result, cut at `MOST_UNFINISHED_CHARS` (400), and for a task that asks the human `stuck_title`,
   `stuck` (what the last runs left as the reason, `leftovers`, each cut at `MOST_LEFT_CHARS` (400)) and `waits`. `reclaimed` is the line for a run whose beat lapsed (the tasks open again, the planning turn free), `LOST_HOW` how its job ended, and `taken_back` what its own `hypha work` says when it settles afterwards.
 - `health`: compares SQLite's version with `LEAST_SQLITE` (3.51.3) and the journal mode with `JOURNAL` (`wal`).

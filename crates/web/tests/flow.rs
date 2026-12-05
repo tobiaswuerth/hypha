@@ -121,7 +121,10 @@ fn a_node_names_its_kind_its_lines_and_its_limits_and_an_edge_its_order() -> Res
         })
         .ok_or("no edge")?;
     assert_eq!(called.get("order"), Some(&json!(2)));
-    assert_eq!(text(called, "/label"), "checks the findings of the settled task");
+    assert_eq!(
+        text(called, "/label"),
+        "checks the findings of the settled task, or a node marked for review"
+    );
     assert_eq!(limits(called, "reviews").len(), 1);
     Ok(())
 }

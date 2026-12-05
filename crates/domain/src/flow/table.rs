@@ -73,7 +73,9 @@ pub const STATES: &[Place] = &[
         "A finding awaits review",
         &[
             "a finding of a settled task is not verified yet",
-            "no review run is live and fewer runs than the policy allows left it open",
+            "no review run is live and fewer finished runs than the policy allows left it open",
+            "while the project is driven, a node marked for review waits here too, until that many finished runs left \
+             it marked",
         ],
         &[Gauge::Policy(Key::Reviews)],
     ),

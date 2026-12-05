@@ -108,7 +108,7 @@ the graph says which role a run gets:
 |---|---|---|
 | plan | a goal has no open task, or nothing is ready and there is news | `show`, `find`, `add`, `update` |
 | work | a task is ready | `show`, `find`, `add`, `conclude` |
-| review | a finding of a settled task is not verified yet, and fewer reviews than the policy allows (`reviews`, 2 unless set) left it open | `show`, `find`, `update` |
+| review | a finding of a settled task is not verified yet, or, in a driven project, a node is marked for review, and fewer reviews than the policy allows (`reviews`, 2 unless set) left it open or marked | `show`, `find`, `update` |
 | rethink | every task of a goal is settled and the goal is still open | `show`, `find`, `add`, `update` |
 | tidy | the graph holds at least `tidy_at` items to tidy (5 unless set), nothing else is due and nothing runs, and the graph changed since the last tidy run | `show`, `find`, `add`, `update` |
 | decide | a question to you or to all is open and fewer decide runs than the policy allows (`decisions`, 2 unless set) left it open, or you answered one and no decide run has taken it up since; no decide run is live | `show`, `find`, `add`, `update` |
@@ -237,12 +237,14 @@ planning round starts the next one. The check runs without a shell, so a script 
 and every process it started.
 
 Findings are reviewed. A reviewer verifies or retracts each finding of a settled task, and a finding goes back to a
-reviewer until it is one or the other.
+reviewer until it is one or the other. A node marked for review, because a finding or decision it rests on was
+superseded or retracted, is a reviewer's work too while the project is driven: the reviewer reads what changed and clears
+the mark, changes the node, or retracts or drops it.
 
 ### What needs you
 
 The server asks you only for what no agent can settle: a question addressed to you, a task that runs keep leaving
-unfinished, and a finding that the reviews the policy allows (two unless set) left open. The view lists these in Needs you with a form to answer, and
+unfinished, a finding that the reviews the policy allows (two unless set) left open, and a node marked for review that as many reviews left marked. The view lists these in Needs you with a form to answer, and
 `hypha status` and `hypha orient` say the same on the command line. Answer a question by adding the answer linked to
 it, and tell agents what to look at with `hypha hint`.
 
