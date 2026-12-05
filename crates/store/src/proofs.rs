@@ -11,8 +11,10 @@ const ALL: &str = "SELECT * FROM proof ORDER BY goal";
 
 const ONE: &str = "SELECT * FROM proof WHERE goal = ?1";
 
-const RECORD: &str = "UPDATE proof SET seq = :seq, at = :at, passed = :passed, said = :said
+const BEGIN: &str = "UPDATE proof SET seq = :seq, at = :at, passed = 0, said = ''
   WHERE goal = :goal AND command = :command";
+
+const END: &str = "UPDATE proof SET passed = :passed, said = :said WHERE goal = :goal AND command = :command";
 
 impl Ledger<'_> {
     pub fn set_check(&mut self, goal: &str, command: &str) -> Result<(), Failure> {
@@ -28,16 +30,15 @@ impl Ledger<'_> {
         self.one(ONE, [goal], proof)
     }
 
-    pub fn record_proof(&mut self, ran: &Proof) -> Result<bool, Failure> {
-        let parameters = named_params! {
-            ":goal": ran.goal,
-            ":command": ran.command,
-            ":seq": ran.seq,
-            ":at": ran.at,
-            ":passed": ran.passed,
-            ":said": ran.said,
-        };
-        Ok(self.run(RECORD, parameters)? > 0)
+    pub fn begin_proof(&mut self, goal: &str, command: &str, seq: i64, at: i64) -> Result<(), Failure> {
+        let parameters = named_params! {":goal": goal, ":command": command, ":seq": seq, ":at": at};
+        self.run(BEGIN, parameters)?;
+        Ok(())
+    }
+
+    pub fn end_proof(&mut self, goal: &str, command: &str, passed: bool, said: &str) -> Result<bool, Failure> {
+        let parameters = named_params! {":goal": goal, ":command": command, ":passed": passed, ":said": said};
+        Ok(self.run(END, parameters)? > 0)
     }
 }
 

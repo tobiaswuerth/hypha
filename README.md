@@ -122,11 +122,12 @@ their job. `hypha drive` does the same from the command line.
 
 A goal can also carry a check: a command of one line whose exit code tells whether the goal is reached, such as the
 project's tests. You set it with `--check "<command>"` when you add the goal or with `hypha update <goal>`; agents can
-neither set it nor mark a goal with a check met. While the project is on, the server runs the check of every open
-goal in the project's folder between runs, first when it is set and again once the graph has changed and a minute
-has passed: when it exits 0, the goal is met, and otherwise the planner reads what it said. It runs without a shell, so a script runs through
-its interpreter, as in `bash check.sh`. A check has 120 seconds, or what `hypha drive --check-seconds` sets, at most
-3600; then the server ends it and every process it started.
+neither set it nor mark a goal with a check met. While the project is on, the server starts the check of every open
+goal in the project's folder, first when it is set and again once the graph has changed and a minute has passed, and
+goes on serving and scheduling while it runs. The check counts by its own exit code, and whatever it leaves running
+is ended with it: when it exits 0, the goal is met, and otherwise the planner reads what it said. It runs without a
+shell, so a script runs through its interpreter, as in `bash check.sh`. A check has 120 seconds, or what
+`hypha drive --check-seconds` sets, at most 3600; then the server ends it and every process it started.
 
 ### Roles
 

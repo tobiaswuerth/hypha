@@ -1,18 +1,19 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use hypha_app::{Rounds, Starter, Trace, round};
+use hypha_app::{Check, Checked, Rounds, Starter, round};
 use hypha_cli::Hosting;
 use hypha_web::Pulse;
 use process_wrap::std::ChildWrapper;
 
 use crate::launch::{started, this};
-use crate::proving::proved;
+use crate::proving::{Proving, ended, of, proving};
 use crate::{announce, now};
 
 #[derive(Debug, Default)]
 struct Fleet {
     children: Vec<Box<dyn ChildWrapper>>,
+    checks: Vec<Proving>,
 }
 
 impl Starter for Fleet {
@@ -24,8 +25,16 @@ impl Starter for Fleet {
         self.children.retain_mut(|child| matches!(child.try_wait(), Ok(None)));
     }
 
-    fn prove(&mut self, argv: &[String], folder: &Path, log: Trace, seconds: u64) -> Result<Option<i32>, String> {
-        proved(argv, folder, log, seconds)
+    fn prove(&mut self, check: Check) -> Result<(), String> {
+        proving(check).map(|running| self.checks.push(running))
+    }
+
+    fn proved(&mut self, folder: &Path) -> Vec<Checked> {
+        ended(&mut self.checks, folder)
+    }
+
+    fn proving(&self, folder: &Path) -> Vec<String> {
+        of(&self.checks, folder)
     }
 }
 

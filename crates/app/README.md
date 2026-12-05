@@ -86,11 +86,16 @@ from or held to.
   live, news since the last round) and the runs since the start, and lets domain ``schedule`` decide.
 - ``proofs`` holds goals' checks. ``asked`` takes ``--check`` of ``add`` and ``update``: on a goal only, from the
   human only, one line (domain ``command``); the store's ``set_check`` keeps it. ``guarded`` refuses anyone but the
-  human marking a goal with a check met. ``proven`` reads the open goals whose check is due (domain ``due``) and,
-  outside any transaction, has the ``Starter`` ``prove`` each: its words (domain ``words``, no shell) in the project's
-  folder with its output in the check's log and the ``Drive``'s seconds. Then it records the outcome (domain
-  ``outcome``) and, when the check passed and the goal is still open, marks the goal met in a change by domain
-  ``PROVER``, and says ``met`` or ``failed``. The planner's agenda shows each goal's check with its last outcome.
+  human marking a goal with a check met. A check runs beside the beats and never holds one up. ``proven`` first takes
+  from the ``Starter`` the checks of the project that ended (``proved``, each a ``Checked``: the goal, the command and
+  its exit code, none when its time ran out, or why it could not be watched) and records each outcome (domain
+  ``outcome``, store ``end_proof``), unless the check's command changed meanwhile. A check that passed marks its goal
+  met in a change by domain ``PROVER`` when the goal is still open, and says ``met``; one that failed says ``failed``.
+  Then it starts the checks that are due (domain ``due``) of open goals that the ``Starter`` is not running yet
+  (``proving``): it records the start (store ``begin_proof``) and hands the ``Starter`` a ``Check``: the words of the
+  command (domain ``words``, no shell), the project's folder, the check's log and the ``Drive``'s seconds. A check
+  that cannot start fails at once. The planner's agenda shows each goal's check with its last outcome, and a goal
+  whose tasks are all settled waits for its check instead of being marked by hand.
 - `orient` reads the actor's claims with their last checkpoint (late ones aside) and the nodes derived from them
   since the claim, questions to the actor, active hints, open goals with their tasks, live claims of others with
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain

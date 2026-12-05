@@ -34,6 +34,7 @@ pub use hypha_store::{Trace, Traced, delist, enlist, known};
 pub use jobs::{Order, work};
 pub use perform::{admitted, outside, perform};
 pub use processes::{Spawned, descendants, processes};
+pub use proofs::{Check, Checked};
 pub use renew::{depart, integrity, renew};
 pub use roles::{Edit, keep, reset, roles};
 pub use runs::{BEAT_MILLISECONDS, Process, attach, beat, begin, finish};

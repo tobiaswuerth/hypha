@@ -89,6 +89,30 @@ fn a_planner_sees_under_each_goal_what_its_check_said_last() {
 }
 
 #[test]
+fn a_settled_goal_with_a_check_waits_for_its_check_instead_of_being_marked_by_hand() {
+    let failing = Proof {
+        seq: 9,
+        at: NOW - 3 * MINUTE,
+        said: "exit 1: 2 failed".to_owned(),
+        ..Proof::new("g-1", "cargo test")
+    };
+    let view = Agenda {
+        goals: vec![progress("g-1", "all load", vec![task("t-1", Status::Done)])],
+        proofs: vec![failing],
+        ..empty(Turn::Busy(lease("a")), false)
+    };
+    let text = agenda(&view);
+    assert!(
+        text.contains(
+            "g-1 \"Tables load\" has all its tasks settled: Hypha marks it met once its check passes; check `cargo \
+             test` failed 3 min ago: exit 1: 2 failed\n"
+        ),
+        "{text}"
+    );
+    assert!(!text.contains("--status met"), "{text}");
+}
+
+#[test]
 fn without_an_open_goal_the_answer_says_how_to_add_one() {
     let none = Agenda {
         goals: Vec::new(),

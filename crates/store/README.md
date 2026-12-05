@@ -64,9 +64,10 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   it. `attach_run` sets it, `run_pid` reads it for a live run (0 for none), and `start_run` resets it when a run takes
   a name over. Any process that reads the store can find the command of a run by it.
 - `LAYOUT` step 6: the table `proof`, a goal's check: the goal, the command, and of its last run the newest change
-  then (`seq`), the time (`at`, 0 before any), whether it passed and what it said. `set_check` sets a goal's command
-  and forgets its last run, `proofs` lists them by goal, `proof` reads one, and `record_proof` keeps the outcome of a
-  run unless the command changed meanwhile.
+  then (`seq`), the time it started (`at`, 0 before any), whether it passed and what it said. `set_check` sets a
+  goal's command and forgets its last run, `proofs` lists them by goal, `proof` reads one, `begin_proof` records that
+  a run started (the newest change and the time, its outcome cleared), and `end_proof` keeps its outcome, unless the
+  command changed meanwhile, and says whether it did.
 - `write` runs its closure in `BEGIN IMMEDIATE` and commits on `Ok`; an `Err` rolls everything back. `read` runs a
   deferred transaction on a connection that cannot write.
 - `Ledger` reads: a node, nodes by `Filter` (kind, status, area and the areas below it, owner, author, recipient, a

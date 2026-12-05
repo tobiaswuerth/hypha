@@ -30,8 +30,13 @@ impl Proof {
 }
 
 #[must_use]
+pub fn started(proof: &Proof) -> bool {
+    proof.at > 0 && !proof.passed && proof.said.is_empty()
+}
+
+#[must_use]
 pub fn due(proof: &Proof, newest: i64, now: i64) -> bool {
-    proof.at == 0 || (newest > proof.seq && now.saturating_sub(proof.at) >= PROOF_SECONDS)
+    proof.at == 0 || ((newest > proof.seq || started(proof)) && now.saturating_sub(proof.at) >= PROOF_SECONDS)
 }
 
 pub fn command(text: &str) -> Result<String, Failure> {

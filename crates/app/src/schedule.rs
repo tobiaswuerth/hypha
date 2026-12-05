@@ -9,11 +9,11 @@ use hypha_domain::schedule::{
     Limits, MOST_SILENT, Picture, Tick, names, paused, schedule, silenced, started, still, unstarted, worker,
 };
 use hypha_domain::statuses::Status;
-use hypha_store::{Ledger, Trace, delist, find, known, read, write};
+use hypha_store::{Ledger, delist, find, known, read, write};
 
 use crate::graph::of_kind;
 use crate::plan::plannable;
-use crate::proofs::proven;
+use crate::proofs::{Check, Checked, proven};
 use crate::ready::candidates;
 use crate::review::pending;
 use crate::{Arguments, CLI_LEASE_SECONDS, Call, Setting};
@@ -21,7 +21,9 @@ use crate::{Arguments, CLI_LEASE_SECONDS, Call, Setting};
 pub trait Starter {
     fn start(&mut self, argv: &[String], folder: &Path) -> Result<(), String>;
     fn reap(&mut self);
-    fn prove(&mut self, argv: &[String], folder: &Path, log: Trace, seconds: u64) -> Result<Option<i32>, String>;
+    fn prove(&mut self, check: Check) -> Result<(), String>;
+    fn proved(&mut self, folder: &Path) -> Vec<Checked>;
+    fn proving(&self, folder: &Path) -> Vec<String>;
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::drive::words;
 use hypha_domain::kinds::Kind;
@@ -6,7 +8,7 @@ use hypha_domain::render::proofs::{failed, held_back, met, not_a_goal, only_huma
 use hypha_domain::rules::moved_for;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Change, Node, Operation};
-use hypha_store::{Ledger, find, open_proof_log, read, read_proof_log, write};
+use hypha_store::{Ledger, Trace, find, open_proof_log, read, read_proof_log, write};
 
 use crate::graph::of_kind;
 use crate::schedule::Starter;
@@ -35,8 +37,36 @@ pub fn guarded(ledger: &Ledger<'_>, call: &Call, node: &Node, to: Option<Status>
     }
 }
 
+#[derive(Debug)]
+pub struct Check {
+    pub goal: String,
+    pub command: String,
+    pub argv: Vec<String>,
+    pub folder: PathBuf,
+    pub log: Trace,
+    pub seconds: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Checked {
+    pub goal: String,
+    pub command: String,
+    pub ending: Result<Option<i32>, String>,
+}
+
 pub fn proven<S: Starter>(setting: &Setting, now: i64, seconds: u64, starter: &mut S) -> Result<Vec<String>, Failure> {
     let site = find(&setting.directory)?;
+    let mut said = Vec::new();
+    for checked in starter.proved(&setting.directory) {
+        let (passed, told) = match &checked.ending {
+            Ok(code) => outcome(*code, &read_proof_log(&site, &checked.goal)?),
+            Err(reason) => (false, format!("could not be watched: {reason}")),
+        };
+        said.extend(write(&site, |ledger| {
+            ended(ledger, &checked.goal, &checked.command, (passed, &told), now)
+        })?);
+    }
+    let running = starter.proving(&setting.directory);
     let (waiting, newest) = read(&site, |ledger| {
         let newest = ledger.newest()?;
         let open: Vec<String> = ledger
@@ -47,52 +77,57 @@ pub fn proven<S: Starter>(setting: &Setting, now: i64, seconds: u64, starter: &m
         let waiting: Vec<Proof> = ledger
             .proofs()?
             .into_iter()
-            .filter(|proof| open.contains(&proof.goal) && due(proof, newest, now))
+            .filter(|proof| open.contains(&proof.goal) && !running.contains(&proof.goal) && due(proof, newest, now))
             .collect();
         Ok((waiting, newest))
     })?;
-    let mut said = Vec::new();
     for proof in waiting {
-        let log = open_proof_log(&site, &proof.goal)?;
-        let argv = words(&proof.command);
-        let (passed, told) = match starter.prove(&argv, &setting.directory, log, seconds) {
-            Ok(code) => outcome(code, &read_proof_log(&site, &proof.goal)?),
-            Err(error) => (false, format!("did not start: {error}")),
+        write(&site, |ledger| {
+            ledger.begin_proof(&proof.goal, &proof.command, newest, now)
+        })?;
+        let check = Check {
+            goal: proof.goal.clone(),
+            command: proof.command.clone(),
+            argv: words(&proof.command),
+            folder: setting.directory.clone(),
+            log: open_proof_log(&site, &proof.goal)?,
+            seconds,
         };
-        let ran = Proof {
-            seq: newest,
-            at: now,
-            passed,
-            said: told,
-            ..proof
-        };
-        if write(&site, |ledger| settled(ledger, &ran, now))? {
-            said.push(if passed {
-                met(&ran.goal)
-            } else {
-                failed(&ran.goal, &ran.said)
-            });
+        if let Err(error) = starter.prove(check) {
+            let told = format!("did not start: {error}");
+            said.extend(write(&site, |ledger| {
+                ended(ledger, &proof.goal, &proof.command, (false, &told), now)
+            })?);
         }
     }
     Ok(said)
 }
 
-fn settled(ledger: &mut Ledger<'_>, ran: &Proof, now: i64) -> Result<bool, Failure> {
-    let open = ledger.node(&ran.goal)?.is_some_and(|goal| goal.status == Status::Open);
-    if !ledger.record_proof(ran)? {
-        return Ok(false);
+fn ended(
+    ledger: &mut Ledger<'_>,
+    goal: &str,
+    command: &str,
+    (passed, told): (bool, &str),
+    now: i64,
+) -> Result<Option<String>, Failure> {
+    if !ledger.end_proof(goal, command, passed, told)? {
+        return Ok(None);
     }
-    if ran.passed && open {
-        ledger.set_status(&ran.goal, Status::Met, now)?;
-        let change = Change {
-            seq: 0,
-            at: now,
-            actor: PROVER.to_owned(),
-            entity: ran.goal.clone(),
-            operation: Operation::Status,
-            detail: moved_for(Status::Open, Status::Met, Some("its check passed")),
-        };
-        ledger.append(&change)?;
+    if !passed {
+        return Ok(Some(failed(goal, told)));
     }
-    Ok(true)
+    if ledger.node(goal)?.is_none_or(|node| node.status != Status::Open) {
+        return Ok(None);
+    }
+    ledger.set_status(goal, Status::Met, now)?;
+    let change = Change {
+        seq: 0,
+        at: now,
+        actor: PROVER.to_owned(),
+        entity: goal.to_owned(),
+        operation: Operation::Status,
+        detail: moved_for(Status::Open, Status::Met, Some("its check passed")),
+    };
+    ledger.append(&change)?;
+    Ok(Some(met(goal)))
 }

@@ -1,11 +1,14 @@
 use crate::ago::since;
-use crate::proofs::Proof;
+use crate::proofs::{Proof, started};
 
 #[must_use]
 pub fn told(proof: &Proof, now: i64) -> String {
     let named = format!("check `{}`", proof.command);
     if proof.at == 0 {
         return format!("{named} not run yet");
+    }
+    if started(proof) {
+        return format!("{named} started {}, no outcome yet", since(proof.at, now));
     }
     if proof.passed {
         return format!("{named} passed {}", since(proof.at, now));

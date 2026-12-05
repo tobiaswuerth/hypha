@@ -1,19 +1,27 @@
 use hypha_domain::answers::Code;
-use hypha_domain::proofs::{MOST_COMMAND_CHARS, MOST_SAID_CHARS, PROOF_SECONDS, Proof, command, due, outcome};
+use hypha_domain::proofs::{MOST_COMMAND_CHARS, MOST_SAID_CHARS, PROOF_SECONDS, Proof, command, due, outcome, started};
 use hypha_domain::render::proofs::{failed, held_back, met, not_a_goal, only_human, set, told};
 
 #[test]
 fn a_check_runs_when_set_and_again_once_something_changed_and_a_minute_passed() {
     let fresh = Proof::new("g-0001", "cargo test");
     assert!(due(&fresh, 5, 1_000));
-    let run = Proof {
+    let begun = Proof {
         seq: 5,
         at: 1_000,
         ..fresh
     };
+    assert!(started(&begun));
+    let run = Proof {
+        said: "exit 1".to_owned(),
+        ..begun.clone()
+    };
+    assert!(!started(&run));
     assert!(!due(&run, 5, 9_000));
     assert!(!due(&run, 6, 1_000 + PROOF_SECONDS - 1));
     assert!(due(&run, 6, 1_000 + PROOF_SECONDS));
+    assert!(!due(&begun, 5, 1_000 + PROOF_SECONDS - 1));
+    assert!(due(&begun, 5, 1_000 + PROOF_SECONDS));
 }
 
 #[test]
@@ -60,6 +68,15 @@ fn a_check_reads_as_not_run_passed_or_failed_with_what_it_said() {
     assert_eq!(
         told(&broken, 500),
         "check `cargo test` failed 5 min ago: exit 1: test parse ... FAILED"
+    );
+    let running = Proof {
+        seq: 3,
+        at: 380,
+        ..Proof::new("g-0001", "cargo test")
+    };
+    assert_eq!(
+        told(&running, 500),
+        "check `cargo test` started 2 min ago, no outcome yet"
     );
 }
 

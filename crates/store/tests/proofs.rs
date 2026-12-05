@@ -18,20 +18,33 @@ fn a_goal_keeps_its_check_and_the_last_result_of_that_check() -> Result<(), Box<
         read(&site, |ledger| ledger.proofs())?,
         [Proof::new("g-0001", "cargo test")]
     );
-    let ran = Proof {
+    write(&site, |ledger| ledger.begin_proof("g-0001", "cargo test", 4, 900))?;
+    let begun = Proof {
         seq: 4,
         at: 900,
-        passed: true,
-        said: "exit 0: ok".to_owned(),
         ..Proof::new("g-0001", "cargo test")
     };
-    assert!(write(&site, |ledger| ledger.record_proof(&ran))?);
-    assert_eq!(read(&site, |ledger| ledger.proof("g-0001"))?, Some(ran.clone()));
-    let stale = Proof {
-        command: "cargo build".to_owned(),
-        ..ran.clone()
+    assert_eq!(read(&site, |ledger| ledger.proof("g-0001"))?, Some(begun.clone()));
+    assert!(write(&site, |ledger| ledger.end_proof(
+        "g-0001",
+        "cargo test",
+        true,
+        "exit 0: ok"
+    ))?);
+    let ended = Proof {
+        passed: true,
+        said: "exit 0: ok".to_owned(),
+        ..begun
     };
-    assert!(!write(&site, |ledger| ledger.record_proof(&stale))?);
+    assert_eq!(read(&site, |ledger| ledger.proof("g-0001"))?, Some(ended.clone()));
+    write(&site, |ledger| ledger.begin_proof("g-0001", "cargo build", 9, 990))?;
+    assert!(!write(&site, |ledger| ledger.end_proof(
+        "g-0001",
+        "cargo build",
+        false,
+        "exit 1"
+    ))?);
+    assert_eq!(read(&site, |ledger| ledger.proof("g-0001"))?, Some(ended));
     write(&site, |ledger| ledger.set_check("g-0001", "cargo test --all"))?;
     assert_eq!(
         read(&site, |ledger| ledger.proof("g-0001"))?,

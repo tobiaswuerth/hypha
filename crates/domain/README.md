@@ -86,8 +86,10 @@ store's health, and how answers and failures read.
   and `_`, and not `all`, so that a name reaches no shell unquoted; `startable` refuses a drive without a command.
   `CHECK_SECONDS` holds the seconds a goal's check may run, 120 unless set, at most 3,600.
 - `proofs`: a goal's check. A `Proof` is the goal, its command, the `seq` of the newest change and the time `at` when
-  it last ran, whether it passed and what it said. `command` takes one line of at most `MOST_COMMAND_CHARS` (500).
-  `due` runs a check that never ran, or once the graph changed after it and `PROOF_SECONDS` (60) passed. `outcome`
+  it last started, whether it passed and what it said. `command` takes one line of at most `MOST_COMMAND_CHARS` (500).
+  `started` tells a check that started and has no outcome yet. `due` runs a check that never ran, or once
+  `PROOF_SECONDS` (60) passed since it started and the graph changed after it or it has no outcome, as when the serve
+  that ran it stopped. `outcome`
   turns an exit code, or none when the time ran out, and the output into passed and `said`: `exit <n>` or
   `ran out of time`, then the last `MOST_SAID_CHARS` (600) characters of the output. `PROVER` (`hypha`) is the actor
   of the change that marks a goal met.
@@ -123,7 +125,9 @@ store's health, and how answers and failures read.
   hypotheses, blocked tasks, live claims, how to add a task (`MOST_PLANNED` (5) each) and `how`: each task as much
   as a worker carries through in the minutes of a run, work that builds on itself in one task, at most `PLAN.tasks`
   at a time, unfinished tasks split into parts; `resting` says what starts the next planning round while it idles.
-  A goal with a check shows it under the goal: not run yet, passed, or failed with what it said.
+  A goal with a check shows it under the goal: not run yet, started with no outcome yet, passed, or failed with what
+  it said; a goal with a check whose tasks are all settled waits for the check instead of naming
+  `hypha update <goal> --status met`.
 - `render::proofs`: what is said about checks: `told` (a goal's check and its last outcome), `set`, `met` and
   `failed` (the notices of `hypha serve`), and the refusals `held_back` (an agent marking a goal with a check met),
   `only_human` and `not_a_goal`, each naming the way forward.

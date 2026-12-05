@@ -84,7 +84,8 @@ pub const RETHINK: Profile = Profile {
     rules: &[
         "Check each goal against its criterion with your own eyes: read the findings, open the files, run what shows \
          it.",
-        "Reached? Mark it: hypha update <goal> --status met.",
+        "Reached? Mark it: hypha update <goal> --status met. A goal with a check is marked met by Hypha once its \
+         check passes: for one, add a finding with what should make the check pass.",
         "Not reached? Say what is missing, name at least three different ways to get there that the settled tasks \
          did not try, and add the most promising as tasks, at most three, each as much as one worker carries through \
          in one run, with a criterion.",

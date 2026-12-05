@@ -73,13 +73,7 @@ pub fn agenda(agenda: &Agenda) -> String {
         .goals
         .iter()
         .filter(|progress| complete(progress))
-        .map(|progress| {
-            let goal = &progress.goal;
-            format!(
-                "{} \"{}\" has all its tasks settled: check its criterion, then hypha update {} --status met",
-                goal.id, goal.title, goal.id
-            )
-        })
+        .map(|progress| closing(&progress.goal, &agenda.proofs, agenda.now))
         .collect();
     let waiting: Vec<String> = agenda
         .waiting
@@ -94,6 +88,20 @@ pub fn agenda(agenda: &Agenda) -> String {
         text.push_str(&plan(agenda));
     }
     text
+}
+
+fn closing(goal: &Node, proofs: &[Proof], now: i64) -> String {
+    let settled = format!("{} \"{}\" has all its tasks settled", goal.id, goal.title);
+    match proofs.iter().find(|proof| proof.goal == goal.id) {
+        Some(proof) => format!(
+            "{settled}: Hypha marks it met once its check passes; {}",
+            told(proof, now)
+        ),
+        None => format!(
+            "{settled}: check its criterion, then hypha update {} --status met",
+            goal.id
+        ),
+    }
 }
 
 #[must_use]
