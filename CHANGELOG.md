@@ -15,7 +15,7 @@ What changed for users, newest first.
   areas behind their summary count as items toward `tidy_at`. Gone: the task "Summarise <area>" that a driven project
   added for such an area, and the scheduler's step that added it. The tidy brief lists the areas under BEHIND, and the
   `SUMMARY` concern now names the command that writes the summary. A tidy run may also start while other runs live or
-  tasks are ready, when the mess is large (twice `tidy_at` items, or an area twice `summary_after` nodes behind its
+  tasks are ready, when the mess is large (twice `tidy_at` items, or an area 20 nodes behind its
   summary): it takes one free agent, never starts beside another tidy run, and still waits until the graph changed
   since the last tidy run ended. The Flow shows it as a state of its own, "The graph is a heavy mess".
 

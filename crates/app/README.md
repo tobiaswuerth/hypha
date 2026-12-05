@@ -102,7 +102,7 @@ from or held to.
   cannot fill, then takes the name as ``begin`` does. In one write transaction it assigns the job: a pending review
   (``review::pending``: a stated finding of a settled task that awaits review, domain ``awaits_review`` over the jobs
   of all its settled tasks and the live runs, given to a reviewer with the first of those tasks) unless the order names a task or the name holds a live claim, else the verb ``next``: the task given, the
-  claim the name holds, the best ready task, or the planning lease, which makes a planning round (it also checks a goal whose tasks are all settled); a tidy run comes before them when ``tidy::crowded_wanted`` says the mess is large (twice the policy's ``tidy_at`` items or twice ``summary_after`` of lag, the graph changed since the last tidy run ended, and no tidy run lives); and when none of that is due, a tidy run if ``tidy::wanted`` says
+  claim the name holds, the best ready task, or the planning lease, which makes a planning round (it also checks a goal whose tasks are all settled); a tidy run comes before them when ``tidy::crowded_wanted`` says the mess is large (twice the policy's ``tidy_at`` items or twice ``limits::SUMMARY_AFTER`` of lag, the graph changed since the last tidy run ended, and no tidy run lives); and when none of that is due, a tidy run if ``tidy::wanted`` says
   so: the name is the only live run, the graph changed since the last tidy run ended and it holds the policy's ``tidy_at`` items to
   tidy (the store's check for similar nodes pairs the findings, domain ``tidy::mess`` decides), the brief's matter being
   domain ``render::tidy::matter``. When the name holds nothing, no command starts and the answer

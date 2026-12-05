@@ -109,7 +109,7 @@ the graph says which role a run gets:
 | plan | a goal has no open task or all its tasks are settled, or nothing is ready and there is news (a new goal, question, finding, decision, hint or answer of yours, or a failed check) | `show`, `find`, `add`, `update` |
 | work | a task is ready | `show`, `find`, `add`, `conclude` |
 | review | a finding of a settled task is not verified yet, and fewer reviews than the policy allows (`reviews`, 2 unless set) left it open | `show`, `find`, `update` |
-| tidy | the graph holds at least `tidy_at` items to tidy (5 unless set: duplicate findings, moot tasks, contradictions, nodes marked for review and areas behind their summary), nothing else is due and nothing runs, and the graph changed since the last tidy run; with twice that many items, or an area twice `summary_after` nodes behind its summary, also while other runs live or tasks are ready, taking one free agent and never beside another tidy run | `show`, `find`, `add`, `update` |
+| tidy | the graph holds at least `tidy_at` items to tidy (5 unless set: duplicate findings, moot tasks, contradictions, nodes marked for review and areas behind their summary), nothing else is due and nothing runs, and the graph changed since the last tidy run; with twice that many items, or an area 20 nodes behind its summary (it falls behind at 10), also while other runs live or tasks are ready, taking one free agent and never beside another tidy run | `show`, `find`, `add`, `update` |
 
 The planner adds at most `tasks` tasks at a time (3 unless set), each as much as one worker carries through in one run, and places each
 under what it follows from: the goal, or the findings of other tasks. A worker adds none. A task that does not fit its
@@ -117,9 +117,10 @@ run goes back to the planner, who splits it into parts. The planner also checks 
 marks the goal met when its criterion holds, or else names at least three ways that the settled tasks did not try and
 adds the most promising as tasks. Your answer to a question is news for it: it turns each answer into tasks, or into a
 decision that answers the question. A question to you goes straight to Needs you. The tidier works while nothing else
-is due, as the last resort before Hypha rests: it merges findings of one area that say the same into one finding that
-keeps the evidence of all, drops the open tasks of a goal that is met or dropped, and settles the nodes that current
-nodes both support and oppose. Each change goes through the usual commands, so the ledger keeps it and it can be
+is due, as the last resort before Hypha rests, or beside other runs when the mess is large: it merges findings of one
+area that say the same into one finding that keeps the evidence of all, drops the open tasks of a goal that is met or
+dropped, settles the nodes that current nodes both support and oppose, clears or settles the nodes marked for review,
+and writes the summary of an area that is behind it. Each change goes through the usual commands, so the ledger keeps it and it can be
 undone.
 
 A run may call only its role's actions: its MCP server lists no other tool, and the command line refuses the others,
