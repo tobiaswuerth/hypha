@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.9.3 - 2026-12-06
+
 - Tasks can no longer wait on each other in a circle. A task waits on what blocks it (`--after`, `--blocks`, a
   `blocks` link) and a goal or a task on its parts (`--parent`, a `part_of` link), and a link that would close a circle
   of these is refused with the circle named and the command that unlinks its newest link, whichever way the link is
