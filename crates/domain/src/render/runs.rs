@@ -38,3 +38,24 @@ pub fn ended(name: &str, code: Option<i32>) -> String {
 pub fn stopped(name: &str) -> String {
     format!("stopped {name}: hypha stop ended its command\n")
 }
+
+#[must_use]
+pub fn out_of_time(name: &str, minutes: u32) -> String {
+    format!("{name} ran out of its {minutes} min: Hypha ended its command and every process it started\n")
+}
+
+#[must_use]
+pub fn deadline(started_at: i64, minutes: u32) -> i64 {
+    started_at.saturating_add(i64::from(minutes).saturating_mul(60))
+}
+
+#[must_use]
+pub fn clock(started_at: i64, minutes: u32, now: i64) -> String {
+    let total = i64::from(minutes).saturating_mul(60);
+    let left = deadline(started_at, minutes).saturating_sub(now).max(0);
+    if left.saturating_mul(5) > total {
+        let whole = left.saturating_add(59) / 60;
+        return format!("TIME LEFT  {whole} of {minutes} min\n");
+    }
+    format!("TIME LEFT  {left} s of {minutes} min: end now as your brief says, with what you have\n")
+}

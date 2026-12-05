@@ -127,9 +127,10 @@ the graph says which role a run gets:
 | review | a finding of a settled task is not verified yet | `show`, `find`, `update` |
 | rethink | every task of a goal is settled and the goal is still open | `show`, `find`, `add`, `update` |
 
-A role is what its agent is told, the model it takes, further arguments for its command and the actions it may call.
-The view shows the roles and edits them; an edited role is the file `.hypha/roles/<name>.md` in the project, with
-lines `model:`, `arguments:` and `actions:`, a line `---` and the prompt below it, and Reset removes the file. A run
+A role is what its agent is told, the model it takes, further arguments for its command, the actions it may call and
+the minutes a run has, 5 unless set. The view shows the roles and edits them; an edited role is the file
+`.hypha/roles/<name>.md` in the project, with lines `model:`, `arguments:`, `actions:` and `minutes:`, a line `---` and
+the prompt below it, and Reset removes the file. A run
 may call only its role's actions: its MCP server lists no other tool, and the command line refuses the others, as it
 refuses `hypha serve`, `hypha work` and every command that is yours alone, so that an agent cannot change the
 scheduler it runs under.
@@ -139,9 +140,12 @@ the project: the task you name with `--task`, a claim that an earlier run of the
 review, or the planning. It claims the task before the command starts, sets `HYPHA_AGENT` and `HYPHA_ROLE` for it,
 keeps what the command writes in `.hypha/runs/<number>.log`, and settles the job when the command ends: a task the
 agent concluded or handed back stays as the agent left it, and one it left without a result goes back open with a
-checkpoint that says how the run ended. After every second run that leaves a task open, handed back or not, the task
-waits on a question to you that says what those runs left as the reason, so that no task is tried without end. `hypha stop <name>` ends a run's command from anywhere,
-within seconds, as Stop in the view does. Another command than the project's follows `--`.
+checkpoint that says how the run ended. A run has the minutes of its role: every answer from Hypha says how much time
+is left and, once a fifth is left, to end now; when the time is up, Hypha ends the command. A task that a run left
+unfinished goes to no other worker until the planner has split it into parts or dropped it. After every second run
+that leaves a task open, handed back or not, the task waits on a question to you that says what those runs left as the
+reason, so that no task is tried without end. `hypha stop <name>` ends a run's command from anywhere, within seconds,
+as Stop in the view does. Another command than the project's follows `--`.
 
 The server keeps no state of its own, so it can stop and start at any moment. It keeps the list of your projects in
 `~/.config/hypha/projects`, a folder to a line, or in the folder that `HYPHA_HOME` names.
@@ -273,9 +277,9 @@ rules:
 - Done is not verified: someone other than the author, or a test, verifies.
 - A goal and a task say how to tell they are reached (`--criterion`). A task serves a goal and holds one step: one
   that serves none, or whose title joins steps with "and", is warned.
-- Plans grow as the work goes: a goal gets a few broad steps, and a step too big is split into parts (`--parent
-  <task>`) by whoever claims it. A task waits on its open parts, then is ready again to check its own criterion; a
-  claim held for over two hours is flagged for splitting.
+- Plans grow as the work goes: the planner adds at most three small steps at a time, each one a worker finishes in
+  one run, and a worker adds none. A step that does not fit its run goes back to the planner, who splits it into
+  parts (`--parent <task>`). A task waits on its open parts, then is ready again to check its own criterion.
 - Every entry is small: a title of one line, a criterion of at most 240 characters, a body of at most 1,200 and a
   checkpoint note of at most 500. Longer material stays in files that refs point to.
 - Every answer is small: ids and one line each, detail on request.

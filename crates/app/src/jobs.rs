@@ -19,7 +19,7 @@ use crate::links::connect;
 use crate::plan::progress;
 use crate::review::{matter, pending};
 use crate::roles::{fillable, filling, role_of};
-use crate::runs::{Process, begin, finish, unwatched, watch};
+use crate::runs::{Process, Watch, begin, finish, unwatched, watch};
 use crate::table::Context;
 use crate::verbs::conclude::CONCLUDE;
 use crate::verbs::next::NEXT;
@@ -98,7 +98,7 @@ impl Shift<'_> {
             return Ok(idle(name, &matter));
         };
         let taken = assigned(name, assignment.profile, assignment.node.as_ref());
-        let ended = self.launched(&assignment, &matter).and_then(|(argv, trace)| {
+        let ended = self.launched(&assignment, &matter).and_then(|(argv, trace, minutes)| {
             process.say(&format!(
                 "{started}{taken}{}",
                 traced(&trace.path.display().to_string())
@@ -106,7 +106,13 @@ impl Shift<'_> {
             let mut child = process
                 .start(name, assignment.profile.name, &argv, trace)
                 .map_err(unwatched)?;
-            watch(self.worker, name, &mut child, process)
+            let watched = Watch {
+                setting: self.worker,
+                name,
+                started_at: assignment.job.started_at,
+                minutes,
+            };
+            watch(&watched, &mut child, process)
         });
         let how = ended
             .as_ref()
@@ -122,7 +128,7 @@ impl Shift<'_> {
         ended.map(|how| how + &settled)
     }
 
-    fn launched(&self, assignment: &Assignment, matter: &str) -> Result<(Vec<String>, Trace), Failure> {
+    fn launched(&self, assignment: &Assignment, matter: &str) -> Result<(Vec<String>, Trace, u32), Failure> {
         let (site, name) = (self.site, self.order.name.as_str());
         let role = role_of(site, assignment.profile.name)?;
         let text = brief(&role, name, matter);
@@ -130,7 +136,7 @@ impl Shift<'_> {
         let tools = tools_file(&self.order.hypha, name, role.profile.name);
         let tools = keep_tools(site, name, &tools)?.display().to_string();
         let argv = filled(self.command, &filling(&role, self.driving, &text, &file, &tools))?;
-        Ok((argv, open_trace(site, assignment.job.n)?))
+        Ok((argv, open_trace(site, assignment.job.n)?, role.minutes))
     }
 }
 
@@ -294,7 +300,7 @@ fn closed(
         return Ok(String::new());
     };
     let runs = fruitless(&ledger.jobs_of(&task.id)?, &task.id);
-    if !asks(runs) {
+    if !asks(runs) || known(ledger, &task.id)?.status != Status::Open {
         return Ok(String::new());
     }
     let draft = Node {

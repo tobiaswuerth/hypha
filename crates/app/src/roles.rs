@@ -2,7 +2,7 @@ use std::path::Path;
 
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::drive::{Drive, words};
-use hypha_domain::profiles::{Filling, PROFILES, Role, filled, named, profile, role, written};
+use hypha_domain::profiles::{Filling, PROFILES, Role, filled, minutes, named, profile, role, written};
 use hypha_store::{Site, drop_role, find, keep_role, role_file};
 
 use crate::VERBS;
@@ -13,6 +13,7 @@ pub struct Edit {
     pub model: String,
     pub arguments: String,
     pub actions: String,
+    pub minutes: String,
     pub prompt: String,
 }
 
@@ -34,13 +35,15 @@ pub fn keep(directory: &Path, edit: &Edit) -> Result<Role, Failure> {
             return Err(Failure::new(Code::Argument, unknown(action)));
         }
     }
+    let known = role_of(&site, &edit.name)?;
     let edited = Role {
         model: edit.model.trim().to_owned(),
         arguments: edit.arguments.trim().to_owned(),
         actions,
+        minutes: minutes(known.profile, edit.minutes.trim())?,
         prompt: edit.prompt.trim().to_owned() + "\n",
         edited: true,
-        ..role_of(&site, &edit.name)?
+        ..known
     };
     keep_role(&site, &edit.name, &written(&edited))?;
     Ok(edited)

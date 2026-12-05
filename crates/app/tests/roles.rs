@@ -38,6 +38,7 @@ fn edit(actions: &str) -> Edit {
         model: " small ".to_owned(),
         arguments: " --effort low ".to_owned(),
         actions: actions.to_owned(),
+        minutes: String::new(),
         prompt: "  Do the task.  ".to_owned(),
     }
 }
@@ -57,7 +58,8 @@ fn the_roles_of_a_project_are_the_four_built_in_profiles_until_a_file_changes_on
     let work = roles(&setting.directory)?.into_iter().nth(1).ok_or("no work role")?;
     assert_eq!(work.actions, ["show", "find", "add", "conclude"]);
     assert!(
-        work.prompt.starts_with("HOW TO WORK\n- Do this one task."),
+        work.prompt
+            .starts_with("HOW TO WORK\n- Do this one task and nothing beyond it"),
         "{}",
         work.prompt
     );

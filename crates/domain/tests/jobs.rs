@@ -1,6 +1,6 @@
 use hypha_domain::jobs::{
     FRUITLESS, MOST_ATTEMPTS, MOST_ENDING_CHARS, YIELDS, Yield, asks, ending, fruitless, judges, of_plan, of_review,
-    of_task, told,
+    of_task, told, unfinished,
 };
 use hypha_domain::kinds::Kind;
 use hypha_domain::render::jobs::{MOST_LEFT_CHARS, stuck, stuck_title, waits};
@@ -108,6 +108,51 @@ fn a_task_asks_the_human_after_every_second_run_that_left_it_open_handed_back_or
     assert_eq!(MOST_ATTEMPTS, 2);
     let asked: Vec<bool> = (0..=4).map(asks).collect();
     assert_eq!(asked, [false, false, true, false, true]);
+}
+
+#[test]
+fn a_task_whose_last_run_left_it_unfinished_waits_for_parts_that_came_after_that_run() {
+    let made = |created_at: i64| Node {
+        created_at,
+        ..Node::new("t-0009", Kind::Task, "A part")
+    };
+    let running = Job {
+        n: 3,
+        ended_at: 0,
+        result: String::new(),
+        ..job("t-0001", Yield::Nothing)
+    };
+    let failed = [
+        Job {
+            n: 1,
+            ..job("t-0001", Yield::Concluded)
+        },
+        Job {
+            n: 2,
+            ..job("t-0001", Yield::Nothing)
+        },
+        running,
+    ];
+    assert!(unfinished("t-0001", &failed, &[]));
+    assert!(unfinished("t-0001", &failed, &[made(159)]));
+    assert!(!unfinished("t-0001", &failed, &[made(159), made(160)]));
+    let returned = [Job {
+        n: 1,
+        ..job("t-0001", Yield::Returned)
+    }];
+    assert!(unfinished("t-0001", &returned, &[]));
+    let finished = [
+        Job {
+            n: 1,
+            ..job("t-0001", Yield::Nothing)
+        },
+        Job {
+            n: 2,
+            ..job("t-0001", Yield::Concluded)
+        },
+    ];
+    assert!(!unfinished("t-0001", &finished, &[]));
+    assert!(!unfinished("t-0002", &failed, &[]));
 }
 
 #[test]

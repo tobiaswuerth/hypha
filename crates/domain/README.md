@@ -111,9 +111,11 @@ store's health, and how answers and failures read.
   taking a second, those of another process acting as the agent (`parted`) with how to take them over.
 - `render::agenda`: the answer when nothing is ready, or when a goal with no open task is planned first while
   `ready` tasks wait: how to add a goal, every goal met, goals to check, live claims others hold that tasks wait on,
-  who plans, and for the planner its goals, open questions, untested hypotheses, blocked tasks, live claims, how to
-  add a task (`MOST_PLANNED` (5) each) and `HOW`: a few broad steps, split when claimed; `resting` says what starts
-  the next planning round while it idles.
+  who plans, and for the planner its goals with what is known of each (`MOST_KNOWN_CHARS` (600)), the tasks runs left
+  unfinished (`Left`, with what the last checkpoint says remains, `MOST_LEFT_CHARS` (200)), open questions, untested
+  hypotheses, blocked tasks, live claims, how to add a task (`MOST_PLANNED` (5) each) and `how`: steps a worker
+  finishes in the minutes of a run, at most `PLAN.tasks` at a time, unfinished tasks split into parts; `resting` says
+  what starts the next planning round while it idles.
 - `render::work`: a saved checkpoint with the lease left, and a `Conclusion`: the findings, tasks now ready,
   hypotheses to settle, goals to check (these three at most `MOST_DELTA` (8) each) and findings without evidence.
 - `render::review`: the audit's concerns by trouble, each with its total, at most `MOST_REVIEW` (5) and a command;
@@ -136,16 +138,19 @@ store's health, and how answers and failures read.
   nodes, warnings), and the texts that change rows and answers share: a link, a supersession, review marks with their
   cause (at most `MOST_DELTA` (8) nodes), an answered or reopened question, a freed claim, a new area, no area.
 - `render::runs`: the answers about a run that `hypha work` watches: `running`, `busy` (a second run of a name, with how to end the first),
-  `asked`, `absent`, `ended` (with the exit code, or by a signal) and `stopped`; a run's record lasts `RUN_SECONDS`
-  (30) past its last beat.
+  `asked`, `absent`, `ended` (with the exit code, or by a signal), `stopped` and `out_of_time`; a run's record lasts
+  `RUN_SECONDS` (30) past its last beat. `deadline` is when a run's minutes are up, and `clock` the line every answer
+  in a run ends with: the minutes left, and once a fifth is left the seconds and to end now.
 - `render::drive`: `driven` writes the sections `DRIVE` (off, or on with the agents at once and the runs spent),
   `COMMAND`, `MODEL` and, when there is one, `SAID`.
 - `profiles`: what a run is for. A `Profile` has a name, a summary, when it fits, the words for what its agent is
-  doing, the heading of its brief, its rules, its endings and the `actions`, the verbs its agent may call;
+  doing, the heading of its brief, its rules, its endings, the `actions`, the verbs its agent may call, and `tasks`,
+  how many tasks one run may add (3 for `PLAN` and `RETHINK`, none for the others; `room` refuses one more);
   `PROFILES` holds `PLAN`, `WORK` (one ready task), `REVIEW` (findings not yet verified) and `RETHINK` (a goal whose
   tasks are all settled). `fitting` picks the profile of an `Occasion`, `profile` one by its name. A `Role` is a
-  profile with a model, arguments, actions and a prompt: `usual` makes the one a profile has by default, `role` reads
-  a role file (lines `model:`, `arguments:` and `actions:`, a line `---`, then the prompt; without `---` the whole
+  profile with a model, arguments, actions, the minutes of a run (`MINUTES` (5) unless set, 1 to `MOST_MINUTES` (120))
+  and a prompt: `usual` makes the one a profile has by default, `role` reads a role file (lines `model:`,
+  `arguments:`, `actions:` and `minutes:`, a line `---`, then the prompt; without `---` the whole
   file is the prompt, and any other line above it is refused), `written` writes one back, and `allows` and `barred`
   hold a call to the role's actions. `brief` writes what the agent starts with: who it is, the actions of its role (as
   tools or as commands, whichever its harness offers), the matter under the profile's heading and the role's prompt. `briefed` refuses a command without `{brief}` or `{file}`, and `filled`
@@ -158,6 +163,8 @@ store's health, and how answers and failures read.
   `judges` tells the operations (`verify`, `retract`) that settle a finding. `ending` keeps how the command ended,
   cut at `MOST_ENDING_CHARS` (400). `fruitless` counts the runs that left a task open (`FRUITLESS`: left without a result, or handed back), `asks` is
   true at every multiple of `MOST_ATTEMPTS` (2), and `told` picks the checkpoints of the last two such runs.
+  `unfinished` is true while a task's last ended run left it open and no part has been added since that run ended:
+  such a task goes to the planner, not to a worker.
 - `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count
   of ready tasks, whether planning or a review is due, the runs spent, the jobs so far, the open goals) and the
   `Limits` (workers, runs): `Start` with the `names` (`a<N>`, counting on from the jobs so far, skipping live ones)
