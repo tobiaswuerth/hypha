@@ -41,17 +41,9 @@ fn pids(found: &[Spawned]) -> Vec<u32> {
 
 fn job(setting: &Setting, name: &str) -> Result<i64, Box<dyn Error>> {
     let site = find(&setting.directory)?;
-    let started = Job {
-        n: 0,
-        name: name.to_owned(),
-        profile: "work".to_owned(),
-        node: String::new(),
-        started_at: NOW,
-        ended_at: 0,
-        ending: String::new(),
-        result: String::new(),
-    };
-    Ok(write(&site, |ledger| ledger.start_job(&started))?)
+    Ok(write(&site, |ledger| {
+        ledger.start_job(&Job::new(name, "work", "", NOW))
+    })?)
 }
 
 #[test]
@@ -106,13 +98,10 @@ fn an_ended_job_lists_no_processes_while_its_name_still_runs() -> Result<(), Box
     let site = find(&setting.directory)?;
     let closed = Job {
         n,
-        name: "a".to_owned(),
-        profile: "work".to_owned(),
-        node: String::new(),
-        started_at: NOW,
         ended_at: NOW + 5,
         ending: "a ended with exit code 0".to_owned(),
         result: "nothing".to_owned(),
+        ..Job::new("a", "work", "", NOW)
     };
     write(&site, |ledger| ledger.end_job(&closed))?;
     assert_eq!(processes(&setting.directory, n, NOW + 6, listing)?, []);

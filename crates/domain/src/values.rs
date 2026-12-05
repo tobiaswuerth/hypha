@@ -251,4 +251,24 @@ pub struct Job {
     pub ended_at: i64,
     pub ending: String,
     pub result: String,
+    pub ended_seq: i64,
+    pub ended_n: i64,
+}
+
+impl Job {
+    #[must_use]
+    pub fn new(name: &str, profile: &str, node: &str, started_at: i64) -> Self {
+        Self {
+            n: 0,
+            name: name.to_owned(),
+            profile: profile.to_owned(),
+            node: node.to_owned(),
+            started_at,
+            ended_at: 0,
+            ending: String::new(),
+            result: String::new(),
+            ended_seq: 0,
+            ended_n: 0,
+        }
+    }
 }

@@ -93,6 +93,14 @@ conflicts are rare. [doi:10.1145/319566.319567](https://doi.org/10.1145/319566.3
 **Hypha:** a change of a node's title, body or criterion names the version read, and a stale one is refused with the
 node as it is now (`conflict`).
 
+### Time, clocks, and the ordering of events in a distributed system (Lamport, 1978)
+
+Physical clocks cannot order events reliably, but counters that every event raises give a total order consistent
+with what could have caused what. [doi:10.1145/359545.359563](https://doi.org/10.1145/359545.359563)
+
+**Hypha:** whether a part or a planning round came after a run is read from counters, not from seconds: a job's end
+records the newest change and the newest job, and whatever came later has a higher seq or number.
+
 ## Knowledge that stays correct
 
 ### The truth, the whole truth, and nothing but the truth (Martins, 1990)

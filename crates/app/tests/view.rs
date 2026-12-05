@@ -234,16 +234,7 @@ fn the_detail_of_an_unknown_node_says_how_to_find_one() -> Result<(), Box<dyn Er
 }
 
 fn job(started_at: i64) -> Job {
-    Job {
-        n: 0,
-        name: "a1".to_owned(),
-        profile: "work".to_owned(),
-        node: "t-0001".to_owned(),
-        started_at,
-        ended_at: 0,
-        ending: String::new(),
-        result: String::new(),
-    }
+    Job::new("a1", "work", "t-0001", started_at)
 }
 
 #[test]
