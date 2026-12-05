@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-05
+
 - A goal can carry a check, a command whose exit code 0 shows that the goal is reached, set by you with
   `--check "<command>"` on `hypha add goal` or `hypha update`. While the project is on, `hypha serve` runs it beside
   the runs and marks the goal met once it passes; until then the planner sees what it said, and a check that failed
