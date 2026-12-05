@@ -136,6 +136,53 @@ fn findings_of_done_tasks_wait_for_another_agent_and_own_tests_are_listed_apart(
 }
 
 #[test]
+fn while_the_project_is_driven_the_human_verifies_a_finding_only_once_its_reviews_left_it_open() {
+    let nodes = vec![
+        node("t-1", Kind::Task, Status::Done),
+        node("f-1", Kind::Finding, Status::Stated),
+        node("f-2", Kind::Finding, Status::Stated),
+    ];
+    let links = vec![
+        Link::new("f-1", Relation::DerivedFrom, "t-1"),
+        Link::new("f-2", Relation::DerivedFrom, "t-1"),
+    ];
+    let reviews = BTreeMap::from([("f-1".to_owned(), 1), ("f-2".to_owned(), 2)]);
+    let human = Survey {
+        actor: "human".to_owned(),
+        human: true,
+        driven: true,
+        reviews: reviews.clone(),
+        ..survey(nodes.clone(), links.clone())
+    };
+    assert_eq!(
+        found(&human, Trouble::Unverified),
+        [pair(
+            "f-2 finding stated \"Step\" · from t-1 · 2 reviews left it open",
+            "hypha update f-2 --status verified"
+        )]
+    );
+    let undriven = Survey { driven: false, ..human };
+    assert_eq!(
+        found(&undriven, Trouble::Unverified),
+        [
+            pair(
+                "f-1 finding stated \"Step\" · from t-1",
+                "hypha update f-1 --status verified"
+            ),
+            pair(
+                "f-2 finding stated \"Step\" · from t-1",
+                "hypha update f-2 --status verified"
+            ),
+        ]
+    );
+    let agent = Survey {
+        reviews,
+        ..survey(nodes, links)
+    };
+    assert_eq!(found(&agent, Trouble::Unverified).len(), 2);
+}
+
+#[test]
 fn a_node_both_supported_and_opposed_is_a_contradiction() {
     let nodes = vec![
         node("hy-1", Kind::Hypothesis, Status::Open),

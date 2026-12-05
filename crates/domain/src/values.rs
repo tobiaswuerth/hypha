@@ -251,6 +251,7 @@ pub struct Job {
     pub ended_at: i64,
     pub ending: String,
     pub result: String,
+    pub started_seq: i64,
     pub ended_seq: i64,
     pub ended_n: i64,
 }
@@ -267,6 +268,7 @@ impl Job {
             ended_at: 0,
             ending: String::new(),
             result: String::new(),
+            started_seq: 0,
             ended_seq: 0,
             ended_n: 0,
         }

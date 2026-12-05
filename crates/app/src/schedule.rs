@@ -14,7 +14,7 @@ use hypha_store::{Ledger, delist, find, known, read, write};
 use crate::graph::of_kind;
 use crate::plan::plannable;
 use crate::proofs::{Check, Checked, proven};
-use crate::ready::candidates;
+use crate::ready::{candidates, live};
 use crate::review::pending;
 use crate::{Arguments, CLI_LEASE_SECONDS, Call, Setting};
 
@@ -97,12 +97,11 @@ pub fn cycle<S: Starter>(setting: &Setting, now: i64, hypha: &str, starter: &mut
 pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits) -> Result<Tick, Failure> {
     let site = find(&setting.directory)?;
     read(&site, |ledger| {
-        let live: Vec<String> = ledger.runs(now)?.into_iter().map(|run| run.name).collect();
         let mut picture = Picture {
-            live,
+            live: live(ledger, now)?,
             ready: 0,
             plannable: false,
-            reviewable: pending(ledger)?.is_some(),
+            reviewable: pending(ledger, now)?.is_some(),
             spent: ledger.jobs_since(since)?,
             jobs: ledger.newest_job()?,
             open: ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?.len(),

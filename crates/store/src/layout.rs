@@ -5,7 +5,7 @@ use rusqlite::{Connection, TransactionBehavior};
 
 use crate::ledger::failed;
 
-pub const LAYOUT: [&str; 7] = [FIRST, SECOND, THIRD, FOURTH, FIFTH, SIXTH, SEVENTH];
+pub const LAYOUT: [&str; 8] = [FIRST, SECOND, THIRD, FOURTH, FIFTH, SIXTH, SEVENTH, EIGHTH];
 
 const FIRST: &str = "
 CREATE TABLE node (
@@ -71,6 +71,11 @@ ALTER TABLE job ADD COLUMN ended_n INTEGER NOT NULL DEFAULT 0;
 UPDATE job SET ended_seq = (SELECT coalesce(max(seq), 0) FROM change WHERE change.at <= job.ended_at),
   ended_n = (SELECT max(other.n) FROM job AS other WHERE other.started_at <= job.ended_at)
   WHERE ended_at > 0;
+";
+
+const EIGHTH: &str = "
+ALTER TABLE job ADD COLUMN started_seq INTEGER NOT NULL DEFAULT 0;
+UPDATE job SET started_seq = (SELECT coalesce(max(seq), 0) FROM change WHERE change.at < job.started_at);
 ";
 
 pub fn migrate(connection: &mut Connection, store: &Path) -> Result<(), Failure> {

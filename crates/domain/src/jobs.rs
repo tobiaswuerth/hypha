@@ -1,8 +1,9 @@
-use crate::profiles::WORK;
+use crate::profiles::{REVIEW, WORK};
 use crate::statuses::Status;
 use crate::values::{Checkpoint, Job, Node, Operation};
 
 pub const MOST_ATTEMPTS: usize = 2;
+pub const MOST_REVIEWS: usize = 2;
 pub const MOST_ENDING_CHARS: usize = 400;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -112,9 +113,26 @@ fn saw(round: &Job, run: &Job) -> bool {
 }
 
 #[must_use]
+pub fn reviews(finding: &Node, jobs: &[Job], live: &[String]) -> usize {
+    jobs.iter()
+        .filter(|job| job.profile == REVIEW.name && job.started_seq >= finding.created_seq && !running(job, live))
+        .count()
+}
+
+#[must_use]
+pub fn awaits_review(finding: &Node, jobs: &[Job], live: &[String]) -> bool {
+    let reviewing = jobs.iter().any(|job| job.profile == REVIEW.name && running(job, live));
+    !reviewing && reviews(finding, jobs, live) < MOST_REVIEWS
+}
+
+#[must_use]
 pub fn in_run(task: &str, jobs: &[Job], live: &[String]) -> bool {
     jobs.iter()
-        .any(|job| job.node == task && job.ended_at == 0 && job.profile == WORK.name && live.contains(&job.name))
+        .any(|job| job.node == task && job.profile == WORK.name && running(job, live))
+}
+
+fn running(job: &Job, live: &[String]) -> bool {
+    job.ended_at == 0 && live.contains(&job.name)
 }
 
 #[must_use]

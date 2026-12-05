@@ -1,6 +1,6 @@
 use hypha_domain::jobs::{
-    FRUITLESS, MOST_ATTEMPTS, MOST_ENDING_CHARS, YIELDS, Yield, asks, ending, fruitless, in_run, judges, of_plan,
-    of_review, of_task, told, unfinished,
+    FRUITLESS, MOST_ATTEMPTS, MOST_ENDING_CHARS, MOST_REVIEWS, YIELDS, Yield, asks, awaits_review, ending, fruitless,
+    in_run, judges, of_plan, of_review, of_task, reviews, told, unfinished,
 };
 use hypha_domain::kinds::Kind;
 use hypha_domain::render::jobs::{MOST_LEFT_CHARS, stuck, stuck_title, waits};
@@ -211,6 +211,44 @@ fn a_task_stays_with_its_work_run_until_the_run_has_ended_or_lapsed() {
         ..open
     };
     assert!(!in_run("t-0001", &[elsewhere], &live));
+}
+
+#[test]
+fn a_finding_awaits_review_until_two_review_runs_that_were_given_it_have_ended_and_while_none_runs() {
+    let finding = Node {
+        created_seq: 10,
+        ..Node::new("f-0001", Kind::Finding, "Tables need lines")
+    };
+    let review = |started_seq: i64, ended_at: i64| Job {
+        profile: "review".to_owned(),
+        ended_at,
+        started_seq,
+        ..job("t-0001", Yield::Unreviewed)
+    };
+    let live = ["a".to_owned()];
+    assert_eq!(MOST_REVIEWS, 2);
+    assert!(awaits_review(&finding, &[], &live));
+    assert!(awaits_review(&finding, &[review(10, 160)], &live));
+    assert!(!awaits_review(&finding, &[review(10, 160), review(12, 170)], &live));
+    assert!(
+        awaits_review(&finding, &[review(9, 160), review(12, 170)], &live),
+        "a run begun before it never saw it"
+    );
+    assert!(
+        !awaits_review(&finding, &[review(12, 0)], &live),
+        "one reviewer at a time"
+    );
+    assert!(awaits_review(&finding, &[review(12, 0)], &[]), "a lapsed run ended");
+    assert!(!awaits_review(&finding, &[review(12, 0), review(10, 160)], &[]));
+    let worked = Job {
+        started_seq: 12,
+        ..job("t-0001", Yield::Concluded)
+    };
+    assert!(awaits_review(&finding, &[worked.clone(), worked], &live));
+    assert_eq!(
+        reviews(&finding, &[review(9, 160), review(10, 160), review(12, 0)], &live),
+        1
+    );
 }
 
 #[test]

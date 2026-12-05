@@ -157,7 +157,7 @@ fn assign(
     let wanted = task.map(str::to_owned).or(held.map(|held| held.id));
     let seq = ledger.newest()?;
     if wanted.is_none()
-        && let Some(found) = pending(ledger)?
+        && let Some(found) = pending(ledger, call.now)?
     {
         let shown = matter(ledger, &found, call.now)?;
         let assignment = begun(ledger, call, Occasion::Review, Some(found.task), seq)?;

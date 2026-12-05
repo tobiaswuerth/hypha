@@ -644,6 +644,14 @@ Models a human reviewer who tires as escalations grow: past a point, more escala
 **Hypha:** a stuck task asks the human once for every two runs without a result, in one question that says what
 happened and what the choices are.
 
+### Careful judge: safe and efficient human-AI collaborative decision making (Zhang et al., 2026)
+
+Routes a case to a human reviewer only after the model abstains, and so keeps decisions safe with 25 to 81% fewer
+human queries. [doi:10.48550/arXiv.2610.09043](https://doi.org/10.48550/arXiv.2610.09043)
+
+**Hypha:** while the project is driven, reviewers check each finding of a settled task, and the human is asked to
+verify one only after two review runs given it left it open.
+
 ## People in the loop
 
 ### Principles of mixed-initiative user interfaces (Horvitz, 1999)

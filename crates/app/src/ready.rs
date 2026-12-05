@@ -14,9 +14,13 @@ use crate::graph::{inward, of_kind};
 
 const NO_NODE: &str = "";
 
+pub fn live(ledger: &Ledger<'_>, now: i64) -> Result<Vec<String>, Failure> {
+    Ok(ledger.runs(now)?.into_iter().map(|run| run.name).collect())
+}
+
 pub fn candidates(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Candidate>, Failure> {
     let busy = others(ledger, actor, now)?;
-    let live: Vec<String> = ledger.runs(now)?.into_iter().map(|run| run.name).collect();
+    let live = live(ledger, now)?;
     let open = ledger.nodes(&tasks(Status::Open))?;
     let claimed = ledger.nodes(&tasks(Status::Claimed))?;
     let blocks = ledger.blocks()?;
