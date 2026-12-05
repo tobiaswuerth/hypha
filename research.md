@@ -186,7 +186,8 @@ Decomposes a sub-task only when the executor fails at it, recursively, which rai
 plan-and-execute. [doi:10.18653/v1/2024.findings-naacl.264](https://doi.org/10.18653/v1/2024.findings-naacl.264)
 
 **Hypha:** a task that a run left unfinished goes to the planner instead of the next worker, who splits it into parts;
-the task waits on its parts, then is ready again to check its own criterion. Workers split nothing themselves.
+the task waits on its parts, then is ready again to check its own criterion. A task the planner leaves whole goes to
+a worker again once that round ends. Workers split nothing themselves.
 
 ### LLMs can't plan, but can help planning in LLM-modulo frameworks (Kambhampati et al., 2024)
 

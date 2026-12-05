@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A task a run left unfinished goes to a worker again once a planning round has seen it and left it whole. Before,
+  it waited until the planner split or dropped it, so a planner that did neither left the task and every task
+  waiting on it standing, and the scheduler waited for you.
 - The view fits the window and scrolls in its parts, never as a whole: the map on the left with the knowledge under
   it, and on the right what needs you, the agents, the runs, the goals, the scheduler, the roles and the changes; the
   scheduler and the roles fold away once the project has a command. Scrolling one part no longer moves another.

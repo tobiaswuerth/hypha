@@ -131,6 +131,18 @@ fn a_planner_is_told_to_plan_and_to_work_on_nothing() {
 }
 
 #[test]
+fn a_planner_hears_that_an_unfinished_task_it_leaves_whole_is_tried_again() {
+    let text = brief(&hypha_domain::profiles::usual(&PLAN), "b", "nothing ready\n");
+    assert!(
+        text.contains(
+            "\n- An UNFINISHED task did not fit one run: split what remains into parts with --parent <task>, drop it, \
+             or leave it whole to have a worker try it again once this round ends.\n"
+        ),
+        "{text}"
+    );
+}
+
+#[test]
 fn the_terminal_hears_what_a_run_is_for_and_how_it_was_settled() {
     let task = Node::new("t-0001", Kind::Task, "Parse tables");
     assert_eq!(

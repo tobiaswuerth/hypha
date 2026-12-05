@@ -70,6 +70,62 @@ fn a_run_past_its_minutes_is_ended_and_its_task_waits_for_the_planner() -> Resul
 }
 
 #[test]
+fn a_task_a_planning_round_left_whole_goes_to_a_worker_again() -> Result<(), Box<dyn Error>> {
+    let setting = project("leash-whole")?;
+    goal_with_task(&setting)?;
+    work(&setting, &order("a"), &worker(&setting, Act::Releases))?;
+    let planner = worker(&setting, Act::Leaves);
+    work(&setting, &order("b"), &planner)?;
+    assert_eq!(planner.role.borrow().as_str(), "plan");
+    let again = worker(&setting, Act::Leaves);
+    work(&setting, &order("c"), &again)?;
+    assert_eq!(again.role.borrow().as_str(), "work");
+    let brief = again.brief.borrow().clone();
+    assert!(brief.contains("YOUR TASK\nclaimed t-0001 with fence 2\n"), "{brief}");
+    Ok(())
+}
+
+#[test]
+fn a_task_a_rethinking_round_left_whole_goes_to_a_worker_again() -> Result<(), Box<dyn Error>> {
+    let setting = project("leash-rethink")?;
+    goal_with_task(&setting)?;
+    let stalled = Node {
+        criterion: "tables export".to_owned(),
+        ..Node::new("g-0002", Kind::Goal, "Export tables")
+    };
+    seed(&setting, stalled, "human")?;
+    let settled = Node {
+        status: Status::Done,
+        ..Node::new("t-0002", Kind::Task, "Write the exporter")
+    };
+    seed(&setting, settled, "human")?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.insert_link(&Link::new("t-0002", Relation::PartOf, "g-0002"))
+    })?;
+    let first = worker(&setting, Act::Leaves);
+    work(&setting, &order("a"), &first)?;
+    assert_eq!(first.role.borrow().as_str(), "rethink");
+    let left = worker(&setting, Act::Releases);
+    work(&setting, &order("b"), &left)?;
+    assert_eq!(left.role.borrow().as_str(), "work");
+    let rethinker = worker(&setting, Act::Leaves);
+    work(&setting, &order("c"), &rethinker)?;
+    assert_eq!(rethinker.role.borrow().as_str(), "rethink");
+    assert!(
+        rethinker.brief.borrow().contains("\nUNFINISHED  t-0001"),
+        "{}",
+        rethinker.brief.borrow()
+    );
+    let again = worker(&setting, Act::Leaves);
+    work(&setting, &order("d"), &again)?;
+    assert_eq!(again.role.borrow().as_str(), "work");
+    let brief = again.brief.borrow().clone();
+    assert!(brief.contains("YOUR TASK\nclaimed t-0001 with fence 2\n"), "{brief}");
+    Ok(())
+}
+
+#[test]
 fn a_part_added_after_the_unfinished_run_is_worked_first_and_then_the_task_again() -> Result<(), Box<dyn Error>> {
     let setting = project("leash-parts")?;
     goal_with_task(&setting)?;

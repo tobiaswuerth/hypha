@@ -91,15 +91,25 @@ pub fn fruitless(jobs: &[Job], task: &str) -> usize {
 }
 
 #[must_use]
-pub fn unfinished(task: &str, jobs: &[Job], parts: &[Node]) -> bool {
+pub fn unfinished(task: &str, jobs: &[Job], parts: &[Node], rounds: &[Job]) -> bool {
     let last = jobs
         .iter()
         .filter(|job| job.node == task && job.ended_at > 0)
         .max_by_key(|job| job.n);
     last.is_some_and(|job| {
         let fruitless = FRUITLESS.iter().any(|yielded| job.result == yielded.name());
-        fruitless && !parts.iter().any(|part| part.created_at >= job.ended_at)
+        let split = parts.iter().any(|part| part.created_at >= job.ended_at);
+        let seen = rounds.iter().any(|round| saw(round, job));
+        fruitless && !split && !seen
     })
+}
+
+fn saw(round: &Job, run: &Job) -> bool {
+    let planned = [Yield::Planned, Yield::Unplanned]
+        .iter()
+        .any(|yielded| round.result == yielded.name());
+    let after = round.started_at > run.ended_at || (round.started_at == run.ended_at && round.n > run.n);
+    round.ended_at > 0 && after && planned
 }
 
 #[must_use]
