@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { meter } from '../cells.js';
-import { GAP, layout, MOST_SPAN } from '../layered.js';
+import { GAP, layout, MOST_SPAN, ROW_GAP, SUB_GAP } from '../layered.js';
 import { MOST_SWEEPS, SWEEP_WORK } from '../order.js';
 import { PLACE_WORK, SOLVE_WORK } from '../place.js';
 
@@ -112,4 +112,15 @@ test('a wide layer is wrapped into rows that leave room for the dummy points tha
     80,
   );
   assert.ok(laid.width < 2.2 * BUDGET);
+});
+
+test('the rows of one wrapped layer stand closer together than the layers do', () => {
+  const boxes = [...Array(11).fill(TASK), FOOT];
+  const laid = layout(boxes, [{ from: 0, to: 10, weight: 4 }], 2 * 190, 11);
+  const ys = [...new Set(laid.y.slice(0, 10))].sort((one, other) => one - other);
+  const gaps = ys.slice(1).map((y, at) => y - Number(ys[at]));
+  assert.ok(gaps.length >= 3);
+  assert.ok(gaps.every((gap) => gap === TASK.up + TASK.down + SUB_GAP));
+  const after = Number(laid.y[10]) - Math.max(...ys);
+  assert.equal(after, TASK.up + TASK.down + ROW_GAP);
 });

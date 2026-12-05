@@ -12,6 +12,7 @@ const ORDER = [
   'place.js',
   'layered.js',
   'homes.js',
+  'away.js',
   'notes.js',
   'shapes.js',
   'graph.js',

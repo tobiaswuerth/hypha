@@ -13,6 +13,7 @@ export const TARGET = 'target';
 export const TASK = 'task';
 export const NOTE = 'note';
 export const GROUP = 'group';
+export const AWAY = 'away';
 export const FLOW = 'flow';
 export const DERIVED = 'derived';
 export const MOST_LABEL_CHARS = 24;
@@ -29,6 +30,8 @@ export const DOT = { r: 13, drop: 5, tall: 13 };
 export const PILE = { r: 17, drop: 5, tall: 17 };
 /** @type {Size} */
 export const BOX = { r: 0, drop: 3, tall: 30 };
+/** @type {Size} */
+export const SMALL = { r: 0, drop: 0, tall: 20 };
 
 /** @param {string} title */
 export function brief(title) {
@@ -135,6 +138,25 @@ export function groupDrawn(snapshot, goal, tasks) {
       `met when: ${goal.criterion}`,
       'Click to open its map',
     ]),
+    ...UNHELD,
+  };
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @param {GraphNode} task
+ */
+export function awayDrawn(snapshot, task) {
+  const state = stateOf(snapshot, task);
+  return {
+    ...SMALL,
+    key: `${AWAY}:${task.id}`,
+    id: task.id,
+    shape: AWAY,
+    tone: lane(state),
+    label: '',
+    caption: stateLabel(state, 1),
+    hint: hinted([`${task.id} · ${task.status}`, task.title, stateLabel(state), 'Click to open its map']),
     ...UNHELD,
   };
 }

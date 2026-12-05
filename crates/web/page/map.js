@@ -1,9 +1,9 @@
 import { element, empty, icon, shape, unchanged } from './draw.js';
 import { chart, room } from './graph.js';
-import { aimsOf } from './homes.js';
+import { aimsOf, homes } from './homes.js';
 import { holders } from './model.js';
 import { route } from './route.js';
-import { GROUP, marked, TASK } from './shapes.js';
+import { AWAY, GROUP, marked, TASK } from './shapes.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
@@ -119,6 +119,9 @@ async function drop(view) {
     keep(view);
   } else if (drag.id.startsWith(`${GROUP}:`)) {
     view.acts.aim(id);
+  } else if (drag.id.startsWith(`${AWAY}:`)) {
+    view.acts.aim(String(homes(/** @type {Snapshot} */ (view.state.snapshot)).get(id)));
+    focusOn(view, id);
   } else if (view.state.snapshot?.nodes.some((node) => node.id === id)) {
     await view.acts.show(id);
   }
@@ -146,19 +149,34 @@ function zoom(view, event, frame) {
  * @param {View} view
  * @param {Spot} spot
  */
+function outlined(view, spot) {
+  const { document } = view;
+  if (spot.shape === AWAY) {
+    return [
+      shape(document, 'rect', { x: '-60', y: '-20', width: '120', height: '40', rx: '7' }),
+      shape(document, 'text', { y: '-4', class: 'key' }, spot.id),
+      shape(document, 'text', { y: '12', class: 'state' }, spot.caption),
+    ];
+  }
+  if (spot.shape === TASK || spot.shape === GROUP) {
+    return [
+      ...(spot.hue < 0 ? [] : [shape(document, 'rect', RING)]),
+      shape(document, 'rect', { x: '-84', y: '-30', width: '168', height: '60', rx: '9' }),
+      shape(document, 'text', { y: '-14', class: 'key' }, spot.id),
+      shape(document, 'text', { y: '19', class: 'state' }, spot.caption),
+      ...(spot.badge === '' ? [] : [icon(document, spot.badge, BADGE, BADGE_AT)]),
+    ];
+  }
+  return [shape(document, 'circle', { r: String(spot.r) })];
+}
+
+/**
+ * @param {View} view
+ * @param {Spot} spot
+ */
 function spotted(view, spot) {
   const { document } = view;
-  const outline =
-    spot.shape === TASK || spot.shape === GROUP
-      ? [
-          ...(spot.hue < 0 ? [] : [shape(document, 'rect', RING)]),
-          shape(document, 'rect', { x: '-84', y: '-30', width: '168', height: '60', rx: '9' }),
-          shape(document, 'text', { y: '-14', class: 'key' }, spot.id),
-          shape(document, 'text', { y: '19', class: 'state' }, spot.caption),
-          ...(spot.badge === '' ? [] : [icon(document, spot.badge, BADGE, BADGE_AT)]),
-        ]
-      : [shape(document, 'circle', { r: String(spot.r) })];
-  const drawn = [...outline, shape(document, 'text', { y: String(spot.drop) }, spot.label)];
+  const drawn = [...outlined(view, spot), shape(document, 'text', { y: String(spot.drop) }, spot.label)];
   return shape(
     document,
     'g',

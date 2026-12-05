@@ -10,6 +10,7 @@ import { ranks } from './rank.js';
 
 export const GAP = 22;
 export const ROW_GAP = 44;
+export const SUB_GAP = 14;
 export const DUMMY = 10;
 export const MARGIN = 6;
 export const MOST_SPAN = 4;
@@ -67,7 +68,7 @@ function passing(layer, arcs) {
  * @param {number[][]} groups
  * @param {Box[]} boxes
  * @param {{ budget: number, through: number[] }} room
- * @returns {number[][]}
+ * @returns {{ row: number[], joined: boolean }[]}
  */
 function wrapped(groups, boxes, { budget, through }) {
   return groups.flatMap((group, depth) => {
@@ -82,22 +83,24 @@ function wrapped(groups, boxes, { budget, through }) {
       cell(parts, Math.min(count - 1, Math.floor(((before + cost / HALF) * count) / total))).push(node);
       before += cost;
     }
-    return parts.filter((part) => part.length > 0);
+    return parts.filter((part) => part.length > 0).map((row, at) => ({ row, joined: at > 0 }));
   });
 }
 
 /**
  * @param {number[][]} rows
  * @param {Box[]} boxes
+ * @param {boolean[]} joined
  * @returns {{ y: number[], height: number }}
  */
-function heights(rows, boxes) {
+function heights(rows, boxes, joined) {
   const reach = (/** @type {number[]} */ row, /** @type {'up' | 'down'} */ side) =>
     Math.max(...row.map((node) => cell(boxes, node)[side]));
   const y = /** @type {number[]} */ ([]);
   let at = 0;
   for (const [index, row] of rows.entries()) {
-    at += index === 0 ? reach(row, 'up') : reach(cell(rows, index - 1), 'down') + ROW_GAP + reach(row, 'up');
+    const gap = cell(joined, index) ? SUB_GAP : ROW_GAP;
+    at += index === 0 ? reach(row, 'up') : reach(cell(rows, index - 1), 'down') + gap + reach(row, 'up');
     y.push(at);
   }
   return { y, height: at + reach(cell(rows, rows.length - 1), 'down') };
@@ -177,7 +180,8 @@ export function layout(boxes, arcs, budget, foot) {
   const body = arcs.filter((arc) => arc.to !== foot);
   const layer = ranks(count, body);
   layer[foot] = Math.max(0, ...layer.filter((_, node) => node !== foot)) + 1;
-  const rows = wrapped(stacked(layer, around(count, body).into), boxes, { budget, through: passing(layer, body) });
+  const wrap = wrapped(stacked(layer, around(count, body).into), boxes, { budget, through: passing(layer, body) });
+  const rows = wrap.map((each) => each.row);
   const rowOf = /** @type {number[]} */ ([]);
   for (const [at, row] of rows.entries()) {
     for (const node of row) {
@@ -197,7 +201,11 @@ export function layout(boxes, arcs, budget, foot) {
   const extent = (/** @type {number[]} */ at) =>
     Math.max(...real.map((node) => reach(at, node, 1))) - Math.min(...real.map((node) => reach(at, node, -1)));
   const x = narrowest(budget, extent, (centre) => placed({ rows: order.rows, arcs: links, cells, chains }, centre));
-  const { y, height } = heights(rows, boxes);
+  const { y, height } = heights(
+    rows,
+    boxes,
+    wrap.map((each) => each.joined),
+  );
   const others = real.filter((node) => node !== foot);
   const left = Math.min(...others.map((node) => reach(x, node, -1)));
   const right = Math.max(...others.map((node) => reach(x, node, 1)));

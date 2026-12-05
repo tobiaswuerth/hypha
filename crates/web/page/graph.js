@@ -1,10 +1,11 @@
+import { holding, strangers } from './away.js';
 import { around, cell } from './cells.js';
 import { homes, subgoals, under } from './homes.js';
 import { layout, MARGIN } from './layered.js';
 import { CLOSED } from './model.js';
 import { hung } from './notes.js';
 import { acyclic } from './rank.js';
-import { begin, DERIVED, end, FLOW, groupDrawn, NOTE, noteDrawn, TARGET, taskDrawn } from './shapes.js';
+import { awayDrawn, begin, DERIVED, end, FLOW, groupDrawn, NOTE, noteDrawn, TARGET, taskDrawn } from './shapes.js';
 
 /** @typedef {import('./types.js').Snapshot} Snapshot */
 /** @typedef {import('./types.js').GraphNode} GraphNode */
@@ -35,7 +36,7 @@ const MOST_KEPT = 8;
 const plans = new WeakMap();
 /** @type {Map<string, Laid>} */
 const layouts = new Map();
-const WIDE = { start: 48, target: 60, task: 168, group: 168 };
+const WIDE = { start: 48, target: 60, task: 168, group: 168, away: 120 };
 
 /**
  * @param {Snapshot} snapshot
@@ -83,8 +84,9 @@ function beneath(items, target, places) {
  * @param {Snapshot} snapshot
  * @param {GraphNode[]} stations
  * @param {Item[]} mine
+ * @param {ReturnType<typeof strangers>} away
  */
-function linked(snapshot, stations, mine) {
+function linked(snapshot, stations, mine, away) {
   const nodes = new Map(snapshot.nodes.map((node) => [node.id, node]));
   const index = new Map(stations.map((node, at) => [node.id, at + 1]));
   for (const [at, item] of mine.entries()) {
@@ -92,13 +94,16 @@ function linked(snapshot, stations, mine) {
       index.set(note.id, stations.length + 1 + at);
     }
   }
+  const awayAt = new Map(away.aways.map((node, at) => [node.id, stations.length + 1 + mine.length + at]));
+  const waits = (/** @type {string} */ id) => index.get(id) ?? index.get(away.inside.get(id) ?? '') ?? awayAt.get(id);
   /** @type {Arc[]} */
   const arcs = [];
   /** @type {Map<Arc, string>} */
   const tones = new Map();
   const seen = new Set();
-  const add = (/** @type {string} */ from, /** @type {string} */ to, /** @type {string} */ tone, weight = SOLID) => {
-    const [tail, head] = [index.get(from), index.get(to)];
+  const add = (/** @type {string} */ from, /** @type {string} */ to, /** @type {string} */ tone, weight = SOLID) =>
+    connect([index.get(from), index.get(to)], tone, weight);
+  const connect = (/** @type {(number | undefined)[]} */ [tail, head], /** @type {string} */ tone, weight = SOLID) => {
     if (tail === undefined || head === undefined || tail === head || seen.has(`${tail} ${head}`)) {
       return;
     }
@@ -109,10 +114,9 @@ function linked(snapshot, stations, mine) {
   };
   const ids = new Set(stations.map((node) => node.id));
   for (const link of snapshot.links) {
-    const holds =
-      link.relation === 'blocks' || (link.relation === 'part_of' && nodes.get(link.target)?.kind === 'task');
-    if (holds) {
-      add(link.source, link.target, CLOSED.includes(nodes.get(link.source)?.status ?? '') ? 'settled' : 'waiting');
+    if (holding(link, nodes)) {
+      const tone = CLOSED.includes(nodes.get(link.source)?.status ?? '') ? 'settled' : 'waiting';
+      connect([waits(link.source), waits(link.target)], tone);
     } else if (link.relation === 'derived_from' && ids.has(link.source)) {
       add(link.target, link.source, DERIVED);
     }
@@ -120,7 +124,7 @@ function linked(snapshot, stations, mine) {
   for (const item of mine) {
     add(item.parent, item.key, item.chain ? DERIVED : NOTE, item.chain ? SOLID : WEAK);
   }
-  return { arcs, tones, count: stations.length + mine.length + HALF };
+  return { arcs, tones, count: stations.length + mine.length + away.aways.length + HALF };
 }
 
 /**
@@ -164,15 +168,16 @@ function bounds({ body, count, tasks, stations, reached }) {
 /**
  * @param {Snapshot} snapshot
  * @param {GraphNode} goal
- * @param {{ tasks: GraphNode[], subs: GraphNode[], mine: Item[] }} held
+ * @param {{ tasks: GraphNode[], subs: GraphNode[], mine: Item[], aways: GraphNode[] }} held
  * @returns {Drawn[]}
  */
-function drawing(snapshot, goal, { tasks, subs, mine }) {
+function drawing(snapshot, goal, { tasks, subs, mine, aways }) {
   return [
     begin(goal),
     ...tasks.map((task) => taskDrawn(snapshot, task)),
     ...subs.map((sub) => groupDrawn(snapshot, sub, under(snapshot, sub))),
     ...mine.map(noteDrawn),
+    ...aways.map((task) => awayDrawn(snapshot, task)),
     end(goal),
   ];
 }
@@ -215,14 +220,15 @@ function planned(snapshot, goal, across) {
   const subs = subgoals(snapshot, goal);
   const items = hung(snapshot, tasks, goal);
   const mine = items.filter((item) => item.owner !== goal.id);
-  const { arcs, tones, count } = linked(snapshot, [...tasks, ...subs], mine);
+  const away = strangers(snapshot, [...tasks, ...subs]);
+  const { arcs, tones, count } = linked(snapshot, [...tasks, ...subs], mine, away);
   const body = acyclic(count, arcs);
   const entering = bounds({ body, count, tasks, stations: tasks.length + subs.length, reached: goal.status === 'met' });
   for (const arc of entering) {
     tones.set(arc, FLOW);
   }
   const wired = [...body, ...entering];
-  const drawn = drawing(snapshot, goal, { tasks, subs, mine });
+  const drawn = drawing(snapshot, goal, { tasks, subs, mine, aways: away.aways });
   const laid = laidOut(drawn, wired, Math.max(HALF, across) * COLUMN, count - 1);
   return { drawn, wired, tones, laid, hung: items.filter((item) => item.owner === goal.id) };
 }

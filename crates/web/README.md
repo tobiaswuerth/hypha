@@ -155,10 +155,18 @@ projects through `app`.
   two of one kind hang from one node they are one stack, `F×3`, that names its notes in its hint (ten at most). A
   sub-goal is one dashed box of its parent goal's map, with the count and states of the tasks under it (those of its
   own sub-goals too) and the wire to the task it blocks; a click on it opens its map. A task that belongs to no goal
-  is drawn on the map of the goal it follows from, else on the map of the last tab, No goal. The rows come from a
+  is drawn on the map of the goal it follows from, else on the map of the last tab, No goal. A wait (`blocks`, or a
+  part of a task) on a task this map does not draw is a small dashed stand-in box with its id and state, which opens
+  its map when clicked (`away.js`); a wait on a task inside a sub-goal runs to the sub-goal's box. The rows of one
+  wrapped layer stand closer together than the layers do. The work of a layout is counted in units of `meter` in
+  `cells.js` (crossing evaluations, rounds of the fit): the sweeps, the transpositions, the rounds and the pull steps
+  stop when their units are spent, so a dense plan does fewer of them, and an arc over more than 4 rows is drawn
+  without dummy points. The layout of a plan is kept (by plan, and by the nodes and arcs it was made from), so a drag,
+  a zoom and a look that changed nothing lay nothing out again; `homes.js` finds the home of every task once for a
+  snapshot. The rows come from a
   promotion pass over longest-path layers (`rank.js`; a wire that would close a loop is dropped), the order in a row
-  from sweeps of the weighted median with transpositions (`order.js`, at most 12 sweeps, fewer as the plan and its dummy points grow, as are the rounds and pull steps of
-  `place.js`, so that 300 nodes take about 20 ms), the places across from a
+  from sweeps of the weighted median with transpositions (`order.js`, at most 12 sweeps, fewer for a dense plan, as are the rounds and pull steps of
+  `place.js`, so that 500 tasks with 8 edges each take about 20 ms), the places across from a
   fit of each row to its neighbours that holds the order and straightens long wires through their dummy points, with a
   pull to the middle that grows (four steps) while the plan is wider than the map body allows (`place.js`), and `layered.js` joins these (it also wraps a row wider than the map body into balanced rows and puts
   the target alone in the last row). `graph.js` builds the nodes and the wires from a snapshot, `homes.js` says which
