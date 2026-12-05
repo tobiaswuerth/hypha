@@ -72,6 +72,9 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   ended, which `end_job` records itself whatever it is given, 0 while the job is open. Whatever came later has a higher
   seq or number, also within the same second. The step fills them for jobs that ended before it by the clock, counting
   what shares the second of the end as before it.
+- `LAYOUT` step 8: the column `started_seq` of `job`, the newest change when the job started, which `start_job`
+  records itself whatever it is given. A node made after the start has a higher `created_seq`. The step fills it for
+  jobs that started before it by the clock, counting what shares the second of the start as after it.
 - `write` runs its closure in `BEGIN IMMEDIATE` and commits on `Ok`; an `Err` rolls everything back. `read` runs a
   deferred transaction on a connection that cannot write.
 - `Ledger` reads: a node, nodes by `Filter` (kind, status, area and the areas below it, owner, author, recipient, a

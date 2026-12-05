@@ -4,6 +4,10 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- While a project is driven, its reviewers verify the findings of settled tasks themselves: a finding goes back to a
+  reviewer until it is verified or retracted, also when a review ran out of time or left it open, and Needs you asks
+  you to verify one only after two reviews left it open, saying so. A project nobody drives still lists such findings
+  for you.
 - Whether a task that a run left unfinished still waits for the planner follows the order of events, not the clock:
   a part added, or a planning round begun, in the same second as the run's end counts only when it came after it.
   A store upgrades itself and keeps its jobs.

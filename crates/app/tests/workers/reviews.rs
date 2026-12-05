@@ -1,6 +1,9 @@
 use std::error::Error;
 
-use hypha_app::{Order, Setting, work};
+use hypha_app::{Order, Setting, snapshot, work};
+use hypha_domain::audit::Trouble;
+use hypha_domain::drive::{ON, YES};
+use hypha_domain::jobs::MOST_REVIEWS;
 use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
@@ -81,38 +84,63 @@ fn a_retracted_finding_counts_as_settled_too() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+fn asked(setting: &Setting) -> Result<Vec<String>, Box<dyn Error>> {
+    let concerns = snapshot(&setting.directory, NOW)?.concerns;
+    Ok(concerns
+        .into_iter()
+        .filter(|concern| concern.trouble == Trouble::Unverified)
+        .map(|concern| concern.subject)
+        .collect())
+}
+
 #[test]
-fn a_review_that_settles_nothing_is_not_repeated_for_the_same_finding() -> Result<(), Box<dyn Error>> {
+fn a_review_that_settles_nothing_is_tried_once_more_and_then_left_to_the_human() -> Result<(), Box<dyn Error>> {
     let setting = project("job-unreviewed")?;
     settled(&setting)?;
-    let first = work(&setting, &order("a"), &worker(&setting, Act::Leaves))?;
-    assert_eq!(first, "a ended with exit code 1\na settled no finding\n");
+    write(&find(&setting.directory)?, |ledger| ledger.set(ON, YES))?;
+    for _ in 0..MOST_REVIEWS {
+        assert_eq!(asked(&setting)?, Vec::<String>::new());
+        let hand = worker(&setting, Act::Leaves);
+        let ended = work(&setting, &order("a"), &hand)?;
+        assert_eq!(ended, "a ended with exit code 1\na settled no finding\n");
+        assert_eq!(hand.role.borrow().as_str(), "review");
+    }
     assert_eq!(task(&setting, "f-0001")?.status, Status::Stated);
-    let second = worker(&setting, Act::Concludes);
+    let next = worker(&setting, Act::Concludes);
     assert_eq!(
-        work(&setting, &order("a"), &second)?,
+        work(&setting, &order("a"), &next)?,
         "a ended with exit code 0\na concluded t-0002\n"
     );
-    assert_eq!(second.role.borrow().as_str(), "work");
+    assert_eq!(next.role.borrow().as_str(), "work");
+    let unreviewed = ["a", "review", "a ended with exit code 1", "unreviewed"].map(str::to_owned);
+    assert_eq!(kept(&setting, "t-0001")?, [unreviewed.clone(), unreviewed]);
     assert_eq!(
-        kept(&setting, "t-0001")?,
-        [["a", "review", "a ended with exit code 1", "unreviewed"].map(str::to_owned)]
+        asked(&setting)?,
+        ["f-0001 finding stated \"Tables parse\" · from t-0001 · 2 reviews left it open"]
     );
     Ok(())
 }
 
 #[test]
-fn a_review_that_began_before_the_finding_was_written_does_not_count() -> Result<(), Box<dyn Error>> {
-    let setting = project("job-early")?;
+fn a_finding_written_after_the_reviews_began_awaits_a_review_of_its_own() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-late")?;
     settled(&setting)?;
-    let early = worker(&setting, Act::Leaves);
-    early.clock.set(NOW - 50);
-    work(&setting, &order("a"), &early)?;
+    for name in ["a", "b"] {
+        work(&setting, &order(name), &worker(&setting, Act::Leaves))?;
+    }
+    seed(&setting, finding("f-0002", "Lists parse"), "c")?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.insert_link(&Link::new("f-0002", Relation::DerivedFrom, "t-0001"))
+    })?;
     let again = worker(&setting, Act::Verifies);
     assert_eq!(
-        work(&setting, &order("b"), &again)?,
-        "b ended with exit code 0\nb reviewed: 1 finding settled\n"
+        work(&setting, &order("d"), &again)?,
+        "d ended with exit code 0\nd reviewed: 1 finding settled\n"
     );
+    assert_eq!(again.role.borrow().as_str(), "review");
+    let brief = again.brief.borrow().clone();
+    assert!(brief.contains("f-0002 finding stated"), "{brief}");
     Ok(())
 }
 

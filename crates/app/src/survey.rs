@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 
 use hypha_domain::answers::Failure;
 use hypha_domain::audit::{Concern, Survey, audit};
+use hypha_domain::drive::drive;
+use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Change, Operation};
@@ -9,6 +11,8 @@ use hypha_store::{Filter, Ledger};
 
 use crate::HUMAN;
 use crate::graph::last_checkpoint;
+use crate::ready::live;
+use crate::review::reviewed;
 
 pub const SURVEYED: [Relation; 6] = [
     Relation::Blocks,
@@ -32,8 +36,13 @@ pub fn survey(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Survey, Fail
     let mut causes = BTreeMap::new();
     let mut verified = BTreeMap::new();
     let mut checkpoints = BTreeMap::new();
+    let mut reviews = BTreeMap::new();
+    let live = live(ledger, now)?;
     for node in &nodes {
         let id = node.id.clone();
+        if node.kind == Kind::Finding && node.status == Status::Stated {
+            reviews.extend(reviewed(ledger, node, &live)?.map(|count| (id.clone(), count)));
+        }
         if node.review {
             causes.extend(last(ledger, &id, Operation::Review)?.map(|cause| (id.clone(), cause)));
         }
@@ -50,8 +59,10 @@ pub fn survey(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Survey, Fail
         causes,
         verified,
         checkpoints,
+        reviews,
         actor: actor.to_owned(),
         human: actor == HUMAN,
+        driven: drive(&ledger.settings()?).on,
         now,
     })
 }

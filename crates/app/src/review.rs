@@ -1,6 +1,6 @@
 use hypha_domain::answers::Failure;
+use hypha_domain::jobs::{awaits_review, reviews};
 use hypha_domain::kinds::Kind;
-use hypha_domain::profiles::REVIEW;
 use hypha_domain::relations::Relation;
 use hypha_domain::render::jobs::under_review;
 use hypha_domain::statuses::Status;
@@ -8,6 +8,7 @@ use hypha_domain::values::Node;
 use hypha_store::Ledger;
 
 use crate::graph::{inward, of_kind, outward};
+use crate::ready::live;
 use crate::verbs::show::displayed;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,10 +17,11 @@ pub struct Pending {
     pub findings: Vec<Node>,
 }
 
-pub fn pending(ledger: &Ledger<'_>) -> Result<Option<Pending>, Failure> {
+pub fn pending(ledger: &Ledger<'_>, now: i64) -> Result<Option<Pending>, Failure> {
+    let live = live(ledger, now)?;
     for finding in ledger.nodes(&of_kind(Kind::Finding, Some(Status::Stated)))? {
-        for task in outward(ledger, &finding.id, Relation::DerivedFrom)? {
-            if task.kind != Kind::Task || !task.status.settled() || reviewed(ledger, &task, &finding)? {
+        for task in settled(ledger, &finding)? {
+            if !awaits_review(&finding, &ledger.jobs_of(&task.id)?, &live) {
                 continue;
             }
             let mut findings = inward(ledger, &task.id, Relation::DerivedFrom)?;
@@ -28,6 +30,14 @@ pub fn pending(ledger: &Ledger<'_>) -> Result<Option<Pending>, Failure> {
         }
     }
     Ok(None)
+}
+
+pub fn reviewed(ledger: &Ledger<'_>, finding: &Node, live: &[String]) -> Result<Option<usize>, Failure> {
+    let mut counts = Vec::new();
+    for task in settled(ledger, finding)? {
+        counts.push(reviews(finding, &ledger.jobs_of(&task.id)?, live));
+    }
+    Ok(counts.into_iter().min())
 }
 
 pub fn matter(ledger: &Ledger<'_>, pending: &Pending, now: i64) -> Result<String, Failure> {
@@ -39,9 +49,8 @@ pub fn matter(ledger: &Ledger<'_>, pending: &Pending, now: i64) -> Result<String
     Ok(shown)
 }
 
-fn reviewed(ledger: &Ledger<'_>, task: &Node, finding: &Node) -> Result<bool, Failure> {
-    let jobs = ledger.jobs_of(&task.id)?;
-    Ok(jobs
-        .iter()
-        .any(|job| job.profile == REVIEW.name && job.started_at >= finding.created_at))
+fn settled(ledger: &Ledger<'_>, finding: &Node) -> Result<Vec<Node>, Failure> {
+    let mut sources = outward(ledger, &finding.id, Relation::DerivedFrom)?;
+    sources.retain(|source| source.kind == Kind::Task && source.status.settled());
+    Ok(sources)
 }
