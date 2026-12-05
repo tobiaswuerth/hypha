@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use hypha_domain::answers::Failure;
 use hypha_domain::audit::Concern;
+use hypha_domain::decisions::Deciding;
 use hypha_domain::drive::{Drive, drive};
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::PLAN;
@@ -14,6 +15,7 @@ use hypha_domain::values::{Agent, Change, Checkpoint, Job, Lease, Link, Node, Ru
 use hypha_domain::work::last_checkpoint;
 use hypha_store::{Filter, Ledger, Site, Traced, find, read, read_trace};
 
+use crate::decide::awaiting;
 use crate::graph::of_kind;
 use crate::ready::{blocked, candidates_in};
 use crate::roles::role_of;
@@ -50,6 +52,7 @@ pub struct Snapshot {
     pub planner: Option<Lease>,
     pub runs: Vec<Running>,
     pub jobs: Vec<Job>,
+    pub deciding: Vec<Deciding>,
     pub drive: Drive,
     pub spent: usize,
 }
@@ -80,6 +83,7 @@ pub fn snapshot(directory: &Path, now: i64) -> Result<Snapshot, Failure> {
             planner: ledger.lease(PLAN)?,
             runs: running(&site, ledger, now)?,
             jobs: ledger.jobs_recent(MOST_JOBS)?,
+            deciding: awaiting(ledger, now)?,
             spent: ledger.jobs_since(driving.since)?,
             drive: driving,
         })

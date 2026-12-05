@@ -2,10 +2,10 @@ use hypha_domain::answers::Code;
 use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
 use hypha_domain::profiles::{
-    BRIEF, FILE, Occasion, PLAN, PROFILES, RETHINK, REVIEW, TIDY, WORK, brief, briefed, fitting, profile,
+    BRIEF, DECIDE, FILE, Occasion, PLAN, PROFILES, RETHINK, REVIEW, TIDY, WORK, brief, briefed, fitting, profile,
 };
 use hypha_domain::render::jobs::{
-    REMAINING, assigned, idle, planned, reviewed, settled, silent, tidied, traced, under_review, unfinished,
+    REMAINING, assigned, decided, idle, planned, reviewed, settled, silent, tidied, traced, under_review, unfinished,
 };
 use hypha_domain::tidy::MOST_TIDIED;
 use hypha_domain::values::Node;
@@ -21,6 +21,7 @@ fn the_state_of_the_project_picks_the_profile_of_a_run() {
     assert_eq!(fitting(Occasion::Plan), &PLAN);
     assert_eq!(fitting(Occasion::Rethink), &RETHINK);
     assert_eq!(fitting(Occasion::Tidy), &TIDY);
+    assert_eq!(fitting(Occasion::Decide), &DECIDE);
 }
 
 #[test]
@@ -32,7 +33,7 @@ fn a_profile_is_found_by_its_name_and_a_wrong_name_lists_the_right_ones() -> Res
     assert_eq!(refused.code, Code::Argument);
     assert_eq!(
         refused.message,
-        "no role coach: use one of plan, work, review, rethink, tidy"
+        "no role coach: use one of plan, work, review, rethink, tidy, decide"
     );
     Ok(())
 }
@@ -40,7 +41,7 @@ fn a_profile_is_found_by_its_name_and_a_wrong_name_lists_the_right_ones() -> Res
 #[test]
 fn every_profile_has_a_name_of_its_own_and_says_how_to_work_and_to_end() {
     let names: Vec<&str> = PROFILES.iter().map(|profile| profile.name).collect();
-    assert_eq!(names, ["plan", "work", "review", "rethink", "tidy"]);
+    assert_eq!(names, ["plan", "work", "review", "rethink", "tidy", "decide"]);
     for profile in PROFILES {
         assert!(!profile.summary.is_empty(), "{}", profile.name);
         assert!(!profile.when.is_empty(), "{}", profile.name);
@@ -161,6 +162,51 @@ fn a_planner_is_told_to_plan_and_to_work_on_nothing() {
 }
 
 #[test]
+fn a_decider_lays_out_options_records_the_choice_and_turns_it_into_work() {
+    let role = hypha_domain::profiles::usual(&DECIDE);
+    let text = brief(&role, "b", "q-0001 question open\n");
+    assert!(
+        text.contains("\n\nWHAT TO DECIDE\nq-0001 question open\n\nHOW TO WORK\n- Read before you decide"),
+        "{text}"
+    );
+    assert!(
+        text.contains("lay out at least three options, each with what it costs and risks"),
+        "{text}"
+    );
+    assert!(
+        text.contains(
+            "hypha add decision \"<the choice>\" --body \"<the options, and why this one>\" --link answers:<question>"
+        ),
+        "{text}"
+    );
+    assert!(text.contains("--from <the decision>"), "{text}");
+    assert!(text.contains("--blocks <the task>"), "{text}");
+    assert!(
+        text.contains("an account, money, a secret or a preference only they can state"),
+        "{text}"
+    );
+    assert!(
+        text.contains("hypha update <question> --version <the version hypha show gives>"),
+        "{text}"
+    );
+    assert!(
+        text.contains("A question the human LEFT TO YOU: choose, and do not leave it open."),
+        "{text}"
+    );
+    assert!(text.contains("\n- Claim no task"), "{text}");
+    assert!(
+        text.contains("\n- decided: stop once the decision is recorded"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Your actions in Hypha are show, find, add, update"),
+        "{text}"
+    );
+    assert_eq!(DECIDE.tasks, 3);
+    assert_eq!(assigned("a", &DECIDE, None), "a decides\n");
+}
+
+#[test]
 fn a_planner_and_a_rethinker_make_each_task_as_much_as_one_run_carries() {
     for profile in [&PLAN, &RETHINK] {
         let text = brief(&hypha_domain::profiles::usual(profile), "b", "nothing ready\n");
@@ -200,6 +246,10 @@ fn the_terminal_hears_what_a_run_is_for_and_how_it_was_settled() {
     assert_eq!(settled("a", "t-0001", Yield::Reviewed), "a handed t-0001 back\n");
     assert_eq!(settled("a", "t-0001", Yield::Tidied), "a handed t-0001 back\n");
     assert_eq!(settled("a", "t-0001", Yield::Untidied), "a handed t-0001 back\n");
+    assert_eq!(settled("a", "t-0001", Yield::Decided), "a handed t-0001 back\n");
+    assert_eq!(settled("a", "t-0001", Yield::Left), "a handed t-0001 back\n");
+    assert_eq!(decided("a", "q-0001", true), "a decided q-0001\n");
+    assert_eq!(decided("a", "q-0001", false), "a left q-0001 to the human\n");
     assert_eq!(
         settled("a", "t-0001", Yield::Nothing),
         "a left t-0001 without a result: it is handed back with a checkpoint\n"
@@ -210,7 +260,7 @@ fn the_terminal_hears_what_a_run_is_for_and_how_it_was_settled() {
     );
     assert_eq!(
         silent("a"),
-        "a never called Hypha, so nothing was planned, reviewed or tidied: its trace says why\n"
+        "a never called Hypha, so nothing was planned, reviewed, tidied or decided: its trace says why\n"
     );
 }
 

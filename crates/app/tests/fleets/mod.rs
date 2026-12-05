@@ -1,4 +1,5 @@
 mod cycles;
+mod deciding;
 mod proofs;
 mod rounds;
 mod tending;

@@ -5,17 +5,22 @@ What changed for users, newest first.
 ## Unreleased
 
 - Every task has one named state, computed once and shown in the view: ready, running (held by an agent or a live
-  run), waits on the nodes it waits for, waits for planning (a run left it unfinished), stuck on a question to you, moot
+  run), waits on the nodes it waits for, waits for planning (a run left it unfinished), stuck on a question to you (once Needs you lists it: while a project is driven, after the decide runs left it open), moot
   (its goals ended), later, in review (done, with findings not verified yet) and done or dropped. A task on the map
   shows it under its id, in the node's tab it leads with it, and the ids in it open those nodes, so a blocked task says
   what it waits on. Hypha decides which tasks are ready from the same state, and a conclusion lists as ready only the
   tasks that are.
-
 - A task or goal can wait as `later`: `hypha update <id> --status later` parks it, and `--status open` takes it up
   again. A later task is not ready and no worker is started for it, the tasks of a later goal are not ready, and a
   goal whose tasks are all settled or later is planned again. A planner sees what waits under `LATER`, with the goals
   each task serves, and takes up the one that serves an open goal best when nothing is ready.
-
+- A decide run answers the questions to you itself while a project is on. It lays out at least three options with
+  what each costs and risks, chooses the one that serves the goals best, records it as a decision that answers the
+  question, and turns it into tasks or a goal that blocks the waiting task; it leaves the question open only when the
+  answer needs what only you have. It runs after a pending review and before planning and tasks, and each question
+  gets two runs. Needs you lists a question to you only once two decide runs left it open, and says so. Answer it with
+  a few words and one more decide run turns the answer into work, or press Decide yourself to hand it back with the
+  choice left to the decide runs, who get one more run and must choose.
 - A tidy run keeps the graph clean when it gets messy: once five items are to tidy, nothing else is due and nothing
   runs, an agent merges findings of one area that say the same into one that keeps their evidence, drops the open
   tasks of a goal that is met or dropped and settles the nodes that current nodes both support and oppose, then rests

@@ -45,7 +45,9 @@ pub fn settled(name: &str, id: &str, yielded: Yield) -> String {
         | Yield::Reviewed
         | Yield::Unreviewed
         | Yield::Tidied
-        | Yield::Untidied => {
+        | Yield::Untidied
+        | Yield::Decided
+        | Yield::Left => {
             format!("{name} handed {id} back\n")
         }
     }
@@ -53,7 +55,7 @@ pub fn settled(name: &str, id: &str, yielded: Yield) -> String {
 
 #[must_use]
 pub fn silent(name: &str) -> String {
-    format!("{name} never called Hypha, so nothing was planned, reviewed or tidied: its trace says why\n")
+    format!("{name} never called Hypha, so nothing was planned, reviewed, tidied or decided: its trace says why\n")
 }
 
 #[must_use]
@@ -115,6 +117,20 @@ pub fn tidied(name: &str, retired: usize) -> String {
         return format!("{name} retired no node\n");
     }
     format!("{name} tidied: {} retired\n", number(retired, "node", "nodes"))
+}
+
+#[must_use]
+pub fn decided(name: &str, question: &str, answered: bool) -> String {
+    if answered {
+        return format!(
+            "{name} decided {question}
+"
+        );
+    }
+    format!(
+        "{name} left {question} to the human
+"
+    )
 }
 
 #[must_use]

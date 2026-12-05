@@ -1,7 +1,6 @@
-use crate::kinds::Kind;
 use crate::ranking::live;
 use crate::statuses::Status;
-use crate::values::{HUMAN, Node};
+use crate::values::Node;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TaskState {
@@ -38,6 +37,7 @@ impl TaskState {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Facts<'a> {
     pub blockers: &'a [Node],
+    pub reaching: &'a [String],
     pub run: Option<&'a str>,
     pub moot: bool,
     pub parked: bool,
@@ -76,9 +76,7 @@ fn unsettled(task: &Node, facts: &Facts<'_>, now: i64) -> TaskState {
         .iter()
         .filter(|blocker| !blocker.status.settled())
         .collect();
-    let question = waiting
-        .iter()
-        .find(|blocker| blocker.kind == Kind::Question && blocker.status == Status::Open && blocker.recipient == HUMAN);
+    let question = waiting.iter().find(|blocker| facts.reaching.contains(&blocker.id));
     if let Some(asked) = question {
         return TaskState::Stuck(asked.id.clone());
     }

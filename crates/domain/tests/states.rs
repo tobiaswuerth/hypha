@@ -128,17 +128,28 @@ fn a_task_stuck_on_an_open_question_to_the_human_names_the_question() {
         asked("q-4", HUMAN),
         asked("q-5", HUMAN),
     ];
+    let reaching = ["q-4".to_owned(), "q-5".to_owned()];
     let facts = Facts {
         blockers: &blockers,
+        reaching: &reaching,
         ..Facts::default()
     };
     assert_eq!(of(&at(Status::Open), &facts), TaskState::Stuck("q-4".to_owned()));
+    let unreached = Facts {
+        blockers: &blockers,
+        ..Facts::default()
+    };
+    assert_eq!(
+        of(&at(Status::Open), &unreached),
+        TaskState::Waits(["t-2", "q-3", "q-4", "q-5"].map(str::to_owned).to_vec())
+    );
     let answered = [Node {
         status: Status::Answered,
         ..asked("q-4", HUMAN)
     }];
     let facts = Facts {
         blockers: &answered,
+        reaching: &reaching,
         ..Facts::default()
     };
     assert_eq!(of(&at(Status::Open), &facts), TaskState::Ready);
@@ -182,8 +193,10 @@ fn a_done_task_is_in_review_while_findings_of_it_are_not_verified() {
 #[test]
 fn one_state_wins_by_this_precedence_running_later_moot_stuck_waits_planning_ready() {
     let blockers = [asked("q-1", HUMAN), blocker("t-2", Kind::Task, Status::Open)];
+    let reaching = ["q-1".to_owned()];
     let mut facts = Facts {
         blockers: &blockers,
+        reaching: &reaching,
         run: Some("a1"),
         moot: true,
         parked: true,

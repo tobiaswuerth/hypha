@@ -29,7 +29,9 @@ projects through `app`.
     first, the ready tasks best first, the state of each task (`states`: its `name` (`ready`, `running`, `waits`, `planning`,
     `stuck`, `moot`, `later`, `review`, `done` or `dropped`) with the `ids` it waits on or is stuck on, who it runs
     `by` and the `count` of findings in review), the blocked tasks with their blockers, what needs the human, who plans, the
-    live runs (each with the minutes of its role), the recent jobs and the drive (whether agents are started, how many, with which command, what the
+    live runs (each with the minutes of its role), the recent jobs, `deciding` (for each open question to the human or
+    to all: `question`, the decide `runs` that took it up, the `most` it gets and whether the human left it to them as
+    `yours`; the nodes carry their `tags`) and the drive (whether agents are started, how many, with which command, what the
     scheduler last said).
   - `/api/show` with `folder` and `id`: what `hypha show <id> --provenance` answers.
   - `/api/open` with `folder`: puts the project on the list of projects (the registry file of `Door`); answers the
@@ -40,7 +42,7 @@ projects through `app`.
   - `/api/trace` with `folder`, `run` and `from`: the text of `.hypha/runs/<run>.log` from byte `from`, the byte to
     continue from and whether more follows; and `processes`, the processes of the run's command while its job has not
     ended and its run lives (pid, parent, name and the seconds it has run, the command first), else an empty list.
-  - `/api/roles` with `folder`: the five roles of the project. `/api/role` with `folder`, `name` and the fields of a
+  - `/api/roles` with `folder`: the six roles of the project. `/api/role` with `folder`, `name` and the fields of a
     role keeps its file; with `reset: true` it drops the file.
   - `/api/templates`: the command templates of the file `templates.txt` beside the registry file, as `templates`, a
     list of `name` and `command`, through app `offered`; a malformed file is refused with its line and the fix.
@@ -66,6 +68,10 @@ projects through `app`.
   its close button; and the dock. The side panel folds to a strip with one button; below 1100 px it lies over the
   map, and below 760 px everything stacks in one column that scrolls. The scheduler and the roles start closed once
   the project has a command.
+- Needs you lists a question to the human with Answer, and, while the project is driven, only once its decide runs
+  (`deciding`) left it open, which its line says; a question to all is listed then too. Decide yourself calls `update`
+  with `to` set to `all` and the tag `yours` added to the question's tags, which hands it back to the decide runs for
+  one more run, and is offered only before that. `model.js` decides it all from the snapshot.
 - The map of a goal flows top down: the start at the top, the target at the bottom, a task one row below the last task
   that blocks it, the tasks of a row side by side and ordered by the mean place of the tasks that block them. A step
   with more tasks than fit across the map body wraps into rows, each further row staggered by half a column, and the

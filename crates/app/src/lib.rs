@@ -1,4 +1,5 @@
 mod checks;
+mod decide;
 mod given;
 mod graph;
 mod jobs;

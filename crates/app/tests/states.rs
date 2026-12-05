@@ -5,11 +5,14 @@ use std::error::Error;
 
 use common::{NOW, claim, named, project, seed};
 use hypha_app::{Arguments, Call, Setting, UPDATE, begin, perform, snapshot};
+use hypha_domain::decisions::YOURS;
+use hypha_domain::drive::{ON, YES};
 use hypha_domain::kinds::Kind;
+use hypha_domain::profiles::DECIDE;
 use hypha_domain::relations::Relation;
 use hypha_domain::states::TaskState;
 use hypha_domain::statuses::Status;
-use hypha_domain::values::{HUMAN, Job, Link, Node};
+use hypha_domain::values::{EVERYONE, HUMAN, Job, Link, Node};
 use hypha_store::{find, write};
 
 fn stated(setting: &Setting) -> Result<BTreeMap<String, TaskState>, Box<dyn Error>> {
@@ -176,5 +179,84 @@ fn a_task_leaves_review_once_two_reviews_left_its_finding_open_or_it_is_verified
     assert_eq!(stated(&setting)?.get("t-0001"), Some(&TaskState::Review(1)));
     reviewed(&setting, "t-0001")?;
     assert_eq!(stated(&setting)?.get("t-0001"), Some(&TaskState::Done));
+    Ok(())
+}
+
+fn decided(setting: &Setting, question: &str) -> Result<(), Box<dyn Error>> {
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        let n = ledger.start_job(&Job::new("d", DECIDE.name, question, NOW))?;
+        let ended = Job {
+            n,
+            ended_at: NOW + 1,
+            result: "left".to_owned(),
+            ..Job::new("d", DECIDE.name, question, NOW)
+        };
+        ledger.end_job(&ended).map(|_| ())
+    })?;
+    Ok(())
+}
+
+fn driven(setting: &Setting) -> Result<(), Box<dyn Error>> {
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| ledger.set(ON, YES))?;
+    Ok(())
+}
+
+fn asked(setting: &Setting, to: &str, tags: &[&str]) -> Result<(), Box<dyn Error>> {
+    seed(setting, task("t-0001", Status::Open), "human")?;
+    let question = Node {
+        recipient: to.to_owned(),
+        tags: tags.iter().map(|tag| (*tag).to_owned()).collect(),
+        ..Node::new("q-0001", Kind::Question, "Which parser?")
+    };
+    seed(setting, question, "human")?;
+    linked(setting, &[("q-0001", Relation::Blocks, "t-0001")])
+}
+
+fn of_the_task(setting: &Setting) -> Result<Option<TaskState>, Box<dyn Error>> {
+    Ok(stated(setting)?.get("t-0001").cloned())
+}
+
+#[test]
+fn a_question_blocks_as_stuck_only_once_it_reaches_the_human_as_needs_you_decides() -> Result<(), Box<dyn Error>> {
+    let waits = Some(TaskState::Waits(vec!["q-0001".to_owned()]));
+    let stuck = Some(TaskState::Stuck("q-0001".to_owned()));
+    let setting = project("states-asked")?;
+    asked(&setting, HUMAN, &[])?;
+    assert_eq!(of_the_task(&setting)?, stuck, "a project nobody drives asks at once");
+    driven(&setting)?;
+    assert_eq!(of_the_task(&setting)?, waits, "no decide run yet");
+    decided(&setting, "q-0001")?;
+    assert_eq!(of_the_task(&setting)?, waits, "one decide run left it open");
+    decided(&setting, "q-0001")?;
+    assert_eq!(of_the_task(&setting)?, stuck, "two decide runs left it open");
+    Ok(())
+}
+
+#[test]
+fn a_question_left_to_the_deciders_needs_a_third_run_and_one_to_all_asks_only_while_driven()
+-> Result<(), Box<dyn Error>> {
+    let waits = Some(TaskState::Waits(vec!["q-0001".to_owned()]));
+    let stuck = Some(TaskState::Stuck("q-0001".to_owned()));
+    let yours = project("states-yours")?;
+    asked(&yours, HUMAN, &[YOURS])?;
+    driven(&yours)?;
+    decided(&yours, "q-0001")?;
+    decided(&yours, "q-0001")?;
+    assert_eq!(of_the_task(&yours)?, waits);
+    decided(&yours, "q-0001")?;
+    assert_eq!(of_the_task(&yours)?, stuck);
+    let everyone = project("states-all")?;
+    asked(&everyone, EVERYONE, &[])?;
+    assert_eq!(
+        of_the_task(&everyone)?,
+        waits,
+        "a question to all is no one's while nobody drives"
+    );
+    driven(&everyone)?;
+    decided(&everyone, "q-0001")?;
+    decided(&everyone, "q-0001")?;
+    assert_eq!(of_the_task(&everyone)?, stuck);
     Ok(())
 }

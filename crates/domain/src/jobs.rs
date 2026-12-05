@@ -19,9 +19,11 @@ pub enum Yield {
     Silent,
     Tidied,
     Untidied,
+    Decided,
+    Left,
 }
 
-pub const YIELDS: [Yield; 11] = [
+pub const YIELDS: [Yield; 13] = [
     Yield::Concluded,
     Yield::Dropped,
     Yield::Returned,
@@ -33,6 +35,8 @@ pub const YIELDS: [Yield; 11] = [
     Yield::Silent,
     Yield::Tidied,
     Yield::Untidied,
+    Yield::Decided,
+    Yield::Left,
 ];
 
 pub const FRUITLESS: [Yield; 2] = [Yield::Nothing, Yield::Returned];
@@ -52,6 +56,8 @@ impl Yield {
             Self::Silent => "silent",
             Self::Tidied => "tidied",
             Self::Untidied => "untidied",
+            Self::Decided => "decided",
+            Self::Left => "left",
         }
     }
 }
@@ -83,6 +89,11 @@ pub const fn of_review(settled: usize) -> Yield {
 #[must_use]
 pub const fn of_tidy(retired: usize) -> Yield {
     if retired == 0 { Yield::Untidied } else { Yield::Tidied }
+}
+
+#[must_use]
+pub const fn of_decision(answered: bool) -> Yield {
+    if answered { Yield::Decided } else { Yield::Left }
 }
 
 #[must_use]
@@ -143,7 +154,8 @@ pub fn run_of<'a>(task: &str, jobs: &'a [Job], live: &[String]) -> Option<&'a st
         .map(|job| job.name.as_str())
 }
 
-fn running(job: &Job, live: &[String]) -> bool {
+#[must_use]
+pub fn running(job: &Job, live: &[String]) -> bool {
     job.ended_at == 0 && live.contains(&job.name)
 }
 

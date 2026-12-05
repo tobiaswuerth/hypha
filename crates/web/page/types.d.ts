@@ -13,6 +13,7 @@ export interface GraphNode {
   criterion: string;
   refs: string[];
   area: string;
+  tags: string[];
   priority: number;
   author: string;
   recipient: string;
@@ -96,6 +97,13 @@ export interface Job {
   result: string;
 }
 
+export interface Deciding {
+  question: string;
+  runs: number;
+  most: number;
+  yours: boolean;
+}
+
 export interface Drive {
   on: boolean;
   agents: number;
@@ -124,6 +132,7 @@ export interface Snapshot {
   planner: Planner | null;
   runs: Run[];
   jobs: Job[];
+  deciding: Deciding[];
   drive: Drive;
 }
 
@@ -292,6 +301,7 @@ export interface Acts {
   paint: () => void;
   aim: (goal: string) => void;
   ask: (question: string) => void;
+  leave: (question: string, tags: string[]) => Promise<void>;
   edit: (role: Role) => void;
   trace: (run: number) => Promise<void>;
 }

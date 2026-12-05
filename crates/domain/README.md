@@ -95,7 +95,7 @@ store's health, and how answers and failures read.
   how many of its findings still wait for review) and answers one `TaskState` with its reason. Done is `Review(n)` while
   `n` findings of it wait for review, else `Done`; dropped is `Dropped`; later is `Later`. Of an open or claimed task
   the first that holds wins: a live claim or a work run (`Running(who)`), a later goal (`Later`), goals that ended
-  (`Moot`), an open question to the human among the unsettled blockers (`Stuck(question)`), unsettled blockers and
+  (`Moot`), an unsettled blocker that is a question that reaches the human (`decisions::reaches`: to the human, or to all while driven, and while driven only after the decide runs left it open, as Needs you has it; `Stuck(question)`), unsettled blockers and
   parts (`Waits(ids)`), a run that left it unfinished (`Planning`), else `Ready`; a lapsed claim leaves it ready.
   `TaskState::name` is what the view reads.
 - `ranking`: `rank` (open before lapsed claims, priority, tasks unblocked, other agents in the area, age in
@@ -150,7 +150,8 @@ store's health, and how answers and failures read.
   who plans, and for the planner its goals with what is known of each (`MOST_KNOWN_CHARS` (600)), the tasks runs left
   unfinished (`Left`, with what the last checkpoint says remains, `MOST_LEFT_CHARS` (200)), open questions, untested
   hypotheses, blocked tasks, live claims, the later tasks and goals (`Later`, under `LATER`, with the goals a task
-  serves and `hypha update <id> --status open` to take one up again; with no goal open they are all it lists), how to add a task (`MOST_PLANNED` (5) each) and `how`: each task as much
+  serves and `hypha update <id> --status open` to take one up again; with no goal open they are all it lists), how to
+  add a task (`MOST_PLANNED` (5) each) and `how`: each task as much
   as a worker carries through in the minutes of a run, work that builds on itself in one task, at most `PLAN.tasks`
   at a time, unfinished tasks split into parts; `resting` says what starts the next planning round while it idles.
   A goal with a check shows it under the goal: not run yet, started with no outcome yet, passed, or failed with what
@@ -188,9 +189,10 @@ store's health, and how answers and failures read.
   `COMMAND`, `MODEL` and, when there is one, `SAID`.
 - `profiles`: what a run is for. A `Profile` has a name, a summary, when it fits, the words for what its agent is
   doing, the heading of its brief, its rules, its endings, the `actions`, the verbs its agent may call, and `tasks`,
-  how many tasks one run may add (3 for `PLAN` and `RETHINK`, none for the others; `planning::room` refuses one more);
+  how many tasks one run may add (3 for `PLAN`, `RETHINK` and `DECIDE`, none for the others; `planning::room` refuses one more);
   `PROFILES` holds `PLAN`, `WORK` (one ready task), `REVIEW` (findings not yet verified), `RETHINK` (a goal whose
-  tasks are all settled) and `TIDY` (a graph with items to tidy, which adds no task). `fitting` picks the profile of an `Occasion`, `profile` one by its name. A `Role` is a
+  tasks are all settled), `TIDY` (a graph with items to tidy, which adds no task) and `DECIDE` (a question to the
+  human or to all, or an answer of the human, which it turns into work). `fitting` picks the profile of an `Occasion`, `profile` one by its name. A `Role` is a
   profile with a model, arguments, actions, the minutes of a run (`MINUTES` (5) unless set, 1 to `MOST_MINUTES` (120))
   and a prompt: `usual` makes the one a profile has by default, `role` reads a role file (lines `model:`,
   `arguments:`, `actions:` and `minutes:`, a line `---`, then the prompt; without `---` the whole
@@ -203,7 +205,7 @@ store's health, and how answers and failures read.
 - `json`: `quoted` quotes a text as JSON.
 - `jobs`: what a run yields. `of_task` reads it from the task once the command ended (`Concluded`, `Dropped`,
   `Returned`, or `Nothing` while the worker still holds it), `of_plan` from the count of nodes a planner added
-  (`Planned`, `Unplanned`) and `of_review` from the count of findings a reviewer settled (`Reviewed`, `Unreviewed`) and `of_tidy` from the count of nodes a tidier retired (`Tidied`, `Untidied`).
+  (`Planned`, `Unplanned`) and `of_review` from the count of findings a reviewer settled (`Reviewed`, `Unreviewed`) and `of_tidy` from the count of nodes a tidier retired (`Tidied`, `Untidied`), and `of_decision` from whether the question the run took is answered by its end (`Decided`, `Left`).
   `judges` tells the operations (`verify`, `retract`) that settle a finding. `ending` keeps how the command ended,
   cut at `MOST_ENDING_CHARS` (400). `fruitless` counts the runs that left a task open (`FRUITLESS`: left without a result, or handed back), `asks` is
   true at every multiple of `MOST_ATTEMPTS` (2), and `told` picks the checkpoints of the last two such runs.
@@ -225,10 +227,22 @@ store's health, and how answers and failures read.
   `changed` is true until a tidy run has ended, and again once the graph changed (a newer change than its `ended_seq`),
   so the order of events decides, not the clock. `tidies` tells the operations (`status`, `retract`, `supersede`) that
   retire a node; a run is told to change at most `MOST_TIDIED` (20) nodes.
+- `decisions`: what the `DECIDE` role is for. `addressed` is true for a question to the human or to all, never one to
+  a named agent. A decide run counts for a question (`decisions`) when it took that question up since it was asked
+  (`started_seq` against `created_seq`) and is no longer running; `awaits_decision` is true for an open question that
+  is addressed and has fewer than `most` such runs: `MOST_DECISIONS` (2), one more when the human tagged it `YOURS`
+  (`yours`, `most`), so that a question handed back gets one more run. `awaits_follow_up` is true for an answered
+  question whose newest answer (`latest`) is the human's and that no decide run took up since the answer was made.
+  `busy` is true while a decide run is live, and holds the next one back. `newest` lists the newest `MOST_RECENT` (5)
+  current decisions and findings of an area. `deciding` gives the view what it needs to hold a question back from the
+  human: its runs, its most and whether it is the deciders' (`Deciding`).
+- `render::decisions`: `matter` writes the brief's section: the question as `show` prints it (what it blocks and relates
+  to), what the run is to do with it (decide it, choose because the human left it, or turn the human's answer into
+  work, with the answer's body) and the newest decisions and findings of its area.
 - `render::tidy`: `matter` writes the brief's section: the items to tidy, then the sets of duplicates (each with the refs
   of its findings), the moot tasks and the contradictions, by id and title, at most `MOST_LISTED` (10) of each.
 - `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count
-  of ready tasks, whether planning or a review is due, the runs spent, the jobs so far, the open goals, the silent runs
+  of ready tasks, whether planning, a review or a decision is due, the runs spent, the jobs so far, the open goals, the silent runs
   in a row, the items to tidy; `quiet` is true when nothing else is due and nothing runs, and only then a tidy run
   counts as demand, once `messy`) and the `Limits` (workers, runs): `Silenced` once `MOST_SILENT` (3) runs in a row never called Hypha,
   `Start` with the `names` (`a<N>`, counting on from the jobs so far, skipping live ones)
@@ -236,8 +250,8 @@ store's health, and how answers and failures read.
   open goals when nothing is due and nothing runs, else `Rest`. `worker` builds the words of `hypha work <name>`, and
   `started`, `unstarted`, `paused`, `silenced` and `still` are what the server says.
 - `render::jobs`: what `hypha work` says: `assigned`, `idle`, `settled` (concluded, dropped, handed back, left
-  without a result, or silent), `silent` (a planning, review or tidy run that never called Hypha), `planned` (nodes added,
-  statuses changed), `reviewed`, `tidied` (nodes retired), `traced` (where the command's output is
+  without a result, or silent), `silent` (a planning, review, tidy or decide run that never called Hypha), `planned` (nodes added,
+  statuses changed), `reviewed`, `tidied` (nodes retired), `decided` (a question answered, or left to the human), `traced` (where the command's output is
   kept), `under_review` (the settled task whose findings a reviewer gets), `unfinished`, the checkpoint note of a
   run without a result, cut at `MOST_UNFINISHED_CHARS` (400), and for a task that asks the human `stuck_title`,
   `stuck` (what the last runs left as the reason, `leftovers`, each cut at `MOST_LEFT_CHARS` (400)) and `waits`.
