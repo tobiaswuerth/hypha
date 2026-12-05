@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MOST_ROWS } from '../dock.js';
-import { all, click, like, needed, opened, sample, shown, tap, text } from './fake.js';
+import { all, click, like, needed, opened, sample, tap, text } from './fake.js';
 
 /** @typedef {import('./fake.js').Route} Route */
 /** @typedef {import('happy-dom').Window} Window */
@@ -134,9 +134,10 @@ test('a reader who scrolled up is told how many milestones came, and a fold that
   for (const [name, value] of Object.entries({ scrollHeight: 1000, clientHeight: 200, scrollTop: 100 })) {
     Object.defineProperty(list, name, { value, writable: true, configurable: true });
   }
+  list.dispatchEvent(new page.window.Event('wheel'));
   list.dispatchEvent(new page.window.Event('scroll'));
   await page.timers[0]?.();
-  assert.ok(!shown(page.window, '#news-3'));
+  assert.equal(text(page.window, '#news-3'), '↓ follow');
   await page.timers[1]?.();
   assert.equal(text(page.window, '#news-3'), '↓ 1 new');
   assert.equal(list.scrollTop, 100);

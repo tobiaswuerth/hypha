@@ -9,6 +9,7 @@ import fixture from './fixture.json' with { type: 'json' };
 /** @typedef {import('../types.js').Role} Role */
 /** @typedef {import('../types.js').Template} Template */
 /** @typedef {{ status?: number, body?: unknown, broken?: boolean }} Reply */
+/** @typedef {{ handler: () => void, targets: Set<unknown> }} Watcher */
 /** @typedef {Record<string, unknown>} Sent */
 /** @typedef {(body: Sent) => Reply | Promise<Reply>} Route */
 /** @typedef {{ path: string, body: Sent, headers: unknown }} Called */
@@ -120,6 +121,8 @@ function fake(options = {}) {
   const frames = [];
   /** @type {string[]} */
   const copied = [];
+  /** @type {Watcher[]} */
+  const watchers = [];
   const routes = options.routes ?? {};
   const host = {
     document: window.document,
@@ -150,6 +153,23 @@ function fake(options = {}) {
     requestAnimationFrame: (handler) => {
       frames.push(handler);
     },
+    ResizeObserver: class {
+      /** @param {() => void} handler */
+      constructor(handler) {
+        this.handler = handler;
+        this.targets = new Set();
+        watchers.push(this);
+      }
+
+      /** @param {Element} target */
+      observe(target) {
+        this.targets.add(target);
+      }
+
+      disconnect() {
+        this.targets.clear();
+      }
+    },
     confirm: () => options.confirmed ?? true,
     navigator: {
       clipboard: {
@@ -174,7 +194,16 @@ function fake(options = {}) {
     timers,
     frames,
     copied,
+    watchers,
   };
+}
+
+/** @param {{ watchers: Watcher[] }} page */
+async function resized(page) {
+  for (const watcher of page.watchers) {
+    watcher.handler();
+  }
+  await settle();
 }
 
 /**
@@ -411,6 +440,7 @@ export {
   opened,
   pointer,
   press,
+  resized,
   ROLES,
   SHOP,
   sample,
