@@ -100,6 +100,32 @@ function walk(value) {
 }
 
 /**
+ * @param {Entry} event
+ * @returns {string}
+ */
+function shown(event) {
+  return event.body || event.head;
+}
+
+/**
+ * @param {Entry[]} found
+ * @returns {Entry[]}
+ */
+function once(found) {
+  /** @type {Entry[]} */
+  const kept = [];
+  for (const one of found) {
+    const text = shown(one);
+    const quoted = JSON.stringify(text);
+    const copied = kept.some((seen) => shown(seen) === text || (seen.kind === 'call' && seen.body.includes(quoted)));
+    if (!copied) {
+      kept.push(one);
+    }
+  }
+  return kept;
+}
+
+/**
  * @param {string} line
  * @returns {unknown}
  */
@@ -121,7 +147,7 @@ export function events(line, raw) {
     return [];
   }
   const found = raw ? null : parsed(line);
-  return typeof found === 'object' && found !== null ? walk(found) : [entry('plain', line, false)];
+  return typeof found === 'object' && found !== null ? once(walk(found)) : [entry('plain', line, false)];
 }
 
 /**
