@@ -34,19 +34,18 @@ pub fn pending(ledger: &Ledger<'_>, now: i64) -> Result<Option<Undecided>, Failu
         }
     }
     for question in questions(ledger, Status::Open)? {
-        if awaits_decision(&question, &ledger.jobs_of(&question.id)?, &live) {
+        if awaits_decision(&question, &ledger.jobs_of(&question.id)?) {
             return Ok(Some(Undecided { question, answer: None }));
         }
     }
     Ok(None)
 }
 
-pub fn awaiting(ledger: &Ledger<'_>, now: i64) -> Result<Vec<Deciding>, Failure> {
-    let live = live(ledger, now)?;
+pub fn awaiting(ledger: &Ledger<'_>) -> Result<Vec<Deciding>, Failure> {
     let mut waiting = Vec::new();
     for question in questions(ledger, Status::Open)? {
         if addressed(&question) {
-            waiting.push(deciding(&question, &ledger.jobs_of(&question.id)?, &live));
+            waiting.push(deciding(&question, &ledger.jobs_of(&question.id)?));
         }
     }
     Ok(waiting)

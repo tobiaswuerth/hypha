@@ -22,6 +22,8 @@ const END: &str = "DELETE FROM run WHERE name = :name";
 
 const RUNS: &str = "SELECT * FROM run WHERE until > ?1 ORDER BY name";
 
+const LAPSED: &str = "SELECT * FROM run WHERE until < ?1 ORDER BY name";
+
 impl Ledger<'_> {
     pub fn start_run(&mut self, run: &Run, now: i64) -> Result<bool, Failure> {
         let parameters = named_params! {
@@ -57,5 +59,9 @@ impl Ledger<'_> {
 
     pub fn runs(&self, now: i64) -> Result<Vec<Run>, Failure> {
         self.all(RUNS, [now], supervised)
+    }
+
+    pub fn lapsed_runs(&self, before: i64) -> Result<Vec<Run>, Failure> {
+        self.all(LAPSED, [before], supervised)
     }
 }

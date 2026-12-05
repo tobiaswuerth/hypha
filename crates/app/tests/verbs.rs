@@ -16,6 +16,7 @@ fn setting(agent: Option<&str>) -> Setting {
         agent: agent.map(str::to_owned),
         role: None,
         lease: CLI_LEASE_SECONDS,
+        run_end: None,
     }
 }
 

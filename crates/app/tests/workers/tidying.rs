@@ -1,11 +1,11 @@
 use std::error::Error;
 
-use hypha_app::{begin, work};
+use hypha_app::{ADD, Arguments, UPDATE, begin, work};
 use hypha_domain::kinds::Kind;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::Node;
 
-use super::{Act, kept, order, task, worker};
+use super::{Act, Worker, kept, order, task, worker};
 use crate::common::{NOW, project, seed};
 use crate::mess::messy;
 
@@ -151,4 +151,34 @@ fn fewer_than_five_items_are_left_alone() -> Result<(), Box<dyn Error>> {
     assert!(said.starts_with("nothing for b to do\n"), "{said}");
     assert_eq!(hand.role.borrow().as_str(), "");
     Ok(())
+}
+
+impl Worker {
+    pub fn tidies(&self, name: &str, role: &str) -> Result<u32, String> {
+        for id in ["t-0001", "t-0002", "t-0003"] {
+            let dropped = Arguments::default()
+                .with("id", id)
+                .with("status", "dropped")
+                .with("reason", "its goal is met");
+            self.does(name, role, &UPDATE, dropped)?;
+        }
+        let merged = Arguments::default()
+            .with("kind", "finding")
+            .with("title", "Tables parse well")
+            .with(
+                "refs",
+                vec!["src/f-0001.rs#L1".to_owned(), "src/f-0002.rs#L1".to_owned()],
+            )
+            .with("area", "parser")
+            .with(
+                "link",
+                vec!["supersedes:f-0001".to_owned(), "supersedes:f-0002".to_owned()],
+            );
+        self.does(name, role, &ADD, merged)?;
+        let retracted = Arguments::default()
+            .with("id", "f-0005")
+            .with("status", "retracted")
+            .with("reason", "the disk benchmark shows it cold");
+        self.does(name, role, &UPDATE, retracted)
+    }
 }

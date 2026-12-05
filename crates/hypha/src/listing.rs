@@ -1,9 +1,8 @@
-use hypha_app::{Spawned, descendants};
+use hypha_app::Spawned;
 use sysinfo::{Pid, Process, ProcessRefreshKind, ProcessesToUpdate, System};
 
-pub fn listed(root: u32) -> Vec<Spawned> {
-    let all: Vec<Spawned> = System::new().into_iter().flat_map(running).collect();
-    descendants(root, &all)
+pub fn listed() -> Vec<Spawned> {
+    System::new().into_iter().flat_map(running).collect()
 }
 
 fn running(mut system: System) -> Vec<Spawned> {

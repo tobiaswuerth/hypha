@@ -88,12 +88,24 @@ test('a run whose trace ends in a call that says what blocks it is blocked, unti
   const seen = having([A]);
   const hues = hued(seen, {});
   const state = (/** @type {string[]} */ marks) =>
-    cards(seen, hues, [{ run: 3, auto: false, marks: marks.map((what) => ({ what })) }], false).map((one) => one.state);
+    cards(
+      seen,
+      hues,
+      [
+        {
+          run: 3,
+          auto: false,
+          marks: marks.map((what) => ({ what, kind: what.startsWith('thought') ? 'thinking' : 'hypha' })),
+        },
+      ],
+      false,
+    ).map((one) => one.state);
   assert.deepEqual(state(['claimed a task', 'blocked by the schema is settled']), ['blocked']);
   assert.deepEqual(state(['blocked by the schema is settled', 'checkpoint']), ['working']);
+  assert.deepEqual(state(['blocked by the schema is settled', 'thought: what now']), ['blocked']);
   assert.deepEqual(state([]), ['working']);
   const held = holders(like({ ...seen, states: { 't-wy7d': { name: 'running', ids: [], by: 'a', count: 0 } } }), hues, [
-    { run: 3, auto: false, marks: [{ what: 'blocked by x' }] },
+    { run: 3, auto: false, marks: [{ what: 'blocked by x', kind: 'hypha' }] },
   ]);
   assert.deepEqual(
     [...held.values()].map((one) => one.state),
@@ -160,6 +172,7 @@ test('every ending that leaves the task as it was is a cross, and every other en
     'unreviewed',
     'untidied',
     'silent',
+    'lost',
   ];
   const jobs = ends.map((result, at) => ({ ...ENDED, n: 20 + at, name: `e${at}`, startedAt: NOW - 800 + at, result }));
   const seen = like({ runs: [], jobs });
@@ -171,7 +184,7 @@ test('every ending that leaves the task as it was is a cross, and every other en
   );
   assert.deepEqual(
     shown.map((one) => one.state),
-    [...Array(7).fill('done'), ...Array(6).fill('failed')],
+    [...Array(7).fill('done'), ...Array(7).fill('failed')],
   );
 });
 

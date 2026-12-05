@@ -4,7 +4,7 @@ use std::process::{Command, Stdio};
 
 use process_wrap::std::{ChildWrapper, CommandWrap};
 
-use crate::{AGENT, ROLE};
+use crate::{AGENT, ROLE, RUN_END};
 
 #[cfg(windows)]
 const NO_WINDOW: u32 = 0x0800_0000;
@@ -41,6 +41,7 @@ pub fn started(argv: &[String], folder: &Path) -> Result<Box<dyn ChildWrapper>, 
         .current_dir(folder)
         .env_remove(AGENT)
         .env_remove(ROLE)
+        .env_remove(RUN_END)
         .stdin(Stdio::null());
     let mut wrapped = CommandWrap::from(command);
     owned(&mut wrapped);

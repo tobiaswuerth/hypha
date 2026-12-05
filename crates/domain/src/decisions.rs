@@ -1,4 +1,4 @@
-use crate::jobs::running;
+use crate::jobs::{finished, running};
 use crate::kinds::Kind;
 use crate::profiles::DECIDE;
 use crate::statuses::Status;
@@ -31,15 +31,15 @@ pub fn most(question: &Node) -> usize {
 }
 
 #[must_use]
-pub fn decisions(question: &Node, jobs: &[Job], live: &[String]) -> usize {
+pub fn decisions(question: &Node, jobs: &[Job]) -> usize {
     jobs.iter()
-        .filter(|job| took(job, question) && job.started_seq >= question.created_seq && !running(job, live))
+        .filter(|job| took(job, question) && job.started_seq >= question.created_seq && finished(job))
         .count()
 }
 
 #[must_use]
-pub fn awaits_decision(question: &Node, jobs: &[Job], live: &[String]) -> bool {
-    question.status == Status::Open && addressed(question) && decisions(question, jobs, live) < most(question)
+pub fn awaits_decision(question: &Node, jobs: &[Job]) -> bool {
+    question.status == Status::Open && addressed(question) && decisions(question, jobs) < most(question)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,10 +51,10 @@ pub struct Deciding {
 }
 
 #[must_use]
-pub fn deciding(question: &Node, jobs: &[Job], live: &[String]) -> Deciding {
+pub fn deciding(question: &Node, jobs: &[Job]) -> Deciding {
     Deciding {
         question: question.id.clone(),
-        runs: decisions(question, jobs, live),
+        runs: decisions(question, jobs),
         most: most(question),
         yours: yours(question),
     }

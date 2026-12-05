@@ -49,10 +49,7 @@ pub const TROUBLES: [Trouble; 11] = [
 impl Trouble {
     #[must_use]
     pub const fn handled(self) -> bool {
-        matches!(
-            self,
-            Self::Stale | Self::Long | Self::Settled | Self::Untested | Self::Behind | Self::Idle
-        )
+        matches!(self, Self::Settled | Self::Untested | Self::Behind | Self::Idle)
     }
 
     #[must_use]

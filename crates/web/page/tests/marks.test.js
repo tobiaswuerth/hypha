@@ -164,7 +164,7 @@ test('consecutive reads, edits and searches fold into one line each, whatever hi
   assert.deepEqual(
     labels([
       call('Read', { file_path: 'a/one.rs' }),
-      line({ type: 'text', text: 'looking' }),
+      call('Think', { about: 'x' }),
       call('Read', { file_path: 'a/two.rs' }),
       call('Read', { file_path: 'a/one.rs' }),
       call('Grep', { pattern: 'fn main' }),
@@ -196,7 +196,7 @@ test('a command or a call to hypha ends a fold, and what is not a milestone make
       call('Read', {}),
       call('Grep', {}),
       call('Think', { about: 'x' }),
-      line({ type: 'thinking', thinking: 'hm' }),
+      line({ type: 'usage', tokens: 12 }),
       'plain words',
     ]),
     ['read read a.rs', 'command ran ls', 'read read b.rs'],
@@ -208,11 +208,40 @@ test('the first thing the harness says in the voice of the user is the brief, on
   const found = feed([said, line({ type: 'user', message: { content: 'again' } }), line({ type: 'text', text: 'Hi' })]);
   assert.deepEqual(
     found.marks.map((each) => `${each.kind} ${each.label}`),
-    ['brief brief: Work on t-1a2b: profile it'],
+    ['brief brief: Work on t-1a2b: profile it', 'said Hi'],
   );
   assert.equal(found.marks[0]?.body, 'Work on t-1a2b: profile it\nsecond line');
   const parted = line({ role: 'user', content: [{ type: 'text', text: 'Plan the next step' }] });
   assert.deepEqual(labels([parted]), ['brief brief: Plan the next step']);
+});
+
+test('a thought and a text of the agent are milestones, and a burst of thoughts is its newest thought', () => {
+  const found = feed([
+    line({ type: 'thinking', thinking: 'first I read the parser' }),
+    line({ type: 'thinking', thinking: 'then the lexer\nand its tests' }),
+    line({ type: 'text', text: 'Reading the parser\nthen the lexer' }),
+    line({ type: 'thinking', thinking: 'after the text' }),
+    line({ type: 'thinking', thinking: '   ' }),
+    call('Read', { file_path: 'a.rs' }),
+    line({ type: 'thinking', thinking: 'about the file' }),
+  ]);
+  assert.deepEqual(
+    found.marks.map((each) => `${each.kind} ${each.label}`),
+    [
+      'thinking then the lexer',
+      'said Reading the parser',
+      'thinking after the text',
+      'read read a.rs',
+      'thinking about the file',
+    ],
+  );
+  assert.equal(found.marks[0]?.body, 'then the lexer\nand its tests');
+  assert.equal(found.marks[1]?.body, 'Reading the parser\nthen the lexer');
+  assert.equal(found.marks[2]?.body, 'after the text');
+  const more = feed([line({ type: 'thinking', thinking: 'and then' })], found.marks);
+  assert.equal(more.from, found.marks.length - 1);
+  assert.equal(more.marks.length, found.marks.length);
+  assert.equal(more.marks[0], found.marks[0]);
 });
 
 test('a read adds only the lines that changed: the new ones, and the one a result or a fold changed', () => {
@@ -225,7 +254,7 @@ test('a read adds only the lines that changed: the new ones, and the one a resul
   const third = feed([result('ok', 'a')], second.marks);
   assert.equal(third.from, 0);
   assert.equal(third.marks[1], second.marks[1]);
-  const fourth = feed([line({ type: 'text', text: 'idle' })], third.marks);
+  const fourth = feed(['plain words'], third.marks);
   assert.equal(fourth.from, 2);
   assert.deepEqual(fourth.marks, third.marks);
   assert.equal(first.marks[0]?.status, '');

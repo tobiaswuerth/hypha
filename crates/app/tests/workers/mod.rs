@@ -1,7 +1,9 @@
 mod commands;
 mod deciding;
 mod fillings;
+mod leases;
 mod leash;
+mod lost;
 mod obstacles;
 mod planning;
 mod reviews;
@@ -75,9 +77,20 @@ pub struct Worker {
     pub refused: RefCell<Vec<String>>,
     pub pids: RefCell<Vec<u32>>,
     pub heard: RefCell<Vec<String>>,
+    pub ends: Cell<i64>,
+    pub leases: RefCell<Vec<i64>>,
 }
 
 impl Worker {
+    fn leased(&self) -> Result<(), String> {
+        let site = find(&self.setting.directory).map_err(|failure| failure.message)?;
+        let held = read(&site, |ledger| ledger.node("t-0001")).map_err(|failure| failure.message)?;
+        if let Some(claim) = held.and_then(|task| task.claim) {
+            self.leases.borrow_mut().push(claim.lease_until);
+        }
+        Ok(())
+    }
+
     fn recorded(&self) -> Result<u32, String> {
         let site = find(&self.setting.directory).map_err(|failure| failure.message)?;
         read(&site, |ledger| ledger.run_pid("a", self.now())).map_err(|failure| failure.message)
@@ -97,34 +110,6 @@ impl Worker {
             self.heard.borrow_mut().push(heard);
         }
         Ok(0)
-    }
-
-    fn tidies(&self, name: &str, role: &str) -> Result<u32, String> {
-        for id in ["t-0001", "t-0002", "t-0003"] {
-            let dropped = Arguments::default()
-                .with("id", id)
-                .with("status", "dropped")
-                .with("reason", "its goal is met");
-            self.does(name, role, &UPDATE, dropped)?;
-        }
-        let merged = Arguments::default()
-            .with("kind", "finding")
-            .with("title", "Tables parse well")
-            .with(
-                "refs",
-                vec!["src/f-0001.rs#L1".to_owned(), "src/f-0002.rs#L1".to_owned()],
-            )
-            .with("area", "parser")
-            .with(
-                "link",
-                vec!["supersedes:f-0001".to_owned(), "supersedes:f-0002".to_owned()],
-            );
-        self.does(name, role, &ADD, merged)?;
-        let retracted = Arguments::default()
-            .with("id", "f-0005")
-            .with("status", "retracted")
-            .with("reason", "the disk benchmark shows it cold");
-        self.does(name, role, &UPDATE, retracted)
     }
 
     fn adds(&self, name: &str, role: &str) -> u32 {
@@ -158,6 +143,7 @@ impl Worker {
     fn within(&self, role: &str) -> Setting {
         Setting {
             role: Some(role.to_owned()),
+            run_end: Some(self.ends.get()),
             ..self.setting.clone()
         }
     }
@@ -179,7 +165,9 @@ impl Worker {
 impl Process for Worker {
     type Child = u32;
 
-    fn start(&self, name: &str, role: &str, command: &[String], trace: Trace) -> Result<u32, String> {
+    fn start(&self, name: &str, role: &str, ends: i64, command: &[String], trace: Trace) -> Result<u32, String> {
+        self.ends.set(ends);
+        self.leased()?;
         self.argv.replace(command.to_vec());
         self.role.replace(role.to_owned());
         self.trace.replace(trace.path.clone());
@@ -275,6 +263,7 @@ impl Process for Worker {
 
     fn poll(&self, child: &mut u32) -> Result<Option<Option<i32>>, String> {
         *child += 1;
+        self.leased()?;
         let recorded = self.recorded()?;
         self.pids.borrow_mut().push(recorded);
         let code = i32::from(self.act == Act::Leaves);
@@ -320,6 +309,8 @@ pub fn worker(setting: &Setting, act: Act) -> Worker {
         refused: RefCell::new(Vec::new()),
         pids: RefCell::new(Vec::new()),
         heard: RefCell::new(Vec::new()),
+        ends: Cell::new(0),
+        leases: RefCell::new(Vec::new()),
     }
 }
 

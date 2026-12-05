@@ -61,6 +61,7 @@ store's health, and how answers and failures read.
   task), `clearing` the goal that clears the way for a task without a result after every second run (its body what
   those runs left), and `obstructed` says that the task waits on it. `exhausted` says a task has had
   `MOST_OBSTACLES` (2) such goals, counting those above it, so that the human is asked instead.
+- `leases`: `lease_until` says when a claim or its renewal lapses: `lease` seconds after `now` for a call by hand, the end of the run it is made in and `RUN_GRACE_SECONDS` (60: time for the last beat and the release after the command ended, little enough that a dead run frees its task at once) for a call of a run; `run_end` reads the `HYPHA_RUN_END` the binary was given, refusing what is no positive whole number of seconds with the fix.
 - `planning`: the project's planning lease `PLAN` for `PLAN_SECONDS` (600). `turn` says whether the caller plans
   (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
   last round (`Idle`); `fresh` says whether goals, questions, findings, decisions or hints were added since; `abandoned` says
@@ -79,8 +80,8 @@ store's health, and how answers and failures read.
   `hypha update <id> --status open` and an idle task `HYPHA_AGENT=human hypha next --task <id>`. While the project is
   driven (`Survey::driven`), a finding of a done task is the reviewers' and reaches the human only once
   `MOST_REVIEWS` review runs given it (`Survey::reviews`) left it open, which its subject says. The troubles a role
-  or a rule settles in a driven project (`Trouble::handled`: stale and long claims, settled goals, untested
-  hypotheses, areas behind their summary and idle tasks) are not the human's then, so the human sees only what needs
+  or a rule settles in a driven project (`Trouble::handled`: settled goals, untested hypotheses, areas behind their summary and
+  idle tasks; a stale or long claim is not one, since no role splits a hand-driven agent's claim) are not the human's then, so the human sees only what needs
   them.
 - `summaries`: `lag` gives an area's newest current summary and how many nodes of the area came after it, for `review`
   and `MAP` alike. `overdue` says an area is behind: `BEHIND_NODES` (10) nodes past its summary or without one, and no
@@ -183,7 +184,7 @@ store's health, and how answers and failures read.
   cause (at most `MOST_DELTA` (8) nodes), an answered or reopened question, a freed claim, a new area, no area.
 - `render::runs`: the answers about a run that `hypha work` watches: `running`, `busy` (a second run of a name, with how to end the first),
   `asked`, `absent`, `ended` (with the exit code, or by a signal), `stopped` and `out_of_time`; a run's record lasts
-  `RUN_SECONDS` (30) past its last beat. `deadline` is when a run's minutes are up, and `clock` the line every answer
+  `RUN_SECONDS` (30) past its last beat, and once it lapsed by `LOST_AFTER_SECONDS` (60) more its run counts as lost. `deadline` is when a run's minutes are up, and `clock` the line every answer
   in a run ends with: the minutes left, and once a fifth is left the seconds and to end now.
 - `render::drive`: `driven` writes the sections `DRIVE` (off, or on with the agents at once and the runs spent),
   `COMMAND`, `MODEL` and, when there is one, `SAID`.
@@ -205,7 +206,7 @@ store's health, and how answers and failures read.
 - `json`: `quoted` quotes a text as JSON.
 - `jobs`: what a run yields. `of_task` reads it from the task once the command ended (`Concluded`, `Dropped`,
   `Returned`, or `Nothing` while the worker still holds it), `of_plan` from the count of nodes a planner added
-  (`Planned`, `Unplanned`) and `of_review` from the count of findings a reviewer settled (`Reviewed`, `Unreviewed`) and `of_tidy` from the count of nodes a tidier retired (`Tidied`, `Untidied`), and `of_decision` from whether the question the run took is answered by its end (`Decided`, `Left`).
+  (`Planned`, `Unplanned`) and `of_review` from the count of findings a reviewer settled (`Reviewed`, `Unreviewed`) and `of_tidy` from the count of nodes a tidier retired (`Tidied`, `Untidied`), and `of_decision` from whether the question the run took is answered by its end (`Decided`, `Left`). `Lost` is what `hypha serve` writes for a run whose beat lapsed for good: it is no try of its task (not in `FRUITLESS`), no silent run, and `finished` (a job that ended with a result of its role) leaves it out of `reviews` and `decisions`.
   `judges` tells the operations (`verify`, `retract`) that settle a finding. `ending` keeps how the command ended,
   cut at `MOST_ENDING_CHARS` (400). `fruitless` counts the runs that left a task open (`FRUITLESS`: left without a result, or handed back), `asks` is
   true at every multiple of `MOST_ATTEMPTS` (2), and `told` picks the checkpoints of the last two such runs.
@@ -248,13 +249,17 @@ store's health, and how answers and failures read.
   `Start` with the `names` (`a<N>`, counting on from the jobs so far, skipping live ones)
   that the work can fill and the runs left allow, `Paused` when work is left and the runs are spent, `Still` with the
   open goals when nothing is due and nothing runs, else `Rest`. `worker` builds the words of `hypha work <name>`, and
-  `started`, `unstarted`, `paused`, `silenced` and `still` are what the server says.
+  `started`, `unstarted`, `paused`, `silenced`, `still` and `failed` (a step of the cycle that failed) are what the server
+  says. `still` names what holds the open goals: `holds` says what holds a task from its `TaskState` (held by a run,
+  waits on others or on a question to the human, waits for a planner, moot, later), `planning_hold` the planning turn
+  (held by another, or nothing new since its last round), and `holding` keeps the first `MOST_HELD` (3) tasks, then the
+  turn; with nothing to name it says that is a fault of Hypha.
 - `render::jobs`: what `hypha work` says: `assigned`, `idle`, `settled` (concluded, dropped, handed back, left
   without a result, or silent), `silent` (a planning, review, tidy or decide run that never called Hypha), `planned` (nodes added,
   statuses changed), `reviewed`, `tidied` (nodes retired), `decided` (a question answered, or left to the human), `traced` (where the command's output is
   kept), `under_review` (the settled task whose findings a reviewer gets), `unfinished`, the checkpoint note of a
   run without a result, cut at `MOST_UNFINISHED_CHARS` (400), and for a task that asks the human `stuck_title`,
-  `stuck` (what the last runs left as the reason, `leftovers`, each cut at `MOST_LEFT_CHARS` (400)) and `waits`.
+  `stuck` (what the last runs left as the reason, `leftovers`, each cut at `MOST_LEFT_CHARS` (400)) and `waits`. `reclaimed` is the line for a run whose beat lapsed (the tasks open again, the planning turn free), `LOST_HOW` how its job ended, and `taken_back` what its own `hypha work` says when it settles afterwards.
 - `health`: compares SQLite's version with `LEAST_SQLITE` (3.51.3) and the journal mode with `JOURNAL` (`wal`).
 - `answers`: each `Failure` has a `Code` (`exists`, `missing`, `storage`, `protocol`, `argument`, `refused`,
   `conflict`, `similar`), printed after the first line of its message.

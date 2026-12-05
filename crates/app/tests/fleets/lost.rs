@@ -1,0 +1,228 @@
+use std::error::Error;
+
+use hypha_app::{Counted, Setting, beat, begin, cycle, tick};
+use hypha_domain::kinds::Kind;
+use hypha_domain::planning::PLAN;
+use hypha_domain::relations::Relation;
+use hypha_domain::render::runs::{LOST_AFTER_SECONDS, RUN_SECONDS};
+use hypha_domain::schedule::{Limits, Tick};
+use hypha_domain::statuses::Status;
+use hypha_domain::values::{Job, Lease, Link, Node};
+use hypha_store::{find, read, write};
+
+use super::{Fleet, driven, goal, task};
+use crate::common::{NOW, claim, project, seed};
+
+pub const LOST_AT: i64 = NOW + RUN_SECONDS + LOST_AFTER_SECONDS + 1;
+
+pub fn standing(setting: &Setting, name: &str, profile: &str, node: &str) -> Result<(), Box<dyn Error>> {
+    begin(setting, name, "agent", NOW)?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| ledger.start_job(&Job::new(name, profile, node, NOW)))?;
+    Ok(())
+}
+
+fn ended(setting: &Setting, name: &str, profile: &str, result: &str) -> Result<(), Box<dyn Error>> {
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        let started = Job::new(name, profile, "t-0001", NOW);
+        let job = Job {
+            n: ledger.start_job(&started)?,
+            ended_at: NOW + 1,
+            result: result.to_owned(),
+            ..started
+        };
+        ledger.end_job(&job)
+    })?;
+    Ok(())
+}
+
+pub fn rested(setting: &Setting) -> Result<(), Box<dyn Error>> {
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        let seq = ledger.newest()?;
+        let held = Lease {
+            name: PLAN.to_owned(),
+            owner: "a0".to_owned(),
+            until: NOW - 1,
+            seq,
+        };
+        ledger.take_lease(&held, NOW)
+    })?;
+    Ok(())
+}
+
+pub fn held(setting: &Setting, name: &str, node: &str) -> Result<(), Box<dyn Error>> {
+    goal(setting, "g-0001")?;
+    task(setting, "t-0001")?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.insert_link(&Link::new("t-0001", Relation::PartOf, "g-0001"))
+    })?;
+    driven(setting, NOW, 1, 10)?;
+    standing(setting, name, "work", node)?;
+    claim(setting, "t-0001", name, 0, NOW + 900)?;
+    rested(setting)
+}
+
+fn node(setting: &Setting, id: &str) -> Result<Node, Box<dyn Error>> {
+    let site = find(&setting.directory)?;
+    Ok(read(&site, |ledger| ledger.node(id))?.ok_or("no such node")?)
+}
+
+fn jobs(setting: &Setting) -> Result<Vec<Job>, Box<dyn Error>> {
+    let site = find(&setting.directory)?;
+    Ok(read(&site, |ledger| ledger.jobs_recent(100))?)
+}
+
+pub fn cycled(setting: &Setting, now: i64, fleet: &mut Fleet) -> Result<Option<String>, Box<dyn Error>> {
+    Ok(cycle(setting, now, 3, "/bin/hypha", fleet, &mut Counted::default())?)
+}
+
+#[test]
+fn a_run_whose_beat_lapsed_for_good_hands_its_task_back_and_the_cycle_starts_the_next_run() -> Result<(), Box<dyn Error>>
+{
+    let setting = project("lost-work")?;
+    held(&setting, "a1", "t-0001")?;
+    let mut fleet = Fleet::default();
+    assert_eq!(
+        cycled(&setting, LOST_AT, &mut fleet)?.as_deref(),
+        Some("a1's run stopped before it was settled: t-0001 is open again; started a2")
+    );
+    assert_eq!(fleet.started.len(), 1);
+    let freed = node(&setting, "t-0001")?;
+    assert_eq!((freed.status, freed.claim), (Status::Open, None));
+    let kept = jobs(&setting)?;
+    let [lost] = kept.as_slice() else {
+        return Err("the run kept more or less than one job".into());
+    };
+    assert_eq!((lost.result.as_str(), lost.ended_at), ("lost", LOST_AT));
+    assert!(lost.ending.contains("before Hypha settled it"), "{}", lost.ending);
+    let site = find(&setting.directory)?;
+    assert_eq!(read(&site, |ledger| ledger.runs(0))?, []);
+    let checkpoints = read(&site, |ledger| ledger.checkpoints("t-0001"))?;
+    assert_eq!(checkpoints.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn a_run_lapsed_by_no_more_than_the_margin_is_left_alone() -> Result<(), Box<dyn Error>> {
+    let setting = project("lost-margin")?;
+    held(&setting, "a1", "t-0001")?;
+    let mut fleet = Fleet::default();
+    let said = cycled(&setting, LOST_AT - 1, &mut fleet)?.ok_or("nothing was said")?;
+    assert!(said.starts_with("waits for you: "), "{said}");
+    assert_eq!(fleet.started.len(), 0);
+    assert_eq!(node(&setting, "t-0001")?.status, Status::Claimed);
+    assert_eq!(jobs(&setting)?.iter().map(|job| job.ended_at).collect::<Vec<_>>(), [0]);
+    let site = find(&setting.directory)?;
+    assert_eq!(read(&site, |ledger| ledger.runs(0))?.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn a_planner_that_was_lost_gives_the_planning_turn_back() -> Result<(), Box<dyn Error>> {
+    let setting = project("lost-plan")?;
+    goal(&setting, "g-0001")?;
+    driven(&setting, NOW, 1, 10)?;
+    standing(&setting, "a1", "plan", "")?;
+    let site = find(&setting.directory)?;
+    let taken = Lease {
+        name: PLAN.to_owned(),
+        owner: "a1".to_owned(),
+        until: LOST_AT + 500,
+        seq: 0,
+    };
+    write(&site, |ledger| ledger.take_lease(&taken, NOW))?;
+    let mut fleet = Fleet::default();
+    assert_eq!(
+        cycled(&setting, LOST_AT, &mut fleet)?.as_deref(),
+        Some("a1's run stopped before it was settled: planning is free again; started a2")
+    );
+    assert_eq!(read(&site, |ledger| ledger.lease(PLAN))?, None);
+    let kept = jobs(&setting)?;
+    assert_eq!(kept.iter().map(|job| job.result.as_str()).collect::<Vec<_>>(), ["lost"]);
+    Ok(())
+}
+
+#[test]
+fn a_lost_run_is_neither_a_silent_run_nor_a_try_of_its_task() -> Result<(), Box<dyn Error>> {
+    let setting = project("lost-uncounted")?;
+    goal(&setting, "g-0001")?;
+    task(&setting, "t-0001")?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.insert_link(&Link::new("t-0001", Relation::PartOf, "g-0001"))
+    })?;
+    driven(&setting, NOW, 1, 10)?;
+    ended(&setting, "a1", "work", "silent")?;
+    ended(&setting, "a2", "work", "silent")?;
+    standing(&setting, "a3", "work", "t-0001")?;
+    claim(&setting, "t-0001", "a3", 0, NOW + 900)?;
+    rested(&setting)?;
+    let mut fleet = Fleet::default();
+    assert_eq!(
+        cycled(&setting, LOST_AT, &mut fleet)?.as_deref(),
+        Some("a3's run stopped before it was settled: t-0001 is open again; started a4")
+    );
+    Ok(())
+}
+
+#[test]
+fn a_run_that_beats_after_it_was_reclaimed_is_told_to_stop_and_changes_nothing() -> Result<(), Box<dyn Error>> {
+    let setting = project("lost-beats")?;
+    held(&setting, "a1", "t-0001")?;
+    cycled(&setting, LOST_AT, &mut Fleet::default())?;
+    assert!(beat(&setting, "a1", LOST_AT + 1)?);
+    let site = find(&setting.directory)?;
+    assert_eq!(read(&site, |ledger| ledger.runs(0))?, []);
+    assert_eq!(node(&setting, "t-0001")?.status, Status::Open);
+    Ok(())
+}
+
+#[test]
+fn a_run_that_died_before_it_had_a_job_still_gives_up_its_claim() -> Result<(), Box<dyn Error>> {
+    let setting = project("lost-jobless")?;
+    goal(&setting, "g-0001")?;
+    task(&setting, "t-0001")?;
+    driven(&setting, NOW, 1, 10)?;
+    begin(&setting, "a1", "agent", NOW)?;
+    claim(&setting, "t-0001", "a1", 0, NOW + 900)?;
+    assert_eq!(
+        cycled(&setting, LOST_AT, &mut Fleet::default())?.as_deref(),
+        Some("a1's run stopped before it was settled: t-0001 is open again; started a1")
+    );
+    assert_eq!(node(&setting, "t-0001")?.status, Status::Open);
+    Ok(())
+}
+
+fn reviewed_by(setting: &Setting, result: &str) -> Result<Tick, Box<dyn Error>> {
+    let done = Node {
+        status: Status::Done,
+        ..Node::new("t-0001", Kind::Task, "Parse tables")
+    };
+    seed(setting, done, "human")?;
+    let finding = Node {
+        refs: vec!["src/tables.rs#L1".to_owned()],
+        ..Node::new("f-0001", Kind::Finding, "Tables parse")
+    };
+    seed(setting, finding, "c")?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.insert_link(&Link::new("f-0001", Relation::DerivedFrom, "t-0001"))
+    })?;
+    ended(setting, "a1", "review", result)?;
+    ended(setting, "a2", "review", result)?;
+    let limits = Limits { workers: 1, runs: 10 };
+    Ok(tick(setting, NOW + 2, NOW, &limits, &mut Counted::default())?)
+}
+
+#[test]
+fn a_review_that_was_lost_leaves_its_finding_in_the_queue_and_one_that_ended_does_not() -> Result<(), Box<dyn Error>> {
+    assert_eq!(
+        reviewed_by(&project("lost-review")?, "lost")?,
+        Tick::Start(vec!["a3".to_owned()])
+    );
+    assert_eq!(reviewed_by(&project("lost-reviewed")?, "unreviewed")?, Tick::Still(0));
+    Ok(())
+}

@@ -36,11 +36,11 @@ pub fn pending(ledger: &Ledger<'_>, now: i64) -> Result<Option<Pending>, Failure
     Ok(None)
 }
 
-pub fn awaiting(ledger: &Ledger<'_>, live: &[String]) -> Result<BTreeMap<String, usize>, Failure> {
+pub fn awaiting(ledger: &Ledger<'_>) -> Result<BTreeMap<String, usize>, Failure> {
     let mut counts = BTreeMap::new();
     for finding in ledger.nodes(&of_kind(Kind::Finding, Some(Status::Stated)))? {
         let tasks = settled(ledger, &finding)?;
-        if reviews(&finding, &jobs(ledger, &tasks)?, live) >= MOST_REVIEWS {
+        if reviews(&finding, &jobs(ledger, &tasks)?) >= MOST_REVIEWS {
             continue;
         }
         for task in tasks {
@@ -50,12 +50,12 @@ pub fn awaiting(ledger: &Ledger<'_>, live: &[String]) -> Result<BTreeMap<String,
     Ok(counts)
 }
 
-pub fn reviewed(ledger: &Ledger<'_>, finding: &Node, live: &[String]) -> Result<Option<usize>, Failure> {
+pub fn reviewed(ledger: &Ledger<'_>, finding: &Node) -> Result<Option<usize>, Failure> {
     let tasks = settled(ledger, finding)?;
     if tasks.is_empty() {
         return Ok(None);
     }
-    Ok(Some(reviews(finding, &jobs(ledger, &tasks)?, live)))
+    Ok(Some(reviews(finding, &jobs(ledger, &tasks)?)))
 }
 
 fn jobs(ledger: &Ledger<'_>, tasks: &[Node]) -> Result<Vec<Job>, Failure> {

@@ -1,14 +1,14 @@
 use std::path::{Path, PathBuf};
 
 use hypha_app::{
-    CLI_LEASE_SECONDS, Call, Edit, Setting, Spawned, arrange, arrange_default, arranged, delist, detail, enlist, keep,
-    known, offered, perform, processes, reset, roles, snapshot, trace, unarrange, verb,
+    CLI_LEASE_SECONDS, Call, Census, Edit, Setting, Spawned, arrange, arrange_default, arranged, delist, detail,
+    enlist, keep, known, offered, perform, processes, reset, roles, snapshot, trace, unarrange, verb,
 };
 use hypha_domain::answers::{Code, Failure};
 use serde_json::{Value, json};
 
 use crate::http::{Asked, JSON, Reply};
-use crate::json::{arguments, pictured, role, template, traced};
+use crate::json::{arguments, pictured, role, stamped, template, traced};
 use crate::layouts::{checked, chosen};
 use crate::page::{
     ACTS, API, APP, ARRANGE, BOARD, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, FRAME, GRAPH, ICON, INDEX, MAIN, MAP, MODEL,
@@ -84,7 +84,8 @@ pub struct Door {
     pub token: String,
     pub clock: fn() -> i64,
     pub entropy: fn() -> u64,
-    pub listing: fn(u32) -> Vec<Spawned>,
+    pub census: Census,
+    pub listing: fn() -> Vec<Spawned>,
 }
 
 #[must_use]
@@ -124,9 +125,7 @@ fn called(path: &str, asked: &Asked, door: &Door) -> Reply {
     let now = (door.clock)();
     let answer = match path {
         HELLO => hello(door),
-        LOOK => folder(body)
-            .and_then(|folder| snapshot(&folder, now))
-            .map(|seen| pictured(&seen)),
+        LOOK => looked(body, now),
         SHOW => shown(body, now),
         OPEN => opened(body, door, now),
         FORGET => folder(body)
@@ -163,6 +162,19 @@ fn called(path: &str, asked: &Asked, door: &Door) -> Reply {
     answer.map_or_else(|failure| failed(&failure), |value| Reply::json(&value))
 }
 
+fn looked(body: &Value, now: i64) -> Result<Value, Failure> {
+    let mut seen = pictured(&snapshot(&folder(body)?, now)?);
+    let stamp = stamped(&seen);
+    let seq = seen.get("seq").cloned().unwrap_or_default();
+    if body.get("stamp").and_then(Value::as_str) == Some(stamp.as_str()) && body.get("seq") == Some(&seq) {
+        return Ok(json!({ "unchanged": true, "seq": seq }));
+    }
+    seen.as_object_mut().into_iter().for_each(|fields| {
+        fields.insert("stamp".to_owned(), json!(stamp));
+    });
+    Ok(seen)
+}
+
 fn hello(door: &Door) -> Result<Value, Failure> {
     Ok(json!({
         "folder": door.directory.display().to_string(),
@@ -197,6 +209,7 @@ fn done(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
+        run_end: None,
     };
     let given = arguments(body.get("arguments").unwrap_or(&Value::Null))?;
     let text = perform(verb, &Call::new(setting, now, (door.entropy)(), given))?;
@@ -208,7 +221,7 @@ fn followed(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
     let from = body.get("from").and_then(Value::as_u64).unwrap_or_default();
     let folder = folder(body)?;
     let read = trace(&folder, job, from)?;
-    let running = processes(&folder, job, now, door.listing)?;
+    let running = processes(&folder, job, now, &door.census, door.listing)?;
     Ok(traced(&read, &running))
 }
 

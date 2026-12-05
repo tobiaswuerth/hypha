@@ -6,7 +6,7 @@ use process_wrap::std::{ChildWrapper, CommandWrap, KillOnDrop};
 
 use crate::launch::{told, windowless};
 use crate::supervise::contain;
-use crate::{AGENT, ROLE, now};
+use crate::{AGENT, ROLE, RUN_END, now};
 
 #[derive(Debug)]
 pub struct Proving {
@@ -26,6 +26,7 @@ pub fn proving(check: Check) -> Result<Proving, String> {
         .current_dir(&check.folder)
         .env_remove(AGENT)
         .env_remove(ROLE)
+        .env_remove(RUN_END)
         .stdin(Stdio::null())
         .stdout(Stdio::from(check.log.file))
         .stderr(Stdio::from(errors));

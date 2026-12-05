@@ -1,7 +1,11 @@
+use hypha_domain::planning::{PLAN, Turn};
 use hypha_domain::schedule::{
-    Limits, MOST_SILENT, Picture, Tick, names, paused, schedule, silenced, started, still, unstarted, worker,
+    Limits, MOST_HELD, MOST_SILENT, Picture, Tick, holding, holds, names, paused, planning_hold, schedule, silenced,
+    started, still, unstarted, worker,
 };
+use hypha_domain::states::TaskState;
 use hypha_domain::tidy::TIDY_AT;
+use hypha_domain::values::Lease;
 
 fn list(items: &[&str]) -> Vec<String> {
     items.iter().map(|name| (*name).to_owned()).collect()
@@ -155,10 +159,95 @@ fn the_view_hears_what_the_scheduler_started_and_why_it_stopped_starting() {
 }
 
 #[test]
-fn a_scheduler_that_waits_says_what_it_waits_for() {
+fn a_scheduler_that_waits_says_what_holds_the_open_goals() {
     assert_eq!(
-        still(0),
+        still(0, &[]),
         "no goal is open: add the next one in the view, or with hypha add goal"
     );
-    assert!(still(2).starts_with("waits for you: no task is ready"), "{}", still(2));
+    assert_eq!(
+        still(
+            2,
+            &list(&["t-0001 is later", "planning has nothing new since its last round"])
+        ),
+        "waits for you: t-0001 is later, planning has nothing new since its last round. Answer what the view lists \
+         under Needs you, give a hint, or press Start to plan anew"
+    );
+    let fault = still(2, &[]);
+    assert!(
+        fault.starts_with("waits, though nothing holds the open goals: that is a fault of Hypha"),
+        "{fault}"
+    );
+}
+
+#[test]
+fn a_task_that_is_not_ready_says_what_holds_it() {
+    let said = |state: &TaskState| holds("t-0001", state);
+    assert_eq!(
+        said(&TaskState::Running("a1".to_owned())).as_deref(),
+        Some("t-0001 is held by a1")
+    );
+    assert_eq!(
+        said(&TaskState::Waits(list(&["t-0002", "g-0003"]))).as_deref(),
+        Some("t-0001 waits on t-0002 and g-0003")
+    );
+    assert_eq!(
+        said(&TaskState::Stuck("q-0002".to_owned())).as_deref(),
+        Some("t-0001 waits on q-0002 (a question to you)")
+    );
+    assert_eq!(
+        said(&TaskState::Planning).as_deref(),
+        Some("t-0001 waits for a planner to split it")
+    );
+    assert_eq!(said(&TaskState::Moot).as_deref(), Some("t-0001 is moot"));
+    assert_eq!(said(&TaskState::Later).as_deref(), Some("t-0001 is later"));
+    for state in [
+        TaskState::Ready,
+        TaskState::Review(1),
+        TaskState::Done,
+        TaskState::Dropped,
+    ] {
+        assert_eq!(said(&state), None, "{state:?}");
+    }
+}
+
+#[test]
+fn the_planning_turn_is_named_when_it_holds_the_scheduler_back() {
+    let lease = Lease {
+        name: PLAN.to_owned(),
+        owner: "a1".to_owned(),
+        until: 700,
+        seq: 3,
+    };
+    assert_eq!(
+        planning_hold(&Turn::Busy(lease.clone()), 100).as_deref(),
+        Some("planning is held by a1 (10 min left)")
+    );
+    assert_eq!(
+        planning_hold(&Turn::Idle(lease.clone()), 100).as_deref(),
+        Some("planning has nothing new since its last round")
+    );
+    assert_eq!(planning_hold(&Turn::Plan(lease), 100), None);
+}
+
+#[test]
+fn only_the_first_tasks_are_named_and_the_planning_turn_comes_last() {
+    let tasks = list(&[
+        "t-1 is later",
+        "t-2 is later",
+        "t-3 is later",
+        "t-4 is later",
+        "t-5 is later",
+    ]);
+    assert_eq!(MOST_HELD, 3);
+    assert_eq!(
+        holding(tasks, Some("planning is held by a1 (10 min left)".to_owned())),
+        list(&[
+            "t-1 is later",
+            "t-2 is later",
+            "t-3 is later",
+            "and 2 more",
+            "planning is held by a1 (10 min left)"
+        ])
+    );
+    assert_eq!(holding(list(&["t-1 is later"]), None), list(&["t-1 is later"]));
 }

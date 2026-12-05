@@ -31,7 +31,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
             "a checkpoint needs at least one of --done, --remaining, --decisions or --uncertain",
         ));
     };
-    ledger.renew_task(&task.id, &call.actor, call.now.saturating_add(call.setting.lease))?;
+    ledger.renew_task(&task.id, &call.actor, call.setting.lease_until(call.now))?;
     let renewed = known(ledger, &task.id)?;
     Ok(saved(&renewed, count, call.now))
 }

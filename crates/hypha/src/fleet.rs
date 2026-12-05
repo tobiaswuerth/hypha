@@ -8,7 +8,7 @@ use process_wrap::std::ChildWrapper;
 
 use crate::launch::{started, this};
 use crate::proving::{Proving, ended, of, proving};
-use crate::{announce, now};
+use crate::{announce, entropy, now};
 
 #[derive(Debug, Default)]
 struct Fleet {
@@ -46,7 +46,7 @@ pub fn pulse(hosting: &Hosting, registry: PathBuf) -> Pulse {
     };
     let mut fleet = Fleet::default();
     let beat = move || {
-        for said in round(&mut rounds, now(), &mut fleet) {
+        for said in round(&mut rounds, now(), entropy(), &mut fleet) {
             announce(&format!("hypha serve: {said}\n"));
         }
     };

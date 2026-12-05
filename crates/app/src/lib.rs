@@ -3,8 +3,10 @@ mod checks;
 mod decide;
 mod given;
 mod graph;
+mod holds;
 mod jobs;
 mod links;
+mod lost;
 mod obstacles;
 mod perform;
 mod plan;
@@ -31,19 +33,22 @@ mod work;
 use std::path::PathBuf;
 
 use hypha_domain::health::Observation;
+use hypha_domain::leases::lease_until;
 use hypha_store::{Site, sqlite};
 
 pub use arrangements::{Arranged, arrange, arrange_default, arranged, unarrange};
 pub use given::{Arguments, Given};
 pub use hypha_domain::answers::Failure;
 pub use hypha_domain::drive::Drive;
+pub use hypha_domain::leases::run_end;
 pub use hypha_domain::profiles::Role;
 pub use hypha_domain::templates::Template;
 pub use hypha_domain::values::HUMAN;
 pub use hypha_store::{Trace, Traced, delist, enlist, known};
 pub use jobs::{Order, work};
+pub use lost::reclaimed;
 pub use perform::{admitted, outside, perform};
-pub use processes::{Spawned, descendants, processes};
+pub use processes::{CENSUS_SECONDS, Census, Spawned, descendants, processes};
 pub use proofs::{Check, Checked};
 pub use renew::{depart, integrity, renew};
 pub use roles::{Edit, keep, reset, roles};
@@ -84,6 +89,14 @@ pub struct Setting {
     pub agent: Option<String>,
     pub role: Option<String>,
     pub lease: i64,
+    pub run_end: Option<i64>,
+}
+
+impl Setting {
+    #[must_use]
+    pub const fn lease_until(&self, now: i64) -> i64 {
+        lease_until(now, self.lease, self.run_end)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

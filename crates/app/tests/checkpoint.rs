@@ -124,6 +124,7 @@ fn another_process_under_the_same_name_needs_the_fence() -> Result<(), Box<dyn E
     let mcp = Setting {
         role: None,
         lease: MCP_LEASE_SECONDS,
+        run_end: None,
         ..setting.clone()
     };
     let served = named(&mcp, "a", NOW).in_session(9, "unused");

@@ -221,7 +221,12 @@ function toggle(view, pane, key, label) {
   made.addEventListener('click', () => {
     pane[key] = !pane[key];
     set();
-    refill(view, pane);
+    if (key === 'thinking') {
+      element(view.document, `events-${pane.run}`).classList.toggle('quiet', !pane.thinking);
+    }
+    if (key !== 'thinking' || pane.all) {
+      refill(view, pane);
+    }
     if (key === 'all') {
       view.acts.paint();
     }
@@ -303,7 +308,7 @@ function drawHead(view, now, order, pane) {
     },
     '×',
   );
-  const full = pane.all ? [toggle(view, pane, 'raw', 'as written'), toggle(view, pane, 'thinking', 'thinking')] : [];
+  const full = pane.all ? [toggle(view, pane, 'raw', 'as written')] : [];
   head.replaceChildren(
     ...(one.state === '' ? [] : [icon(document, one.state)]),
     el(document, 'strong', {}, one.name),
@@ -317,6 +322,7 @@ function drawHead(view, now, order, pane) {
     ),
     clockOf(view, now, pane.run),
     toggle(view, pane, 'all', 'All'),
+    toggle(view, pane, 'thinking', 'thinking'),
     ...full,
     close,
   );

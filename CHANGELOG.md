@@ -4,6 +4,24 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.8.1 - 2026-12-05
+
+- A driven project no longer stands still with work left and nothing running. Two causes are gone: a run whose `hypha work`
+  died (the server ended it, a crash, the machine slept) kept its task and the planning turn until their leases lapsed,
+  so it is now reclaimed a minute and a half after its last beat and its job ends `lost` (not a try, not a silent run, not
+  a review); and the summary step reused the same 8 ids, then failed on every beat before any run started, so ids now
+  come from the entropy of each beat and a failing step is said in the view without holding up the others. A scheduler
+  that waits says what holds each open goal, and stale and long claims show under Needs you again.
+
+- The view costs `hypha serve` less with agents running: the processes of the machine are listed once every 2 s for
+  all open traces together, and a look at a project that did not change since the last one answers in a few bytes
+  instead of the whole project.
+
+- A claim made for a run, and each renewal of it by the run's agent, lasts until the run's end and a minute of grace, not an hour or a quarter of one; claims by hand keep their lease.
+- A trace pane shows what the agent thinks and says as rows of its summary (a burst of thoughts as its newest one), the
+  card says what it thinks while that is the newest word, and `thinking` is on in every new pane, in both modes, until you
+  switch it off for that pane.
+
 ## 0.8.0 - 2026-12-05
 
 - The view shows who works where: each live run has one colour and a card in the Agents panel (oldest run first) with its
@@ -30,7 +48,6 @@ What changed for users, newest first.
   broken falls back to the default with a message. The side panel's Setup tab is now the two panels Scheduler and Roles,
   the Node and the Traces are panels that are always there (Traces starts folded and opens with the first trace), and the
   height of the dock, the folds and the side panel are no longer kept in the browser.
-
 ## 0.6.0 - 2026-12-05
 
 - Every task has one named state, computed once and shown in the view: ready, running (held by an agent or a live

@@ -6,7 +6,7 @@ from or held to.
 ## Inputs & outputs
 
 - In: a `Call`: the `Setting` the binary read once (folder, agent name, the role of the run the agent is in, the
-  interface's claim `lease`), the actor,
+  interface's claim `lease`, the second its run ends at `run_end`), the actor,
   whether it is named, its session, `now`, an `entropy` value and the `Arguments`.
 - Out: the answer as text, or a `Failure` whose message names the fix; the store's writes.
 
@@ -22,6 +22,9 @@ from or held to.
   the parameter takes one), opens or creates the store, and runs the verb in one write transaction. Inside a run with a
   role (`Setting.role`), `admitted` first refuses every verb that is not an agent verb or not among the role's
   actions (code `refused`, naming what the run may call); `outside` refuses `serve` and `work` there.
+- `Setting::lease_until(now)` is when a claim or renewal made by the call lapses (domain `leases`): `lease` seconds on, or
+  for a call in a run the end of the run and its grace. `work` gives its first call, the beats and the `Process` the end
+  of the role's minutes (`start` takes it as `ends`), and `tools_file` carries it to the run's MCP server.
 - The tail: after an `Appended` verb, in the verb's write transaction, it renews the actor's claims of this session,
   records the call, computes the delta, moves the actor's cursor to the newest change it read and acknowledges the
   hints it showed. The delta follows the answer under `SINCE YOUR LAST CALL`. An `Inline` verb (`orient`, `status`)
@@ -55,7 +58,11 @@ from or held to.
   command fits every role, and ``filling`` takes the role's model, else the project's.
 - ``begin`` records a run under a name an agent may act under, or refuses one that runs; ``beat`` renews the run's
   claims by the setting's lease, extends a planning lease the run holds and answers whether ``stop`` asked for the end;
-  ``finish`` removes the record. The binary's ``Process`` starts the command (with the role and a ``Trace`` that
+  ``finish`` removes the record. ``reclaimed`` is for the scheduler: a run whose record lapsed by more than domain
+  ``LOST_AFTER_SECONDS`` (60) past its beat is lost (its ``hypha work`` died, the server ended it or the machine slept):
+  each claim the name holds is released through ``conclude --release`` with a checkpoint, a planning lease it holds is
+  dropped, its unended job ends yielding ``lost`` and its record is removed; the beat of a run that comes back finds no
+  record and ends its command, and its settling finds the job ended and settles nothing a second time. The binary's ``Process`` starts the command (with the role and a ``Trace`` that
   keeps what it writes), says its process id, is polled, and ends it, and everything it started, when a beat says so
   or when the minutes of its role are up (``watch`` with a ``Watch``: domain ``deadline`` from the job's start).
   ``attach`` records that id in the run, once the command has started. The verb ``stop`` sets the flag of a live run.
@@ -83,7 +90,7 @@ from or held to.
   result, and unless another agent holds the task by then, a driven project adds the goal that clears the way for the
   task (domain ``obstacles::clearing``) through ``obstacles::obstruct``, as ``conclude --blocked`` does, until
   ``obstacles::spent`` says the task has had ``MOST_OBSTACLES`` such goals or lies that deep in them; then, and in a
-  project nobody drives, it adds a question to the human that blocks the task. A run
+  project nobody drives, it adds a question to the human that blocks the task. Settling a job that was reclaimed meanwhile does nothing (``taken_back``). A run
   whose agent never called Hypha (no call of the name since the job started) yields ``silent``: its task is handed
   back but not counted as tried, and a silent planning round drops its lease so the next run plans again. ``tick``
   counts the silent runs in a row since the start, and domain ``schedule`` stops at ``MOST_SILENT``.
@@ -91,13 +98,15 @@ from or held to.
   every project of the registry (``known``, ``enlist``, ``delist``), and says each notice once in ``Rounds.last``. ``Rounds.counted`` keeps, for each project, the count of the items to
   tidy with the newest change seq it was made at (``Counted``), which ``cycle`` passes to ``tick``: the duplicate scan
   runs again only when that seq moved, and the count is derived state that the server can rebuild. A
-  project whose store is missing is taken off the list; any other failure is only said. ``cycle`` reads the
-  project's ``Drive`` (off means nothing), runs the checks that are due (``proven``), adds as ``hypha`` the task that
-  summarises each area behind its summary (``tended``, domain ``summaries::lagging``; it writes only when one is
-  behind), takes the ``tick`` and for a
+  project whose store is missing is taken off the list; any other failure is only said. ``cycle`` takes the time and an
+  entropy value of the binary, reads the project's ``Drive`` (off means nothing), runs the checks that are due
+  (``proven``), reclaims the lost runs (``reclaimed``), adds as ``hypha`` the task that summarises each area behind its
+  summary (``tended``, domain ``summaries::lagging``; it writes only when one is behind, and mints its ids from the
+  entropy), each of the three failing alone: the notice says which failed and why (domain ``failed``) and the ``tick`` is
+  taken all the same; then it takes the ``tick`` and for a
   ``Start`` has the ``Starter`` run
   ``hypha work a<N>`` in the project's folder, saying who started and who did not; what it said is kept in the
-  settings (``said``, ``said_at``). ``tick`` reads the live runs, the ready tasks (``candidates`` leaves out a
+  settings (``said``, ``said_at``). When nothing is due and nothing runs it says what holds the open goals (``holds``: each task of an open goal that is held, waits, is later or moot, and the planning turn), so that a scheduler that waits always says for what. ``tick`` reads the live runs, the ready tasks (``candidates`` leaves out a
   moot one, domain ``tidy::moot``: open, and part only of goals that are met or dropped, and a parked one, domain
   ``tidy::parked``: part of a later goal; a later task is no candidate either), whether a review is pending, whether a question awaits a decision (``decidable``, which counts as busy so that nothing tidies or plans beside it), whether
   planning is due (``plannable``: a goal without an open task, or, with nothing ready, no review pending and no run
@@ -187,7 +196,8 @@ from or held to.
   their blockers, the human's concerns of the audit, the planning lease, the live runs (each a `Running`: the run and the `minutes` of its job's role, 0 when the run has no job), the newest `MOST_JOBS` (100) jobs, for each open question to the human or to all its decide runs and the most it gets (`deciding`: domain `Deciding`), the `Drive` and the runs spent since its start;
   `trace` reads what a job's command wrote from an offset. `processes` lists, for a job that has not ended and whose
   run lives, the process of its command and what that process started, through a function the binary passes in that
-  lists the processes of a process id as `Spawned` values (pid, parent, name, seconds it has run); `descendants` picks
+  lists every process as `Spawned` values (pid, parent, name, seconds it has run), which a `Census` keeps for
+  `CENSUS_SECONDS` (2) so that calls within them list once; `descendants` picks
   those from a list of every process, the root first and the children by pid. `detail` answers for a node what `show`
   answers with `provenance`, also without writing. Neither registers a caller nor moves a cursor.
 

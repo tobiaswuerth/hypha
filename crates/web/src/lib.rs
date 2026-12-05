@@ -6,7 +6,7 @@ mod routes;
 mod serve;
 
 pub use http::{Asked, GUARDS, HEAD_END, JSON, MOST_BYTES, Reply, parse};
-pub use json::{arguments, pictured, role, template, traced};
+pub use json::{arguments, pictured, role, stamped, template, traced};
 pub use layouts::{Chosen, MOST_AREAS, MOST_BESIDE, MOST_DEPTH, MOST_NAME_CHARS, VERSION, checked, chosen};
 pub use page::{
     ACTS, API, APP, ARRANGE, BOARD, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, FRAME, GRAPH, ICON, INDEX, MAIN, MAP, MODEL,

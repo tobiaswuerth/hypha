@@ -6,7 +6,7 @@ use crate::Setting;
 
 pub fn renew(setting: &Setting, actor: &str, session: u64, now: i64) -> Result<usize, Failure> {
     let site = find(&setting.directory)?;
-    let until = now.saturating_add(setting.lease);
+    let until = setting.lease_until(now);
     write(&site, |ledger| ledger.renew(actor, session, until))
 }
 

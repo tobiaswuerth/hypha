@@ -9,6 +9,7 @@ pub mod ids;
 pub mod jobs;
 pub mod json;
 pub mod kinds;
+pub mod leases;
 pub mod obstacles;
 pub mod planning;
 pub mod profiles;

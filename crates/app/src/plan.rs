@@ -118,7 +118,7 @@ pub fn idle(ledger: &Ledger<'_>, call: &Call) -> Result<Option<Lease>, Failure> 
     })
 }
 
-fn round(ledger: &Ledger<'_>, call: &Call) -> Result<Turn, Failure> {
+pub fn round(ledger: &Ledger<'_>, call: &Call) -> Result<Turn, Failure> {
     let lease = ledger.lease(PLAN)?;
     let news = match &lease {
         Some(held) => fresh(&ledger.changes(held.seq)?) || failed_since(&ledger.proofs()?, held.until),

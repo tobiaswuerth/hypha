@@ -50,10 +50,12 @@ fn every_yield_has_a_name_of_its_own() {
             "tidied",
             "untidied",
             "decided",
-            "left"
+            "left",
+            "lost"
         ]
     );
     assert!(!FRUITLESS.contains(&Yield::Silent));
+    assert!(!FRUITLESS.contains(&Yield::Lost), "a lost run is no try of its task");
 }
 
 #[test]
@@ -107,6 +109,7 @@ fn a_task_asks_the_human_after_every_second_run_that_left_it_open_handed_back_or
         job("t-0001", Yield::Returned),
         job("t-0001", Yield::Nothing),
         job("t-0002", Yield::Concluded),
+        job("t-0001", Yield::Lost),
         job("t-0003", Yield::Dropped),
     ];
     assert_eq!(FRUITLESS, [Yield::Nothing, Yield::Returned]);
@@ -246,17 +249,26 @@ fn a_finding_awaits_review_until_two_review_runs_that_were_given_it_have_ended_a
         !awaits_review(&finding, &[review(12, 0)], &live),
         "one reviewer at a time"
     );
-    assert!(awaits_review(&finding, &[review(12, 0)], &[]), "a lapsed run ended");
-    assert!(!awaits_review(&finding, &[review(12, 0), review(10, 160)], &[]));
+    assert!(awaits_review(&finding, &[review(12, 0)], &[]));
+    assert!(
+        awaits_review(&finding, &[review(12, 0), review(10, 160)], &[]),
+        "a run that never ended is no review"
+    );
+    let lost = Job {
+        result: Yield::Lost.name().to_owned(),
+        ..review(12, 170)
+    };
+    assert!(
+        awaits_review(&finding, &[review(10, 160), lost.clone(), lost.clone()], &[]),
+        "a lost review leaves the finding in the queue"
+    );
+    assert_eq!(reviews(&finding, &[lost]), 0);
     let worked = Job {
         started_seq: 12,
         ..job("t-0001", Yield::Concluded)
     };
     assert!(awaits_review(&finding, &[worked.clone(), worked], &live));
-    assert_eq!(
-        reviews(&finding, &[review(9, 160), review(10, 160), review(12, 0)], &live),
-        1
-    );
+    assert_eq!(reviews(&finding, &[review(9, 160), review(10, 160), review(12, 0)]), 1);
 }
 
 #[test]

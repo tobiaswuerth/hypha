@@ -10,9 +10,9 @@ use hypha_domain::profiles::{DECIDE, Occasion, Profile, TIDY, WORK, brief, brief
 use hypha_domain::ranking::live;
 use hypha_domain::relations::{Item, Relation};
 use hypha_domain::render::jobs::{
-    REMAINING, assigned, decided, idle, planned, reviewed, settled, silent, stuck, stuck_title, tidied, traced,
-    unfinished, waits,
+    assigned, decided, idle, planned, reviewed, settled, silent, stuck, stuck_title, taken_back, tidied, traced, waits,
 };
+use hypha_domain::render::runs::deadline;
 use hypha_domain::render::tidy::matter as tidy_matter;
 use hypha_domain::statuses::Status;
 use hypha_domain::tidy::tidies;
@@ -20,10 +20,10 @@ use hypha_domain::values::{Job, Node, Operation};
 use hypha_domain::work::complete;
 use hypha_store::{Ledger, Site, Trace, drop_brief, find, keep_brief, keep_tools, open_trace, read, write};
 
-use crate::checks::checked as typed;
 use crate::decide::{matter as settling, pending as undecided};
 use crate::graph::{create, known, of_kind};
 use crate::links::connect;
+use crate::lost::release;
 use crate::obstacles::{obstruct, spent};
 use crate::plan::progress;
 use crate::review::{matter, pending};
@@ -31,7 +31,6 @@ use crate::roles::{fillable, filling, role_of};
 use crate::runs::{Process, Watch, attach, begin, finish, unwatched, watch};
 use crate::table::Context;
 use crate::tidy::wanted as tidy_wanted;
-use crate::verbs::conclude::CONCLUDE;
 use crate::verbs::next::NEXT;
 use crate::{Arguments, Call, HUMAN, Setting};
 
@@ -96,12 +95,12 @@ struct Shift<'a> {
 impl Shift<'_> {
     fn run<P: Process>(&self, process: &P, started: &str) -> Result<String, Failure> {
         let (site, name) = (self.site, self.order.name.as_str());
-        let call = Call::new(
-            self.worker.clone(),
-            process.now(),
-            self.order.entropy,
-            Arguments::default(),
-        );
+        let begun_at = process.now();
+        let claiming = Setting {
+            run_end: Some(deadline(begun_at, role_of(site, WORK.name)?.minutes)),
+            ..self.worker.clone()
+        };
+        let call = Call::new(claiming, begun_at, self.order.entropy, Arguments::default());
         let task = self.order.task.as_deref();
         let (matter, assignment) = write(site, |ledger| assign(ledger, site, &call, task))?;
         let Some(assignment) = assignment else {
@@ -113,12 +112,17 @@ impl Shift<'_> {
                 "{started}{taken}{}",
                 traced(&trace.path.display().to_string())
             ));
+            let ends = deadline(assignment.job.started_at, minutes);
             let mut child = process
-                .start(name, assignment.profile.name, &argv, trace)
+                .start(name, assignment.profile.name, ends, &argv, trace)
                 .map_err(unwatched)?;
             attach(self.worker, name, process.id(&child))?;
+            let running = Setting {
+                run_end: Some(ends),
+                ..self.worker.clone()
+            };
             let watched = Watch {
-                setting: self.worker,
+                setting: &running,
                 name,
                 started_at: assignment.job.started_at,
                 minutes,
@@ -146,7 +150,8 @@ impl Shift<'_> {
         let role = role_of(site, assignment.profile.name)?;
         let text = brief(&role, name, matter);
         let file = keep_brief(site, name, &text)?.display().to_string();
-        let tools = tools_file(&self.order.hypha, name, role.profile.name);
+        let ends = deadline(assignment.job.started_at, role.minutes);
+        let tools = tools_file(&self.order.hypha, name, role.profile.name, ends);
         let tools = keep_tools(site, name, &tools)?.display().to_string();
         let argv = filled(self.command, &filling(&role, self.driving, &text, &file, &tools))?;
         Ok((argv, open_trace(site, assignment.job.n)?, role.minutes))
@@ -252,6 +257,11 @@ fn begun(
 }
 
 fn settle(site: &Site, call: &Call, assignment: &Assignment, how: &str, silent: bool) -> Result<String, Failure> {
+    let name = call.actor.as_str();
+    let reclaimed = read(site, |ledger| ledger.numbered_job(assignment.job.n))?.is_none_or(|job| job.ended_at > 0);
+    if reclaimed {
+        return Ok(taken_back(name));
+    }
     let profile = assignment.profile.name;
     let (yielded, said) = match (&assignment.node, silent) {
         (Some(task), _) if profile == WORK.name => handed(site, call, &task.id, how, silent)?,
@@ -275,21 +285,7 @@ fn handed(site: &Site, call: &Call, id: &str, how: &str, silent: bool) -> Result
     let now = read(site, |ledger| known(ledger, id))?;
     let held = now.claim.as_ref().is_some_and(|claim| claim.owner == name);
     if held {
-        let arguments = Arguments::default()
-            .with("task", id)
-            .with("release", true)
-            .with("remaining", REMAINING)
-            .with("uncertain", unfinished(how));
-        let release = Call {
-            arguments: typed(&CONCLUDE, &arguments)?,
-            ..call.clone()
-        };
-        let context = Context {
-            call: &release,
-            site,
-            delta: None,
-        };
-        write(site, |ledger| (CONCLUDE.run)(ledger, &context))?;
+        release(site, call, id, how)?;
     }
     let yielded = if silent { Yield::Silent } else { of_task(&now, held) };
     Ok((yielded, settled(name, id, yielded)))

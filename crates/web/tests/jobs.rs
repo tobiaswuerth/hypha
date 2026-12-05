@@ -3,10 +3,11 @@ mod common;
 use std::cell::RefCell;
 use std::error::Error;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
-use common::{NOW, act, answer, door, post, project, text};
-use hypha_app::{ADD, Arguments, CLI_LEASE_SECONDS, DRIVE, Order, Process, Setting, Trace, begin, work};
-use hypha_web::{LOOK, TRACE, respond};
+use common::{NOW, act, answer, door, listing, post, project, text};
+use hypha_app::{ADD, Arguments, CLI_LEASE_SECONDS, DRIVE, Order, Process, Setting, Spawned, Trace, begin, work};
+use hypha_web::{Door, LOOK, TRACE, respond};
 use serde_json::{Value, json};
 
 struct Done;
@@ -14,7 +15,7 @@ struct Done;
 impl Process for Done {
     type Child = ();
 
-    fn start(&self, _name: &str, _role: &str, _command: &[String], _trace: Trace) -> Result<(), String> {
+    fn start(&self, _name: &str, _role: &str, _ends: i64, _command: &[String], _trace: Trace) -> Result<(), String> {
         Ok(())
     }
 
@@ -39,15 +40,23 @@ impl Process for Done {
     fn say(&self, _text: &str) {}
 }
 
+static LISTED: AtomicUsize = AtomicUsize::new(0);
+
+fn counted() -> Vec<Spawned> {
+    LISTED.fetch_add(1, Ordering::SeqCst);
+    listing()
+}
+
 struct Probe<'folder> {
     folder: &'folder Path,
+    door: Door,
     seen: RefCell<Vec<Value>>,
 }
 
 impl Process for Probe<'_> {
     type Child = ();
 
-    fn start(&self, _name: &str, _role: &str, _command: &[String], _trace: Trace) -> Result<(), String> {
+    fn start(&self, _name: &str, _role: &str, _ends: i64, _command: &[String], _trace: Trace) -> Result<(), String> {
         Ok(())
     }
 
@@ -57,7 +66,10 @@ impl Process for Probe<'_> {
 
     fn poll(&self, _child: &mut ()) -> Result<Option<Option<i32>>, String> {
         let asked = post(TRACE, &json!({ "folder": self.folder, "run": 1 }));
-        let seen = answer(&respond(&asked, &door(self.folder))).map_err(|error| error.to_string())?;
+        let mut seen = Value::Null;
+        for _ in 0..5 {
+            seen = answer(&respond(&asked, &self.door)).map_err(|error| error.to_string())?;
+        }
         let first = self.seen.borrow().is_empty();
         self.seen.borrow_mut().push(seen);
         Ok((!first).then_some(Some(0)))
@@ -93,6 +105,7 @@ fn driven(name: &str) -> Result<(PathBuf, String, Setting, Order), Box<dyn Error
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
+        run_end: None,
     };
     let order = Order {
         name: "a".to_owned(),
@@ -135,7 +148,7 @@ struct Looking {
 impl Process for Looking {
     type Child = ();
 
-    fn start(&self, _name: &str, _role: &str, _command: &[String], _trace: Trace) -> Result<(), String> {
+    fn start(&self, _name: &str, _role: &str, _ends: i64, _command: &[String], _trace: Trace) -> Result<(), String> {
         Ok(())
     }
 
@@ -184,6 +197,7 @@ fn a_look_while_an_agent_works_gives_its_run_the_minutes_of_its_role() -> Result
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
+        run_end: None,
     };
     let order = Order {
         name: "a".to_owned(),
@@ -213,6 +227,10 @@ fn a_trace_lists_the_processes_of_a_live_run_and_none_once_it_ended() -> Result<
     let (folder, _, setting, order) = driven("traced-live")?;
     let probe = Probe {
         folder: &folder,
+        door: Door {
+            listing: counted,
+            ..door(&folder)
+        },
         seen: RefCell::new(Vec::new()),
     };
     work(&setting, &order, &probe)?;
@@ -222,6 +240,7 @@ fn a_trace_lists_the_processes_of_a_live_run_and_none_once_it_ended() -> Result<
     ]);
     let seen = probe.seen.borrow();
     assert_eq!(seen.len(), 2);
+    assert_eq!(LISTED.load(Ordering::SeqCst), 1);
     for during in seen.iter() {
         assert_eq!(during.get("processes"), Some(&live));
     }

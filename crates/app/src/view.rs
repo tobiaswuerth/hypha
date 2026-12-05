@@ -83,7 +83,7 @@ pub fn snapshot(directory: &Path, now: i64) -> Result<Snapshot, Failure> {
             planner: ledger.lease(PLAN)?,
             runs: running(&site, ledger, now)?,
             jobs: ledger.jobs_recent(MOST_JOBS)?,
-            deciding: awaiting(ledger, now)?,
+            deciding: awaiting(ledger)?,
             spent: ledger.jobs_since(driving.since)?,
             drive: driving,
         })
@@ -97,6 +97,7 @@ pub fn detail(directory: &Path, id: &str, now: i64) -> Result<String, Failure> {
         agent: None,
         role: None,
         lease: CLI_LEASE_SECONDS,
+        run_end: None,
     };
     let asked = Arguments::default().with("id", id).with("provenance", true);
     let call = Call::new(setting, now, 0, asked);

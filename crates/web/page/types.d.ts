@@ -120,6 +120,7 @@ export interface Snapshot {
   store: string;
   now: number;
   seq: number;
+  stamp: string;
   nodes: GraphNode[];
   links: Link[];
   agents: Agent[];
@@ -234,7 +235,7 @@ export interface Drag {
 }
 
 export interface Mark {
-  kind: 'brief' | 'hypha' | 'command' | 'edit' | 'read' | 'search' | 'error';
+  kind: 'brief' | 'hypha' | 'command' | 'edit' | 'read' | 'search' | 'error' | 'thinking' | 'said';
   what: string;
   label: string;
   status: '' | 'passed' | 'failed';
