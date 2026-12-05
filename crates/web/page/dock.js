@@ -67,8 +67,8 @@ function news(view, pane) {
  * @param {Pane} pane
  */
 function jump(view, pane) {
-  const list = element(view.document, `events-${pane.run}`);
-  list.scrollTop = list.scrollHeight;
+  pane.follows = true;
+  pin(view, pane);
   pane.unseen = 0;
   news(view, pane);
 }
@@ -77,9 +77,20 @@ function jump(view, pane) {
  * @param {View} view
  * @param {Pane} pane
  */
-function seen(view, pane) {
+function pin(view, pane) {
   const list = element(view.document, `events-${pane.run}`);
-  if (near(list)) {
+  if (pane.follows) {
+    list.scrollTop = list.scrollHeight;
+  }
+}
+
+/**
+ * @param {View} view
+ * @param {Pane} pane
+ */
+function seen(view, pane) {
+  pane.follows = near(element(view.document, `events-${pane.run}`));
+  if (pane.follows) {
     pane.unseen = 0;
     news(view, pane);
   }
@@ -92,17 +103,15 @@ function seen(view, pane) {
  */
 function fill(view, pane, lines) {
   const list = element(view.document, `events-${pane.run}`);
-  const following = near(list);
   const added = rows(view, pane, lines);
   list.append(...added);
   for (const old of [...list.children].slice(0, Math.max(0, list.childElementCount - MOST_ROWS))) {
     old.remove();
   }
-  if (following) {
-    list.scrollTop = list.scrollHeight;
-  } else {
+  if (!pane.follows) {
     pane.unseen += added.length;
   }
+  pin(view, pane);
   news(view, pane);
 }
 
@@ -112,9 +121,9 @@ function fill(view, pane, lines) {
  */
 function refill(view, pane) {
   const list = element(view.document, `events-${pane.run}`);
-  const [following, top] = [near(list), list.scrollTop];
+  const top = list.scrollTop;
   list.replaceChildren(...rows(view, pane, pane.lines).slice(-MOST_ROWS));
-  list.scrollTop = following ? list.scrollHeight : top;
+  list.scrollTop = pane.follows ? list.scrollHeight : top;
   pane.unseen = 0;
   news(view, pane);
 }
@@ -172,6 +181,7 @@ export function drawStrip(view, pane) {
   const shown = chips(view, pane);
   strip.hidden = shown.length === 0;
   strip.replaceChildren(...shown);
+  pin(view, pane);
 }
 
 /**

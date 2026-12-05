@@ -55,10 +55,21 @@ test('a pane follows the end of what a run writes while the reader is at the end
   assert.ok(!shown(page.window, '#news-3'));
 });
 
+test('a pane that follows its end keeps following when its strip takes room from it', async () => {
+  const page = await running();
+  await open(page.window);
+  measured(page.window, '#events-3', { scrollHeight: 1000, clientHeight: 200, scrollTop: 800 });
+  const list = measured(page.window, '#events-3', { clientHeight: 150 });
+  await page.timers[0]?.();
+  assert.equal(list.scrollTop, 1000);
+  assert.ok(!shown(page.window, '#news-3'));
+});
+
 test('a pane the reader scrolled up keeps its place, counts what came and jumps down on request', async () => {
   const page = await running();
   await open(page.window);
   const list = measured(page.window, '#events-3', { scrollHeight: 1000, clientHeight: 200, scrollTop: 100 });
+  await scrolling(page.window);
   await page.timers[0]?.();
   assert.equal(list.scrollTop, 100);
   assert.ok(shown(page.window, '#news-3'));
@@ -77,6 +88,7 @@ test('a reader who scrolls back to the end follows again and loses the count', a
   const page = await running();
   await open(page.window);
   const list = measured(page.window, '#events-3', { scrollHeight: 1000, clientHeight: 200, scrollTop: 100 });
+  await scrolling(page.window);
   await page.timers[0]?.();
   assert.ok(shown(page.window, '#news-3'));
   list.scrollTop = 790;
@@ -90,9 +102,11 @@ test('redrawing the lines of a pane keeps the place of a reader who scrolled up'
   const page = await running();
   await open(page.window);
   const list = measured(page.window, '#events-3', { scrollHeight: 1000, clientHeight: 200, scrollTop: 100 });
+  await scrolling(page.window);
   await tap(page.window, '#head-3', 'thinking');
   assert.equal(list.scrollTop, 100);
   list.scrollTop = 790;
+  await scrolling(page.window);
   await tap(page.window, '#head-3', 'thinking');
   assert.equal(list.scrollTop, 1000);
 });

@@ -213,6 +213,7 @@ export interface Pane {
   pending: string;
   lines: string[];
   unseen: number;
+  follows: boolean;
   busy: boolean;
   over: boolean;
   done: boolean;

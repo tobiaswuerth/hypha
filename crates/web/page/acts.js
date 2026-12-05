@@ -278,6 +278,7 @@ async function trace(view, run) {
     pending: '',
     lines: [],
     unseen: 0,
+    follows: true,
     busy: false,
     over: false,
     done: false,
