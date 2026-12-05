@@ -69,17 +69,6 @@ ol.rows {
 .agent .claim {
   margin: 2px 0 0 10px;
 }
-.agent .run {
-  margin: 2px 0 0 10px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-}
-.agent .run button:not(.id) {
-  padding: 0 6px;
-  font-size: 12px;
-}
 .clock {
   display: inline-flex;
   align-items: center;
@@ -167,8 +156,8 @@ svg.map {
   marker-mid: url("#arrow");
 }
 
-.wire.blocked {
-  stroke: var(--blocked);
+.wire.waiting {
+  stroke: var(--waiting);
 }
 
 .wire.derived {
@@ -228,16 +217,46 @@ marker path {
   color: var(--working);
 }
 
-.spot.blocked {
-  color: var(--blocked);
+.spot.waiting {
+  color: var(--waiting);
+}
+
+.spot.stuck {
+  color: var(--trouble);
+}
+
+.spot.review {
+  color: var(--review);
+}
+
+.spot.done {
+  color: var(--done);
 }
 
 .spot.later {
   color: var(--muted);
 }
 
-.spot.later rect {
+.spot.later rect,
+.spot.later circle {
   stroke-dasharray: 5 3;
+}
+
+.spot.dropped,
+.spot.retracted {
+  opacity: 0.55;
+}
+
+.spot.dropped {
+  color: var(--settled);
+}
+
+.spot.retracted {
+  color: var(--trouble);
+}
+
+.spot.dropped text {
+  text-decoration: line-through;
 }
 
 .spot.target circle {
@@ -269,6 +288,217 @@ marker path {
 
 .legend .key::before {
   content: "■ ";
+}
+
+.legend .key.ready::before {
+  content: "○ ";
+}
+
+.legend .key.working::before {
+  content: "● ";
+}
+
+.legend .key.waiting::before {
+  content: "◔ ";
+}
+
+.legend .key.stuck::before {
+  content: "! ";
+}
+
+.legend .key.review::before {
+  content: "◐ ";
+}
+
+.legend .key.done::before {
+  content: "✓ ";
+}
+
+.legend .key.later::before {
+  content: "◌ ";
+}
+
+/* Agents: one colour for each live run, its card, its state icon and its mark on the map */
+:root {
+  --agent-0: #0e7490;
+  --agent-1: #be185d;
+  --agent-2: #65740d;
+  --agent-3: #8b5a2b;
+  --agent-4: #0f766e;
+  --agent-5: #4338ca;
+  --agent-6: #b4452c;
+  --agent-7: #86198f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --agent-0: #22d3ee;
+    --agent-1: #f472b6;
+    --agent-2: #c6dd5a;
+    --agent-3: #d6a672;
+    --agent-4: #5eead4;
+    --agent-5: #818cf8;
+    --agent-6: #f08a76;
+    --agent-7: #e879f9;
+  }
+}
+
+.hue-0 {
+  --hue: var(--agent-0);
+}
+.hue-1 {
+  --hue: var(--agent-1);
+}
+.hue-2 {
+  --hue: var(--agent-2);
+}
+.hue-3 {
+  --hue: var(--agent-3);
+}
+.hue-4 {
+  --hue: var(--agent-4);
+}
+.hue-5 {
+  --hue: var(--agent-5);
+}
+.hue-6 {
+  --hue: var(--agent-6);
+}
+.hue-7 {
+  --hue: var(--agent-7);
+}
+
+.agent.card {
+  margin: 4px 0;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--hue);
+  border-radius: 6px;
+  background: var(--panel);
+  transition: opacity 0.6s;
+}
+@supports (content-visibility: auto) {
+  .agent.card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 92px;
+  }
+}
+
+.agent.card.over {
+  opacity: 0.55;
+}
+.card .top {
+  display: flex;
+  align-items: center;
+  gap: 4px 6px;
+}
+.card .top .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card .top button {
+  padding: 0 6px;
+  font-size: 12px;
+}
+.card .top button:not(.id) {
+  flex: none;
+}
+.card .top .muted.small {
+  flex: 1;
+}
+.card .claim {
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card .meter {
+  margin: 2px 0;
+}
+.card progress {
+  width: 96px;
+  height: 4px;
+}
+.card .doing {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.icon.working {
+  color: var(--working);
+}
+.icon.waiting {
+  color: var(--muted);
+}
+.icon.blocked {
+  color: var(--waiting);
+}
+.icon.done {
+  color: var(--done);
+}
+.icon.failed {
+  color: var(--trouble);
+}
+.icon .dot,
+.icon .ring,
+.icon .body {
+  fill: currentcolor;
+  stroke: none;
+}
+.icon .ring {
+  opacity: 0.4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ping 1.6s ease-out infinite;
+}
+.icon .dot {
+  animation: beat 1.6s ease-in-out infinite;
+}
+
+@keyframes ping {
+  from {
+    opacity: 0.5;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+@keyframes beat {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon .ring,
+  .icon .dot {
+    animation: none;
+  }
+  .agent.card {
+    transition: none;
+  }
+}
+
+.spot .ring {
+  fill: none;
+  stroke: var(--hue);
+  stroke-width: 3;
 }
 
 #roles-body li,

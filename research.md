@@ -748,9 +748,9 @@ or as written.
 Sets out the mantra for interfaces to large collections: overview first, zoom and filter, then details on demand.
 [doi:10.1109/VL.1996.545307](https://doi.org/10.1109/VL.1996.545307)
 
-**Hypha:** the page is an overview that never scrolls as a whole, with the map, what needs you and one line for each
-agent; a trace opens only when you ask for it, as a pane of the dock, and its long calls and results open on click; a
-node opens on demand as a tab of the side panel.
+**Hypha:** the page is an overview that never scrolls as a whole, with the map, what needs you and a card for each
+agent; a trace opens on demand as a pane of the dock, first as a summary of milestones, with All for every line, and
+its long results open on click; a node opens as a tab of the side panel.
 
 ### Enhancing situation awareness in multi-robot supervision: the role of adaptive interfaces for multiple displays (Park et al., 2026)
 
@@ -763,8 +763,17 @@ Operators supervising robots across 3 to 9 displays kept their situation awarene
 Found that people prefer, and wait more willingly for, a program that shows how far it has come over one that shows
 nothing. [doi:10.1145/317456.317459](https://doi.org/10.1145/317456.317459)
 
-**Hypha:** each agent shows its time as a bar of its role's minutes, a pulse stands on the pane of a run that is
-at work, and the page looks again every second.
+**Hypha:** each agent shows its time as a bar of its role's minutes with the minutes left, a pulse stands on the card
+and the pane of a run that is at work, and the page looks again every second.
+
+### Color–concept associations: a cross-occupational and cross-cultural study and comparison (Color Research & Application, 2014)
+
+Steel workers and managers in China, like Hong Kong, Yunnan and US groups before them, tied green to "go" and "safe" and
+red to "stop" and "danger". [doi:10.1002/col.21832](https://doi.org/10.1002/col.21832)
+
+**Hypha:** green marks only what is done and verified, red what needs you or failed, grey what has not started, blue
+what a live run works on, amber what waits, purple what is in review, the same on the map, in the lists, on the cards
+and in the legend, each with a shape or a word as well.
 
 ### "The diagram is like guardrails": structuring GenAI-assisted hypotheses exploration with an interactive shared representation (Ding et al., 2025)
 
@@ -834,3 +843,27 @@ whatever libraries the system holds, and measures what that costs against dynami
 **Hypha:** every released binary holds its C library, on Windows through the one entry of `.cargo/config.toml` that
 passes flags to the compiler, so that `hypha.exe` starts without the Visual C++ runtime and the gate tests the
 linking a release ships.
+
+### A comparison of tiled and overlapping windows (Bly and Rosenberg, 1986)
+
+Shows in an experiment that for some tasks and users tiled windows give faster work than overlapping ones, because
+nothing hides what the reader needs. [doi:10.1145/22339.22356](https://doi.org/10.1145/22339.22356)
+
+**Hypha:** the view's panels tile and never overlap; a dragged panel docks beside, above or below another area or joins
+it as a tab, and no panel floats over another.
+
+### Docking window framework (Shibata and Omura, 2012)
+
+Builds workspaces from windows by docking them into a tile layout, saves and restores the workspaces, and measures
+that arranging windows this way is faster than with a floating window system. [doi:10.1145/2350046.2350092](https://doi.org/10.1145/2350046.2350092)
+
+**Hypha:** a panel docks to an edge of an area or joins its tabs by dragging its heading, a layout is saved and
+restored, and Save as default makes one layout the start of every project that has none of its own.
+
+### Constraint-based tiled windows (Cohen, Smith and Iverson, 1986)
+
+Finds that tiling guarantees every window is seen but leaves the user poor control of layout, and adds constraints
+on the size of windows and their relations so that the user keeps control. [doi:10.1109/mcg.1986.276790](https://doi.org/10.1109/mcg.1986.276790)
+
+**Hypha:** an area keeps a least size while it is resized, a splitter changes only the two areas beside it, and a
+keyboard moves it too, so that the user controls the tiling without a pointer.

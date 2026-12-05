@@ -130,7 +130,7 @@ A run may call only its role's actions: its MCP server lists no other tool, and 
 as it refuses every command that is yours alone, so that an agent cannot change the scheduler it runs under.
 
 A role is what its agent is told, the model it takes, further arguments for its command, the actions it may call and
-the minutes a run has. Setup in the view shows the roles and edits them. An edited role is the file
+the minutes a run has. The Roles panel of the view shows the roles and edits them. An edited role is the file
 `.hypha/roles/<name>.md` in the project, with lines `model:`, `arguments:`, `actions:` and `minutes:`, a line `---`
 and the prompt below it; Reset removes the file.
 
@@ -264,19 +264,25 @@ and you set `HYPHA_AGENT=human` to claim a task yourself. Such an agent works be
 
 ## The view
 
-`hypha serve` serves the view of every project you opened. It is one page that never scrolls as a whole:
+`hypha serve` serves the view of every project you opened. It is one page that never scrolls as a whole: a command bar
+on top and, below it, panels that tile the window, which you arrange yourself.
 
-- The command bar on top: the projects, with a plus to open or create one, the scheduler's state, its agents at once,
-  its runs spent, Start and Pause, and Stop for the server.
-- The rail on the left: Needs you, the goals, and the agents, each with the time of its run as a bar, Stop and Trace.
-  Each panel folds on a click of its heading.
-- The map in the middle: the goal from its start at the top to its target at the bottom, with each task below what it
-  follows from and what a task left beside it. Drag a node, pan and zoom, click a node to read it, and press Tidy to
-  lay it out again.
-- The side panel on the right, in tabs: Knowledge by kind, Runs with how each ended, Activity with every change as it
-  happens, Setup with the scheduler and the roles, and the detail of the node you opened.
-- The dock at the bottom: a Trace opens as a pane with one line for each thing an agent said, called or got back,
-  which opens on click.
+- The command bar on top stays where it is: the projects, with a plus to open or create one, the scheduler's state, its
+  agents at once, its runs spent, Start and Pause, Save as default and Reset layout for the arrangement of panels, and
+  Stop for the server.
+- The panels: Needs you, Goals and Agents (each with the time of its run as a bar, Stop and Trace), the Map (the goal
+  from its start at the top to its target at the bottom, with each task below what it follows from; drag a node, pan and
+  zoom, click a node to read it, press Tidy to lay it out again), Knowledge by kind, Runs with how each ended, Activity
+  with every change as it happens, the Scheduler, the Roles, the Node you opened, and the Traces (a Trace opens as a pane
+  with one line for each thing an agent said, called or got back, which opens on click).
+- Drag a panel by its tab: onto the middle of another area to join its tabs, onto an edge of it to dock beside it, above
+  or below it, or onto an edge of the window to dock across all of it. An area left empty goes. Drag the bar between two
+  areas to resize them, or focus it and press the arrow keys (Shift for a bigger step). A button beside the tabs folds an
+  area to its heading.
+- A project keeps its layout in `.hypha/layout.json`. Save as default stores the layout you see in `layout.json` in
+  Hypha's home folder, beside `templates.txt`, for every project that has none of its own, new ones included, and Reset
+  layout drops the project's own file so that it follows the default again. A layout that is broken falls back to the
+  default with a message.
 
 ## Reference
 

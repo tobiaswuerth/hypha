@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { events, MOST_BODY_CHARS, MOST_HEAD_CHARS, split } from '../digest.js';
 
+const NONE = { source: '', ref: '', input: {}, user: false };
+
 /** @param {unknown} value */
 const line = (value) => JSON.stringify(value);
 
@@ -9,7 +11,9 @@ const line = (value) => JSON.stringify(value);
 const heads = (text) => events(text, false).map((one) => `${one.kind}${one.error ? '!' : ''} ${one.head}`);
 
 test('a line that is not JSON is one plain event, and so is JSON that is no object or list', () => {
-  assert.deepEqual(events('plain words', false), [{ kind: 'plain', head: 'plain words', body: '', error: false }]);
+  assert.deepEqual(events('plain words', false), [
+    { kind: 'plain', head: 'plain words', body: '', error: false, ...NONE },
+  ]);
   assert.deepEqual(heads('42'), ['plain 42']);
   assert.deepEqual(heads('null'), ['plain null']);
   assert.deepEqual(heads('{broken'), ['plain {broken']);
@@ -26,6 +30,10 @@ test('a tool call is one line of its name and the first thing it was given, and 
     head: 'shell: cargo test --all',
     body: JSON.stringify(call.input, null, 2),
     error: false,
+    source: 'shell',
+    ref: '',
+    input: call.input,
+    user: false,
   });
   assert.deepEqual(heads(line({ name: 'read', arguments: { file_path: 'src/a.rs', path: 'src' } })), [
     'call read: src/a.rs',
@@ -55,7 +63,9 @@ test('a result gives its first line, its whole text as the body, and marks an er
     type: 'user',
     message: { content: [{ type: 'tool_result', tool_use_id: 'x', content: 'ok\nmore' }] },
   };
-  assert.deepEqual(events(line(result), false), [{ kind: 'result', head: 'ok', body: 'ok\nmore', error: false }]);
+  assert.deepEqual(events(line(result), false), [
+    { kind: 'result', head: 'ok', body: 'ok\nmore', error: false, ...NONE, source: 'tool_result', ref: 'x' },
+  ]);
   const parts = { type: 'tool_result', content: [{ type: 'text', text: 'one' }, { type: 'text', text: 'two' }, 3] };
   assert.deepEqual(heads(line(parts)), ['result one']);
   assert.deepEqual(
@@ -117,8 +127,8 @@ test('what a line repeats of itself is one event, whichever field repeats it', (
 
 test('as written gives each line as it is, however it parses', () => {
   const written = line({ type: 'text', text: 'kept as written' });
-  assert.deepEqual(events(written, true), [{ kind: 'plain', head: written, body: '', error: false }]);
-  assert.deepEqual(events('{broken', true), [{ kind: 'plain', head: '{broken', body: '', error: false }]);
+  assert.deepEqual(events(written, true), [{ kind: 'plain', head: written, body: '', error: false, ...NONE }]);
+  assert.deepEqual(events('{broken', true), [{ kind: 'plain', head: '{broken', body: '', error: false, ...NONE }]);
 });
 
 test('a read splits into whole lines, and what has no end yet waits for the next read', () => {

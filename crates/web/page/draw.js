@@ -1,30 +1,40 @@
-import {
-  activity,
-  basename,
-  clock,
-  lane,
-  needs,
-  pieces,
-  planning,
-  shelf,
-  stateLabel,
-  timing,
-  tone,
-  workers,
-} from './model.js';
+import { activity, basename, clock, lane, needs, pieces, shelf, stateLabel, timing, tone } from './model.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
 /** @typedef {import('./model.js').Piece} Piece */
 /** @typedef {import('./model.js').Need} Need */
-/** @typedef {import('./model.js').Work} Work */
-/** @typedef {import('./model.js').Running} Running */
 /** @typedef {import('./model.js').Event} Event */
 /** @typedef {import('./model.js').Timing} Timing */
+/** @typedef {import('./model.js').CardState} CardState */
 /** @typedef {Node | string | null} Child */
 /** @typedef {Record<string, string | ((event: globalThis.Event) => unknown)>} Props */
 
 const LISTENS = 'on';
+const SVG = 'http://www.w3.org/2000/svg';
+const ICON_SIZE = 14;
+/** @type {Record<CardState, [string, Record<string, string>][]>} */
+const SHAPES = {
+  working: [
+    ['circle', { class: 'ring', r: '5' }],
+    ['circle', { class: 'dot', r: '3' }],
+  ],
+  waiting: [['path', { d: 'M-3.5 -5.5H3.5L0 0L3.5 5.5H-3.5L0 0Z' }]],
+  blocked: [
+    ['rect', { class: 'body', x: '-4', y: '-1', width: '8', height: '6', rx: '1' }],
+    ['path', { d: 'M-2.5 -1V-3a2.5 2.5 0 0 1 5 0V-1' }],
+  ],
+  done: [['path', { d: 'M-4 0L-1 3L4 -3' }]],
+  failed: [['path', { d: 'M-3.5 -3.5L3.5 3.5M3.5 -3.5L-3.5 3.5' }]],
+};
+/** @type {Record<CardState, string>} */
+const ICON_NAMES = {
+  working: 'working',
+  waiting: 'waiting',
+  blocked: 'blocked',
+  done: 'finished',
+  failed: 'ended without a result',
+};
 
 /**
  * @param {Document} document
@@ -107,11 +117,23 @@ function live(view, text, offline) {
 
 /**
  * @param {View} view
- * @param {string} section
+ * @param {string} name
+ * @param {unknown} key
+ * @param {() => Child[]} make
+ */
+function section(view, name, key, make) {
+  if (!unchanged(element(view.document, `${name}-body`), JSON.stringify(key))) {
+    fill(view, name, make());
+  }
+}
+
+/**
+ * @param {View} view
+ * @param {string} part
  * @param {Child[]} children
  */
-function fill(view, section, children) {
-  element(view.document, `${section}-body`).replaceChildren(...children.filter((child) => child !== null));
+function fill(view, part, children) {
+  element(view.document, `${part}-body`).replaceChildren(...children.filter((child) => child !== null));
 }
 
 /**
@@ -152,19 +174,83 @@ function traceButton(view, run) {
 }
 
 /**
+ * @param {Element} node
+ * @param {string} name
+ * @param {string} value
+ */
+function put(node, name, value) {
+  if (node.getAttribute(name) !== value) {
+    node.setAttribute(name, value);
+  }
+}
+
+/**
  * @param {View} view
  * @param {Element} shown
  * @param {Timing} told
  */
 function fillClock(view, shown, told) {
   const { document } = view;
-  const props = { class: told.late ? 'late' : '', max: String(told.max), value: String(told.value), title: told.text };
-  const bar = told.max === 0 ? null : el(document, 'progress', props);
-  shown.replaceChildren(
-    ...[bar, el(document, 'span', { class: 'small muted' }, told.text)].filter((one) => one !== null),
-  );
+  const [bar, label] = [shown.querySelector('progress'), shown.querySelector('span')];
+  if (label === null || (bar === null) !== (told.max === 0)) {
+    const props = {
+      class: told.late ? 'late' : '',
+      max: String(told.max),
+      value: String(told.value),
+      title: told.text,
+    };
+    const made = told.max === 0 ? null : el(document, 'progress', props);
+    shown.replaceChildren(
+      ...[made, el(document, 'span', { class: 'small muted' }, told.text)].filter((one) => one !== null),
+    );
+    return;
+  }
+  if (bar !== null) {
+    put(bar, 'class', told.late ? 'late' : '');
+    put(bar, 'max', String(told.max));
+    put(bar, 'value', String(told.value));
+    put(bar, 'title', told.text);
+  }
+  if (label.textContent !== told.text) {
+    label.textContent = told.text;
+  }
 }
 
+/**
+ * @typedef {object} Slot
+ * @property {string} id
+ * @property {string} key
+ * @property {() => Element} make
+ */
+const kept = new WeakMap();
+
+/**
+ * @param {Element} node
+ * @param {string} key
+ * @returns {boolean}
+ */
+function unchanged(node, key) {
+  const same = kept.get(node)?.key === key;
+  kept.set(node, { ...kept.get(node), key });
+  return same;
+}
+
+/**
+ * @param {Element} parent
+ * @param {Slot[]} entries
+ */
+function keyed(parent, entries) {
+  const old = new Map([...parent.children].map((child) => [kept.get(child)?.id, child]));
+  const nodes = entries.map((entry) => {
+    const found = old.get(entry.id);
+    const node = found !== undefined && kept.get(found)?.key === entry.key ? found : entry.make();
+    kept.set(node, { id: entry.id, key: entry.key });
+    return node;
+  });
+  if (nodes.length !== parent.children.length || nodes.some((node, at) => parent.children[at] !== node)) {
+    parent.replaceChildren(...nodes);
+  }
+}
 /**
  * @param {View} view
  * @param {Snapshot} seen
@@ -209,6 +295,28 @@ function stated(view, id) {
 }
 
 /**
+ * @param {Document} document
+ * @param {CardState} state
+ * @param {number} [size]
+ * @param {Props} [place]
+ */
+function icon(document, state, size = ICON_SIZE, place = {}) {
+  const make = (/** @type {string} */ tag, /** @type {Props} */ given, /** @type {Child[]} */ ...children) =>
+    dress(document.createElementNS(SVG, tag), given, children);
+  const parts = SHAPES[state].map(([tag, shape]) => make(tag, shape));
+  const props = {
+    class: `icon ${state}`,
+    viewBox: '-7 -7 14 14',
+    width: String(size),
+    height: String(size),
+    role: 'img',
+    'aria-label': ICON_NAMES[state],
+    ...place,
+  };
+  return make('svg', props, make('title', {}, ICON_NAMES[state]), ...parts);
+}
+
+/**
  * @param {View} view
  * @param {string} text
  */
@@ -250,7 +358,6 @@ function draw(view, seen) {
   element(view.document, 'view').hidden = false;
   view.document.title = `hypha · ${basename(seen.project)}`;
   drawNeeds(view, seen);
-  drawAgents(view, seen);
   drawKnowledge(view, seen);
   drawActivity(view, seen);
   view.state.seen = Math.max(view.state.seen, seen.seq);
@@ -284,85 +391,11 @@ function wanted(view, need) {
  * @param {Snapshot} seen
  */
 function drawNeeds(view, seen) {
-  const rows = needs(seen).map((need) => wanted(view, need));
-  const listed =
-    rows.length > 0 ? el(view.document, 'ul', { class: 'rows' }, rows) : empty(view, 'Nothing needs you now.');
-  fill(view, 'needs', [listed]);
-}
-
-/**
- * @param {View} view
- * @param {Work} work
- */
-function working(view, work) {
-  const { document } = view;
-  return [
-    el(
-      document,
-      'div',
-      { class: 'claim' },
-      idButton(view, work.task.id),
-      ` ${work.task.title} `,
-      el(document, 'span', { class: work.lapsed ? 'trouble small' : 'muted small' }, work.lease),
-    ),
-    el(document, 'div', { class: 'note' }, work.note),
-  ];
-}
-
-/**
- * @param {View} view
- * @param {Snapshot} seen
- * @param {string} name
- * @param {Running} run
- */
-function ran(view, seen, name, run) {
-  const { document } = view;
-  const end = run.stopping
-    ? el(document, 'span', { class: 'muted' }, 'stopping')
-    : el(
-        document,
-        'button',
-        { type: 'button', class: 'halt', title: `End ${name}'s command`, onclick: () => view.acts.halt(name) },
-        'Stop',
-      );
-  const [time, trace] = run.job === 0 ? [run.since, null] : [clockOf(view, seen, run.job), traceButton(view, run.job)];
-  return el(
-    document,
-    'div',
-    { class: 'run small', title: run.since },
-    linked(view, pieces(run.doing)),
-    ' ',
-    time,
-    ' ',
-    trace,
-    end,
-  );
-}
-
-/**
- * @param {View} view
- * @param {Snapshot} seen
- */
-function drawAgents(view, seen) {
-  const { document } = view;
-  const rows = workers(seen).map((worker) => {
-    const named = el(
-      document,
-      'span',
-      { class: 'actor name', title: 'Show what it did', onclick: () => view.acts.filter(worker.name) },
-      worker.name,
-    );
-    const held =
-      worker.work.length > 0
-        ? worker.work.flatMap((work) => working(view, work))
-        : el(document, 'div', { class: 'claim muted small' }, 'holds no task');
-    const heading = el(document, 'div', {}, named, ' ', el(document, 'span', { class: 'muted small' }, worker.seen));
-    const running = worker.run === null ? null : ran(view, seen, worker.name, worker.run);
-    return el(document, 'div', { class: worker.quiet ? 'agent quiet' : 'agent' }, heading, running, held);
+  const found = needs(seen);
+  section(view, 'needs', found, () => {
+    const rows = found.map((need) => wanted(view, need));
+    return [rows.length > 0 ? el(view.document, 'ul', { class: 'rows' }, rows) : empty(view, 'Nothing needs you now.')];
   });
-  const planner = planning(seen);
-  const plan = planner === '' ? null : el(document, 'p', { class: 'small' }, planner);
-  fill(view, 'agents', [plan, ...(rows.length > 0 ? rows : [empty(view, 'No agent is at work.')])]);
 }
 
 /**
@@ -370,8 +403,17 @@ function drawAgents(view, seen) {
  * @param {Snapshot} seen
  */
 function drawKnowledge(view, seen) {
+  const shown = shelf(seen, view.state.kind);
+  section(view, 'knowledge', shown, () => shelved(view, shown));
+}
+
+/**
+ * @param {View} view
+ * @param {ReturnType<typeof shelf>} shown
+ */
+function shelved(view, shown) {
   const { document } = view;
-  const { tabs, rows, noun } = shelf(seen, view.state.kind);
+  const { tabs, rows, noun } = shown;
   const buttons = tabs.map((tab) =>
     el(
       document,
@@ -388,12 +430,12 @@ function drawKnowledge(view, seen) {
       idButton(view, row.node.id),
       el(document, 'span', { class: `tag ${tone(row.node.status)}` }, row.node.status),
       el(document, 'span', {}, row.node.title),
-      row.flags.map((flag) => el(document, 'span', { class: 'tag trouble' }, flag)),
+      row.flags.map((flag) => el(document, 'span', { class: flag === 'review' ? 'tag review' : 'tag trouble' }, flag)),
       el(document, 'span', { class: 'muted small' }, row.node.author),
     ),
   );
   const list = listed.length > 0 ? el(document, 'ul', { class: 'rows' }, listed) : empty(view, `No ${noun} yet.`);
-  fill(view, 'knowledge', [el(document, 'div', { class: 'tabs' }, buttons), list]);
+  return [el(document, 'div', { class: 'tabs' }, buttons), list];
 }
 
 /**
@@ -433,14 +475,14 @@ function happened(view, event) {
  */
 function drawActivity(view, seen) {
   const { document, state } = view;
-  const rows = activity(seen, state.actor).map((event) => happened(view, event));
-  const everyone = button(view, 'Show everyone', () => view.acts.filter(null));
-  const only =
-    state.actor === null ? null : el(document, 'p', { class: 'small' }, `Only what ${state.actor} did. `, everyone);
-  fill(view, 'activity', [
-    only,
-    rows.length > 0 ? el(document, 'ol', { class: 'rows' }, rows) : empty(view, 'Nothing happened yet.'),
-  ]);
+  const events = activity(seen, state.actor);
+  section(view, 'activity', [events, state.actor, state.seen], () => {
+    const rows = events.map((event) => happened(view, event));
+    const everyone = button(view, 'Show everyone', () => view.acts.filter(null));
+    const only =
+      state.actor === null ? null : el(document, 'p', { class: 'small' }, `Only what ${state.actor} did. `, everyone);
+    return [only, rows.length > 0 ? el(document, 'ol', { class: 'rows' }, rows) : empty(view, 'Nothing happened yet.')];
+  });
 }
 
 export {
@@ -455,11 +497,15 @@ export {
   field,
   fill,
   fold,
+  icon,
   idButton,
+  keyed,
   linked,
   live,
   say,
+  section,
   stated,
   traceButton,
   tune,
+  unchanged,
 };

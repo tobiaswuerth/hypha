@@ -49,6 +49,14 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   set it, and never removes either. A name that is no plain word (domain `named`) is refused before it reaches a path,
   an empty home keeps none (`missing`, with the fix, but a list of an empty home is empty), and a list leaves out
   what is no `<word>.txt` file.
+- `project_arrangement`, `keep_project_arrangement` and `drop_project_arrangement` read, write and remove
+  `.hypha/layout.json`, the layout of the view's panels for one project (`None` while there is none), and
+  `default_arrangement` and `keep_default_arrangement` read and write `layout.json` beside the registry file, creating
+  its folder, the layout of every project that has none of its own (`None` until one is saved; a read creates
+  nothing). Each write goes through a sibling `layout.hypha-new` that is renamed over the file. The text is the
+  page's, kept whole: the store neither reads nor checks it (`web` does). The project's file belongs to the human who
+  arranges the view and lives until they reset it or delete the project; the default belongs to the user, who saves
+  it from the view and may edit or delete it by hand. Hypha never removes it.
 - `known`, `enlist` and `delist` read and change a registry: a text file with one project folder per line, written
   whole through a sibling file. A folder that resolves to one already listed, spelled another way, is not listed
   again. It belongs to the one that serves several projects and holds nothing about their

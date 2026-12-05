@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use hypha_app::{
-    CLI_LEASE_SECONDS, Call, Edit, Setting, Spawned, delist, detail, enlist, flowing, keep, known, offered, perform,
-    processes, reset, roles, snapshot, trace, verb,
+    CLI_LEASE_SECONDS, Call, Edit, Setting, Spawned, arrange, arrange_default, arranged, delist, detail, enlist,
+    flowing, keep, known, offered, perform, processes, reset, roles, snapshot, trace, unarrange, verb,
 };
 use hypha_domain::answers::{Code, Failure};
 use serde_json::{Value, json};
@@ -10,9 +10,10 @@ use serde_json::{Value, json};
 use crate::flowed::flowed;
 use crate::http::{Asked, JSON, Reply};
 use crate::json::{arguments, pictured, role, template, traced};
+use crate::layouts::{checked, chosen};
 use crate::page::{
-    ACTS, API, APP, BOARD, DIGEST, DOCK, DOCK_STYLE, DRAW, FRAME, GRAPH, ICON, INDEX, MAIN, MAP, MODEL, PANELS, SHELL,
-    STYLE,
+    ACTS, API, APP, ARRANGE, BOARD, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, FRAME, GRAPH, ICON, INDEX, MAIN, MAP, MODEL,
+    PANELS, SHELL, STYLE, TILES,
 };
 
 pub const LOOPBACK: &str = "127.0.0.1";
@@ -26,23 +27,45 @@ pub const TRACE: &str = "/api/trace";
 pub const ROLES: &str = "/api/roles";
 pub const ROLE: &str = "/api/role";
 pub const TEMPLATES: &str = "/api/templates";
+pub const ARRANGEMENTS: &str = "/api/arrangement";
+pub const ARRANGEMENT_KEEP: &str = "/api/arrangement-keep";
+pub const ARRANGEMENT_DEFAULT: &str = "/api/arrangement-default";
+pub const ARRANGEMENT_RESET: &str = "/api/arrangement-reset";
 pub const FLOW: &str = "/api/flow";
 pub const QUIT: &str = "/api/quit";
-pub const CALLS: [&str; 12] = [
-    HELLO, LOOK, SHOW, OPEN, FORGET, DO, TRACE, ROLES, ROLE, TEMPLATES, FLOW, QUIT,
+pub const CALLS: [&str; 16] = [
+    HELLO,
+    LOOK,
+    SHOW,
+    OPEN,
+    FORGET,
+    DO,
+    TRACE,
+    ROLES,
+    ROLE,
+    TEMPLATES,
+    ARRANGEMENTS,
+    ARRANGEMENT_KEEP,
+    ARRANGEMENT_DEFAULT,
+    ARRANGEMENT_RESET,
+    FLOW,
+    QUIT,
 ];
 pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
 pub const SVG: &str = "image/svg+xml";
-pub const PAGES: [(&str, &str, &str); 18] = [
+pub const PAGES: [(&str, &str, &str); 21] = [
     ("/", HTML, INDEX),
     ("/main.js", SCRIPT, MAIN),
     ("/app.js", SCRIPT, APP),
     ("/acts.js", SCRIPT, ACTS),
     ("/api.js", SCRIPT, API),
+    ("/arrange.js", SCRIPT, ARRANGE),
+    ("/drag.js", SCRIPT, DRAG),
     ("/draw.js", SCRIPT, DRAW),
     ("/frame.js", SCRIPT, FRAME),
+    ("/tiles.js", SCRIPT, TILES),
     ("/graph.js", SCRIPT, GRAPH),
     ("/map.js", SCRIPT, MAP),
     ("/panels.js", SCRIPT, PANELS),
@@ -121,6 +144,17 @@ fn called(path: &str, asked: &Asked, door: &Door) -> Reply {
         ROLE => edited(body),
         TEMPLATES => offered(&door.registry)
             .map(|offered| json!({ "templates": offered.iter().map(template).collect::<Vec<Value>>() })),
+        ARRANGEMENTS => folder(body).and_then(|folder| arrangement(&folder, door)),
+        ARRANGEMENT_KEEP => laid(body)
+            .and_then(|text| arrange(&folder(body)?, &text))
+            .map(|()| json!({ "text": "kept the layout of this project in .hypha/layout.json" })),
+        ARRANGEMENT_DEFAULT => laid(body)
+            .and_then(|text| arrange_default(&door.registry, &text))
+            .map(|()| json!({ "text": "kept this layout as the default of every project without its own" })),
+        ARRANGEMENT_RESET => folder(body).and_then(|folder| {
+            unarrange(&folder)?;
+            arrangement(&folder, door)
+        }),
         FLOW => folder(body)
             .and_then(|folder| flowing(&setting(folder, door), now, door.beat))
             .map(|flowing| flowed(&flowing)),
@@ -205,6 +239,19 @@ fn edited(body: &Value) -> Result<Value, Failure> {
         prompt: text(body, "prompt").to_owned(),
     };
     keep(&folder, &edit).map(|kept| role(&kept))
+}
+
+fn arrangement(folder: &Path, door: &Door) -> Result<Value, Failure> {
+    let stored = arranged(folder, &door.registry)?;
+    let found = chosen(stored.project.as_deref(), stored.default.as_deref());
+    Ok(json!({ "layout": found.layout, "source": found.source, "message": found.message }))
+}
+
+fn laid(body: &Value) -> Result<String, Failure> {
+    checked(body.get("layout").unwrap_or(&Value::Null)).map_err(|problem| {
+        let message = format!("the layout is refused: {problem}: reload the page and arrange it again");
+        Failure::new(Code::Argument, message)
+    })
 }
 
 fn text<'body>(body: &'body Value, name: &str) -> &'body str {

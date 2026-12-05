@@ -73,6 +73,10 @@ from or held to.
   as `Shelved` (each read, or marked with the problem of its file).
 - ``offered`` gives the command templates of the user's file in Hypha's home (store ``templates_file``, which creates
   it with the defaults when missing), parsed by domain ``templates``; a malformed file is refused with its line and fix.
+- ``arranged`` gives the text of a project's own layout of the view (``.hypha/layout.json``) and of the default one
+  beside the registry file, each ``None`` while there is none; ``arrange`` and ``unarrange`` write and remove the
+  project's, ``arrange_default`` writes the default (store ``project_arrangement`` and the others). The text is kept
+  whole: ``web`` checks it, since it alone reads JSON.
 - A role is the built-in profile (domain ``profiles``) unless ``.hypha/roles/<name>.md`` exists: ``roles`` lists them,
   ``keep`` writes one (its actions must be agent verbs), ``reset`` removes the file, ``fillable`` checks that the
   command fits every role, and ``filling`` takes the role's model, else the project's.

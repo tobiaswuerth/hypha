@@ -333,7 +333,9 @@ export interface Host {
   localStorage: Storage;
   fetch: (path: string, init: RequestInit) => Promise<Answer>;
   setTimeout: (handler: () => void, milliseconds: number) => unknown;
+  requestAnimationFrame: (handler: () => void) => unknown;
   confirm: (message: string) => boolean;
+  requestAnimationFrame: (handler: () => void) => unknown;
   navigator: { clipboard: { writeText: (text: string) => Promise<void> } };
 }
 
@@ -354,14 +356,26 @@ export interface Drag {
   moved: boolean;
 }
 
+export interface Mark {
+  kind: 'brief' | 'hypha' | 'command' | 'edit' | 'read' | 'search' | 'error';
+  what: string;
+  label: string;
+  status: '' | 'passed' | 'failed';
+  body: string;
+  items: string[];
+  ref: string;
+}
+
 export interface Pane {
   run: number;
   auto: boolean;
   next: number;
   raw: boolean;
   thinking: boolean;
+  all: boolean;
   pending: string;
   lines: string[];
+  marks: Mark[];
   unseen: number;
   follows: boolean;
   busy: boolean;
@@ -371,16 +385,71 @@ export interface Pane {
   processes: Spawned[] | undefined;
 }
 
-export interface Sizing {
-  y: number;
+export interface Group {
+  id: string;
+  panels: string[];
+  active: string;
+  folded: boolean;
+}
+
+export interface Split {
+  id: string;
+  split: 'row' | 'column';
+  sizes: number[];
+  children: Area[];
+}
+
+export type Area = Split | Group;
+
+export interface Layout {
+  version: number;
+  root: Area;
+}
+
+export type Zone = 'center' | 'left' | 'right' | 'top' | 'bottom';
+
+export interface Bounds {
+  left: number;
+  top: number;
+  width: number;
   height: number;
 }
 
-export interface Side {
-  open: boolean;
-  tab: string;
-  kept: string;
-  node: boolean;
+export interface Arrangement {
+  layout: unknown;
+  source: string;
+  message: string;
+}
+
+export interface Drop {
+  group: string;
+  zone: Zone;
+}
+
+export interface Moving {
+  panel: string;
+  from: Place;
+  at: Place;
+  over: Element | null;
+  live: boolean;
+  target: Drop | null;
+  where: string;
+  queued: boolean;
+}
+
+export interface Sizing {
+  split: string;
+  index: number;
+  row: boolean;
+  from: number;
+  unit: number;
+  least: number;
+  sizes: [number, number];
+  now: [number, number];
+  before: HTMLElement;
+  after: HTMLElement;
+  at: number;
+  queued: boolean;
 }
 
 export interface State {
@@ -395,15 +464,22 @@ export interface State {
   goal: string;
   filled: boolean;
   folded: boolean;
-  folds: Record<string, boolean>;
-  side: Side;
+  layout: Layout;
+  node: boolean;
+  before: string;
+  tracing: boolean;
+  arranged: string;
+  saving: boolean;
+  pending: boolean;
+  dropped: boolean;
+  moving: Moving | null;
   roles: Role[];
   templates: Template[];
   role: string;
   asking: string;
   panes: Pane[];
   following: boolean;
-  dock: number;
+  hues: Record<string, number>;
   sizing: Sizing | null;
   places: Record<string, Place>;
   frame: Frame | null;
@@ -427,6 +503,9 @@ export interface Acts {
   leave: (question: string, tags: string[]) => Promise<void>;
   edit: (role: Role) => void;
   trace: (run: number) => Promise<void>;
+  remap: () => void;
+  keep: () => Promise<void>;
+  panel: (name: string) => void;
 }
 
 export interface View {

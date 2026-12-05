@@ -75,9 +75,9 @@ test('a span reads in the largest whole unit and never below zero', () => {
 });
 
 test('a lease reads as the time left, or how long ago it ran out', () => {
-  assert.equal(lease(2 * HOUR), '2 h left');
-  assert.equal(lease(0), 'lease ran out under 1 min ago');
-  assert.equal(lease(-HOUR), 'lease ran out 1 h ago');
+  assert.equal(lease(2 * HOUR), 'reserved for 2 h more');
+  assert.equal(lease(0), 'reservation ran out under 1 min ago');
+  assert.equal(lease(-HOUR), 'reservation ran out 1 h ago');
 });
 
 test('a time of day reads as the local clock', () => {
@@ -88,8 +88,24 @@ test('a kind reads in its plural', () => {
   assert.deepEqual(['finding', 'hypothesis', 'summary'].map(plural), ['findings', 'hypotheses', 'summaries']);
 });
 
-test('a status reads as settled, holding or in work', () => {
-  assert.deepEqual(['done', 'verified', 'open', 'later'].map(tone), ['settled', 'ready', 'working', 'later']);
+test('a status reads as done, neutral, faded, retracted or later, never as work', () => {
+  assert.deepEqual(['done', 'verified', 'met', 'answered', 'open', 'stated', 'supported', 'later'].map(tone), [
+    'done',
+    'done',
+    'done',
+    'done',
+    'ready',
+    'ready',
+    'ready',
+    'later',
+  ]);
+  assert.deepEqual(['retracted', 'refuted', 'superseded', 'expired', 'dropped'].map(tone), [
+    'retracted',
+    'retracted',
+    'dropped',
+    'dropped',
+    'dropped',
+  ]);
 });
 
 test('a folder is named by its last part', () => {
@@ -243,11 +259,11 @@ test('the agents read newest first with their work; an owner who never called sh
     ],
   );
   const [work] = seen[1]?.work ?? [];
-  assert.equal(work?.lease, 'lease ran out 1 d ago');
+  assert.equal(work?.lease, 'reservation ran out 1 d ago');
   assert.equal(work?.lapsed, true);
   assert.equal(seen[0]?.seen, 'last call 1 d ago');
   const fresh = workers(sample);
-  assert.equal(fresh[0]?.work[0]?.lease, '1 h left');
+  assert.equal(fresh[0]?.work[0]?.lease, 'reserved for 1 h more');
   assert.equal(fresh[0]?.work[0]?.lapsed, false);
 });
 
@@ -278,11 +294,11 @@ test('a task belongs to the goal above it, however deep, and to none past a loop
 
 test('a task stands in the lane its state gives', () => {
   const lanes = ['t-cvzs', 't-wy7d', 't-z88t', 't-tdsh'].map((id) => lane(stateOf(sample, node(sample, id))));
-  assert.deepEqual(lanes, ['settled', 'working', 'blocked', 'ready']);
+  assert.deepEqual(lanes, ['review', 'working', 'waiting', 'ready']);
   const names = ['ready', 'running', 'waits', 'planning', 'stuck', 'moot', 'later', 'review', 'done', 'dropped'];
   assert.deepEqual(
     names.map((name) => lane({ ...NONE, name })),
-    ['ready', 'working', 'blocked', 'blocked', 'blocked', 'settled', 'later', 'settled', 'settled', 'settled'],
+    ['ready', 'working', 'waiting', 'ready', 'stuck', 'dropped', 'later', 'review', 'done', 'dropped'],
   );
   assert.equal(lane({ ...NONE, name: 'unheard-of' }), 'working');
 });
@@ -327,10 +343,19 @@ test('a state reads as a short label that names what it waits on, with the ids t
 });
 
 test('a card says who holds the task, its priority and its area', () => {
-  assert.equal(facts(node(sample, 't-wy7d'), sample), 'a, 1 h left · import');
+  assert.equal(facts(node(sample, 't-wy7d'), sample), 'a, reserved for 1 h more · import');
   assert.equal(facts(node(sample, 't-z88t'), sample), 'import');
   assert.equal(facts(node(sample, 't-cvzs'), sample), 'p1 · import');
   assert.equal(facts({ ...node(sample, 't-tdsh'), area: '' }, sample), '');
+});
+
+test('a task that a live run holds names its holder and no reservation, since the clock of the run ends it first', () => {
+  const mine = copy();
+  mine.runs = [{ name: 'a', command: 'agent', startedAt: NOW - 60, stop: false, minutes: 5 }];
+  assert.equal(facts(node(mine, 't-wy7d'), mine), 'a · import');
+  const strange = copy();
+  strange.runs = [{ name: 'b', command: 'agent', startedAt: NOW - 60, stop: false, minutes: 5 }];
+  assert.equal(facts(node(strange, 't-wy7d'), strange), 'a, reserved for 1 h more · import');
 });
 
 test('the shelf lists a kind newest first with its marks and counts every kind', () => {
@@ -388,7 +413,19 @@ test('the signature changes with the content and each minute, not with each seco
   const later = { ...sample, now: sample.now + 30 };
   assert.equal(signature(later), signature(sample));
   assert.notEqual(signature({ ...sample, now: sample.now + 60 }), signature(sample));
-  assert.notEqual(signature({ ...sample, seq: 23 }), signature(sample));
+  assert.equal(signature({ ...sample, seq: 23 }), signature(sample));
+  const renewed = copy();
+  for (const each of renewed.nodes) {
+    if (each.claim !== null) {
+      each.claim.leaseUntil += 2;
+    }
+  }
+  assert.equal(signature(renewed), signature(sample));
+  const retitled = copy();
+  const [first] = retitled.nodes;
+  assert.ok(first);
+  first.title = 'Another title';
+  assert.notEqual(signature(retitled), signature(sample));
 });
 
 test('a run shows on its agent with its job, and an agent whose run ended leaves the list', () => {
@@ -406,11 +443,11 @@ test('a run shows on its agent with its job, and an agent whose run ended leaves
   ];
   running.agents.push({ name: 'c', lastAt: NOW + 60 });
   assert.deepEqual(
-    workers(running).map((worker) => [worker.name, worker.quiet, worker.run]),
+    workers(running).map((worker) => [worker.name, worker.quiet]),
     [
-      ['r', false, { doing: 'starts', job: 0, since: 'started 1 min ago', stopping: true }],
-      ['a', false, null],
-      ['b', false, { doing: 'work t-tdsh', job: 4, since: 'started 5 min ago', stopping: false }],
+      ['r', false],
+      ['a', false],
+      ['b', false],
     ],
   );
 });
@@ -450,14 +487,14 @@ test('a time reads as minutes and seconds, or as seconds, minutes or hours', () 
 
 test('a run is timed against the minutes of its role, and warns in its last fifth', () => {
   assert.deepEqual(timing(leashed(NOW + 65, 5), 4), {
-    text: '1:05 of 5 min',
+    text: '1:05 of 5 min · 4 min left',
     value: 65,
     max: 300,
     late: false,
     live: true,
   });
   assert.deepEqual(timing(leashed(NOW + 240, 5), 4), {
-    text: '4:00 of 5 min',
+    text: '4:00 of 5 min · 1 min left',
     value: 240,
     max: 300,
     late: true,
@@ -465,14 +502,14 @@ test('a run is timed against the minutes of its role, and warns in its last fift
   });
   assert.deepEqual(timing(leashed(NOW + 239, 5), 4).late, false);
   assert.deepEqual(timing(leashed(NOW + 400, 5), 4), {
-    text: '6:40 of 5 min',
+    text: '6:40 of 5 min · out of time',
     value: 300,
     max: 300,
     late: true,
     live: true,
   });
   assert.deepEqual(timing(leashed(NOW - 5, 5), 4), {
-    text: '0:00 of 5 min',
+    text: '0:00 of 5 min · 5 min left',
     value: 0,
     max: 300,
     late: false,

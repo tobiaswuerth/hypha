@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import process from 'node:process';
@@ -41,6 +41,10 @@ const FAILED = 400;
 const COCKPIT = { width: 1280, height: 800 };
 const ONE_LINE = 1.5;
 const LEAST_PANE = 360;
+const DRAGGED_PX = 60;
+const WITHIN_PX = 6;
+const STEP_PERCENT = 2;
+const POLL_MS = 50;
 const NEAR = 24;
 /** @type {{ state: 'visible', timeout: number }} */
 const VISIBLE = { state: 'visible', timeout: PATIENCE_MS };
@@ -221,8 +225,10 @@ function atEnd(page) {
 
 /** @param {Page} page */
 async function traced(page) {
-  await page.locator('#agents-body .run button', { hasText: 'Trace' }).click();
+  await page.locator('#agents-body .card button', { hasText: 'Trace' }).click();
   await page.locator('#dock').waitFor(VISIBLE);
+  const quiet = await page.locator('#panes .events .event').count();
+  await page.locator('#panes .head button', { hasText: 'All' }).click();
   await page.locator('#panes .events .event', { hasText: WROTE }).first().waitFor(VISIBLE);
   await atEnd(page);
   const events = page.locator('#panes .events').first();
@@ -238,13 +244,13 @@ async function traced(page) {
   const chip = page.locator('#panes .strip .chip').first();
   await chip.waitFor(VISIBLE);
   const strip = (await chip.textContent()) ?? '';
-  return { kept, wide: Number(pane?.width) >= LEAST_PANE, strip };
+  return { kept, wide: Number(pane?.width) >= LEAST_PANE, quiet, strip };
 }
 
 /** @param {Page} page */
 function shell(page) {
   return page.evaluate(() => {
-    const [detail, grip] = ['#detail', '#dock-grip'].map((one) => document.querySelector(one)?.getBoundingClientRect());
+    const [detail, grip] = ['#detail', '#group-g6'].map((one) => document.querySelector(one)?.getBoundingClientRect());
     return {
       still: document.documentElement.scrollHeight <= window.innerHeight,
       clear: Number(detail?.bottom) <= Number(grip?.top),
@@ -297,14 +303,14 @@ async function dragged(page) {
  * @param {string} agent
  */
 async function driven(page, agent) {
-  await page.locator('#tab-setup').click();
+  await page.locator('#tab-drive').click();
   await page.locator('#command').fill(`"${process.execPath}" "${agent}" {file}`);
   await page.locator('#target').fill('Ship the importer');
   await page.locator('#check').fill('the release notes name it');
   await page.locator('#goaling button').click();
   await page.locator('#goals-body .tabs button').waitFor(VISIBLE);
   await page.locator('#start').click();
-  await page.locator('#agents-body .run').waitFor(VISIBLE);
+  await page.locator('#agents-body .card.hue-0').waitFor(VISIBLE);
   await page.locator('#agents-body progress').waitFor(VISIBLE);
   const dock = await traced(page);
   await page.locator('#tab-activity').click();
@@ -317,10 +323,87 @@ async function driven(page, agent) {
   await page.locator('#start').waitFor(VISIBLE);
   await page.locator('#agents-body .halt').click();
   await page.locator('#notice', { hasText: ASKED }).waitFor(VISIBLE);
-  await page.locator('#agents-body .run').waitFor(HIDDEN);
+  await page.locator('#agents-body .card:not(.over)').waitFor(HIDDEN);
   await page.locator('#panes .pane.live').waitFor(HIDDEN);
   await page.locator('#tab-shifts').click();
   return { dock, laid, row: (await page.locator('#runs-body li').first().textContent()) ?? '' };
+}
+
+/** @param {Page} page */
+function geometry(page) {
+  return page.evaluate(() => {
+    const [goals, map] = ['#goals', '#map'].map((one) => document.querySelector(one)?.getBoundingClientRect());
+    return {
+      left: Number(goals?.right) <= Number(map?.left) + 1,
+      tall: Math.abs(Number(goals?.height) - Number(map?.height)) < 4,
+      wide: Number(map?.width),
+    };
+  });
+}
+
+/**
+ * @param {Page} page
+ * @param {string} selector
+ */
+async function middle(page, selector) {
+  const box = await page.locator(selector).boundingBox();
+  return {
+    x: Number(box?.x) + Number(box?.width) / HALF,
+    y: Number(box?.y) + Number(box?.height) / HALF,
+    left: Number(box?.x),
+  };
+}
+
+/** @param {() => boolean} check */
+async function until(check) {
+  const end = Date.now() + PATIENCE_MS;
+  while (!check() && Date.now() < end) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, POLL_MS);
+    });
+  }
+  return check();
+}
+
+/**
+ * @param {Page} page
+ * @param {Place} place
+ */
+async function arranged(page, place) {
+  const before = await geometry(page);
+  const [tab, map] = [await middle(page, '#tab-goals'), await middle(page, '#group-g4')];
+  await page.mouse.move(tab.x, tab.y);
+  await page.mouse.down();
+  await page.mouse.move(map.left + MOVED, map.y, { steps: STEPS });
+  await page.mouse.up();
+  const docked = await geometry(page);
+  const bar = await middle(page, '#bar-s2-1');
+  await page.mouse.move(bar.x, bar.y);
+  await page.mouse.down();
+  await page.mouse.move(bar.x + DRAGGED_PX, bar.y, { steps: STEPS });
+  await page.mouse.up();
+  const narrowed = await geometry(page);
+  const kept = join(place.folder, '.hypha', 'layout.json');
+  const saved = await until(() => existsSync(kept) && readFileSync(kept, 'utf8').includes('"goals"'));
+  await page.reload();
+  await page.locator('#view').waitFor(VISIBLE);
+  const reloaded = await geometry(page);
+  const splitter = page.locator('#bar-s2-1');
+  const value = Number(await splitter.getAttribute('aria-valuenow'));
+  await splitter.focus();
+  await page.keyboard.press('ArrowRight');
+  const stepped = Number(await splitter.getAttribute('aria-valuenow')) - value;
+  await page.locator('#layout-save').click();
+  await page.locator('#notice', { hasText: 'default' }).waitFor(VISIBLE);
+  const home = join(place.home, 'layout.json');
+  return {
+    docked: !before.tall && docked.tall && docked.left,
+    narrowed: Math.abs(docked.wide - narrowed.wide - DRAGGED_PX) < WITHIN_PX,
+    saved,
+    reloaded: reloaded.tall && reloaded.left,
+    stepped,
+    default: await until(() => existsSync(home)),
+  };
 }
 
 /** @param {Page} page */
@@ -353,11 +436,20 @@ test('the view follows a project live in a real browser, creates another, drives
     assert.deepEqual(await spilled(page), []);
     assert.match(await detailed(page), PROFILED);
     assert.deepEqual(await dragged(page), { moved: true, kept: 1, open: false });
+    assert.deepEqual(await arranged(page, place), {
+      docked: true,
+      narrowed: true,
+      saved: true,
+      reloaded: true,
+      stepped: STEP_PERCENT,
+      default: true,
+    });
     assert.equal(await created(page, String(other)), 2);
+    assert.equal((await geometry(page)).tall, true);
     const drove = await driven(page, agent);
     assert.match(drove.row, RAN);
     const { strip, ...dock } = drove.dock;
-    assert.deepEqual(dock, { kept: 0, wide: true });
+    assert.deepEqual(dock, { kept: 0, wide: true, quiet: 0 });
     assert.match(strip, SPAWNED);
     assert.deepEqual(drove.laid, { still: true, clear: true });
     await stopped(page);

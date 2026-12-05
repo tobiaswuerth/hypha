@@ -28,6 +28,36 @@ What changed for users, newest first.
   `idle_seconds` and `long_seconds` (what the audit calls idle and long), `plan_seconds` (the planning lease) and
   `proof_seconds` (between two runs of a check). The view's look carries the list, and the view sets it through the
   same command. A role's prompt may name `{tasks}` and `{tidied}`, which each brief fills.
+
+## 0.8.0 - 2026-12-05
+
+- The view shows who works where: each live run has one colour and a card in the Agents panel (oldest run first) with its
+  task, its time bar and the minutes left, the newest milestone of its trace and a state icon (working, waiting,
+  blocked, finished or ended without a result); its task on the map and its pane in the dock carry the colour and the
+  icon. A trace pane opens as a summary of milestones (the brief, calls to Hypha, each command with its result, files
+  edited, errors; runs of reads, edits and searches fold into one line) and All gives every line.
+- The colours of the view follow their common meaning, the same on the map, in the lists, on the cards and in the legend:
+  grey for what has not started (ready is no longer green), blue for work in progress, amber for what waits, red for
+  what needs you or failed, purple for what is in review, green only for what is done and verified. The colour of an
+  agent is a stripe, a ring or a border, never the colour of a state.
+- A task that a live run holds no longer shows how long its claim lasts, since the run's own clock ends it first; the
+  claim of an agent that nobody drives reads "reserved for 1 h more" or "reservation ran out 5 min ago".
+- The view is lighter to run: a look repaints only the sections whose content changed, so a lease that renews, or a
+  look that shows nothing new, builds no element; a pane scrolls once per frame and holds at most 200 rows.
+
+## 0.7.0 - 2026-12-05
+
+- Every panel of the view is a unit you can move: drag its tab onto the middle of another area to join its tabs, onto an
+  edge of it to dock beside it, or onto an edge of the window to dock across all of it, and drag the bars between areas
+  (or focus one and press the arrow keys) to resize them. An area folds to its heading. Each project keeps its layout in
+  `.hypha/layout.json`; Save as default stores the layout you see in `layout.json` in Hypha's home folder for every
+  project that has none of its own, new ones included, and Reset layout returns a project to it. A layout that is
+  broken falls back to the default with a message. The side panel's Setup tab is now the two panels Scheduler and Roles,
+  the Node and the Traces are panels that are always there (Traces starts folded and opens with the first trace), and the
+  height of the dock, the folds and the side panel are no longer kept in the browser.
+
+## 0.6.0 - 2026-12-05
+
 - Every task has one named state, computed once and shown in the view: ready, running (held by an agent or a live
   run), waits on the nodes it waits for, waits for planning (a run left it unfinished), stuck on a question to you (once Needs you lists it: while a project is driven, after the decide runs left it open), moot
   (its goals ended), later, in review (done, with findings not verified yet) and done or dropped. A task on the map
@@ -38,6 +68,9 @@ What changed for users, newest first.
   again. A later task is not ready and no worker is started for it, the tasks of a later goal are not ready, and a
   goal whose tasks are all settled or later is planned again. A planner sees what waits under `LATER`, with the goals
   each task serves, and takes up the one that serves an open goal best when nothing is ready.
+
+## 0.5.0 - 2026-12-05
+
 - A decide run answers the questions to you itself while a project is on. It lays out at least three options with
   what each costs and risks, chooses the one that serves the goals best, records it as a decision that answers the
   question, and turns it into tasks or a goal that blocks the waiting task; it leaves the question open only when the

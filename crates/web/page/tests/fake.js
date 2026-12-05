@@ -116,6 +116,8 @@ function fake(options = {}) {
   const calls = [];
   /** @type {(() => void)[]} */
   const timers = [];
+  /** @type {(() => void)[]} */
+  const frames = [];
   /** @type {string[]} */
   const copied = [];
   const routes = options.routes ?? {};
@@ -144,6 +146,10 @@ function fake(options = {}) {
     setTimeout: (handler) => {
       timers.push(handler);
     },
+    /** @param {() => void} handler */
+    requestAnimationFrame: (handler) => {
+      frames.push(handler);
+    },
     confirm: () => options.confirmed ?? true,
     navigator: {
       clipboard: {
@@ -160,7 +166,15 @@ function fake(options = {}) {
   };
   /** @param {string} path */
   const sent = (path) => calls.filter((one) => one.path === path).map((one) => one.body);
-  return { host: /** @type {Host} */ (/** @type {unknown} */ (host)), window, calls, sent, timers, copied };
+  return {
+    host: /** @type {Host} */ (/** @type {unknown} */ (host)),
+    window,
+    calls,
+    sent,
+    timers,
+    frames,
+    copied,
+  };
 }
 
 /**
@@ -176,11 +190,48 @@ async function opened(routes = {}, options = {}) {
       '/api/roles': () => ({ body: { roles: structuredClone(ROLES) } }),
       '/api/open': entering([SHOP]),
       '/api/templates': () => ({ body: { templates: structuredClone(TEMPLATES) } }),
+      '/api/arrangement': () => ({ body: { layout: null, source: 'none', message: '' } }),
+      '/api/arrangement-keep': () => ({ body: { text: 'kept' } }),
       ...routes,
     },
   });
   await start(page.host);
   return page;
+}
+
+/** @param {{ frames: (() => void)[] }} page */
+async function frame(page) {
+  for (const handler of page.frames.splice(0)) {
+    handler();
+  }
+  await settle();
+}
+
+/**
+ * @param {Window} window
+ * @param {string} selector
+ * @param {{ left: number, top: number, width: number, height: number }} box
+ */
+function measure(window, selector, box) {
+  Object.defineProperty(needed(window, selector), 'getBoundingClientRect', { value: () => box, configurable: true });
+}
+
+/**
+ * @param {Window} window
+ * @param {string} selector
+ * @param {string} kind
+ * @param {{ x?: number, y?: number, button?: number }} [at]
+ */
+async function pointer(window, selector, kind, at = {}) {
+  const event = new window.MouseEvent(kind, {
+    clientX: at.x ?? 0,
+    clientY: at.y ?? 0,
+    button: at.button ?? 0,
+    bubbles: true,
+    cancelable: true,
+  });
+  needed(window, selector).dispatchEvent(event);
+  await settle();
 }
 
 function settle() {
@@ -347,15 +398,18 @@ export {
   entering,
   fake,
   field,
+  frame,
   HERE,
   hello,
   hide,
   like,
   looking,
+  measure,
   MISSING,
   mouse,
   needed,
   opened,
+  pointer,
   press,
   ROLES,
   SHOP,

@@ -1,3 +1,4 @@
+mod arrangements;
 mod checks;
 mod decide;
 mod flowing;
@@ -34,6 +35,7 @@ use std::path::PathBuf;
 use hypha_domain::health::Observation;
 use hypha_store::{Site, sqlite};
 
+pub use arrangements::{Arranged, arrange, arrange_default, arranged, unarrange};
 pub use flowing::{Flowing, MOST_HISTORY, flowing};
 pub use given::{Arguments, Given};
 pub use hypha_domain::answers::Failure;

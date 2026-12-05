@@ -1,50 +1,64 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FOLDS } from '../panels.js';
-import { click, like, needed, opened, sample } from './fake.js';
+import { GROW } from '../frame.js';
+import { toggled, usual } from '../tiles.js';
+import { all, click, like, needed, opened, SHOP, sample } from './fake.js';
 
-const PANELS = ['needs', 'goals', 'workers', 'drive', 'roles'];
-const USUAL = [true, true, true, true, false];
+const AREAS = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'];
+const DRIVEN = like({ drive: { ...sample.drive, command: 'agent {brief}' } });
 
 /** @param {import('happy-dom').Window} window */
-function states(window) {
-  return PANELS.map((id) => needed(window, `#${id}`).hasAttribute('open'));
+function folded(window) {
+  return AREAS.map((id) => needed(window, `#group-${id}`).classList.contains('folded'));
 }
 
-test('every panel of the rail and the setup folds on a click of its heading and unfolds on another', async () => {
-  const page = await opened();
-  assert.deepEqual(states(page.window), USUAL);
-  for (const id of PANELS) {
-    assert.equal(needed(page.window, `#${id}`).tagName, 'DETAILS');
-    assert.ok(needed(page.window, `#${id}`).classList.contains('fold'));
-  }
-  await click(page.window, '#goals > summary');
-  assert.equal(needed(page.window, '#goals').hasAttribute('open'), false);
-  await click(page.window, '#goals > summary');
-  assert.equal(needed(page.window, '#goals').hasAttribute('open'), true);
+/** @param {import('happy-dom').Window} window */
+function titles(window) {
+  return AREAS.map((id) => all(window, `#group-${id} [role="tab"]`).join('+'));
+}
+
+test('the usual layout has six areas, one of them the folded traces, and every panel is in one', async () => {
+  const page = await opened({ '/api/look': () => ({ body: DRIVEN }) });
+  assert.deepEqual(titles(page.window), [
+    'Needs you',
+    'Goals',
+    'Agents',
+    'Map',
+    'Knowledge+Runs+Activity+Scheduler+Roles+Node',
+    'Traces',
+  ]);
+  assert.deepEqual(folded(page.window), [false, false, false, false, false, true]);
+  const placed = all(page.window, '.group-panels > .panel').length;
+  assert.equal(placed, 11);
+  assert.equal(needed(page.window, '#shelf').children.length, 0);
 });
 
-test('which panels are folded survives a reload, and a redraw leaves them as they are', async () => {
-  const page = await opened();
-  await click(page.window, '#goals > summary');
-  await click(page.window, '#roles > summary');
-  const kept = String(page.window.localStorage.getItem(FOLDS));
-  assert.deepEqual(JSON.parse(kept), { drive: true, goals: false, roles: true });
-  const changed = like({ drive: { ...sample.drive, spent: 5 } });
-  const again = await opened({ '/api/look': () => ({ body: changed }) }, { stored: { [FOLDS]: kept } });
-  const wanted = [true, false, true, true, true];
-  assert.deepEqual(states(again.window), wanted);
-  await again.timers[0]?.();
-  assert.deepEqual(states(again.window), wanted);
+test('a fold is part of the layout kept for the project, and a reload finds the area folded', async () => {
+  const look = { '/api/look': () => ({ body: DRIVEN }) };
+  const page = await opened(look);
+  await click(page.window, '#group-g2 .group-fold');
+  assert.deepEqual(folded(page.window), [false, true, false, false, false, true]);
+  const [saved] = page.sent('/api/arrangement-keep');
+  assert.deepEqual(saved?.['folder'], SHOP);
+  const layout = JSON.parse(JSON.stringify(saved?.['layout']));
+  assert.deepEqual(layout, toggled(usual(), 'g2'));
+  const again = await opened({
+    ...look,
+    '/api/arrangement': () => ({ body: { layout, source: 'project', message: '' } }),
+  });
+  assert.deepEqual(folded(again.window), [false, true, false, false, false, true]);
 });
 
-test('a remembered state of the scheduler wins over its default, and unreadable memory is ignored', async () => {
-  const closed = await opened({}, { stored: { [FOLDS]: '{"drive":false}' } });
-  assert.equal(needed(closed.window, '#drive').hasAttribute('open'), false);
-  const opens = await opened({}, { stored: { [FOLDS]: '{"drive":true}' } });
-  assert.equal(needed(opens.window, '#drive').hasAttribute('open'), true);
-  const broken = await opened({}, { stored: { [FOLDS]: 'nonsense' } });
-  assert.deepEqual(states(broken.window), USUAL);
-  const odd = await opened({}, { stored: { [FOLDS]: '[1]' } });
-  assert.deepEqual(states(odd.window), USUAL);
+test('a folded area is as high as its heading, and the areas beside it keep their proportions', async () => {
+  const page = await opened({ '/api/look': () => ({ body: DRIVEN }) });
+  const flex = (/** @type {string} */ id) => needed(page.window, `#group-${id}`).style.flex;
+  assert.equal(flex('g6'), '0 0 auto');
+  assert.equal(flex('g1'), `${0.375 * GROW} 1 0px`);
+  assert.equal(flex('g3'), `${0.25 * GROW} 1 0px`);
+  assert.equal(needed(page.window, '#split-s2').style.flex, `${0.625 * GROW} 1 0px`);
+  await click(page.window, '#group-g1 .group-fold');
+  assert.equal(flex('g1'), '0 0 auto');
+  assert.equal(flex('g2'), `${0.375 * GROW} 1 0px`);
+  await click(page.window, '#group-g1 .group-fold');
+  assert.equal(flex('g1'), `${0.375 * GROW} 1 0px`);
 });
