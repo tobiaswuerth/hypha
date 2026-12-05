@@ -14,6 +14,7 @@ use hypha_domain::values::{Job, Node, Operation};
 use hypha_domain::work::stalled;
 use hypha_store::{Ledger, Site, Trace, drop_brief, find, keep_brief, keep_tools, open_trace, read, write};
 
+use crate::checks::checked as typed;
 use crate::graph::{create, known, of_kind};
 use crate::links::connect;
 use crate::plan::progress;
@@ -23,7 +24,7 @@ use crate::runs::{Process, Watch, attach, begin, finish, unwatched, watch};
 use crate::table::Context;
 use crate::verbs::conclude::CONCLUDE;
 use crate::verbs::next::NEXT;
-use crate::{Arguments, Call, HUMAN, Setting, perform};
+use crate::{Arguments, Call, HUMAN, Setting};
 
 struct Assignment {
     profile: &'static Profile,
@@ -257,10 +258,15 @@ fn handed(site: &Site, call: &Call, id: &str, how: &str, silent: bool) -> Result
             .with("remaining", REMAINING)
             .with("uncertain", unfinished(how));
         let release = Call {
-            arguments,
+            arguments: typed(&CONCLUDE, &arguments)?,
             ..call.clone()
         };
-        perform(&CONCLUDE, &release)?;
+        let context = Context {
+            call: &release,
+            site,
+            delta: None,
+        };
+        write(site, |ledger| (CONCLUDE.run)(ledger, &context))?;
     }
     let yielded = if silent { Yield::Silent } else { of_task(&now, held) };
     Ok((yielded, settled(name, id, yielded)))

@@ -149,7 +149,7 @@ fn the_terminal_hears_what_a_run_is_for_and_how_it_was_settled() {
     );
     assert_eq!(
         settled("a", "t-0001", Yield::Silent),
-        "a never called Hypha, so t-0001 goes back as it was: its trace says why\n"
+        "a never called Hypha, so the run does not count against t-0001: its trace says why\n"
     );
     assert_eq!(
         silent("a"),

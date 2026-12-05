@@ -13,6 +13,9 @@ What changed for users, newest first.
   trace follows the end only while you read the end, and otherwise keeps your place and offers "↓ N new". Drag the
   handle above the dock, or use the arrow keys on it, to change its height; Hypha remembers it. The view looks again
   every second, and each agent in the list has a Trace button and a bar of its time.
+- A run that never called Hypha is told apart also when its agent's name runs again in the same second, and such an
+  agent no longer shows in `hypha status` as having called just now: handing its task back at the end of the run no
+  longer counts as a call of the agent. The message says the run does not count against the task.
 - A task an agent hands back goes to no other worker until that agent's command has ended and its run is settled.
   Before, the next worker could take it in the same second: the task got its second try before the planner saw the
   first, and two such tries asked you a question.
