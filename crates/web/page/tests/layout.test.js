@@ -13,7 +13,10 @@ test('the scheduler stays open while the project has no command, and folds away 
   const driven = like({ drive: { ...sample.drive, command: 'agent {brief}', on: true, agents: 3, spent: 4 } });
   const page = await opened({ '/api/look': () => ({ body: driven }) });
   assert.deepEqual(folded(page.window), [false, false, false]);
-  assert.equal(text(page.window, '#drive-state'), 'on · 3 at once · 4 of 30 runs spent');
+  assert.equal(text(page.window, '#drive-state'), 'on');
+  assert.equal(needed(page.window, '#drive-state').title, '3 at once · 4 of 30 runs spent');
+  assert.equal(text(page.window, '#spent'), '4 of 30');
+  assert.equal(field(page.window, '#agents').value, '3');
 });
 
 test('the scheduler stays as it is when the command is set from it, so that Pause stays in view', async () => {
@@ -31,5 +34,6 @@ test('the form for a goal is open while the project has none, and folded away on
   const none = like({ nodes: [], links: [] });
   const page = await opened({ '/api/look': () => ({ body: none }) });
   assert.deepEqual(folded(page.window), [true, false, true]);
-  assert.equal(text(page.window, '#drive-state'), 'paused · 1 at once · 0 of 30 runs spent');
+  assert.equal(text(page.window, '#drive-state'), 'paused');
+  assert.equal(text(page.window, '#spent'), '0 of 30');
 });

@@ -684,7 +684,14 @@ Sets out the mantra for interfaces to large collections: overview first, zoom an
 [doi:10.1109/VL.1996.545307](https://doi.org/10.1109/VL.1996.545307)
 
 **Hypha:** the page is an overview that never scrolls as a whole, with the map, what needs you and one line for each
-agent; a trace opens only when you ask for it, as a pane of the dock, and its long calls and results open on click.
+agent; a trace opens only when you ask for it, as a pane of the dock, and its long calls and results open on click; a
+node opens on demand as a tab of the side panel.
+
+### Enhancing situation awareness in multi-robot supervision: the role of adaptive interfaces for multiple displays (Park et al., 2026)
+
+Operators supervising robots across 3 to 9 displays kept their situation awareness only up to five, and lost it beyond; an interface that brought unattended but relevant robots forward restored it. [doi:10.1080/10447318.2026.2706905](https://doi.org/10.1080/10447318.2026.2706905)
+
+**Hypha:** the view keeps five regions in sight, the command bar, what needs you with the goals and agents, the map, one side panel and the dock, and puts knowledge, runs, activity, setup and a node's detail in tabs of that panel.
 
 ### The importance of percent-done progress indicators for computer-human interfaces (Myers, 1985)
 
@@ -716,6 +723,22 @@ Host header. [doi:10.1145/1315245.1315298](https://doi.org/10.1145/1315245.13152
 
 **Hypha:** the server listens on 127.0.0.1, answers only a Host of 127.0.0.1 or localhost with its port, and wants
 the token drawn at its start.
+
+### Methods for visual understanding of hierarchical system structures (Sugiyama, Tagawa and Toda, 1981)
+
+Lays a directed graph out in layers and orders the nodes of each layer by the barycenter of their neighbours in the
+layer before, which reduces the crossings of the wires. [doi:10.1109/TSMC.1981.4308636](https://doi.org/10.1109/TSMC.1981.4308636)
+
+**Hypha:** the map puts a task one layer below the last task that blocks it and orders each layer by the mean place of
+the tasks that block it, so that fewer wires cross.
+
+### Optimal scheduling for two-processor systems (Coffman and Graham, 1972)
+
+Its layering of a partial order bounds the width of each layer, so that no level holds more tasks than there are
+processors. [doi:10.1007/BF00288685](https://doi.org/10.1007/BF00288685)
+
+**Hypha:** the map bounds the width of a layer by what fits across the view and wraps a wider layer into staggered rows,
+so that a plan with many parallel tasks stays compact.
 
 ## Releases
 

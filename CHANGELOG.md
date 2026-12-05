@@ -4,11 +4,17 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The map of a goal flows from the start at the top to the target at the bottom, wraps a wide step into staggered rows
+  that fit the map's width, orders tasks so that fewer wires cross, and draws a small plan at full size. A task that
+  follows from findings or tasks of the goal (`derived_from`) stands below the lowest of them, with a dashed wire from
+  the finding that led to it, and only tasks that follow from nothing hang off the start.
+- The view is laid out as a cockpit: the scheduler's controls in the top bar, what needs you, the goals and the agents
+  in a rail on the left that scrolls as one, the map in the middle, and knowledge, runs, activity, setup and a node's
+  detail as tabs of a side panel that folds away. The page itself no longer scrolls.
 - A trace shows what an agent got back once: a harness that writes a copy of each result, or of a call's input,
   next to it no longer doubles the line, and a call's input no longer shows as something the agent said.
-- Needs you scrolls with the rest of the sidebar instead of staying pinned above it.
 - The dock of traces has a Close all button that closes every open trace.
-- Each panel of the sidebar folds and unfolds on a click of its heading, and Hypha remembers which are folded.
+- Each panel of the rail folds and unfolds on a click of its heading, and Hypha remembers which are folded.
 - While a project is driven, its reviewers verify the findings of settled tasks themselves: a finding goes back to a
   reviewer until it is verified or retracted, also when a review ran out of time or left it open, and Needs you asks
   you to verify one only after two reviews left it open, saying so, whichever of its tasks they reviewed. A project

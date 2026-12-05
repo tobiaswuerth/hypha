@@ -15,34 +15,31 @@
 <header>
   <strong class="brand">hypha</strong>
   <nav id="projects" aria-label="Projects"></nav>
-  <form id="adding" autocomplete="off">
+  <button type="button" id="plus" title="Open or create a project" aria-controls="adding" aria-expanded="false">+</button>
+  <div id="quick">
+    <span id="drive-state" class="tag settled"></span>
+    <span class="stepper">
+      <button type="button" id="fewer" title="One agent fewer">−</button>
+      <input id="agents" name="agents" type="number" min="1" max="16" step="1" aria-label="Agents at once" title="Agents at once">
+      <button type="button" id="more" title="One agent more">+</button>
+    </span>
+    <span id="spent" class="small muted" title="Runs spent of the runs per start"></span>
+    <button type="button" id="start" class="go" title="Let hypha serve start agents for this project">Start</button>
+    <button type="button" id="pause" title="Start no further agent; those that run finish their job" hidden>Pause</button>
+  </div>
+  <span id="live" role="status"></span>
+  <button type="button" id="stop" title="Stop hypha serve">Stop</button>
+  <form id="adding" autocomplete="off" hidden>
     <input id="folder" name="folder" spellcheck="false" aria-label="Project folder"
            placeholder="a project's folder, like C:\work\shop or /home/me/shop">
     <button type="submit">Open</button>
     <button type="button" id="create">Create</button>
   </form>
-  <span id="live" role="status"></span>
-  <button type="button" id="stop" title="Stop hypha serve">Stop</button>
 </header>
 <p id="notice" hidden></p>
 <div id="stage">
 <main id="view" hidden>
-  <div class="wide">
-    <section id="map">
-      <h2>From the start to the target</h2>
-      <div class="body" id="map-body"></div>
-      <p class="legend small muted">
-        <span class="key ready">ready</span>
-        <span class="key working">working</span>
-        <span class="key blocked">blocked</span>
-        <span class="key settled">done</span>
-        Drag a node to move it, the background to pan, and scroll to zoom. Click a node to read it.
-        <button type="button" id="tidy" title="Put every node back where the layout places it">Tidy</button>
-      </p>
-    </section>
-    <section id="knowledge"><h2>Knowledge</h2><div class="body" id="knowledge-body"></div></section>
-  </div>
-  <div class="side">
+  <div id="rail">
     <details id="needs" class="fold" open>
       <summary><h2>Needs you</h2></summary>
       <div class="body" id="needs-body"></div>
@@ -59,14 +56,6 @@
           <button type="button" id="unask">Cancel</button>
         </span>
       </form>
-    </details>
-    <details id="workers" class="fold" open>
-      <summary><h2>Agents</h2></summary>
-      <div class="body" id="agents-body"></div>
-    </details>
-    <details id="shifts" class="fold" open>
-      <summary><h2>Runs</h2></summary>
-      <div class="body" id="runs-body"></div>
     </details>
     <details id="goals" class="fold" open>
       <summary><h2>Goals</h2></summary>
@@ -88,75 +77,98 @@
         </form>
       </details>
     </details>
-    <details id="drive" class="fold" open>
-      <summary><h2>Scheduler</h2><span id="drive-state" class="small muted"></span></summary>
-      <div class="body" id="drive-body"></div>
-      <form id="driving" class="stacked" autocomplete="off">
-        <label class="grow">The command that starts one agent
-          <input id="command" name="command" spellcheck="false"
-                 placeholder="your harness, with {brief} or {file}, and {model}, {arguments}, {mcp} where it takes them">
-        </label>
-        <label>Model
-          <input id="model" name="model" spellcheck="false" placeholder="for roles that name none">
-        </label>
-        <span class="labelled">
-          <label for="agents">Agents at once</label>
-          <span class="stepper">
-            <button type="button" id="fewer" title="One agent fewer">−</button>
-            <input id="agents" name="agents" type="number" min="1" max="16" step="1">
-            <button type="button" id="more" title="One agent more">+</button>
-          </span>
-        </span>
-        <label>Runs per start
-          <input id="runs" name="runs" type="number" min="1" max="10000" step="1">
-        </label>
-        <span class="buttons">
-          <button type="submit">Save</button>
-          <button type="button" id="start" class="go" title="Let hypha serve start agents for this project">Start</button>
-          <button type="button" id="pause" title="Start no further agent; those that run finish their job" hidden>Pause</button>
-        </span>
-      </form>
+    <details id="workers" class="fold" open>
+      <summary><h2>Agents</h2></summary>
+      <div class="body" id="agents-body"></div>
     </details>
-    <details id="roles" class="fold">
-      <summary><h2>Roles</h2></summary>
-      <div class="body" id="roles-body"></div>
-      <form id="roling" class="stacked" autocomplete="off" hidden>
-        <strong id="role-title" class="grow"></strong>
-        <label>Model
-          <input id="role-model" name="model" spellcheck="false" placeholder="the project's model">
-        </label>
-        <label>Minutes per run
-          <input id="role-minutes" name="minutes" type="number" min="1" max="120" step="1">
-        </label>
-        <label class="grow">Further arguments for {arguments}
-          <input id="role-arguments" name="arguments" spellcheck="false">
-        </label>
-        <label class="grow">Actions it may call
-          <input id="role-actions" name="actions" spellcheck="false" placeholder="show, find, add, conclude">
-        </label>
-        <label class="grow">What it is told
-          <textarea id="role-prompt" name="prompt" rows="12" spellcheck="false"></textarea>
-        </label>
-        <span class="buttons">
-          <button type="submit">Save</button>
-          <button type="button" id="role-reset" title="Drop the file and use the built-in role">Reset</button>
-          <button type="button" id="role-cancel">Cancel</button>
-        </span>
-      </form>
-    </details>
-    <details id="activity" class="fold" open>
-      <summary><h2>Activity</h2></summary>
+  </div>
+  <section id="map">
+    <div class="body" id="map-body"></div>
+    <p class="legend small muted" title="Drag a node to move it, the background to pan, and scroll to zoom. Click a node to read it.">
+      <span class="key ready">ready</span>
+      <span class="key working">working</span>
+      <span class="key blocked">blocked</span>
+      <span class="key settled">done</span>
+      <button type="button" id="tidy" title="Put every node back where the layout places it">Tidy</button>
+    </p>
+  </section>
+  <aside id="side" aria-label="Knowledge, runs, activity, setup and the node shown">
+    <div id="side-bar">
+      <div id="tabs" role="tablist" aria-label="Side panel">
+        <button type="button" role="tab" id="tab-knowledge" aria-controls="knowledge" aria-selected="true">Knowledge</button>
+        <button type="button" role="tab" id="tab-shifts" aria-controls="shifts" aria-selected="false" tabindex="-1">Runs</button>
+        <button type="button" role="tab" id="tab-activity" aria-controls="activity" aria-selected="false" tabindex="-1">Activity</button>
+        <button type="button" role="tab" id="tab-setup" aria-controls="setup" aria-selected="false" tabindex="-1">Setup</button>
+        <button type="button" role="tab" id="tab-detail" aria-controls="detail" aria-selected="false" tabindex="-1" hidden>Node</button>
+      </div>
+      <button type="button" id="side-toggle" aria-controls="tabs" aria-expanded="true" title="Fold the panel away">»</button>
+    </div>
+    <section id="knowledge" role="tabpanel" aria-labelledby="tab-knowledge">
+      <div class="body" id="knowledge-body"></div>
+    </section>
+    <section id="shifts" role="tabpanel" aria-labelledby="tab-shifts" hidden>
+      <div class="body" id="runs-body"></div>
+    </section>
+    <section id="activity" role="tabpanel" aria-labelledby="tab-activity" hidden>
       <div class="body" id="activity-body"></div>
-    </details>
-  </div>
+    </section>
+    <div id="setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
+      <details id="drive" class="fold" open>
+        <summary><h2>Scheduler</h2></summary>
+        <div class="body" id="drive-body"></div>
+        <form id="driving" class="stacked" autocomplete="off">
+          <label class="grow">The command that starts one agent
+            <input id="command" name="command" spellcheck="false"
+                   placeholder="your harness, with {brief} or {file}, and {model}, {arguments}, {mcp} where it takes them">
+          </label>
+          <label>Model
+            <input id="model" name="model" spellcheck="false" placeholder="for roles that name none">
+          </label>
+          <label>Runs per start
+            <input id="runs" name="runs" type="number" min="1" max="10000" step="1">
+          </label>
+          <span class="buttons">
+            <button type="submit">Save</button>
+          </span>
+        </form>
+      </details>
+      <details id="roles" class="fold">
+        <summary><h2>Roles</h2></summary>
+        <div class="body" id="roles-body"></div>
+        <form id="roling" class="stacked" autocomplete="off" hidden>
+          <strong id="role-title" class="grow"></strong>
+          <label>Model
+            <input id="role-model" name="model" spellcheck="false" placeholder="the project's model">
+          </label>
+          <label>Minutes per run
+            <input id="role-minutes" name="minutes" type="number" min="1" max="120" step="1">
+          </label>
+          <label class="grow">Further arguments for {arguments}
+            <input id="role-arguments" name="arguments" spellcheck="false">
+          </label>
+          <label class="grow">Actions it may call
+            <input id="role-actions" name="actions" spellcheck="false" placeholder="show, find, add, conclude">
+          </label>
+          <label class="grow">What it is told
+            <textarea id="role-prompt" name="prompt" rows="12" spellcheck="false"></textarea>
+          </label>
+          <span class="buttons">
+            <button type="submit">Save</button>
+            <button type="button" id="role-reset" title="Drop the file and use the built-in role">Reset</button>
+            <button type="button" id="role-cancel">Cancel</button>
+          </span>
+        </form>
+      </details>
+    </div>
+    <div id="detail" role="tabpanel" aria-labelledby="tab-detail" hidden>
+      <div class="bar">
+        <strong id="detail-title"></strong>
+        <button type="button" id="close" aria-label="Close">×</button>
+      </div>
+      <pre id="detail-text"></pre>
+    </div>
+  </aside>
 </main>
-<aside id="detail" hidden>
-  <div class="bar">
-    <strong id="detail-title"></strong>
-    <button type="button" id="close" aria-label="Close">×</button>
-  </div>
-  <pre id="detail-text"></pre>
-</aside>
 </div>
 <section id="dock" aria-label="Traces" hidden>
   <div id="dock-bar">

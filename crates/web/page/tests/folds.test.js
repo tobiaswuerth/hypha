@@ -3,15 +3,15 @@ import { test } from 'node:test';
 import { FOLDS } from '../panels.js';
 import { click, like, needed, opened, sample } from './fake.js';
 
-const PANELS = ['needs', 'workers', 'shifts', 'goals', 'drive', 'roles', 'activity'];
-const USUAL = [true, true, true, true, true, false, true];
+const PANELS = ['needs', 'goals', 'workers', 'drive', 'roles'];
+const USUAL = [true, true, true, true, false];
 
 /** @param {import('happy-dom').Window} window */
 function states(window) {
   return PANELS.map((id) => needed(window, `#${id}`).hasAttribute('open'));
 }
 
-test('every panel of the sidebar folds on a click of its heading and unfolds on another', async () => {
+test('every panel of the rail and the setup folds on a click of its heading and unfolds on another', async () => {
   const page = await opened();
   assert.deepEqual(states(page.window), USUAL);
   for (const id of PANELS) {
@@ -32,7 +32,7 @@ test('which panels are folded survives a reload, and a redraw leaves them as the
   assert.deepEqual(JSON.parse(kept), { drive: true, goals: false, roles: true });
   const changed = like({ drive: { ...sample.drive, spent: 5 } });
   const again = await opened({ '/api/look': () => ({ body: changed }) }, { stored: { [FOLDS]: kept } });
-  const wanted = [true, true, true, false, true, true, true];
+  const wanted = [true, false, true, true, true];
   assert.deepEqual(states(again.window), wanted);
   await again.timers[0]?.();
   assert.deepEqual(states(again.window), wanted);

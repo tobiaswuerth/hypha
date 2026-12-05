@@ -6,6 +6,7 @@ pub const API: &str = include_str!("../page/api.js");
 pub const DIGEST: &str = include_str!("../page/digest.js");
 pub const DOCK: &str = include_str!("../page/dock.js");
 pub const DRAW: &str = include_str!("../page/draw.js");
+pub const FRAME: &str = include_str!("../page/frame.js");
 pub const GRAPH: &str = include_str!("../page/graph.js");
 pub const MAP: &str = include_str!("../page/map.js");
 pub const PANELS: &str = include_str!("../page/panels.js");
@@ -15,4 +16,6 @@ pub const BOARD: &str = include_str!("../page/board.css");
 pub const SHELL: &str = include_str!("../page/shell.css");
 pub const DOCK_STYLE: &str = include_str!("../page/dock.css");
 pub const ICON: &str = include_str!("../page/icon.svg");
-pub const SCRIPTS: [&str; 11] = [MAIN, APP, ACTS, API, DIGEST, DOCK, DRAW, GRAPH, MAP, PANELS, MODEL];
+pub const SCRIPTS: [&str; 12] = [
+    MAIN, APP, ACTS, API, DIGEST, DOCK, DRAW, FRAME, GRAPH, MAP, PANELS, MODEL,
+];

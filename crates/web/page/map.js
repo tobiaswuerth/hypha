@@ -1,5 +1,5 @@
 import { dress, element, empty } from './draw.js';
-import { chart, TASK } from './graph.js';
+import { chart, room, TASK } from './graph.js';
 import { aims } from './model.js';
 
 /** @typedef {import('./types.js').View} View */
@@ -199,8 +199,9 @@ function drawMap(view, seen) {
     body.replaceChildren(empty(view, NO_GOAL));
     return;
   }
-  const made = chart(seen, chosen, state.places);
-  const [width, height] = [Math.max(made.width, LEAST_WIDTH), Math.max(made.height, LEAST_HEIGHT)];
+  const [least, tall] = [body.clientWidth || LEAST_WIDTH, body.clientHeight || LEAST_HEIGHT];
+  const made = chart(seen, chosen, state.places, room(least));
+  const [width, height] = [Math.max(made.width, least), Math.max(made.height, tall)];
   const usual = { x: (made.width - width) / HALF, y: (made.height - height) / HALF, width, height };
   const frame = state.frame ?? usual;
   const again = () => drawMap(view, seen);

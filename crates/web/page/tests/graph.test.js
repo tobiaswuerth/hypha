@@ -6,6 +6,8 @@ import { like, sample } from './fake.js';
 /** @typedef {import('../types.js').GraphNode} GraphNode */
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 
+const ACROSS = 5;
+
 /**
  * @param {Snapshot} snapshot
  * @param {string} id
@@ -42,17 +44,17 @@ test('a task stands one column after the last task that blocks it, also around a
 });
 
 test('the chart runs from the start over the tasks to the target, with what the tasks left beside them', () => {
-  const made = chart(sample, node(sample, 'g-z88t'), {});
+  const made = chart(sample, node(sample, 'g-z88t'), {}, ACROSS);
   assert.deepEqual(
     made.spots.map((spot) => [spot.key, spot.shape, spot.tone, spot.x, spot.y, spot.label]),
     [
-      ['start:g-z88t', 'start', 'flow', 90, 150, 'Start'],
-      ['t-z88t', 'task', 'blocked', 550, 150, 'Batch the inserts'],
-      ['t-wy7d', 'task', 'working', 320, 90, 'Profile the importer'],
-      ['t-cvzs', 'task', 'settled', 320, 210, 'Write the benchmark'],
-      ['g-z88t', 'target', 'working', 780, 150, 'Cut the import time bel…'],
-      ['q-z88t', 'note', 'working', 320, 144, 'Q'],
-      ['f-z88t', 'note', 'working', 320, 264, 'F'],
+      ['start:g-z88t', 'start', 'flow', 185, 50, 'Start'],
+      ['t-wy7d', 'task', 'working', 90, 154, 'Profile the importer'],
+      ['t-cvzs', 'task', 'settled', 280, 154, 'Write the benchmark'],
+      ['t-z88t', 'task', 'blocked', 185, 258, 'Batch the inserts'],
+      ['g-z88t', 'target', 'working', 185, 362, 'Cut the import time bel…'],
+      ['q-z88t', 'note', 'working', 90, 208, 'Q'],
+      ['f-z88t', 'note', 'working', 280, 208, 'F'],
     ],
   );
   assert.deepEqual(
@@ -60,15 +62,15 @@ test('the chart runs from the start over the tasks to the target, with what the 
     [
       'start:g-z88t > t-wy7d flow',
       'start:g-z88t > t-cvzs flow',
-      't-z88t > g-z88t flow',
       't-cvzs > g-z88t flow',
+      't-z88t > g-z88t flow',
       't-wy7d > t-z88t blocked',
       't-wy7d > q-z88t note',
       't-cvzs > f-z88t note',
     ],
   );
-  assert.deepEqual([made.width, made.height], [870, 354]);
-  const [begin, blocked, , , target, question] = made.spots;
+  assert.deepEqual([made.width, made.height], [370, 432]);
+  const [begin, , , blocked, target, question] = made.spots;
   assert.equal(begin?.id, 'g-z88t');
   assert.equal(begin?.hint, 'Where the project stands\nNo starting point is written.');
   assert.equal(
@@ -85,12 +87,12 @@ test('the chart runs from the start over the tasks to the target, with what the 
 test('a goal without tasks joins its start and its target, and says where it starts', () => {
   const told = like({});
   node(told, 'g-wy7d').body = 'Nothing is written down yet';
-  const made = chart(told, node(told, 'g-wy7d'), {});
+  const made = chart(told, node(told, 'g-wy7d'), {}, ACROSS);
   assert.deepEqual(
     made.spots.map((spot) => [spot.key, spot.x, spot.y]),
     [
-      ['start:g-wy7d', 90, 90],
-      ['g-wy7d', 320, 90],
+      ['start:g-wy7d', 90, 50],
+      ['g-wy7d', 90, 154],
     ],
   );
   assert.deepEqual(
@@ -98,7 +100,7 @@ test('a goal without tasks joins its start and its target, and says where it sta
     ['start:g-wy7d > g-wy7d flow'],
   );
   assert.equal(made.spots[0]?.hint, 'Where the project stands\nNothing is written down yet');
-  assert.deepEqual([made.width, made.height], [410, 234]);
+  assert.deepEqual([made.width, made.height], [180, 224]);
 });
 
 test('a node that was moved stays where it was put, and a settled task frees the one after it', () => {
@@ -110,13 +112,13 @@ test('a node that was moved stays where it was put, and a settled task frees the
     't-wy7d': /** @type {[number, number]} */ ([10, 20]),
     'f-z88t': /** @type {[number, number]} */ ([7, 8]),
   };
-  const made = chart(settled, node(settled, 'g-z88t'), places);
+  const made = chart(settled, node(settled, 'g-z88t'), places, ACROSS);
   const at = new Map(made.spots.map((spot) => [spot.key, [spot.x, spot.y, spot.tone]]));
   assert.deepEqual(at.get('t-wy7d'), [10, 20, 'settled']);
   assert.deepEqual(at.get('q-z88t'), [10, 74, 'working']);
   assert.deepEqual(at.get('f-z88t'), [7, 8, 'working']);
-  assert.deepEqual(at.get('d-z88t'), [550, 204, 'ready']);
-  assert.deepEqual(at.get('t-z88t'), [550, 150, 'ready']);
+  assert.deepEqual(at.get('d-z88t'), [185, 312, 'ready']);
+  assert.deepEqual(at.get('t-z88t'), [185, 258, 'ready']);
   assert.ok(
     made.wires.some((wire) => wire.from.key === 't-wy7d' && wire.to.key === 't-z88t' && wire.tone === 'settled'),
   );
