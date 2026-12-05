@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A task an agent hands back goes to no other worker until that agent's command has ended and its run is settled.
+  Before, the next worker could take it in the same second: the task got its second try before the planner saw the
+  first, and two such tries asked you a question.
 - A run whose agent never called Hypha, because its harness did not pass it the brief, refused it or could not
   reach Hypha, now says so and counts against no task: the task goes back as it was, and a planning round that
   heard nothing is planned again. After three such runs in a row the scheduler stops starting agents and says what

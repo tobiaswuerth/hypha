@@ -141,6 +141,23 @@ fn a_run_whose_task_another_agent_took_meanwhile_still_settles_without_asking() 
 }
 
 #[test]
+fn a_task_its_agent_handed_back_goes_to_no_other_worker_until_the_run_has_ended() -> Result<(), Box<dyn Error>> {
+    let setting = project("leash-held")?;
+    goal_with_task(&setting)?;
+    let hand = worker(&setting, Act::HandsBack);
+    work(&setting, &order("a"), &hand)?;
+    let heard = hand.heard.borrow();
+    let [offered] = heard.as_slice() else {
+        return Err(format!("not one answer to next: {heard:?}").into());
+    };
+    assert!(!offered.contains("t-0001"), "{offered}");
+    let next = worker(&setting, Act::Leaves);
+    work(&setting, &order("c"), &next)?;
+    assert_eq!(next.role.borrow().as_str(), "plan");
+    Ok(())
+}
+
+#[test]
 fn every_answer_in_a_run_says_how_much_time_is_left() -> Result<(), Box<dyn Error>> {
     let setting = project("leash-clock")?;
     goal_with_task(&setting)?;
