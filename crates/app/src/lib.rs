@@ -50,7 +50,7 @@ pub use hypha_domain::templates::Template;
 pub use hypha_domain::values::HUMAN;
 pub use hypha_store::{Trace, Traced, delist, enlist, known};
 pub use jobs::{Order, work};
-pub use lost::reclaimed;
+pub use lost::{reclaim, reclaimed};
 pub use perform::{admitted, outside, perform};
 pub use processes::{CENSUS_SECONDS, Census, Spawned, descendants, processes};
 pub use proofs::{Check, Checked};

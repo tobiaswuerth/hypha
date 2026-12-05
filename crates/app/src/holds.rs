@@ -4,9 +4,10 @@ use hypha_domain::answers::Failure;
 use hypha_domain::kinds::Kind;
 use hypha_domain::policy::Policy;
 use hypha_domain::relations::Relation;
-use hypha_domain::schedule::{holding, holds, planning_hold};
+use hypha_domain::render::runs::LOST_AFTER_SECONDS;
+use hypha_domain::schedule::{QuietRuns, holding, holds, planning_hold};
 use hypha_domain::statuses::Status;
-use hypha_store::{find, read};
+use hypha_store::{Ledger, find, read};
 
 use crate::graph::of_kind;
 use crate::plan::round;
@@ -28,11 +29,23 @@ pub fn held(setting: &Setting, now: i64, policy: &Policy) -> Result<Vec<String>,
             .map(|link| link.source)
             .collect();
         let states = states(ledger, now, policy)?;
+        let quiet = quiet(ledger, now)?;
         let tasks = parts
             .iter()
-            .filter_map(|id| states.get(id).and_then(|state| holds(id, state)))
+            .filter_map(|id| states.get(id).and_then(|state| holds(id, state, &quiet)))
             .collect();
         let call = Call::new(setting.clone(), now, 0, Arguments::default());
-        Ok(holding(tasks, planning_hold(&round(ledger, &call, policy)?, now)))
+        Ok(holding(
+            tasks,
+            planning_hold(&round(ledger, &call, policy)?, now, &quiet),
+        ))
     })
+}
+
+fn quiet(ledger: &Ledger<'_>, now: i64) -> Result<QuietRuns, Failure> {
+    Ok(ledger
+        .lapsed_runs(now)?
+        .into_iter()
+        .map(|run| (run.name, (run.until + LOST_AFTER_SECONDS + 1 - now).max(0)))
+        .collect())
 }

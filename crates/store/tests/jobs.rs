@@ -163,3 +163,23 @@ fn the_newest_jobs_come_first_and_the_newest_number_is_zero_before_any() -> Resu
     assert_eq!(read(&site, |ledger| ledger.jobs_recent(10))?.len(), 3);
     Ok(())
 }
+
+#[test]
+fn jobs_that_were_lost_are_not_counted_as_runs_spent() -> Result<(), Box<dyn Error>> {
+    let site = site("jobs-lost")?;
+    let counted = write(&site, |ledger| {
+        for (name, result) in [("a", "lost"), ("b", "returned"), ("c", "")] {
+            let started = job(name, "t-0001", 100);
+            let ended = Job {
+                n: ledger.start_job(&started)?,
+                ended_at: 120,
+                result: result.to_owned(),
+                ..started
+            };
+            ledger.end_job(&ended)?;
+        }
+        ledger.jobs_since(0)
+    })?;
+    assert_eq!(counted, 2);
+    Ok(())
+}
