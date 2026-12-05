@@ -10,7 +10,8 @@ use serde_json::{Value, json};
 use crate::http::{Asked, JSON, Reply};
 use crate::json::{arguments, pictured, role, traced};
 use crate::page::{
-    ACTS, API, APP, BOARD, DIGEST, DOCK, DOCK_STYLE, DRAW, GRAPH, ICON, INDEX, MAIN, MAP, MODEL, PANELS, SHELL, STYLE,
+    ACTS, API, APP, BOARD, DIGEST, DOCK, DOCK_STYLE, DRAW, FRAME, GRAPH, ICON, INDEX, MAIN, MAP, MODEL, PANELS, SHELL,
+    STYLE,
 };
 
 pub const LOOPBACK: &str = "127.0.0.1";
@@ -29,13 +30,14 @@ pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
 pub const SVG: &str = "image/svg+xml";
-pub const PAGES: [(&str, &str, &str); 17] = [
+pub const PAGES: [(&str, &str, &str); 18] = [
     ("/", HTML, INDEX),
     ("/main.js", SCRIPT, MAIN),
     ("/app.js", SCRIPT, APP),
     ("/acts.js", SCRIPT, ACTS),
     ("/api.js", SCRIPT, API),
     ("/draw.js", SCRIPT, DRAW),
+    ("/frame.js", SCRIPT, FRAME),
     ("/graph.js", SCRIPT, GRAPH),
     ("/map.js", SCRIPT, MAP),
     ("/panels.js", SCRIPT, PANELS),

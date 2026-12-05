@@ -6,12 +6,19 @@ import { like, sample } from './fake.js';
 const NOW = sample.now;
 
 test('the scheduler reads as on or paused, with its agents, its runs and its last word', () => {
-  assert.deepEqual(driving(sample), { on: false, state: 'paused', line: '1 at once · 0 of 30 runs spent', said: '' });
+  assert.deepEqual(driving(sample), {
+    on: false,
+    state: 'paused',
+    line: '1 at once · 0 of 30 runs spent',
+    spent: '0 of 30',
+    said: '',
+  });
   const drive = { ...sample.drive, on: true, agents: 3, spent: 7, said: 'started a8', saidAt: NOW - 60 };
   assert.deepEqual(driving(like({ drive })), {
     on: true,
     state: 'on',
     line: '3 at once · 7 of 30 runs spent',
+    spent: '7 of 30',
     said: `${clock(NOW - 60)} started a8`,
   });
 });

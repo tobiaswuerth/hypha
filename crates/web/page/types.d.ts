@@ -226,6 +226,13 @@ export interface Sizing {
   height: number;
 }
 
+export interface Side {
+  open: boolean;
+  tab: string;
+  kept: string;
+  node: boolean;
+}
+
 export interface State {
   projects: string[];
   current: string | null;
@@ -239,6 +246,7 @@ export interface State {
   filled: boolean;
   folded: boolean;
   folds: Record<string, boolean>;
+  side: Side;
   roles: Role[];
   role: string;
   asking: string;

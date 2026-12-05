@@ -11,6 +11,7 @@ const ORDER = [
   'draw.js',
   'map.js',
   'panels.js',
+  'frame.js',
   'dock.js',
   'api.js',
   'acts.js',

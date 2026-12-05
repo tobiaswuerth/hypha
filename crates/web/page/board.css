@@ -2,7 +2,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 ul.rows,
 ol.rows {
@@ -13,9 +13,9 @@ ol.rows {
 
 .rows li {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: baseline;
-  padding: 3px 0;
+  padding: 2px 0;
   border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
@@ -54,7 +54,7 @@ ol.rows {
 
 .agent {
   border-top: 1px solid var(--line);
-  padding: 6px 0;
+  padding: 4px 0;
 }
 .agent:first-child {
   border-top: 0;
@@ -67,10 +67,10 @@ ol.rows {
   font-weight: 600;
 }
 .agent .claim {
-  margin: 4px 0 0 12px;
+  margin: 2px 0 0 10px;
 }
 .agent .run {
-  margin: 4px 0 0 12px;
+  margin: 2px 0 0 10px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -120,35 +120,24 @@ code,
   cursor: copy;
 }
 
-#detail {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 3;
-  width: min(640px, 100%);
+#detail:not([hidden]) {
   display: flex;
   flex-direction: column;
-  background: var(--panel);
-  border-left: 1px solid var(--line);
-  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18);
-}
-
-#detail[hidden] {
-  display: none;
+  padding: 0;
+  overflow: hidden;
 }
 
 #detail .bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 12px;
+  padding: 4px 8px;
   border-bottom: 1px solid var(--line);
 }
 
 #detail pre {
   margin: 0;
-  padding: 12px;
+  padding: 8px;
   overflow: auto;
   flex: 1;
   min-height: 0;
@@ -160,8 +149,6 @@ code,
 #map-body {
   flex: 1;
   min-height: 0;
-  border: 1px solid var(--line);
-  border-radius: 6px;
   background: var(--bg);
   overflow: hidden;
 }
@@ -182,6 +169,10 @@ svg.map {
 
 .wire.blocked {
   stroke: var(--blocked);
+}
+
+.wire.derived {
+  stroke-dasharray: 6 4;
 }
 
 .wire.settled {
@@ -249,8 +240,18 @@ marker path {
   font-weight: 600;
 }
 
-.legend .key {
-  margin-right: 8px;
+.legend {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
 }
 
 .legend .key::before {

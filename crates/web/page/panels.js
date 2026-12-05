@@ -5,7 +5,7 @@ import { aims, driving, pieces, shifts } from './model.js';
 /** @typedef {import('./types.js').Snapshot} Snapshot */
 
 const FOLDS = 'hypha.folds';
-const PANELS = ['needs', 'workers', 'shifts', 'goals', 'drive', 'roles', 'activity'];
+const PANELS = ['needs', 'goals', 'workers', 'drive', 'roles'];
 
 /**
  * @param {Storage} storage
@@ -48,7 +48,11 @@ function drawDrive(view, seen) {
   const said = told.said === '' ? null : el(document, 'p', { class: 'small muted said' }, told.said);
   const tag = el(document, 'span', { class: told.on ? 'tag ready' : 'tag settled' }, told.state);
   fill(view, 'drive', [el(document, 'p', {}, tag, ` ${told.line}`), said]);
-  element(document, 'drive-state').textContent = `${told.state} · ${told.line}`;
+  const pill = element(document, 'drive-state');
+  pill.textContent = told.state;
+  pill.className = told.on ? 'tag ready' : 'tag settled';
+  pill.title = told.line;
+  element(document, 'spent').textContent = told.spent;
   if (!state.folded) {
     state.folded = true;
     if (!('drive' in state.folds)) {
