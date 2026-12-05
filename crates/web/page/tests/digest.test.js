@@ -94,6 +94,27 @@ test('texts and thoughts are events, found inside lists and objects, in the orde
   assert.deepEqual(heads(line({ type: 'usage', tokens: 12, id: 'x-1' })), []);
 });
 
+test('what a line repeats of itself is one event, whichever field repeats it', () => {
+  const told = [{ type: 'text', text: 'g-1 goal open\nmore' }];
+  const answered = {
+    type: 'user',
+    message: { content: [{ type: 'tool_result', tool_use_id: 'x', content: told }] },
+    copy: told,
+  };
+  assert.deepEqual(heads(line(answered)), ['result g-1 goal open']);
+  const short = { message: { content: [{ type: 'tool_result', tool_use_id: 'x', content: 'ok' }] }, copy: 'ok' };
+  assert.deepEqual(heads(line({ ...short, copy: [{ text: 'ok' }] })), ['result ok']);
+  const asked = { name: 'find', input: { text: 'house', limit: 5 } };
+  const called = { type: 'assistant', message: { content: [asked] }, inputs: { x: { text: 'house' } } };
+  assert.deepEqual(heads(line(called)), ['call find: {"text":"house","limit":5}']);
+  const thought = { type: 'assistant', message: { content: [{ thinking: 'I will say: done' }, { text: 'done' }] } };
+  assert.deepEqual(heads(line(thought)), ['thinking I will say: done', 'text done']);
+  assert.deepEqual(heads(line([{ text: 'again' }, { text: 'again' }, { text: 'other' }])), [
+    'text again',
+    'text other',
+  ]);
+});
+
 test('as written gives each line as it is, however it parses', () => {
   const written = line({ type: 'text', text: 'kept as written' });
   assert.deepEqual(events(written, true), [{ kind: 'plain', head: written, body: '', error: false }]);

@@ -68,8 +68,9 @@ projects through `app`.
 - A trace opens with Trace on a run, as a pane of the dock (at least 360 px wide, the panes side by side, scrolling
   sideways). Each pane polls `/api/trace` from its own offset, again at once while more follows, and holds back a last
   line that has no end yet. It shows one line for each event of `digest.js`: a call as its name and its first
-  argument, a result as its first line, a text, a thought, or a line as it is; "as written" shows every line as it
-  is, and a body opens on click. It follows the end while the reader is within 24 px of it and otherwise keeps its
+  argument, a result as its first line, a text, a thought, or a line as it is, each once per line: an event that repeats
+  an earlier one of its line, or a text that a call of its line was given, is left out. "as written" shows every line
+  as it is, and a body opens on click. It follows the end while the reader is within 24 px of it and otherwise keeps its
   place and counts what came as "↓ N new". When `/api/trace` also answers `processes` (`pid`, `parent`, `name`,
   `seconds`), the pane lists them as a tree under its head. Close all, beside the handle of the dock, closes every pane.
 - Every element is built from text, never from markup, so that nothing an agent writes runs in the browser.

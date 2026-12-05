@@ -7,12 +7,14 @@ What changed for users, newest first.
 - The view is laid out as a cockpit: the scheduler's controls in the top bar, what needs you, the goals and the agents
   in a rail on the left that scrolls as one, the map in the middle, and knowledge, runs, activity, setup and a node's
   detail as tabs of a side panel that folds away. The page itself no longer scrolls.
+- A trace shows what an agent got back once: a harness that writes a copy of each result, or of a call's input,
+  next to it no longer doubles the line, and a call's input no longer shows as something the agent said.
 - The dock of traces has a Close all button that closes every open trace.
 - Each panel of the rail folds and unfolds on a click of its heading, and Hypha remembers which are folded.
 - While a project is driven, its reviewers verify the findings of settled tasks themselves: a finding goes back to a
   reviewer until it is verified or retracted, also when a review ran out of time or left it open, and Needs you asks
-  you to verify one only after two reviews left it open, saying so. A project nobody drives still lists such findings
-  for you.
+  you to verify one only after two reviews left it open, saying so, whichever of its tasks they reviewed. A project
+  nobody drives still lists such findings for you.
 - Whether a task that a run left unfinished still waits for the planner follows the order of events, not the clock:
   a part added, or a planning round begun, in the same second as the run's end counts only when it came after it.
   A store upgrades itself and keeps its jobs.
