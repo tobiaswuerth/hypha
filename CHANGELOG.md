@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A planner places each task it adds where it comes from: `--from` names the findings and tasks that led to it,
+  several when several did, or the goal when it follows from nothing done yet, and Hypha refuses a planning run's
+  task that names none (a part of a task, `--parent <task>`, follows from that task).
 - Needs you scrolls with the rest of the sidebar instead of staying pinned above it.
 - The dock of traces has a Close all button that closes every open trace.
 - Each panel of the sidebar folds and unfolds on a click of its heading, and Hypha remembers which are folded.

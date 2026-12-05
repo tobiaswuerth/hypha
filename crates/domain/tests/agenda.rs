@@ -160,7 +160,8 @@ fn the_planner_gets_goals_questions_hypotheses_blocked_tasks_claims_and_how_to_a
         "           1 more: hypha find --kind hypothesis --status open\n",
         "BLOCKED    t-5 \"Parse\" waits on t-4, q-1\n",
         "CLAIMS     b on t-4 \"Parse\" · 12 min left\n",
-        "ADD        hypha add task \"<title>\" --parent g-1 --criterion \"<how to tell>\"\n",
+        "ADD        hypha add task \"<title>\" --parent g-1 --from <the findings and tasks it follows from, or g-1> \
+         --criterion \"<how to tell>\"\n",
     ];
     for part in expected {
         assert!(text.contains(part), "{part} in {text}");
@@ -265,7 +266,8 @@ fn a_planner_with_only_goals_gets_the_goals_and_how_to_add_a_task() {
     let expected = format!(
         "nothing ready: you plan what comes next, the planning lease is yours (10 min left)\n\
          GOALS      g-1 \"Tables load\" · when: all load · 0 of 1 tasks settled\n\
-         ADD        hypha add task \"<title>\" --parent g-1 --criterion \"<how to tell>\"\n\
+         ADD        hypha add task \"<title>\" --parent g-1 --from <the findings and tasks it follows from, or g-1> \
+         --criterion \"<how to tell>\"\n\
          HOW        {}\n",
         how(5)
     );
