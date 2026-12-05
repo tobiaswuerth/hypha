@@ -309,14 +309,6 @@ fn the_tidy_role_merges_drops_and_retracts_through_the_usual_verbs_and_concludes
     ] {
         assert!(text.contains(wanted), "{wanted}\n{text}");
     }
-    let wider = brief(
-        &hypha_domain::profiles::usual(&TIDY),
-        &USUAL.with(Key::Tidied, 7),
-        "b",
-        "3 items to tidy
-",
-    );
-    assert!(wider.contains("at most 7 nodes in one run"), "{wider}");
 }
 
 #[test]

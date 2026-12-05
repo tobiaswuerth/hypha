@@ -173,6 +173,7 @@ fn bound(gauge: Gauge, setup: &Setup<'_>) -> Bound {
                 meaning: limit.summary.to_owned(),
             }
         }
+        Gauge::Fixed(limit) => fixed(limit.name, limit.value, limit.unit.name(), limit.meaning),
         Gauge::Agents => driven(AGENTS, drive.agents, MOST_AGENTS, "agents that work at once"),
         Gauge::Runs => driven(
             RUNS,

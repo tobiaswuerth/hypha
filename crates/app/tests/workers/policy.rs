@@ -113,11 +113,11 @@ fn a_graph_is_tidied_from_as_many_items_as_the_policy_asks_and_the_brief_names_h
     let idle = worker(&setting, Act::Tidies);
     let said = work(&setting, &order("a"), &idle)?;
     assert!(said.starts_with("nothing for a to do\n"), "{said}");
-    limited(&setting, &["tidy_at=6", "tidied=7"])?;
+    limited(&setting, &["tidy_at=6"])?;
     let hand = worker(&setting, Act::Tidies);
     work(&setting, &order("b"), &hand)?;
     assert_eq!(hand.role.borrow().as_str(), "tidy");
     let brief = hand.brief.borrow().clone();
-    assert!(brief.contains("Change at most 7 nodes in one run"), "{brief}");
+    assert!(brief.contains("Change at most 20 nodes in one run"), "{brief}");
     Ok(())
 }

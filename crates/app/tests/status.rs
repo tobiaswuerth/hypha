@@ -5,7 +5,7 @@ use std::error::Error;
 
 use acts::{act, added, stored};
 use common::{NOW, claim, named, project, seed};
-use hypha_app::{Arguments, CHECKPOINT, Call, HINT, NEXT, ORIENT, POLICY, STATUS, Setting, UPDATE, perform};
+use hypha_app::{Arguments, CHECKPOINT, Call, HINT, NEXT, ORIENT, STATUS, Setting, UPDATE, perform};
 
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::PLAN;
@@ -108,15 +108,13 @@ fn status_shows_the_human_who_works_on_what_what_is_ready_blocked_needed_and_hin
 }
 
 #[test]
-fn an_agent_is_left_out_of_status_once_it_was_quiet_for_as_long_as_the_policy_says() -> Result<(), Box<dyn Error>> {
+fn an_agent_is_left_out_of_status_once_it_was_quiet_for_a_day() -> Result<(), Box<dyn Error>> {
     let setting = project("quiet-policy")?;
     perform(&ORIENT, &named(&setting, "d", NOW))?;
     let later = NOW + 7_200;
     let listed = perform(&STATUS, &human(&setting, later, Arguments::default()))?;
     assert!(listed.contains("d · no claim"), "{listed}");
-    let shorter = Arguments::default().with("set", vec!["idle_seconds=3600".to_owned()]);
-    perform(&POLICY, &human(&setting, later, shorter))?;
-    let after = perform(&STATUS, &human(&setting, later, Arguments::default()))?;
+    let after = perform(&STATUS, &human(&setting, NOW + 86_400, Arguments::default()))?;
     assert!(!after.contains("d · no claim"), "{after}");
     Ok(())
 }

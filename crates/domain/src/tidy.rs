@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::audit::contradictions;
 use crate::kinds::Kind;
+use crate::limits::SUMMARY_AFTER;
 use crate::marks::gone;
 use crate::policy::Policy;
 use crate::profiles::TIDY;
@@ -53,7 +54,7 @@ pub const fn messy(items: usize, at: usize) -> bool {
 
 #[must_use]
 pub const fn crowded(items: usize, lag: usize, policy: &Policy) -> bool {
-    items >= policy.tidy_at.saturating_mul(2) || lag >= policy.summary_after.saturating_mul(2)
+    items >= policy.tidy_at.saturating_mul(2) || lag >= SUMMARY_AFTER.value.saturating_mul(2)
 }
 
 #[must_use]

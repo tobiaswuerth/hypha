@@ -76,10 +76,9 @@ fn the_scheduler_tidies_from_as_many_items_as_the_policy_asks() -> Result<(), Bo
 }
 
 #[test]
-fn a_check_runs_again_after_as_many_seconds_as_the_policy_says() -> Result<(), Box<dyn Error>> {
+fn a_check_runs_again_after_the_fixed_seconds_between_two_checks() -> Result<(), Box<dyn Error>> {
     let setting = project("policy-proof")?;
     checked_goal(&setting, "cargo test")?;
-    limited(&setting, &["proof_seconds=10"])?;
     driven(&setting, NOW, 1, 10)?;
     let mut fleet = checking(1, "FAILED\n");
     let mut counted = Counted::default();
@@ -94,22 +93,21 @@ fn a_check_runs_again_after_as_many_seconds_as_the_policy_says() -> Result<(), B
         ..named(&setting, "b", NOW + 3)
     };
     perform(&hypha_app::ADD, &call)?;
-    cycle(&setting, NOW + 10, "/bin/hypha", &mut fleet, &mut counted)?;
+    cycle(&setting, NOW + 60, "/bin/hypha", &mut fleet, &mut counted)?;
     assert_eq!(fleet.proved.len(), 1);
-    cycle(&setting, NOW + 11, "/bin/hypha", &mut fleet, &mut counted)?;
+    cycle(&setting, NOW + 61, "/bin/hypha", &mut fleet, &mut counted)?;
     assert_eq!(fleet.proved.len(), 2);
     Ok(())
 }
 
 #[test]
-fn a_planner_keeps_its_round_for_as_many_seconds_as_the_policy_says() -> Result<(), Box<dyn Error>> {
+fn a_planner_keeps_its_round_for_the_fixed_seconds_of_a_round() -> Result<(), Box<dyn Error>> {
     let setting = project("policy-plan")?;
     seed(
         &setting,
         Node::new("g-0001", Kind::Goal, "Cut the import time"),
         "human",
     )?;
-    limited(&setting, &["plan_seconds=120"])?;
     let call = Call {
         arguments: Arguments::default().with("claim", true),
         ..named(&setting, "a", NOW)
@@ -117,23 +115,22 @@ fn a_planner_keeps_its_round_for_as_many_seconds_as_the_policy_says() -> Result<
     perform(&NEXT, &call)?;
     let site = find(&setting.directory)?;
     let held = read(&site, |ledger| ledger.lease(PLAN))?.ok_or("no round was taken")?;
-    assert_eq!((held.owner.as_str(), held.until), ("a", NOW + 120));
+    assert_eq!((held.owner.as_str(), held.until), ("a", NOW + 600));
     Ok(())
 }
 
 #[test]
-fn a_task_is_idle_or_long_held_after_as_many_seconds_as_the_policy_says() -> Result<(), Box<dyn Error>> {
+fn a_task_is_idle_or_long_held_after_the_fixed_seconds_of_each() -> Result<(), Box<dyn Error>> {
     let setting = project("policy-troubles")?;
     task(&setting, "t-0001")?;
     task(&setting, "t-0002")?;
-    claim(&setting, "t-0002", "b", 0, NOW + 4_000)?;
-    assert_eq!(concerned(&setting, NOW + 1_800, Trouble::Idle)?.len(), 0);
-    assert_eq!(concerned(&setting, NOW + 1_800, Trouble::Long)?.len(), 0);
-    limited(&setting, &["idle_seconds=1800", "long_seconds=1800"])?;
-    let idle = concerned(&setting, NOW + 1_800, Trouble::Idle)?;
+    claim(&setting, "t-0002", "b", 0, NOW + 9_000)?;
+    assert_eq!(concerned(&setting, NOW + 86_399, Trouble::Idle)?.len(), 0);
+    assert_eq!(concerned(&setting, NOW + 7_199, Trouble::Long)?.len(), 0);
+    let idle = concerned(&setting, NOW + 86_400, Trouble::Idle)?;
     assert_eq!(idle.len(), 1, "{idle:?}");
     assert!(idle.iter().all(|subject| subject.starts_with("t-0001 ")), "{idle:?}");
-    let long = concerned(&setting, NOW + 1_800, Trouble::Long)?;
+    let long = concerned(&setting, NOW + 7_200, Trouble::Long)?;
     assert_eq!(long.len(), 1, "{long:?}");
     assert!(
         long.iter().all(|subject| subject.starts_with("b on t-0002")),

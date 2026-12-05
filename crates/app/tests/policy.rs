@@ -83,14 +83,14 @@ fn a_set_keeps_only_the_limits_that_differ_from_their_default() -> Result<(), Bo
 #[test]
 fn a_reset_returns_a_limit_to_its_default_and_leaves_the_others() -> Result<(), Box<dyn Error>> {
     let setting = project("policy-reset")?;
-    run(&setting, set(&["reviews=3", "silent=5", "plan_seconds=900"]))?;
+    run(&setting, set(&["reviews=3", "silent=5", "tidy_at=9"]))?;
     let shown = run(&setting, reset(&["reviews", "tasks"]))?;
-    assert_eq!(shown, listed(&USUAL.with(Key::Silent, 5).with(Key::PlanSeconds, 900)));
+    assert_eq!(shown, listed(&USUAL.with(Key::Silent, 5).with(Key::TidyAt, 9)));
     assert_eq!(
         stored(&setting)?,
         [
-            ("policy.plan_seconds".to_owned(), "900".to_owned()),
             ("policy.silent".to_owned(), "5".to_owned()),
+            ("policy.tidy_at".to_owned(), "9".to_owned()),
         ]
     );
     Ok(())
@@ -148,8 +148,8 @@ fn the_verb_works_from_a_folder_below_the_project() -> Result<(), Box<dyn Error>
 fn the_snapshot_of_the_view_carries_the_policy_of_the_project() -> Result<(), Box<dyn Error>> {
     let setting = project("policy-view")?;
     assert_eq!(snapshot(&setting.directory, NOW)?.policy, USUAL);
-    run(&setting, set(&["reviews=3", "plan_seconds=900"]))?;
-    let wanted = USUAL.with(Key::Reviews, 3).with(Key::PlanSeconds, 900);
+    run(&setting, set(&["reviews=3", "tidy_at=9"]))?;
+    let wanted = USUAL.with(Key::Reviews, 3).with(Key::TidyAt, 9);
     assert_eq!(snapshot(&setting.directory, NOW)?.policy, wanted);
     Ok(())
 }

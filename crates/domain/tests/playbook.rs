@@ -7,7 +7,7 @@ use hypha_domain::render::playbooks::{CHANGE, NONE, applied, defaulted, exported
 
 fn book() -> Playbook {
     Playbook {
-        policy: vec![(Key::Reviews, 3), (Key::Tasks, 5), (Key::ProofSeconds, 90)],
+        policy: vec![(Key::Reviews, 3), (Key::Tasks, 5), (Key::Silent, 5)],
         agents: Some(2),
         runs: Some(40),
         check_seconds: Some(300),
@@ -39,7 +39,7 @@ fn a_written_playbook_reads_back_as_the_playbook_it_was() -> Result<(), Box<dyn 
     let text = written(&book());
     assert_eq!(parse("mine", &text)?, book());
     assert!(
-        text.contains("[policy]\nreviews = 3\ntasks = 5\nproof_seconds = 90\n"),
+        text.contains("[policy]\nreviews = 3\ntasks = 5\nsilent = 5\n"),
         "{text}"
     );
     assert!(
@@ -111,8 +111,7 @@ fn a_broken_playbook_is_refused_with_its_line_and_the_fix() {
         ),
         (
             "[policy]\nlimit = 3\n",
-            "playbook mine line 2: no policy key \"limit\": use one of reviews, attempts, silent, \
-             tidy_at, tidied, tasks, summary_after, idle_seconds, long_seconds, plan_seconds, proof_seconds",
+            "playbook mine line 2: no policy key \"limit\": use one of reviews, attempts, silent, tidy_at, tasks",
         ),
         (
             "[policy]\nreviews = 99\n",

@@ -77,9 +77,9 @@ fn only_one_tidy_run_lives_at_a_time_and_the_next_waits_for_a_change_after_it_en
 }
 
 #[test]
-fn an_area_is_tidied_once_it_is_as_far_behind_its_summary_as_the_threshold_says() -> Result<(), Box<dyn Error>> {
+fn an_area_is_tidied_once_it_is_as_far_behind_its_summary_as_the_fixed_threshold_says() -> Result<(), Box<dyn Error>> {
     let setting = project("tidy-summaries")?;
-    for at in 0..6 {
+    for at in 0..9 {
         let found = Node {
             area: "eval".to_owned(),
             refs: vec!["scores.csv".to_owned()],
@@ -87,12 +87,17 @@ fn an_area_is_tidied_once_it_is_as_far_behind_its_summary_as_the_threshold_says(
         };
         seed(&setting, found, "a")?;
     }
-    limited(&setting, &["tidy_at=1", "summary_after=7"])?;
+    limited(&setting, &["tidy_at=1"])?;
     driven(&setting, NOW, 1, 10)?;
     let mut fleet = Fleet::default();
     cycle(&setting, NOW + 1, "/bin/hypha", &mut fleet, &mut Counted::default())?;
-    assert_eq!(fleet.started.len(), 0, "seven nodes are the threshold");
-    limited(&setting, &["summary_after=6"])?;
+    assert_eq!(fleet.started.len(), 0, "nine nodes are one short of the threshold");
+    let tenth = Node {
+        area: "eval".to_owned(),
+        refs: vec!["scores.csv".to_owned()],
+        ..Node::new("f-eval009", Kind::Finding, "eval 9 drifts")
+    };
+    seed(&setting, tenth, "a")?;
     cycle(&setting, NOW + 2, "/bin/hypha", &mut fleet, &mut Counted::default())?;
     assert_eq!(fleet.started.len(), 1);
     Ok(())

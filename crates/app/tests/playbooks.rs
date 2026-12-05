@@ -180,14 +180,14 @@ fn the_list_shows_the_playbooks_and_which_is_the_default() -> Result<(), Box<dyn
     );
     let listed = run(&target, Arguments::default())?;
     assert!(
-        listed.starts_with("PLAYBOOKS  fast · 11 limits, drive agents = 1"),
+        listed.starts_with("PLAYBOOKS  fast · 5 limits, drive agents = 1"),
         "{listed}"
     );
     assert!(
         listed.contains("\n           odd · broken: playbook odd line 2: reviews=99 is not allowed"),
         "{listed}"
     );
-    assert!(listed.contains("\n           slow (default) · 11 limits"), "{listed}");
+    assert!(listed.contains("\n           slow (default) · 5 limits"), "{listed}");
     assert!(
         listed.contains("\nCHANGE     hypha playbook --export <name>"),
         "{listed}"

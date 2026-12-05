@@ -1,8 +1,9 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::jobs::told;
 use hypha_domain::kinds::Kind;
+use hypha_domain::limits::PLAN_SECONDS;
 use hypha_domain::planning::{PLAN, Turn, fresh, heard, turn};
-use hypha_domain::policy::{Policy, seconds};
+use hypha_domain::policy::Policy;
 use hypha_domain::proofs::failed_since;
 use hypha_domain::relations::Relation;
 use hypha_domain::render::agenda::{Agenda, Answered, Later, Left, Stuck, Waiting, agenda};
@@ -16,7 +17,7 @@ use crate::Call;
 use crate::graph::{inward, of_kind, outward};
 use crate::ready::{NO_NODE, blocked, left_unfinished, others, stalled};
 
-pub fn due(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<bool, Failure> {
+pub fn due(ledger: &Ledger<'_>, call: &Call) -> Result<bool, Failure> {
     let own = ledger
         .lease(PLAN)?
         .is_some_and(|held| held.owner == call.actor && held.until > call.now);
@@ -25,18 +26,18 @@ pub fn due(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<bool, Fa
     }
     for goal in ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))? {
         if unplanned(&progress(ledger, goal)?) {
-            return Ok(matches!(round(ledger, call, policy)?, Turn::Plan(_)));
+            return Ok(matches!(round(ledger, call)?, Turn::Plan(_)));
         }
     }
     Ok(false)
 }
 
-pub fn plannable(ledger: &Ledger<'_>, call: &Call, busy: bool, policy: &Policy) -> Result<bool, Failure> {
+pub fn plannable(ledger: &Ledger<'_>, call: &Call, busy: bool) -> Result<bool, Failure> {
     if busy {
-        return due(ledger, call, policy);
+        return due(ledger, call);
     }
     let open = ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?;
-    Ok(!open.is_empty() && matches!(round(ledger, call, policy)?, Turn::Plan(_)))
+    Ok(!open.is_empty() && matches!(round(ledger, call)?, Turn::Plan(_)))
 }
 
 pub struct Wanted {
@@ -59,7 +60,7 @@ pub fn plan(ledger: &mut Ledger<'_>, call: &Call, asked: &Wanted) -> Result<Stri
         open.push(progress(ledger, goal.clone())?);
     }
     let before = ledger.lease(PLAN)?;
-    let turn = round(ledger, call, &policy)?;
+    let turn = round(ledger, call)?;
     if let (true, false, Turn::Plan(taken)) = (claim, open.is_empty(), &turn) {
         ledger.take_lease(taken, call.now)?;
     }
@@ -158,14 +159,14 @@ fn later(ledger: &Ledger<'_>) -> Result<Vec<Later>, Failure> {
     Ok(parked)
 }
 
-pub fn idle(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<Option<Lease>, Failure> {
-    Ok(match round(ledger, call, policy)? {
+pub fn idle(ledger: &Ledger<'_>, call: &Call) -> Result<Option<Lease>, Failure> {
+    Ok(match round(ledger, call)? {
         Turn::Idle(held) => Some(held),
         Turn::Plan(_) | Turn::Busy(_) => None,
     })
 }
 
-pub fn round(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<Turn, Failure> {
+pub fn round(ledger: &Ledger<'_>, call: &Call) -> Result<Turn, Failure> {
     let lease = ledger.lease(PLAN)?;
     let news = match &lease {
         Some(held) => fresh(&ledger.changes(held.seq)?) || failed_since(&ledger.proofs()?, held.until),
@@ -177,7 +178,7 @@ pub fn round(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<Turn, 
         call.now,
         ledger.newest()?,
         news,
-        seconds(policy.plan_seconds),
+        PLAN_SECONDS.seconds(),
     ))
 }
 

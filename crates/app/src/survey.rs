@@ -70,7 +70,6 @@ pub fn survey(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Survey, Fail
         actor: actor.to_owned(),
         human: actor == HUMAN,
         driven,
-        policy: rules,
         now,
     })
 }

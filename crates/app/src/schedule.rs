@@ -5,7 +5,8 @@ use hypha_domain::answers::{Code, Failure};
 use hypha_domain::drive::{Drive, SAID, SAID_AT, drive};
 use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
-use hypha_domain::policy::{policy, seconds};
+use hypha_domain::limits::PROOF_SECONDS;
+use hypha_domain::policy::policy;
 use hypha_domain::schedule::{
     Limits, Picture, Tick, failed, names, paused, schedule, silenced, started, still, unstarted, worker,
 };
@@ -96,7 +97,7 @@ pub fn cycle<S: Starter>(
         policy: rules,
     };
     let check = u64::try_from(driving.check_seconds).unwrap_or(u64::MAX);
-    let every = seconds(rules.proof_seconds);
+    let every = PROOF_SECONDS.seconds();
     let mut said = attempted("the check of goals", proven(setting, now, check, every, starter));
     said.extend(attempted("the reclaim of lost runs", reclaimed(setting, now)));
     let notice = match tick(setting, now, driving.since, &limits, counted)? {
@@ -142,10 +143,10 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
         let call = Call::new(scout, now, 0, Arguments::default());
         picture.ready = candidates(ledger, &call.actor, now, policy)?.len();
         let busy = picture.ready > 0 || picture.reviewable || !picture.live.is_empty();
-        picture.plannable = plannable(ledger, &call, busy, policy)?;
+        picture.plannable = plannable(ledger, &call, busy)?;
         let slot = picture.live.len() < limits.workers;
         if picture.quiet() || (slot && !picture.tidying) {
-            (picture.messy, picture.lag) = items(ledger, counted, policy)?;
+            (picture.messy, picture.lag) = items(ledger, counted)?;
         }
         Ok(schedule(&picture, limits))
     })

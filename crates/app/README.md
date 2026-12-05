@@ -55,10 +55,10 @@ from or held to.
   limit reads the policy from the same settings where it reads the drive, once per call, and passes it down:
   ``work`` (the briefs fill ``{tasks}`` and ``{tidied}``), ``assign``, ``states``, ``next`` and the ``survey``
   (``attempts``, for the stuck tasks), ``cycle`` (``Limits`` holds the policy for ``tick``, which gives it to the review, tidy and
-  planning checks, to ``proven`` as ``proof_seconds``), ``beat`` (``plan_seconds``
-  of the planner's lease), ``next`` (the planning round and its ``tasks``), ``add`` (the ``tasks`` of a run), the
-  ``survey`` (``Survey::policy`` for the audit), ``status`` (``idle_seconds``), ``states`` and the ``Snapshot``, which
-  carries the ``policy`` for the view.
+  planning checks), ``next`` (the planning round and its ``tasks``), ``add`` (the ``tasks`` of a run),
+  ``states`` and the ``Snapshot``, which carries the ``policy`` for the view. The fixed limits of ``domain::limits``
+  need no policy: ``proven`` waits ``PROOF_SECONDS``, ``beat`` and ``next`` hold the planner's lease for
+  ``PLAN_SECONDS``, and ``status`` and the survey use ``IDLE_SECONDS``.
 - ``playbook`` keeps the project's setup as files in the home folder (`Setting.home`, store `playbooks`; domain
   `playbook` is their text): with no argument it lists them and the default, ``--export <name>`` saves the project's
   policy, its agents, runs, check seconds and model (no command) and the files of its edited roles (``captured``; a role

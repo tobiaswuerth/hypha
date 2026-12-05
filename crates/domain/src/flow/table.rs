@@ -1,8 +1,10 @@
+use crate::limits::{Fixed, IDLE_SECONDS, LONG_SECONDS, PLAN_SECONDS, PROOF_SECONDS, SUMMARY_AFTER};
 use crate::policy::Key;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Gauge {
     Policy(Key),
+    Fixed(Fixed),
     Agents,
     Runs,
     Check,
@@ -49,7 +51,7 @@ pub const STATES: &[Place] = &[
             "a goal with a check runs its command when it is due",
             "a pass marks the goal met, a failure is news for the planner",
         ],
-        &[Gauge::Policy(Key::ProofSeconds), Gauge::Check],
+        &[Gauge::Fixed(PROOF_SECONDS), Gauge::Check],
     ),
     place!(
         "state:job",
@@ -84,7 +86,7 @@ pub const STATES: &[Place] = &[
             "at least twice the policy's count of items to tidy, or an area at least twice the summary threshold behind its summary",
             "the graph changed since the last tidy run and no tidy run is live: a tidy run may start beside the other runs, and takes one free agent",
         ],
-        &[Gauge::Policy(Key::TidyAt), Gauge::Policy(Key::SummaryAfter)],
+        &[Gauge::Policy(Key::TidyAt), Gauge::Fixed(SUMMARY_AFTER)],
     ),
     place!(
         "state:unplanned",
@@ -94,7 +96,7 @@ pub const STATES: &[Place] = &[
             "the planning turn is free: the planner's lease is free, its own or expired with news",
             "tried before a ready task, so a goal is planned while tasks are ready",
         ],
-        &[Gauge::Policy(Key::PlanSeconds)],
+        &[Gauge::Fixed(PLAN_SECONDS)],
     ),
     place!(
         "state:ready",
@@ -118,7 +120,7 @@ pub const STATES: &[Place] = &[
             "nothing is ready and a goal is open",
             "a goal, question, finding, decision (also your answer to a question) or hint was added since the last round, or a check failed",
         ],
-        &[Gauge::Policy(Key::PlanSeconds)],
+        &[Gauge::Fixed(PLAN_SECONDS)],
     ),
     place!(
         "state:messy",
@@ -165,7 +167,7 @@ pub const RESTS: &[Place] = &[
             "nothing is ready and no planning is due: Needs you lists what only you can answer",
             "an open task untouched for the idle time, or a claim held past the long time, is called out",
         ],
-        &[Gauge::Policy(Key::IdleSeconds), Gauge::Policy(Key::LongSeconds)],
+        &[Gauge::Fixed(IDLE_SECONDS), Gauge::Fixed(LONG_SECONDS)],
     ),
 ];
 

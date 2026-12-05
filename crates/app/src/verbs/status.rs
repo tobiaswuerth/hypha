@@ -1,7 +1,8 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::kinds::Kind;
+use hypha_domain::limits::IDLE_SECONDS;
 use hypha_domain::planning::PLAN;
-use hypha_domain::policy::{policy, seconds};
+use hypha_domain::policy::policy;
 use hypha_domain::render::orient::Busy;
 use hypha_domain::render::overview::{Overview, Sent, Worker, overview};
 use hypha_domain::statuses::{Status, moved};
@@ -58,8 +59,8 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         asked: ledger.nodes(&asked)?,
         concerns: concerns(ledger, actor, now)?,
         hints: sent(ledger, actor)?,
-        idle: idle(ledger, call, &policy)?,
-        idle_seconds: seconds(policy.idle_seconds),
+        idle: idle(ledger, call)?,
+        idle_seconds: IDLE_SECONDS.seconds(),
         delta: context.delta.map(<[String]>::to_vec),
         now,
     };

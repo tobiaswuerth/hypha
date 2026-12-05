@@ -65,7 +65,7 @@ store's health, and how answers and failures read.
   then (a run counts only if it began at or after that seq), with the count and whether a planning round that began
   after the last of them has ended (`seen`).
 - `leases`: `lease_until` says when a claim or its renewal lapses: `lease` seconds after `now` for a call by hand, the end of the run it is made in and `RUN_GRACE_SECONDS` (60: time for the last beat and the release after the command ended, little enough that a dead run frees its task at once) for a call of a run; `run_end` reads the `HYPHA_RUN_END` the binary was given, refusing what is no positive whole number of seconds with the fix.
-- `planning`: the project's planning lease `PLAN` for the `seconds` it is given (the policy's `plan_seconds`, 600). `turn` says whether the caller plans
+- `planning`: the project's planning lease `PLAN` for the `seconds` it is given (`limits::PLAN_SECONDS`, 600). `turn` says whether the caller plans
   (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
   last round (`Idle`); `fresh` says whether goals, questions, findings, decisions or hints were added since; `abandoned` says
   that a round's planner recorded nothing since it took the lease; `closed` ends a round at the latest change of its
@@ -76,10 +76,10 @@ store's health, and how answers and failures read.
   verifications and last checkpoints, each a `Trouble` with a subject and a command: nodes marked for review, findings
   without evidence, findings of done tasks not verified (no `No result` ones; the author is told that another agent
   verifies them, or `--test`), findings verified by their author's test, nodes both supported and opposed by current
-  nodes (`contradictions` lists them from nodes and links alone), stale claims of others, live claims held past `Policy::long_seconds` (two hours, `SPLIT`) with the command that
+  nodes (`contradictions` lists them from nodes and links alone), stale claims of others, live claims held past `limits::LONG_SECONDS` (two hours, `SPLIT`) with the command that
   splits the task into parts, open goals whose tasks are all settled (`work::complete`), to check their criterion
   and set them met, open hypotheses without criterion or test, areas behind their summary (`summaries::overdue`),
-  and ready tasks untouched for `Policy::idle_seconds` (a day). For the human (`Survey::human`) a stale claim says
+  and ready tasks untouched for `limits::IDLE_SECONDS` (a day). For the human (`Survey::human`) a stale claim says
   `hypha update <id> --status open` and an idle task `HYPHA_AGENT=human hypha next --task <id>`. While the project is
   driven (`Survey::driven`), a finding of a done task and a node marked for review stay in the list, but their `Concern`
   has `asking` false: nothing waits for them, so `render::overview` leaves them out of `NEEDS YOU` and the view out of
@@ -88,7 +88,7 @@ store's health, and how answers and failures read.
   idle tasks; a stale or long claim is not one, since no role splits a hand-driven agent's claim) are not the human's then, so the human sees only what needs
   them.
 - `summaries`: `lag` gives an area's newest current summary and how many nodes of the area came after it, for `review`
-  and `MAP` alike. `overdue` says an area is behind: `after` (the policy's `summary_after`, 10) nodes past its summary or without one.
+  and `MAP` alike. `overdue` says an area is behind: `after` (`limits::SUMMARY_AFTER`, 10) nodes past its summary or without one.
   `lagging` names the areas behind; the tidy role writes their summaries.
 - `ids`: `mint` makes `<prefix>-<4 characters>` from splitmix64 over entropy, ordinal and attempt, and refuses after
   `MOST_ID_ATTEMPTS` (8); `nickname` makes `<adjective>-<noun>-<4 characters>`.
@@ -116,9 +116,13 @@ store's health, and how answers and failures read.
   blanks, a double quote grouping what it holds. `agent_name` takes 1 to `MOST_NAME_CHARS` (32) letters, digits, `-`
   and `_`, and not `all`, so that a name reaches no shell unquoted; `startable` refuses a drive without a command.
   `CHECK_SECONDS` holds the seconds a goal's check may run, 120 unless set, at most 3,600.
-- `policy`: the limits and intervals of a project's scheduler and roles, one field of `Policy` for each of the eleven
-  `Key`s (`reviews`, `attempts`, `silent`, `tidy_at`, `tidied`, `tasks`, `summary_after`,
-  `idle_seconds`, `long_seconds`, `plan_seconds`, `proof_seconds`). `USUAL` holds the defaults, which are the limits
+- `limits`: the limits that were keys once and are fixed now, each a `Fixed` (name, value, `Unit`, meaning, and
+  `seconds` for the clock): `TIDIED` (20), `SUMMARY_AFTER` (10), `IDLE_SECONDS` (a day), `LONG_SECONDS` (two hours),
+  `PLAN_SECONDS` (ten minutes) and `PROOF_SECONDS` (a minute). The flow shows them as fixed bounds.
+- `policy`: the limits and intervals of a project's scheduler and roles, one field of `Policy` for each of the five
+  `Key`s (`reviews`, `attempts`, `silent`, `tidy_at`, `tasks`). `RETIRED` names the keys that were taken out (the six
+  limits of `limits`, `obstacles` and `decisions`): `stale` finds them among the settings, which are ignored when read
+  and dropped on the next write, and `named` refuses one with the keys left. `USUAL` holds the defaults, which are the limits
   Hypha had before they became settings, and `Policy::default` is `USUAL`. `Key::limit` is the table of one key: its
   name, its meaning in a line, its `Unit` (`count` or `seconds`) and its bounds, which hold its default; `Limit::admits`
   tests a value, `usual` gives the default and `stored` the name a setting keeps it under (`policy.<key>`).
@@ -161,7 +165,7 @@ store's health, and how answers and failures read.
   it last started, whether it passed and what it said. `command` takes one line of at most `MOST_COMMAND_CHARS` (500).
   `started` tells a check that started and has no outcome yet, and `failed_since` whether a check that started at or
   after a moment has failed. `due` runs a check that never ran, or once
-  `every` seconds (the policy's `proof_seconds`, 60) passed since it started and the graph changed after it or it has no outcome, as when the serve
+  `every` seconds (`limits::PROOF_SECONDS`, 60) passed since it started and the graph changed after it or it has no outcome, as when the serve
   that ran it stopped. `outcome`
   turns an exit code, or none when the time ran out, and the output into passed and `said`: `exit <n>` or
   `ran out of time`, then the last `MOST_SAID_CHARS` (600) characters of the output. `PROVER` (`hypha`) is the actor
@@ -272,7 +276,7 @@ store's health, and how answers and failures read.
   counts each set, each moot task, each contradicted node, each marked node and each area behind its summary once, `Mess::lag` is the most nodes an area gained since its summary, `crowded` is true from twice `tidy_at` items or twice `summary_after` of lag, and `messy` is true from `at` (the policy's `tidy_at`, 5) items on.
   `changed` is true until a tidy run has ended, and again once the graph changed (a newer change than its `ended_seq`),
   so the order of events decides, not the clock. `tidies` tells the changes (`status`, `retract`, `supersede`, the edit that clears a mark, `REVIEW_CLEARED`, and the add of a summary) that
-  settle a node; a run is told to change at most the policy's `tidied` (20) nodes.
+  settle a node; a run is told to change at most `limits::TIDIED` (20) nodes.
 - `render::tidy`: `matter` writes the brief's section: the items to tidy, then the sets of duplicates (each with the refs
   of its findings), the moot tasks, the contradictions, the marked nodes with the cause of their mark and the areas behind their summary, by id and title, at most `MOST_LISTED` (10) of each.
 - `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count

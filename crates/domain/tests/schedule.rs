@@ -1,3 +1,4 @@
+use hypha_domain::limits::SUMMARY_AFTER;
 use hypha_domain::planning::{PLAN, Turn};
 use hypha_domain::policy::{Key, USUAL};
 use hypha_domain::schedule::{
@@ -191,15 +192,10 @@ fn a_busy_project_does_not_tidy_a_small_mess_but_starts_one_tidy_run_beside_the_
 fn an_area_far_behind_its_summary_makes_a_large_mess_too() {
     let mut seen = picture(&["a1"], 0, false, 0);
     seen.messy = 1;
-    seen.lag = USUAL.summary_after * 2 - 1;
+    seen.lag = SUMMARY_AFTER.value * 2 - 1;
     assert_eq!(schedule(&seen, &THREE), Tick::Rest);
-    seen.lag = USUAL.summary_after * 2;
+    seen.lag = SUMMARY_AFTER.value * 2;
     assert_eq!(schedule(&seen, &THREE), Tick::Start(list(&["a2"])));
-    let patient = Limits {
-        policy: USUAL.with(Key::SummaryAfter, 11),
-        ..THREE
-    };
-    assert_eq!(schedule(&seen, &patient), Tick::Rest);
     let paused = Picture { spent: 10, ..seen };
     assert_eq!(schedule(&paused, &THREE), Tick::Paused);
 }

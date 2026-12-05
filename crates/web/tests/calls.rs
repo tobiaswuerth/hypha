@@ -87,9 +87,9 @@ fn the_policy_is_set_through_the_policy_verb_and_comes_back_in_the_look() -> Res
     );
     assert_eq!(
         before.pointer("/policy").and_then(Value::as_array).map(Vec::len),
-        Some(11)
+        Some(5)
     );
-    let set = done(&folder, "policy", &json!({ "set": ["reviews=3", "plan_seconds=900"] }));
+    let set = done(&folder, "policy", &json!({ "set": ["reviews=3", "tidy_at=9"] }));
     assert_eq!(set.status, 200, "{}", set.body);
     assert!(text(&answer(&set)?, "/text").contains("reviews 3 count · default 2"));
     let after = looked(&folder)?;
@@ -98,13 +98,13 @@ fn the_policy_is_set_through_the_policy_verb_and_comes_back_in_the_look() -> Res
     let seconds = after
         .pointer("/policy")
         .and_then(Value::as_array)
-        .and_then(|rows| rows.iter().find(|row| row.get("key") == Some(&json!("plan_seconds"))))
+        .and_then(|rows| rows.iter().find(|row| row.get("key") == Some(&json!("tidy_at"))))
         .and_then(|row| row.get("value"));
-    assert_eq!(seconds, Some(&json!(900)));
+    assert_eq!(seconds, Some(&json!(9)));
     let refused = done(&folder, "policy", &json!({ "set": ["reviews=11"] }));
     assert_eq!(refused.status, 422);
     assert!(text(&answer(&refused)?, "/error").starts_with("reviews=11 is not allowed"));
-    let reset = done(&folder, "policy", &json!({ "reset": ["reviews", "plan_seconds"] }));
+    let reset = done(&folder, "policy", &json!({ "reset": ["reviews", "tidy_at"] }));
     assert_eq!(reset.status, 200, "{}", reset.body);
     assert_eq!(looked(&folder)?.pointer("/policy/0/value"), Some(&json!(2)));
     Ok(())

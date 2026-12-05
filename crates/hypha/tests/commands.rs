@@ -150,14 +150,14 @@ fn a_playbook_saved_in_one_project_is_listed_and_applied_by_the_init_of_the_next
     assert!(tuned.status.success());
     let (saved, told, _) = said(&hypha(&first, None).args(["playbook", "--export", "mine"]).output()?);
     assert!(
-        saved && told.starts_with("saved this project's setup as playbook mine: 11 limits"),
+        saved && told.starts_with("saved this project's setup as playbook mine: 5 limits"),
         "{told}"
     );
     assert!(common::home(&first).join("playbooks").join("mine.txt").is_file());
     let (made, told, _) = said(&hypha(&first, None).args(["playbook", "--default", "mine"]).output()?);
     assert!(made && told.starts_with("playbook mine is now the default"), "{told}");
     let (listed, told, _) = said(&hypha(&first, None).arg("playbook").output()?);
-    assert!(listed && told.contains("mine (default) · 11 limits"), "{told}");
+    assert!(listed && told.contains("mine (default) · 5 limits"), "{told}");
     let next = |verb: &str| {
         hypha(&second, None)
             .env("HYPHA_HOME", common::home(&first))
@@ -166,7 +166,7 @@ fn a_playbook_saved_in_one_project_is_listed_and_applied_by_the_init_of_the_next
     };
     let (created, told, _) = said(&next("init")?);
     assert!(
-        created && told.contains("\napplied the default playbook mine: 11 limits"),
+        created && told.contains("\napplied the default playbook mine: 5 limits"),
         "{told}"
     );
     let (_, shown, _) = said(&next("policy")?);

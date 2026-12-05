@@ -203,10 +203,7 @@ fn an_edited_role_changes_the_actions_the_flow_shows() {
 
 #[test]
 fn limits_carry_the_values_of_the_project() {
-    let policy = USUAL
-        .with(Key::Reviews, 7)
-        .with(Key::Tasks, 9)
-        .with(Key::PlanSeconds, 120);
+    let policy = USUAL.with(Key::Reviews, 7).with(Key::Tasks, 9);
     let drive = Drive {
         agents: 4,
         runs: 12,
@@ -222,7 +219,7 @@ fn limits_carry_the_values_of_the_project() {
     let flow = drawn(&policy, &drive, &roles);
     let state = |id: &str| limits_of(&flow, id);
     assert_eq!(value(&state("state:unreviewed"), "reviews"), Some(7));
-    assert_eq!(value(&state("state:unplanned"), "plan_seconds"), Some(120));
+    assert_eq!(value(&state("state:unplanned"), "plan_seconds"), Some(600));
     assert_eq!(value(&state("role:plan"), "minutes"), Some(17));
     assert_eq!(value(&state("role:work"), "minutes"), Some(5));
     assert_eq!(value(&state("rest:crowded"), "agents"), Some(4));
@@ -299,7 +296,7 @@ fn every_limit_of_the_policy_bounds_something_in_the_flow() {
 }
 
 #[test]
-fn the_fixed_intervals_are_shown_and_cannot_be_edited() {
+fn the_fixed_intervals_and_limits_are_shown_with_their_meaning_and_cannot_be_edited() {
     let flow = usually();
     let fixed: Vec<&Bound> = flow
         .nodes
@@ -315,10 +312,16 @@ fn the_fixed_intervals_are_shown_and_cannot_be_edited() {
         summary,
         [
             ("beat", 3, "seconds"),
+            ("proof_seconds", 60, "seconds"),
             ("run_beat", 1_000, "milliseconds"),
             ("run_lapse", 30, "seconds"),
             ("run_lost", 90, "seconds"),
             ("claim", 900, "seconds"),
+            ("summary_after", 10, "count"),
+            ("plan_seconds", 600, "seconds"),
+            ("plan_seconds", 600, "seconds"),
+            ("idle_seconds", 86_400, "seconds"),
+            ("long_seconds", 7_200, "seconds"),
         ]
     );
     for bound in fixed {

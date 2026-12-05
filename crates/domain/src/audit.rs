@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use crate::ago::span;
 use crate::kinds::Kind;
-use crate::policy::{Policy, seconds};
+use crate::limits::{IDLE_SECONDS, LONG_SECONDS, SUMMARY_AFTER};
 use crate::ranking::{live, stale};
 use crate::relations::Relation;
 use crate::render::line::line;
@@ -36,7 +36,6 @@ pub struct Survey {
     pub actor: String,
     pub human: bool,
     pub driven: bool,
-    pub policy: Policy,
     pub now: i64,
 }
 
@@ -243,7 +242,7 @@ fn quiet(survey: &Survey, node: &Node) -> Option<Concern> {
 fn long(survey: &Survey, node: &Node) -> Option<Concern> {
     let claim = node.claim.as_ref().filter(|claim| live(claim, survey.now))?;
     let held = survey.now.saturating_sub(claim.taken_at);
-    if node.status != Status::Claimed || held < seconds(survey.policy.long_seconds) {
+    if node.status != Status::Claimed || held < LONG_SECONDS.seconds() {
         return None;
     }
     let subject = format!("{} on {}, claimed {} ago", claim.owner, node.id, span(held));
@@ -301,7 +300,7 @@ fn idle(atlas: &Atlas<'_>, survey: &Survey, node: &Node) -> Option<Concern> {
         .iter()
         .any(|blocker| !blocker.status.settled());
     let untouched = survey.now.saturating_sub(node.updated_at);
-    if blocked || untouched < seconds(survey.policy.idle_seconds) {
+    if blocked || untouched < IDLE_SECONDS.seconds() {
         return None;
     }
     let subject = format!("{}{DOT}untouched for {}", line(node, &[]), span(untouched));
@@ -314,7 +313,7 @@ fn idle(atlas: &Atlas<'_>, survey: &Survey, node: &Node) -> Option<Concern> {
 }
 
 fn behind(survey: &Survey, area: &str) -> Option<Concern> {
-    let (summary, newer) = overdue(&survey.nodes, area, survey.policy.summary_after)?;
+    let (summary, newer) = overdue(&survey.nodes, area, SUMMARY_AFTER.value)?;
     let subject = match summary {
         Some(summary) => format!("{area}: {newer} nodes newer than {}", summary.id),
         None => format!("{area}: {newer} nodes and no summary"),

@@ -146,16 +146,25 @@ and a call with one bad item changes nothing.
 | `attempts` | 2 | 1 to 10 | runs of a task that end without a result before it is stuck |
 | `silent` | 3 | 1 to 20 | runs in a row that never call Hypha before the scheduler stops |
 | `tidy_at` | 5 | 1 to 100 | items to tidy that make a tidy run due |
-| `tidied` | 20 | 1 to 200 | nodes one tidy run may change |
 | `tasks` | 3 | 1 to 10 | tasks one plan run may add |
-| `summary_after` | 10 | 1 to 1000 | nodes an area gains after its summary before the tidy role writes a new one |
-| `idle_seconds` | 86400 | 60 to 2592000 | time an open task or an agent may lie untouched before it is called idle |
-| `long_seconds` | 7200 | 60 to 604800 | time a claim may be held before it is called long |
-| `plan_seconds` | 600 | 30 to 86400 | time a planning round holds the planner's lease |
-| `proof_seconds` | 60 | 1 to 3600 | time between two runs of a goal's check |
+
+Six more limits are fixed, shown in the Flow with what they mean, and no setting changes them:
+
+| Limit | Value | Meaning |
+|---|---|---|
+| `tidied` | 20 | nodes one tidy run may change |
+| `summary_after` | 10 | nodes an area gains after its summary before the tidy role writes a new one |
+| `idle_seconds` | 86400 | time an open task or an agent may lie untouched before it is called idle |
+| `long_seconds` | 7200 | time a claim may be held before it is called long |
+| `plan_seconds` | 600 | time a planning round holds the planner's lease |
+| `proof_seconds` | 60 | time between two runs of a goal's check |
+
+These six were keys once. A stored value of one of them, or of `obstacles` or `decisions`, is ignored and dropped the
+next time the policy is written; `hypha policy --set` of one refuses it and names the keys left, and a playbook that
+lists one applies the rest and says it ignored it.
 
 The number of agents, the runs per start and the seconds a check may run are the leash below, set with `hypha drive`.
-The prompts of a role may name `{tasks}` and `{tidied}`, which a run's brief fills with the policy's values.
+The prompts of a role may name `{tasks}` and `{tidied}`, which a run's brief fills with the limit's value.
 
 ### Playbooks
 
@@ -226,7 +235,7 @@ agent never called Hypha, the scheduler stops starting agents and says what to c
 A goal can carry a check: a command of one line whose exit code tells whether the goal is reached, such as the
 project's tests. You set it with `--check "<command>"` when you add the goal, or with `hypha update <goal>`; agents
 can neither set it nor mark a goal with a check met. While the project is on, the server runs the check of every open
-goal in the project's folder, first when it is set and again once the graph has changed and `proof_seconds` (a minute unless set) have passed. Exit
+goal in the project's folder, first when it is set and again once the graph has changed and a minute has passed. Exit
 code 0 marks the goal met. Otherwise the planner reads what the check said, and a check that failed after the last
 planning round starts the next one. The check runs without a shell, so a script runs through its interpreter, as in
 `bash check.sh`, and has 120 seconds, or what `hypha drive --check-seconds` sets, at most 3600; then the server ends it

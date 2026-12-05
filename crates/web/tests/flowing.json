@@ -110,12 +110,12 @@
         "label": "the check passed: the goal is met",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "proof_seconds",
-            "least": 1,
+            "least": 60,
             "meaning": "time between two runs of a goal's check",
-            "most": 3600,
-            "source": "policy",
+            "most": 60,
+            "source": "fixed",
             "unit": "seconds",
             "value": 60
           },
@@ -229,12 +229,12 @@
             "value": 5
           },
           {
-            "editable": true,
+            "editable": false,
             "key": "summary_after",
-            "least": 1,
-            "meaning": "nodes an area gains after its summary before a summary task is added",
-            "most": 1000,
-            "source": "policy",
+            "least": 10,
+            "meaning": "nodes an area gains after its summary before the tidy role writes a new one",
+            "most": 10,
+            "source": "fixed",
             "unit": "count",
             "value": 10
           }
@@ -247,12 +247,12 @@
         "label": "a goal has no open task or all its tasks are settled: plans the next steps, or checks the goal",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "plan_seconds",
-            "least": 30,
+            "least": 600,
             "meaning": "time a planning round holds the planner's lease",
-            "most": 86400,
-            "source": "policy",
+            "most": 600,
+            "source": "fixed",
             "unit": "seconds",
             "value": 600
           }
@@ -272,12 +272,12 @@
         "label": "takes the planning lease and plans on from the news",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "plan_seconds",
-            "least": 30,
+            "least": 600,
             "meaning": "time a planning round holds the planner's lease",
-            "most": 86400,
-            "source": "policy",
+            "most": 600,
+            "source": "fixed",
             "unit": "seconds",
             "value": 600
           }
@@ -414,12 +414,12 @@
         "label": "merges duplicates into one finding",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "tidied",
-            "least": 1,
+            "least": 20,
             "meaning": "nodes one tidy run may change",
-            "most": 200,
-            "source": "policy",
+            "most": 20,
+            "source": "fixed",
             "unit": "count",
             "value": 20
           }
@@ -432,12 +432,12 @@
         "label": "writes the summary of an area that is behind it",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "summary_after",
-            "least": 1,
-            "meaning": "nodes an area gains after its summary before a summary task is added",
-            "most": 1000,
-            "source": "policy",
+            "least": 10,
+            "meaning": "nodes an area gains after its summary before the tidy role writes a new one",
+            "most": 10,
+            "source": "fixed",
             "unit": "count",
             "value": 10
           }
@@ -450,12 +450,12 @@
         "label": "drops moot tasks, retracts what the evidence does not hold, clears or settles the mark of a node",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "tidied",
-            "least": 1,
+            "least": 20,
             "meaning": "nodes one tidy run may change",
-            "most": 200,
-            "source": "policy",
+            "most": 20,
+            "source": "fixed",
             "unit": "count",
             "value": 20
           }
@@ -703,12 +703,12 @@
         "label": "Goal check",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "proof_seconds",
-            "least": 1,
+            "least": 60,
             "meaning": "time between two runs of a goal's check",
-            "most": 3600,
-            "source": "policy",
+            "most": 60,
+            "source": "fixed",
             "unit": "seconds",
             "value": 60
           },
@@ -826,12 +826,12 @@
             "value": 5
           },
           {
-            "editable": true,
+            "editable": false,
             "key": "summary_after",
-            "least": 1,
-            "meaning": "nodes an area gains after its summary before a summary task is added",
-            "most": 1000,
-            "source": "policy",
+            "least": 10,
+            "meaning": "nodes an area gains after its summary before the tidy role writes a new one",
+            "most": 10,
+            "source": "fixed",
             "unit": "count",
             "value": 10
           }
@@ -848,12 +848,12 @@
         "label": "A goal has no open task",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "plan_seconds",
-            "least": 30,
+            "least": 600,
             "meaning": "time a planning round holds the planner's lease",
-            "most": 86400,
-            "source": "policy",
+            "most": 600,
+            "source": "fixed",
             "unit": "seconds",
             "value": 600
           }
@@ -899,12 +899,12 @@
         "label": "News since the last planning round",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "plan_seconds",
-            "least": 30,
+            "least": 600,
             "meaning": "time a planning round holds the planner's lease",
-            "most": 86400,
-            "source": "policy",
+            "most": 600,
+            "source": "fixed",
             "unit": "seconds",
             "value": 600
           }
@@ -1010,22 +1010,22 @@
         "label": "Waits for you",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "idle_seconds",
-            "least": 60,
+            "least": 86400,
             "meaning": "time an open task or an agent may lie untouched before it is called idle",
-            "most": 2592000,
-            "source": "policy",
+            "most": 86400,
+            "source": "fixed",
             "unit": "seconds",
             "value": 86400
           },
           {
-            "editable": true,
+            "editable": false,
             "key": "long_seconds",
-            "least": 60,
+            "least": 7200,
             "meaning": "time a claim may be held before it is called long",
-            "most": 604800,
-            "source": "policy",
+            "most": 7200,
+            "source": "fixed",
             "unit": "seconds",
             "value": 7200
           }
@@ -1281,15 +1281,6 @@
       "value": 5
     },
     {
-      "default": 20,
-      "key": "tidied",
-      "least": 1,
-      "meaning": "nodes one tidy run may change",
-      "most": 200,
-      "unit": "count",
-      "value": 20
-    },
-    {
       "default": 3,
       "key": "tasks",
       "least": 1,
@@ -1297,51 +1288,6 @@
       "most": 10,
       "unit": "count",
       "value": 3
-    },
-    {
-      "default": 10,
-      "key": "summary_after",
-      "least": 1,
-      "meaning": "nodes an area gains after its summary before a summary task is added",
-      "most": 1000,
-      "unit": "count",
-      "value": 10
-    },
-    {
-      "default": 86400,
-      "key": "idle_seconds",
-      "least": 60,
-      "meaning": "time an open task or an agent may lie untouched before it is called idle",
-      "most": 2592000,
-      "unit": "seconds",
-      "value": 86400
-    },
-    {
-      "default": 7200,
-      "key": "long_seconds",
-      "least": 60,
-      "meaning": "time a claim may be held before it is called long",
-      "most": 604800,
-      "unit": "seconds",
-      "value": 7200
-    },
-    {
-      "default": 600,
-      "key": "plan_seconds",
-      "least": 30,
-      "meaning": "time a planning round holds the planner's lease",
-      "most": 86400,
-      "unit": "seconds",
-      "value": 600
-    },
-    {
-      "default": 60,
-      "key": "proof_seconds",
-      "least": 1,
-      "meaning": "time between two runs of a goal's check",
-      "most": 3600,
-      "unit": "seconds",
-      "value": 60
     }
   ],
   "stats": {

@@ -1,3 +1,4 @@
+use crate::limits::{PLAN_SECONDS, PROOF_SECONDS, SUMMARY_AFTER, TIDIED as TIDIED_NODES};
 use crate::policy::Key;
 
 use super::table::Gauge;
@@ -24,12 +25,12 @@ macro_rules! lane {
 }
 
 const NONE: &[Gauge] = &[];
-const PLANS: &[Gauge] = &[Gauge::Policy(Key::PlanSeconds)];
+const PLANS: &[Gauge] = &[Gauge::Fixed(PLAN_SECONDS)];
 const TASKS: &[Gauge] = &[Gauge::Policy(Key::Tasks)];
-const TIDIED: &[Gauge] = &[Gauge::Policy(Key::Tidied)];
+const TIDIED: &[Gauge] = &[Gauge::Fixed(TIDIED_NODES)];
 const REVIEWS: &[Gauge] = &[Gauge::Policy(Key::Reviews)];
 const ATTEMPTS: &[Gauge] = &[Gauge::Policy(Key::Attempts)];
-const HEAVY: &[Gauge] = &[Gauge::Policy(Key::TidyAt), Gauge::Policy(Key::SummaryAfter)];
+const HEAVY: &[Gauge] = &[Gauge::Policy(Key::TidyAt), Gauge::Fixed(SUMMARY_AFTER)];
 
 pub const LADDER: &[Lane] = &[
     lane!(
@@ -130,7 +131,7 @@ pub const SCHEDULER: &[Lane] = &[
         "effect:status",
         "the check passed: the goal is met",
         0,
-        &[Gauge::Policy(Key::ProofSeconds), Gauge::Check],
+        &[Gauge::Fixed(PROOF_SECONDS), Gauge::Check],
     ),
 ];
 
@@ -225,7 +226,7 @@ pub const WRITES: &[Lane] = &[
         "effect:summary",
         "writes the summary of an area that is behind it",
         0,
-        &[Gauge::Policy(Key::SummaryAfter)],
+        &[Gauge::Fixed(SUMMARY_AFTER)],
     ),
     lane!(
         "role:tidy",

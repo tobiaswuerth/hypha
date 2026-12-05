@@ -4,6 +4,12 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The policy keeps five keys: `reviews`, `attempts`, `tasks`, `silent` and `tidy_at`. The other limits are fixed
+  values that the Flow shows with what they mean: `tidied` (20), `summary_after` (10), `idle_seconds` (a day),
+  `long_seconds` (two hours), `plan_seconds` (ten minutes) and `proof_seconds` (a minute). A stored value of a key that
+  is gone (these six, `obstacles` and `decisions`) is ignored and dropped the next time the policy is written;
+  `hypha policy --set` of one is refused with the keys left, and a playbook that lists one applies the rest and says
+  what it ignored. A role's prompt may still name `{tidied}`, which a brief fills with 20.
 - One role consolidates the graph. The tidy role also re-checks the nodes marked for review (already so) and writes
   the summary of an area that is behind it, with `hypha add summary ... --area <area>`, which replaces the old one; the
   areas behind their summary count as items toward `tidy_at`. Gone: the task "Summarise <area>" that a driven project
