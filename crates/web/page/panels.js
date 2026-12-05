@@ -6,6 +6,7 @@ import { aims, driving, pieces, shifts } from './model.js';
 
 const FOLDS = 'hypha.folds';
 const PANELS = ['needs', 'goals', 'workers', 'drive', 'roles'];
+const OTHER = 'other';
 
 /**
  * @param {Storage} storage
@@ -34,6 +35,37 @@ function listenFolds(view) {
       }
     });
   }
+}
+
+/** @param {View} view */
+function showCommand(view) {
+  const { document } = view;
+  const other = field(document, 'template').value === OTHER;
+  element(document, 'command-field').hidden = !other;
+  const told = element(document, 'template-command');
+  told.hidden = other;
+  told.textContent = field(document, 'command').value;
+}
+
+/** @param {View} view */
+function drawTemplates(view) {
+  const { document, state } = view;
+  const names = [...state.templates.map((template) => template.name), OTHER];
+  element(document, 'template').replaceChildren(...names.map((name) => el(document, 'option', { value: name }, name)));
+  const command = field(document, 'command').value.trim();
+  const found = state.templates.find((template) => template.command === command);
+  field(document, 'template').value = found?.name ?? OTHER;
+  showCommand(view);
+}
+
+/** @param {View} view */
+function chooseTemplate(view) {
+  const chosen = field(view.document, 'template').value;
+  const found = view.state.templates.find((template) => template.name === chosen);
+  if (found !== undefined) {
+    field(view.document, 'command').value = found.command;
+  }
+  showCommand(view);
 }
 
 /**
@@ -65,6 +97,7 @@ function drawDrive(view, seen) {
   }
   state.filled = true;
   field(document, 'command').value = seen.drive.command;
+  drawTemplates(view);
   field(document, 'model').value = seen.drive.model;
   field(document, 'agents').value = String(seen.drive.agents);
   field(document, 'runs').value = String(seen.drive.runs);
@@ -154,4 +187,4 @@ function drawPanels(view, seen) {
   drawRoles(view);
 }
 
-export { drawPanels, FOLDS, foldsKept, listenFolds };
+export { chooseTemplate, drawPanels, FOLDS, foldsKept, listenFolds };

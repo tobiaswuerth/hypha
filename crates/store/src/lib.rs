@@ -12,6 +12,7 @@ mod runs;
 mod search;
 mod settings;
 mod site;
+mod templates;
 
 use std::path::{Path, PathBuf};
 
@@ -29,6 +30,7 @@ pub use nodes::Filter;
 pub use registry::{delist, enlist, known};
 pub use search::{Found, STOP_WORDS, Similar, words};
 pub use site::{IGNORE, IGNORED};
+pub use templates::{DEFAULT_TEMPLATES, templates_file};
 
 use layout::migrate;
 use ledger::{begin, connect, failed, stalled};
