@@ -24,8 +24,23 @@ pub fn storage<E: Display>(path: &Path) -> impl Fn(E) -> Failure + '_ {
 pub fn failed(store: &Path) -> impl Fn(rusqlite::Error) -> Failure + '_ {
     move |error| match error.sqlite_error_code() {
         Some(ErrorCode::DatabaseBusy) => stalled(store),
+        Some(ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt) => told(
+            store,
+            &error,
+            "the store cannot be read: restore it from a backup, or move it away and run hypha init in the project's \
+             folder to start afresh",
+        ),
+        Some(ErrorCode::ReadOnly | ErrorCode::CannotOpen | ErrorCode::PermissionDenied) => told(
+            store,
+            &error,
+            "check that you may read and write the store and its folder",
+        ),
         _ => storage(store)(error),
     }
+}
+
+fn told(store: &Path, error: &rusqlite::Error, fix: &str) -> Failure {
+    Failure::new(Code::Storage, format!("{}: {error}: {fix}", store.display()))
 }
 
 pub fn stalled(store: &Path) -> Failure {

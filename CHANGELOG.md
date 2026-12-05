@@ -7,6 +7,10 @@ What changed for users, newest first.
 - Stopping an agent ends every process its command started, not only the command itself, and so does a `hypha work`
   that dies where the system allows it. The view's server reports which processes a run has: `/api/trace` answers
   `processes`, each with its pid, its parent, its name and the seconds it has run, while the run lives.
+- A name to act under (`HYPHA_AGENT`) is 1 to 32 letters, digits, `-` or `_`, as a name for `hypha work` already
+  was: a name with a space, a path or a line break is refused with the fix, so that no name can break an answer.
+- A store that cannot be read says to restore it or move it away and start afresh, and one that cannot be written
+  says to check the access, instead of naming the file and SQLite's words alone.
 - A run has 5 minutes, or the minutes its role sets (`minutes:` in `.hypha/roles/<name>.md`, or Minutes per run in the
   view). Every answer from Hypha says how much time is left and, once a fifth is left, to end now; when the time is
   up, Hypha ends the command.

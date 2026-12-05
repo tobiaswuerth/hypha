@@ -1,6 +1,7 @@
 use core::fmt::{self, Display, Formatter};
 
 use crate::answers::{Code, Failure};
+use crate::drive::{MOST_NAME_CHARS, plain_name};
 use crate::kinds::Kind;
 use crate::statuses::Status;
 use crate::values::{EVERYONE, Node};
@@ -180,7 +181,13 @@ pub fn caller(name: &str) -> Result<(), Failure> {
             "{EVERYONE} is reserved for hints to every agent: set HYPHA_AGENT to another name"
         )));
     }
-    Ok(())
+    if plain_name(name) {
+        return Ok(());
+    }
+    Err(argument(format!(
+        "{name:?} cannot name an agent: set HYPHA_AGENT to 1 to {MOST_NAME_CHARS} letters, digits, - or _, like a, b2 \
+         or review-bot"
+    )))
 }
 
 pub fn acknowledging(hint: &Node, to: Status, actor: &str) -> Result<(), Failure> {
