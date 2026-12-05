@@ -388,7 +388,19 @@ test('the signature changes with the content and each minute, not with each seco
   const later = { ...sample, now: sample.now + 30 };
   assert.equal(signature(later), signature(sample));
   assert.notEqual(signature({ ...sample, now: sample.now + 60 }), signature(sample));
-  assert.notEqual(signature({ ...sample, seq: 23 }), signature(sample));
+  assert.equal(signature({ ...sample, seq: 23 }), signature(sample));
+  const renewed = copy();
+  for (const each of renewed.nodes) {
+    if (each.claim !== null) {
+      each.claim.leaseUntil += 2;
+    }
+  }
+  assert.equal(signature(renewed), signature(sample));
+  const retitled = copy();
+  const [first] = retitled.nodes;
+  assert.ok(first);
+  first.title = 'Another title';
+  assert.notEqual(signature(retitled), signature(sample));
 });
 
 test('a run shows on its agent with its job, and an agent whose run ended leaves the list', () => {
@@ -406,11 +418,11 @@ test('a run shows on its agent with its job, and an agent whose run ended leaves
   ];
   running.agents.push({ name: 'c', lastAt: NOW + 60 });
   assert.deepEqual(
-    workers(running).map((worker) => [worker.name, worker.quiet, worker.run]),
+    workers(running).map((worker) => [worker.name, worker.quiet]),
     [
-      ['r', false, { doing: 'starts', job: 0, since: 'started 1 min ago', stopping: true }],
-      ['a', false, null],
-      ['b', false, { doing: 'work t-tdsh', job: 4, since: 'started 5 min ago', stopping: false }],
+      ['r', false],
+      ['a', false],
+      ['b', false],
     ],
   );
 });
@@ -450,14 +462,14 @@ test('a time reads as minutes and seconds, or as seconds, minutes or hours', () 
 
 test('a run is timed against the minutes of its role, and warns in its last fifth', () => {
   assert.deepEqual(timing(leashed(NOW + 65, 5), 4), {
-    text: '1:05 of 5 min',
+    text: '1:05 of 5 min · 4 min left',
     value: 65,
     max: 300,
     late: false,
     live: true,
   });
   assert.deepEqual(timing(leashed(NOW + 240, 5), 4), {
-    text: '4:00 of 5 min',
+    text: '4:00 of 5 min · 1 min left',
     value: 240,
     max: 300,
     late: true,
@@ -465,14 +477,14 @@ test('a run is timed against the minutes of its role, and warns in its last fift
   });
   assert.deepEqual(timing(leashed(NOW + 239, 5), 4).late, false);
   assert.deepEqual(timing(leashed(NOW + 400, 5), 4), {
-    text: '6:40 of 5 min',
+    text: '6:40 of 5 min · out of time',
     value: 300,
     max: 300,
     late: true,
     live: true,
   });
   assert.deepEqual(timing(leashed(NOW - 5, 5), 4), {
-    text: '0:00 of 5 min',
+    text: '0:00 of 5 min · 5 min left',
     value: 0,
     max: 300,
     late: false,

@@ -23,8 +23,9 @@ function running(routes = {}) {
 }
 
 /** @param {Window} window */
-function open(window) {
-  return tap(window, '#runs-body li:first-child', 'Trace');
+async function open(window) {
+  await tap(window, '#runs-body li:first-child', 'Trace');
+  await tap(window, '#head-3', 'All');
 }
 
 /**
@@ -51,6 +52,7 @@ test('a pane follows the end of what a run writes while the reader is at the end
   await open(page.window);
   const list = measured(page.window, '#events-3', { scrollHeight: 1000, clientHeight: 200, scrollTop: 790 });
   await page.timers[0]?.();
+  await page.frame();
   assert.equal(list.scrollTop, 1000);
   assert.ok(!shown(page.window, '#news-3'));
 });
@@ -61,6 +63,7 @@ test('a pane that follows its end keeps following when its strip takes room from
   measured(page.window, '#events-3', { scrollHeight: 1000, clientHeight: 200, scrollTop: 800 });
   const list = measured(page.window, '#events-3', { clientHeight: 150 });
   await page.timers[0]?.();
+  await page.frame();
   assert.equal(list.scrollTop, 1000);
   assert.ok(!shown(page.window, '#news-3'));
 });
@@ -95,6 +98,7 @@ test('a reader who scrolls back to the end follows again and loses the count', a
   await scrolling(page.window);
   assert.ok(!shown(page.window, '#news-3'));
   await page.timers[1]?.();
+  await page.frame();
   assert.equal(list.scrollTop, 1000);
 });
 
@@ -125,11 +129,11 @@ test('the time of a run moves with each look: a bar, and a warning in its last f
     [60, 300, ''],
     [60, 300, ''],
   ]);
-  assert.equal(text(page.window, '#agents-body .clock'), '1:00 of 5 min');
+  assert.equal(text(page.window, '#agents-body .clock'), '1:00 of 5 min · 4 min left');
   seen.now += 30;
   await page.timers[0]?.();
-  assert.equal(text(page.window, '#agents-body .clock'), '1:30 of 5 min');
-  assert.equal(text(page.window, '#head-3 .clock'), '1:30 of 5 min');
+  assert.equal(text(page.window, '#agents-body .clock'), '1:30 of 5 min · 4 min left');
+  assert.equal(text(page.window, '#head-3 .clock'), '1:30 of 5 min · 4 min left');
   seen.now += 200;
   await page.timers[1]?.();
   assert.deepEqual(bars(), [

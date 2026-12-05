@@ -221,8 +221,10 @@ function atEnd(page) {
 
 /** @param {Page} page */
 async function traced(page) {
-  await page.locator('#agents-body .run button', { hasText: 'Trace' }).click();
+  await page.locator('#agents-body .card button', { hasText: 'Trace' }).click();
   await page.locator('#dock').waitFor(VISIBLE);
+  const quiet = await page.locator('#panes .events .event').count();
+  await page.locator('#panes .head button', { hasText: 'All' }).click();
   await page.locator('#panes .events .event', { hasText: WROTE }).first().waitFor(VISIBLE);
   await atEnd(page);
   const events = page.locator('#panes .events').first();
@@ -238,7 +240,7 @@ async function traced(page) {
   const chip = page.locator('#panes .strip .chip').first();
   await chip.waitFor(VISIBLE);
   const strip = (await chip.textContent()) ?? '';
-  return { kept, wide: Number(pane?.width) >= LEAST_PANE, strip };
+  return { kept, wide: Number(pane?.width) >= LEAST_PANE, quiet, strip };
 }
 
 /** @param {Page} page */
@@ -304,7 +306,7 @@ async function driven(page, agent) {
   await page.locator('#goaling button').click();
   await page.locator('#goals-body .tabs button').waitFor(VISIBLE);
   await page.locator('#start').click();
-  await page.locator('#agents-body .run').waitFor(VISIBLE);
+  await page.locator('#agents-body .card.hue-0').waitFor(VISIBLE);
   await page.locator('#agents-body progress').waitFor(VISIBLE);
   const dock = await traced(page);
   await page.locator('#tab-activity').click();
@@ -317,7 +319,7 @@ async function driven(page, agent) {
   await page.locator('#start').waitFor(VISIBLE);
   await page.locator('#agents-body .halt').click();
   await page.locator('#notice', { hasText: ASKED }).waitFor(VISIBLE);
-  await page.locator('#agents-body .run').waitFor(HIDDEN);
+  await page.locator('#agents-body .card:not(.over)').waitFor(HIDDEN);
   await page.locator('#panes .pane.live').waitFor(HIDDEN);
   await page.locator('#tab-shifts').click();
   return { dock, laid, row: (await page.locator('#runs-body li').first().textContent()) ?? '' };
@@ -357,7 +359,7 @@ test('the view follows a project live in a real browser, creates another, drives
     const drove = await driven(page, agent);
     assert.match(drove.row, RAN);
     const { strip, ...dock } = drove.dock;
-    assert.deepEqual(dock, { kept: 0, wide: true });
+    assert.deepEqual(dock, { kept: 0, wide: true, quiet: 0 });
     assert.match(strip, SPAWNED);
     assert.deepEqual(drove.laid, { still: true, clear: true });
     await stopped(page);

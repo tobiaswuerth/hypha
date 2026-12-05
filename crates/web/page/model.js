@@ -12,14 +12,17 @@
 /** @typedef {import('./types.js').Deciding} Deciding */
 /** @typedef {{ label: string, subject: Piece[], command: string, question: string, handover: string[] }} Need */
 /** @typedef {{ task: Held, lease: string, lapsed: boolean, note: string }} Work */
-/** @typedef {{ doing: string, job: number, since: string, stopping: boolean }} Running */
-/** @typedef {{ name: string, seen: string, quiet: boolean, work: Work[], run: Running | null }} Worker */
+/** @typedef {{ name: string, seen: string, quiet: boolean, work: Work[] }} Worker */
 /** @typedef {{ n: number, label: string, node: string, state: string, hint: string }} Shift */
 /** @typedef {{ kind: string, label: string, on: boolean }} Tab */
 /** @typedef {{ text: string, value: number, max: number, late: boolean, live: boolean }} Timing */
 /** @typedef {{ pid: number, name: string, seconds: number, depth: number }} Branch */
 /** @typedef {{ name: string, role: string, node: string }} Titled */
 /** @typedef {{ node: GraphNode, flags: string[] }} Row */
+/** @typedef {'working' | 'waiting' | 'blocked' | 'done' | 'failed'} CardState */
+/** @typedef {{ n: number, name: string, role: string, node: string, title: string, hue: number, state: CardState, live: boolean, stopping: boolean, started: number }} Card */
+/** @typedef {{ hue: number, state: 'working' | 'blocked', by: string }} Holder */
+/** @typedef {{ run: number, auto: boolean, marks?: { what: string }[] }} Opened */
 /** @typedef {{ change: Change, title: string }} Event */
 
 export const HUMAN = 'human';
@@ -32,6 +35,9 @@ export const MILLISECONDS = 1000;
 export const LAST_SHARE = 5;
 export const CLOCK_DIGITS = 2;
 export const USUAL_PRIORITY = 2;
+export const HUES = 8;
+export const BLOCKED_BY = 'blocked by';
+export const FRUITLESS = ['returned', 'nothing', 'unplanned', 'unreviewed', 'untidied', 'silent'];
 export const KINDS = ['finding', 'hypothesis', 'decision', 'question', 'summary', 'hint'];
 export const CLOSED = [
   'met',
@@ -58,6 +64,7 @@ export const LANES = {
   done: 'settled',
   dropped: 'settled',
 };
+const TIMES = new Intl.DateTimeFormat([], { hour12: false, hour: 'numeric', minute: 'numeric', second: 'numeric' });
 export const ID = /\b(?:hy|[gtqfdhs])-[0-9a-z]{4}\b/gu;
 export const SEPARATOR = /[\\/]/u;
 
@@ -94,7 +101,7 @@ export function span(seconds) {
 
 /** @param {number} seconds */
 export function clock(seconds) {
-  return new Date(seconds * MILLISECONDS).toLocaleTimeString([], { hour12: false });
+  return TIMES.format(seconds * MILLISECONDS);
 }
 
 /** @param {number} left */
@@ -247,8 +254,7 @@ export function workers(snapshot) {
       last.set(task.claim.owner, task.claim.takenAt);
     }
   }
-  const runs = new Map(snapshot.runs.map((run) => [run.name, run]));
-  const jobs = new Map(snapshot.jobs.filter((job) => job.endedAt === 0).map((job) => [job.name, job]));
+  const running = new Set(snapshot.runs.map((run) => run.name));
   const past = new Set(snapshot.jobs.filter((job) => job.endedAt > 0).map((job) => job.name));
   for (const run of snapshot.runs) {
     if (!last.has(run.name)) {
@@ -266,13 +272,12 @@ export function workers(snapshot) {
           lapsed: task.claim.leaseUntil <= now,
           note: noted(notes.get(task.id), now),
         }));
-      const run = runs.get(name);
-      const running = run === undefined ? null : ran(run, jobs.get(name), now);
-      const quiet = now - when > DAY && work.length === 0 && running === null;
-      return { name, seen: `last call ${ago(now - when)} ago`, quiet, work, run: running };
+      const quiet = now - when > DAY && work.length === 0 && !running.has(name);
+      return { name, seen: `last call ${ago(now - when)} ago`, quiet, work };
     })
     .filter(
-      (worker) => worker.work.length > 0 || worker.run !== null || !(worker.name === HUMAN || past.has(worker.name)),
+      (worker) =>
+        worker.work.length > 0 || running.has(worker.name) || !(worker.name === HUMAN || past.has(worker.name)),
     );
 }
 
@@ -396,21 +401,9 @@ export function activity(snapshot, actor) {
 
 /** @param {Snapshot} snapshot */
 export function signature(snapshot) {
-  return JSON.stringify({ ...snapshot, now: Math.floor(snapshot.now / MINUTE) });
-}
-
-/**
- * @param {Run} run
- * @param {Job | undefined} job
- * @param {number} now
- * @returns {Running}
- */
-export function ran(run, job, now) {
-  const since = `started ${ago(now - run.startedAt)} ago`;
-  if (job === undefined) {
-    return { doing: 'starts', job: 0, since, stopping: run.stop };
-  }
-  return { doing: `${job.role} ${job.node}`.trim(), job: job.n, since, stopping: run.stop };
+  const steady = (/** @type {string} */ key, /** @type {unknown} */ value) =>
+    key === 'leaseUntil' ? undefined : value;
+  return JSON.stringify({ ...snapshot, seq: 0, now: Math.floor(snapshot.now / MINUTE) }, steady);
 }
 
 /** @param {Snapshot} snapshot */
@@ -466,7 +459,8 @@ export function timing(snapshot, n) {
   if (total === 0) {
     return { ...none, text: `running for ${ago(elapsed)}`, live: true };
   }
-  const text = `${timer(elapsed)} of ${run.minutes} min`;
+  const left = total > elapsed ? `${Math.ceil((total - elapsed) / MINUTE)} min left` : 'out of time';
+  const text = `${timer(elapsed)} of ${run.minutes} min · ${left}`;
   const late = (total - elapsed) * LAST_SHARE <= total;
   return { text, value: Math.min(elapsed, total), max: total, late, live: true };
 }
@@ -525,4 +519,120 @@ export function aims(snapshot, wanted) {
     .filter((node) => node.kind === 'goal')
     .sort((one, other) => closed(one) - closed(other) || one.createdSeq - other.createdSeq);
   return { goals, chosen: goals.find((goal) => goal.id === wanted) ?? goals[0] ?? null };
+}
+
+/**
+ * @param {number[]} used
+ * @returns {number}
+ */
+function leastUsed(used) {
+  const counts = Array.from({ length: HUES }, (_, hue) => used.filter((each) => each === hue).length);
+  return counts.indexOf(Math.min(...counts));
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @param {Record<string, number>} kept
+ * @returns {Record<string, number>}
+ */
+export function hued(snapshot, kept) {
+  const live = new Set(snapshot.runs.map((run) => run.name));
+  const starts = new Map(snapshot.jobs.map((job) => [job.name, job.startedAt]));
+  for (const run of snapshot.runs) {
+    starts.set(run.name, run.startedAt);
+  }
+  const order = [...starts]
+    .sort(([one, early], [other, late]) => early - late || one.localeCompare(other))
+    .map(([name]) => name);
+  const known = new Map(order.filter((name) => Object.hasOwn(kept, name)).map((name) => [name, Number(kept[name])]));
+  for (const name of order.filter((each) => !known.has(each))) {
+    known.set(name, leastUsed([...known].filter(([other]) => live.has(other)).map(([, hue]) => hue)));
+  }
+  return Object.fromEntries(order.map((name) => [name, Number(known.get(name))]));
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @param {string} task
+ */
+function obstructed(snapshot, task) {
+  const unsettled = new Set(snapshot.nodes.filter((node) => !CLOSED.includes(node.status)).map((node) => node.id));
+  return snapshot.blocked.some((one) => one.task === task && one.blockers.some((id) => unsettled.has(id)));
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @param {Record<string, number>} hues
+ * @param {Run} run
+ * @param {Opened[]} panes
+ * @returns {Card}
+ */
+function going(snapshot, hues, run, panes) {
+  const job = snapshot.jobs.find((one) => one.name === run.name && one.endedAt === 0);
+  const waiting = job === undefined || run.stop;
+  const [role, node, n] = job === undefined ? ['', '', 0] : [job.role, job.node, job.n];
+  const last = panes.find((pane) => pane.run === n)?.marks?.at(-1)?.what ?? '';
+  const stuck = obstructed(snapshot, node) || last.startsWith(BLOCKED_BY);
+  const state = waiting ? 'waiting' : stuck ? 'blocked' : 'working';
+  const title = snapshot.nodes.find((one) => one.id === node)?.title ?? '';
+  const hue = hues[run.name] ?? 0;
+  return { n, name: run.name, role, node, title, hue, state, live: true, stopping: run.stop, started: run.startedAt };
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @param {Record<string, number>} hues
+ * @param {Job} job
+ * @returns {Card}
+ */
+function gone(snapshot, hues, job) {
+  const title = snapshot.nodes.find((one) => one.id === job.node)?.title ?? '';
+  const state = FRUITLESS.includes(job.result) ? 'failed' : 'done';
+  const { n, name, role, node } = job;
+  return {
+    n,
+    name,
+    role,
+    node,
+    title,
+    hue: hues[name] ?? 0,
+    state,
+    live: false,
+    stopping: false,
+    started: job.startedAt,
+  };
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @param {Record<string, number>} hues
+ * @param {Opened[]} panes
+ * @param {boolean} following
+ * @returns {Card[]}
+ */
+export function cards(snapshot, hues, panes, following) {
+  const live = new Set(snapshot.runs.map((run) => run.name));
+  const shown = (/** @type {Job} */ job) =>
+    job.endedAt > 0 && !live.has(job.name) && panes.some((pane) => pane.run === job.n && !(following && pane.auto));
+  return [
+    ...snapshot.runs.map((run) => going(snapshot, hues, run, panes)),
+    ...snapshot.jobs.filter(shown).map((job) => gone(snapshot, hues, job)),
+  ].sort((one, other) => one.started - other.started || one.n - other.n);
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @param {Record<string, number>} hues
+ * @param {Opened[]} panes
+ * @returns {Map<string, Holder>}
+ */
+export function holders(snapshot, hues, panes) {
+  const live = new Map(cards(snapshot, hues, panes, false).map((one) => [one.name, one]));
+  const taken = Object.entries(snapshot.states).flatMap(([id, state]) => {
+    const card = state.name === 'running' ? live.get(state.by) : undefined;
+    return card === undefined
+      ? []
+      : [[id, { hue: card.hue, state: card.state === 'blocked' ? 'blocked' : 'working', by: card.name }]];
+  });
+  return new Map(/** @type {[string, Holder][]} */ (taken));
 }

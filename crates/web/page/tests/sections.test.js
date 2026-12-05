@@ -87,16 +87,22 @@ test('an agent that runs shows its job with Trace and Stop, and one asked to sto
     jobs: [{ ...job, startedAt: sample.now - 300 }],
   });
   const page = await showing(seen);
-  assert.deepEqual(all(page.window, '#agents-body .agent .name'), ['a', 'b', 'r']);
-  assert.deepEqual(all(page.window, '#agents-body .run'), [
-    'work t-wy7d 5:00 of 5 min TraceStop',
-    'starts started 1 min ago stopping',
-  ]);
-  const lines = [...page.window.document.querySelectorAll('#agents-body .run')];
+  assert.deepEqual(all(page.window, '#agents-body .agent .name'), ['a', 'r', 'b']);
+  assert.deepEqual(all(page.window, '#agents-body .card .claim'), ['t-wy7d Profile the importer']);
+  assert.deepEqual(all(page.window, '#agents-body .card .clock'), ['5:00 of 5 min \u00b7 out of time']);
+  assert.deepEqual(all(page.window, '#agents-body .card .doing'), ['no milestone yet', 'starts']);
+  assert.deepEqual(all(page.window, '#agents-body .card .top .muted'), ['work', '', 'stopping']);
+  assert.deepEqual(all(page.window, '#agents-body .card .top button'), ['Trace', 'Stop']);
   assert.deepEqual(
-    lines.map((line) => line.getAttribute('title')),
-    ['started 5 min ago', 'started 1 min ago'],
+    [...page.window.document.querySelectorAll('#agents-body .card')].map((card) => card.className),
+    ['agent card hue-0 working', 'agent card hue-1 waiting'],
   );
-  assert.deepEqual(all(page.window, '#agents-body .run .id'), ['t-wy7d']);
+  assert.deepEqual(
+    [...page.window.document.querySelectorAll('#agents-body .card svg.icon')].map((icon) =>
+      icon.getAttribute('aria-label'),
+    ),
+    ['working', 'waiting'],
+  );
+  assert.deepEqual(all(page.window, '#agents-body .card .id'), ['t-wy7d']);
   assert.deepEqual(all(page.window, '#runs-body li span'), ['#3 a · work', 'running for 5 min']);
 });

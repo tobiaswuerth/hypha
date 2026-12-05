@@ -80,13 +80,16 @@ test('polling redraws only when the project changed, and marks the new changes',
   let seen = sample;
   const page = await opened({ '/api/look': () => ({ body: seen }) });
   page.window.document.querySelector('#needs-body ul')?.setAttribute('data-kept', 'yes');
+  page.window.document.querySelector('#activity-body ol')?.setAttribute('data-kept', 'yes');
   await page.timers[0]?.();
   assert.equal(page.timers.length, 2);
   assert.equal(page.window.document.querySelector('#needs-body ul')?.getAttribute('data-kept'), 'yes');
+  assert.equal(page.window.document.querySelector('#activity-body ol')?.getAttribute('data-kept'), 'yes');
   const change = { seq: 23, at: sample.now + 5, actor: 'b', entity: 't-z88t', operation: 'claim', detail: '' };
   seen = like({ seq: 23, now: sample.now + 5, changes: [change, ...sample.changes] });
   await page.timers[1]?.();
-  assert.equal(page.window.document.querySelector('#needs-body ul')?.getAttribute('data-kept'), null);
+  assert.equal(page.window.document.querySelector('#needs-body ul')?.getAttribute('data-kept'), 'yes');
+  assert.equal(page.window.document.querySelector('#activity-body ol')?.getAttribute('data-kept'), null);
   assert.deepEqual(all(page.window, '#activity-body li.fresh .actor'), ['b']);
   assert.equal(text(page.window, '#live'), `live · change 23 · ${clock(sample.now + 5)}`);
 });

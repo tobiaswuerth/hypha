@@ -737,9 +737,9 @@ or as written.
 Sets out the mantra for interfaces to large collections: overview first, zoom and filter, then details on demand.
 [doi:10.1109/VL.1996.545307](https://doi.org/10.1109/VL.1996.545307)
 
-**Hypha:** the page is an overview that never scrolls as a whole, with the map, what needs you and one line for each
-agent; a trace opens only when you ask for it, as a pane of the dock, and its long calls and results open on click; a
-node opens on demand as a tab of the side panel.
+**Hypha:** the page is an overview that never scrolls as a whole, with the map, what needs you and a card for each
+agent; a trace opens on demand as a pane of the dock, first as a summary of milestones, with All for every line, and
+its long results open on click; a node opens as a tab of the side panel.
 
 ### Enhancing situation awareness in multi-robot supervision: the role of adaptive interfaces for multiple displays (Park et al., 2026)
 
@@ -752,8 +752,8 @@ Operators supervising robots across 3 to 9 displays kept their situation awarene
 Found that people prefer, and wait more willingly for, a program that shows how far it has come over one that shows
 nothing. [doi:10.1145/317456.317459](https://doi.org/10.1145/317456.317459)
 
-**Hypha:** each agent shows its time as a bar of its role's minutes, a pulse stands on the pane of a run that is
-at work, and the page looks again every second.
+**Hypha:** each agent shows its time as a bar of its role's minutes with the minutes left, a pulse stands on the card
+and the pane of a run that is at work, and the page looks again every second.
 
 ### "The diagram is like guardrails": structuring GenAI-assisted hypotheses exploration with an interactive shared representation (Ding et al., 2025)
 

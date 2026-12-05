@@ -116,6 +116,8 @@ function fake(options = {}) {
   const calls = [];
   /** @type {(() => void)[]} */
   const timers = [];
+  /** @type {(() => void)[]} */
+  const frames = [];
   /** @type {string[]} */
   const copied = [];
   const routes = options.routes ?? {};
@@ -144,6 +146,8 @@ function fake(options = {}) {
     setTimeout: (handler) => {
       timers.push(handler);
     },
+    /** @param {() => void} handler */
+    requestAnimationFrame: (handler) => frames.push(handler),
     confirm: () => options.confirmed ?? true,
     navigator: {
       clipboard: {
@@ -160,7 +164,22 @@ function fake(options = {}) {
   };
   /** @param {string} path */
   const sent = (path) => calls.filter((one) => one.path === path).map((one) => one.body);
-  return { host: /** @type {Host} */ (/** @type {unknown} */ (host)), window, calls, sent, timers, copied };
+  const frame = async () => {
+    for (const handler of frames.splice(0)) {
+      handler();
+    }
+    await settle();
+  };
+  return {
+    host: /** @type {Host} */ (/** @type {unknown} */ (host)),
+    window,
+    calls,
+    sent,
+    timers,
+    frames,
+    frame,
+    copied,
+  };
 }
 
 /**

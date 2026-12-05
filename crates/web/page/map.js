@@ -1,6 +1,6 @@
-import { dress, element, empty } from './draw.js';
-import { chart, room, TASK } from './graph.js';
-import { aims } from './model.js';
+import { dress, element, empty, icon, unchanged } from './draw.js';
+import { chart, marked, room, TASK } from './graph.js';
+import { aims, holders } from './model.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
@@ -19,6 +19,8 @@ const HALF = 2;
 const PAIR = 2;
 const LEAST_WIDTH = 1100;
 const LEAST_HEIGHT = 440;
+const BADGE = 18;
+const BADGE_AT = { x: '62', y: '-29' };
 const NO_GOAL =
   'No goal yet: add one under Goals, saying what to reach, how to tell that it is reached and where the project stands, then press Start.';
 
@@ -158,6 +160,7 @@ function spotted(view, spot) {
           shape(document, 'rect', { x: '-84', y: '-30', width: '168', height: '60', rx: '9' }),
           shape(document, 'text', { y: '-14', class: 'key' }, spot.id),
           shape(document, 'text', { y: '19', class: 'state' }, spot.caption),
+          ...(spot.badge === '' ? [] : [icon(document, spot.badge, BADGE, BADGE_AT)]),
         ]
       : [shape(document, 'circle', { r: String(spot.r) })];
   const drawn = [...outline, shape(document, 'text', { y: String(spot.drop) }, spot.label)];
@@ -165,7 +168,7 @@ function spotted(view, spot) {
     document,
     'g',
     {
-      class: `spot ${spot.shape} ${spot.tone}`,
+      class: `spot ${spot.shape} ${spot.tone}${spot.hue < 0 ? '' : ` held hue-${spot.hue}`}`,
       transform: `translate(${spot.x} ${spot.y})`,
       'data-key': spot.key,
       onmousedown: (event) => grab(view, event, spot.key, [spot.x, spot.y]),
@@ -197,14 +200,20 @@ function drawMap(view, seen) {
   const { chosen } = aims(seen, state.goal);
   const body = element(document, 'map-body');
   if (chosen === null) {
-    body.replaceChildren(empty(view, NO_GOAL));
+    if (!unchanged(body, '')) {
+      body.replaceChildren(empty(view, NO_GOAL));
+    }
     return;
   }
   const [least, tall] = [body.clientWidth || LEAST_WIDTH, body.clientHeight || LEAST_HEIGHT];
   const made = chart(seen, chosen, state.places, room(least));
+  const spots = marked(made.spots, holders(seen, state.hues, state.panes));
   const [width, height] = [Math.max(made.width, least), Math.max(made.height, tall)];
   const usual = { x: (made.width - width) / HALF, y: (made.height - height) / HALF, width, height };
   const frame = state.frame ?? usual;
+  if (unchanged(body, JSON.stringify([made, spots, frame]))) {
+    return;
+  }
   const again = () => drawMap(view, seen);
   const arrow = shape(
     document,
@@ -229,7 +238,7 @@ function drawMap(view, seen) {
     },
     shape(document, 'defs', {}, arrow),
     made.wires.map((wire) => wired(view, wire)),
-    made.spots.map((spot) => spotted(view, spot)),
+    spots.map((spot) => spotted(view, spot)),
   );
   body.replaceChildren(drawn);
 }

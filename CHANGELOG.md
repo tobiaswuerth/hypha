@@ -4,6 +4,14 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The view shows who works where: each live run has one colour and a card in the Agents panel (oldest run first) with its
+  task, its time bar and the minutes left, the newest milestone of its trace and a state icon (working, waiting,
+  blocked, finished or ended without a result); its task on the map and its pane in the dock carry the colour and the
+  icon. A trace pane opens as a summary of milestones (the brief, calls to Hypha, each command with its result, files
+  edited, errors; runs of reads, edits and searches fold into one line) and All gives every line.
+- The view is lighter to run: a look repaints only the sections whose content changed, so a lease that renews, or a
+  look that shows nothing new, builds no element; a pane scrolls once per frame and holds at most 200 rows.
+
 ## 0.6.0 - 2026-12-05
 
 - Every task has one named state, computed once and shown in the view: ready, running (held by an agent or a live

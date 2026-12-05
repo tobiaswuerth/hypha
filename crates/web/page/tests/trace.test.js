@@ -51,9 +51,10 @@ test('Trace on a run opens a pane in the dock that shows what its command writes
   const page = await running();
   assert.ok(!shown(page.window, '#dock'));
   await tap(page.window, '#runs-body li:first-child', 'Trace');
+  await tap(page.window, '#head-3', 'All');
   assert.ok(shown(page.window, '#dock'));
   assert.equal(text(page.window, '#head-3 strong'), 'a');
-  assert.equal(text(page.window, '#head-3 .muted'), 'work t-wy7d');
+  assert.equal(text(page.window, '#head-3 .task'), 'work t-wy7d Profile the importer');
   assert.deepEqual(all(page.window, '#events-3 .event'), ['reading the parser', 'plain line', 'second part']);
   assert.deepEqual(classes(page.window, '#events-3 .event'), ['event text', 'event plain', 'event plain']);
   assert.deepEqual(page.sent('/api/trace'), [
@@ -65,18 +66,18 @@ test('Trace on a run opens a pane in the dock that shows what its command writes
 test('Trace is pressed while its pane is open, and pressing it again, or the cross, closes the pane', async () => {
   const page = await running();
   const pressed = () =>
-    [...page.window.document.querySelectorAll('#agents-body .run button, #runs-body li:first-child button')]
+    [...page.window.document.querySelectorAll('#agents-body .card button, #runs-body li:first-child button')]
       .filter((one) => one.textContent === 'Trace')
       .map((one) => one.getAttribute('aria-pressed'));
   assert.deepEqual(pressed(), ['false', 'false']);
-  await tap(page.window, '#agents-body .run', 'Trace');
+  await tap(page.window, '#agents-body .card', 'Trace');
   assert.deepEqual(pressed(), ['true', 'true']);
   assert.equal(opens(page.window), 1);
   await tap(page.window, '#runs-body li:first-child', 'Trace');
   assert.equal(opens(page.window), 0);
   assert.ok(!shown(page.window, '#dock'));
   assert.deepEqual(pressed(), ['false', 'false']);
-  await tap(page.window, '#agents-body .run', 'Trace');
+  await tap(page.window, '#agents-body .card', 'Trace');
   await click(page.window, '#head-3 .close');
   assert.equal(opens(page.window), 0);
   assert.ok(!shown(page.window, '#dock'));
@@ -87,7 +88,7 @@ test('several traces are open at once, each read from its own place, and one clo
   await tap(page.window, '#runs-body li:first-child', 'Trace');
   await tap(page.window, '#runs-body li:last-child', 'Trace');
   assert.equal(opens(page.window), 2);
-  assert.deepEqual(all(page.window, '#panes .head strong'), ['a', 'b']);
+  assert.deepEqual(all(page.window, '#panes .head strong'), ['b', 'a']);
   await page.timers[0]?.();
   const asked = page.sent('/api/trace').map((sent) => [sent['run'], sent['from']]);
   assert.deepEqual(asked.slice(0, 4), [
@@ -97,6 +98,7 @@ test('several traces are open at once, each read from its own place, and one clo
     [2, 100],
   ]);
   assert.deepEqual(asked.slice(4), [[3, 112]]);
+  await tap(page.window, '#head-3', 'All');
   assert.equal(text(page.window, '#events-3 .event:last-child'), 'later');
   await click(page.window, '#head-3 .close');
   assert.deepEqual(all(page.window, '#panes .head strong'), ['b']);
@@ -167,6 +169,7 @@ test('a pane is not read twice at once', async () => {
   held[0]?.({ body: { text: 'one\n', next: 4, more: false } });
   await opening;
   await settle();
+  await tap(page.window, '#head-3', 'All');
   assert.deepEqual(all(page.window, '#events-3 .event'), ['one']);
 });
 
@@ -181,6 +184,7 @@ test('a line that is not yet whole waits for the rest of it in the next read', a
   };
   const page = await running({ '/api/trace': slicing });
   await tap(page.window, '#runs-body li:first-child', 'Trace');
+  await tap(page.window, '#head-3', 'All');
   assert.deepEqual(all(page.window, '#events-3 .event'), []);
   await page.timers[0]?.();
   assert.deepEqual(all(page.window, '#events-3 .event'), ['whole']);
@@ -191,10 +195,12 @@ test('a line that is not yet whole waits for the rest of it in the next read', a
 test('as written and thinking redraw the lines the pane holds, without asking the server again', async () => {
   const page = await running();
   await tap(page.window, '#runs-body li:first-child', 'Trace');
+  await tap(page.window, '#head-3', 'All');
   const toggles = () => [...page.window.document.querySelectorAll('#head-3 button[aria-pressed]')];
   assert.deepEqual(
     toggles().map((one) => [one.textContent, one.getAttribute('aria-pressed')]),
     [
+      ['All', 'true'],
       ['as written', 'false'],
       ['thinking', 'false'],
     ],
@@ -208,7 +214,7 @@ test('as written and thinking redraw the lines the pane holds, without asking th
   );
   assert.deepEqual(
     toggles().map((one) => one.getAttribute('aria-pressed')),
-    ['true', 'true'],
+    ['true', 'true', 'true'],
   );
   await tap(page.window, '#head-3', 'as written');
   await tap(page.window, '#head-3', 'thinking');
@@ -220,6 +226,7 @@ test('a failed result is marked in its row', async () => {
   const failure = '{"type":"tool_result","is_error":true,"content":"boom"}\n';
   const page = await running({ '/api/trace': () => ({ body: { text: failure, next: 9, more: false } }) });
   await tap(page.window, '#runs-body li:first-child', 'Trace');
+  await tap(page.window, '#head-3', 'All');
   assert.equal(text(page.window, '#events-3 .event.result.error'), 'boom');
 });
 
@@ -228,6 +235,7 @@ test('a result opens on click, and a pane keeps only the newest rows it can hold
   const flood = `${'row\n'.repeat(MOST_ROWS + 5)}last\n`;
   const page = await running({ '/api/trace': () => ({ body: { text: result + flood, next: 9, more: false } }) });
   await tap(page.window, '#runs-body li:first-child', 'Trace');
+  await tap(page.window, '#head-3', 'All');
   const rows = [...page.window.document.querySelectorAll('#events-3 .event')];
   assert.equal(rows.length, MOST_ROWS);
   assert.equal(rows.at(-1)?.textContent, 'last');
@@ -236,6 +244,7 @@ test('a result opens on click, and a pane keeps only the newest rows it can hold
   assert.equal(page.window.document.querySelectorAll('#events-3 .event').length, MOST_ROWS);
   const small = await running({ '/api/trace': () => ({ body: { text: result, next: 9, more: false } }) });
   await tap(small.window, '#runs-body li:first-child', 'Trace');
+  await tap(small.window, '#head-3', 'All');
   const folded = needed(small.window, '#events-3 details.event.result');
   assert.equal(text(small.window, '#events-3 summary'), 'ok');
   assert.equal(folded.querySelector('pre')?.textContent, 'ok\nmore lines');
