@@ -156,6 +156,29 @@ fn a_task_stuck_on_an_open_question_to_the_human_names_the_question() {
 }
 
 #[test]
+fn a_task_in_a_cycle_of_waiting_is_deadlocked_with_the_others_and_not_merely_waiting() {
+    let blockers = [blocker("t-2", Kind::Task, Status::Open), asked("q-3", HUMAN)];
+    let circle = ["t-2".to_owned(), "t-4".to_owned()];
+    let reaching = ["q-3".to_owned()];
+    let facts = Facts {
+        blockers: &blockers,
+        reaching: &reaching,
+        circle: &circle,
+        ..Facts::default()
+    };
+    let state = of(&at(Status::Open), &facts);
+    assert_eq!(state, TaskState::Deadlocked(circle.to_vec()));
+    assert_eq!(state.name(), "deadlocked");
+    let running = Facts {
+        run: Some("a3"),
+        ..facts
+    };
+    assert_eq!(of(&at(Status::Open), &running), TaskState::Running("a3".to_owned()));
+    let parked = Facts { parked: true, ..facts };
+    assert_eq!(of(&at(Status::Open), &parked), TaskState::Later);
+}
+
+#[test]
 fn a_task_a_run_left_unfinished_waits_for_planning() {
     let facts = Facts {
         unfinished: true,
@@ -191,12 +214,14 @@ fn a_done_task_is_in_review_while_findings_of_it_are_not_verified() {
 }
 
 #[test]
-fn one_state_wins_by_this_precedence_running_later_moot_stuck_waits_planning_ready() {
+fn one_state_wins_by_this_precedence_running_later_moot_deadlocked_stuck_waits_planning_ready() {
     let blockers = [asked("q-1", HUMAN), blocker("t-2", Kind::Task, Status::Open)];
     let reaching = ["q-1".to_owned()];
+    let circle = ["t-2".to_owned()];
     let mut facts = Facts {
         blockers: &blockers,
         reaching: &reaching,
+        circle: &circle,
         run: Some("a1"),
         moot: true,
         parked: true,
@@ -211,6 +236,8 @@ fn one_state_wins_by_this_precedence_running_later_moot_stuck_waits_planning_rea
     facts.parked = false;
     assert_eq!(of(&at(Status::Open), &facts), TaskState::Moot);
     facts.moot = false;
+    assert_eq!(of(&at(Status::Open), &facts), TaskState::Deadlocked(circle.to_vec()));
+    facts.circle = &[];
     assert_eq!(of(&at(Status::Open), &facts), TaskState::Stuck("q-1".to_owned()));
     let waiting = [blocker("t-2", Kind::Task, Status::Open)];
     facts.blockers = &waiting;

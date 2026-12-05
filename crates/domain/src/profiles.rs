@@ -62,6 +62,8 @@ pub const PLAN: Profile = Profile {
     heading: "WHAT TO PLAN",
     rules: &[
         "Plan only: add the next steps as tasks, each with a criterion, and do none of the work yourself.",
+        "A DEADLOCK is a circle of tasks and goals that wait on each other, so that none can start: break each with \
+         the command it names, then plan on.",
         "A task is as much as one worker carries through in one run, as HOW says. Where the way is unknown, make it \
          an experiment: what to try, and which result would tell.",
         "Add only tasks that can start now, at most {tasks}; say with --after which task waits for which. Later rounds \

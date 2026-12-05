@@ -8,12 +8,14 @@ use hypha_domain::render::agenda::{Agenda, Later, Left, Waiting, agenda};
 use hypha_domain::render::orient::Progress;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Lease, Node};
+use hypha_domain::waiting::unseen;
 use hypha_domain::work::{last_checkpoint, unplanned};
 use hypha_store::Ledger;
 
 use crate::Call;
 use crate::graph::{inward, of_kind, outward};
 use crate::ready::{blocked, left_unfinished, others};
+use crate::waits::cycles;
 
 pub fn due(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<bool, Failure> {
     let own = ledger
@@ -22,12 +24,12 @@ pub fn due(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<bool, Fa
     if own {
         return Ok(false);
     }
-    for goal in ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))? {
-        if unplanned(&progress(ledger, goal)?) {
-            return Ok(matches!(round(ledger, call, policy)?, Turn::Plan(_)));
-        }
+    let open = ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?;
+    let mut wanted = !open.is_empty() && !cycles(ledger)?.is_empty();
+    for goal in open {
+        wanted = wanted || unplanned(&progress(ledger, goal)?);
     }
-    Ok(false)
+    Ok(wanted && matches!(round(ledger, call, policy)?, Turn::Plan(_)))
 }
 
 pub fn plannable(ledger: &Ledger<'_>, call: &Call, busy: bool, policy: &Policy) -> Result<bool, Failure> {
@@ -77,6 +79,7 @@ pub fn plan(ledger: &mut Ledger<'_>, call: &Call, asked: &Wanted) -> Result<Stri
         hypotheses,
         blocked: blocked(ledger)?,
         claims: ledger.live_claims(call.now)?,
+        deadlocks: cycles(ledger)?,
         unfinished: unfinished(ledger)?,
         later: later(ledger)?,
         proofs: ledger.proofs()?,
@@ -129,7 +132,11 @@ pub fn idle(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<Option<
 pub fn round(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<Turn, Failure> {
     let lease = ledger.lease(PLAN)?;
     let news = match &lease {
-        Some(held) => fresh(&ledger.changes(held.seq)?) || failed_since(&ledger.proofs()?, held.until),
+        Some(held) => {
+            fresh(&ledger.changes(held.seq)?)
+                || failed_since(&ledger.proofs()?, held.until)
+                || unseen(&cycles(ledger)?, held.seq)
+        }
         None => true,
     };
     Ok(turn(

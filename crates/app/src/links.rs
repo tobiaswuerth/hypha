@@ -1,29 +1,33 @@
 use hypha_domain::answers::{Code, Failure};
-use hypha_domain::relations::{Item, Relation, acyclic, admit, detach};
+use hypha_domain::relations::{Item, Relation, admit, detach};
 use hypha_domain::render::outcomes::{
     answered, answered_by, derives, flagged, kept, linked, marked, reopened, superseded, takes_place, unanswered,
     was_superseded,
 };
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Link, Node, Operation};
+use hypha_domain::waiting::closing;
 use hypha_store::Ledger;
 
 use crate::Call;
 use crate::graph::{known, log, successor};
+use crate::waits::waits;
 
 pub fn connect(ledger: &mut Ledger<'_>, call: &Call, source: &Node, item: &Item) -> Result<Vec<String>, Failure> {
     let target = known(ledger, &item.id)?;
     let successor = successor(ledger, &target)?;
     admit(source, &target, item.relation, successor.as_deref())?;
-    if item.relation == Relation::Blocks {
-        acyclic(&ledger.links_by(Relation::Blocks)?, &source.id, &target.id)?;
-    }
     let link = Link {
         label: item.label.clone(),
         author: call.actor.clone(),
         seq: ledger.newest()?.saturating_add(1),
         ..Link::new(&source.id, item.relation, &target.id)
     };
+    if matches!(item.relation, Relation::Blocks | Relation::PartOf) {
+        let mut waits = waits(ledger)?;
+        waits.nodes.extend([source.clone(), target.clone()]);
+        closing(&waits.nodes, &waits.links, &link)?;
+    }
     if !ledger.insert_link(&link)? {
         let message = format!("{} {} {} already: nothing to link", source.id, item.relation, target.id);
         return Err(Failure::new(Code::Exists, message));

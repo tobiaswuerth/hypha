@@ -1,6 +1,6 @@
 import { element, empty, icon, shape, unchanged } from './draw.js';
 import { chart, marked, room, TASK } from './graph.js';
-import { aims, holders } from './model.js';
+import { aims, holders } from './runs.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */

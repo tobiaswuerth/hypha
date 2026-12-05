@@ -7,6 +7,7 @@ pub enum TaskState {
     Ready,
     Running(String),
     Waits(Vec<String>),
+    Deadlocked(Vec<String>),
     Planning,
     Stuck(String),
     Moot,
@@ -23,6 +24,7 @@ impl TaskState {
             Self::Ready => "ready",
             Self::Running(_) => "running",
             Self::Waits(_) => "waits",
+            Self::Deadlocked(_) => "deadlocked",
             Self::Planning => "planning",
             Self::Stuck(_) => "stuck",
             Self::Moot => "moot",
@@ -38,6 +40,7 @@ impl TaskState {
 pub struct Facts<'a> {
     pub blockers: &'a [Node],
     pub reaching: &'a [String],
+    pub circle: &'a [String],
     pub run: Option<&'a str>,
     pub moot: bool,
     pub parked: bool,
@@ -70,6 +73,9 @@ fn unsettled(task: &Node, facts: &Facts<'_>, now: i64) -> TaskState {
     }
     if facts.moot {
         return TaskState::Moot;
+    }
+    if !facts.circle.is_empty() {
+        return TaskState::Deadlocked(facts.circle.to_vec());
     }
     let waiting: Vec<&Node> = facts
         .blockers
