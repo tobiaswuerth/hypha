@@ -2,11 +2,11 @@ mod common;
 
 use std::cell::RefCell;
 use std::error::Error;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use common::{NOW, act, answer, door, post, project, text};
 use hypha_app::{ADD, Arguments, CLI_LEASE_SECONDS, DRIVE, Order, Process, Setting, Trace, begin, work};
-use hypha_web::{LOOK, respond};
+use hypha_web::{LOOK, TRACE, respond};
 use serde_json::{Value, json};
 
 struct Done;
@@ -16,6 +16,10 @@ impl Process for Done {
 
     fn start(&self, _name: &str, _role: &str, _command: &[String], _trace: Trace) -> Result<(), String> {
         Ok(())
+    }
+
+    fn id(&self, _child: &()) -> u32 {
+        0
     }
 
     fn poll(&self, _child: &mut ()) -> Result<Option<Option<i32>>, String> {
@@ -35,9 +39,45 @@ impl Process for Done {
     fn say(&self, _text: &str) {}
 }
 
-#[test]
-fn a_look_shows_the_jobs_the_runs_and_the_drive() -> Result<(), Box<dyn Error>> {
-    let folder = project("jobbed")?;
+struct Probe<'folder> {
+    folder: &'folder Path,
+    seen: RefCell<Vec<Value>>,
+}
+
+impl Process for Probe<'_> {
+    type Child = ();
+
+    fn start(&self, _name: &str, _role: &str, _command: &[String], _trace: Trace) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn id(&self, _child: &()) -> u32 {
+        4242
+    }
+
+    fn poll(&self, _child: &mut ()) -> Result<Option<Option<i32>>, String> {
+        let asked = post(TRACE, &json!({ "folder": self.folder, "run": 1 }));
+        let seen = answer(&respond(&asked, &door(self.folder))).map_err(|error| error.to_string())?;
+        let first = self.seen.borrow().is_empty();
+        self.seen.borrow_mut().push(seen);
+        Ok((!first).then_some(Some(0)))
+    }
+
+    fn end(&self, _child: &mut ()) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn pause(&self) {}
+
+    fn now(&self) -> i64 {
+        NOW
+    }
+
+    fn say(&self, _text: &str) {}
+}
+
+fn driven(name: &str) -> Result<(PathBuf, String, Setting, Order), Box<dyn Error>> {
+    let folder = project(name)?;
     let described = Arguments::default().with("criterion", "the tables parse");
     let added = act(
         &ADD,
@@ -45,9 +85,9 @@ fn a_look_shows_the_jobs_the_runs_and_the_drive() -> Result<(), Box<dyn Error>> 
         None,
         described.with("kind", "task").with("title", "Parse the tables"),
     )?;
-    let task = added.split_whitespace().nth(1).ok_or("no id in the answer")?;
-    let driven = Arguments::default().with("command", "agent {brief}").with("agents", 3);
-    act(&DRIVE, &folder, None, driven)?;
+    let task = added.split_whitespace().nth(1).ok_or("no id in the answer")?.to_owned();
+    let command = Arguments::default().with("command", "agent {brief}").with("agents", 3);
+    act(&DRIVE, &folder, None, command)?;
     let setting = Setting {
         directory: folder.clone(),
         agent: None,
@@ -56,11 +96,17 @@ fn a_look_shows_the_jobs_the_runs_and_the_drive() -> Result<(), Box<dyn Error>> 
     };
     let order = Order {
         name: "a".to_owned(),
-        task: Some(task.to_owned()),
+        task: Some(task.clone()),
         command: Vec::new(),
         hypha: "/bin/hypha".to_owned(),
         entropy: 5,
     };
+    Ok((folder, task, setting, order))
+}
+
+#[test]
+fn a_look_shows_the_jobs_the_runs_and_the_drive() -> Result<(), Box<dyn Error>> {
+    let (folder, task, setting, order) = driven("jobbed")?;
     work(&setting, &order, &Done)?;
     begin(&setting, "b", "agent", NOW)?;
 
@@ -91,6 +137,10 @@ impl Process for Looking {
 
     fn start(&self, _name: &str, _role: &str, _command: &[String], _trace: Trace) -> Result<(), String> {
         Ok(())
+    }
+
+    fn id(&self, _child: &()) -> u32 {
+        0
     }
 
     fn poll(&self, _child: &mut ()) -> Result<Option<Option<i32>>, String> {
@@ -155,5 +205,30 @@ fn a_look_while_an_agent_works_gives_its_run_the_minutes_of_its_role() -> Result
     assert_eq!(text(live, "/name"), "a");
     assert_eq!(live.get("minutes"), Some(&json!(5)));
     assert_eq!(seen.pointer("/jobs/0/startedAt"), Some(&json!(NOW)));
+    Ok(())
+}
+
+#[test]
+fn a_trace_lists_the_processes_of_a_live_run_and_none_once_it_ended() -> Result<(), Box<dyn Error>> {
+    let (folder, _, setting, order) = driven("traced-live")?;
+    let probe = Probe {
+        folder: &folder,
+        seen: RefCell::new(Vec::new()),
+    };
+    work(&setting, &order, &probe)?;
+    let live = json!([
+        { "pid": 4242, "parent": 1, "name": "agent", "seconds": 7 },
+        { "pid": 4243, "parent": 4242, "name": "build", "seconds": 2 }
+    ]);
+    let seen = probe.seen.borrow();
+    assert_eq!(seen.len(), 2);
+    for during in seen.iter() {
+        assert_eq!(during.get("processes"), Some(&live));
+    }
+    let after = answer(&respond(
+        &post(TRACE, &json!({ "folder": folder, "run": 1 })),
+        &door(&folder),
+    ))?;
+    assert_eq!(after.get("processes"), Some(&json!([])));
     Ok(())
 }

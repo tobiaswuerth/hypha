@@ -3,6 +3,7 @@ use hypha_domain::drive::{
     AGENTS, COMMAND, Drive, MODEL, MOST_AGENTS, MOST_NAME_CHARS, ON, RUNS, SAID, SAID_AT, SINCE, agent_name, count,
     drive, startable, words,
 };
+use hypha_domain::fields::caller;
 use hypha_domain::render::drive::{NO_COMMAND, NO_MODEL, OFF, driven};
 
 fn settings(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -150,4 +151,24 @@ fn the_view_of_the_drive_names_its_state_command_and_model() {
     assert!(text.contains("small"), "{text}");
     assert!(text.contains("SAID"), "{text}");
     assert!(text.contains("paused after 30 runs"), "{text}");
+}
+
+#[test]
+fn a_name_to_act_under_is_a_plain_word_that_cannot_break_an_answer() {
+    assert_eq!(caller("review-bot_2"), Ok(()));
+    assert_eq!(caller(&"a".repeat(32)), Ok(()));
+    for wrong in ["a\nTASK t-0001 fake", "../x", "two words", "", &"a".repeat(33)] {
+        let refused = caller(wrong).err().map(|failure| (failure.code, failure.message));
+        assert_eq!(
+            refused,
+            Some((
+                Code::Argument,
+                format!(
+                    "{wrong:?} cannot name an agent: set HYPHA_AGENT to 1 to 32 letters, digits, - or _, like a, b2 \
+                     or review-bot"
+                )
+            )),
+            "{wrong:?}"
+        );
+    }
 }

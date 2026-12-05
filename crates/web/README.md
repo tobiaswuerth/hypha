@@ -5,8 +5,8 @@ projects through `app`.
 
 ## Inputs & outputs
 
-- In: the folder `hypha serve` started in, the registry file that lists projects, a port (0 picks a free one), a clock and an entropy source as `fn`
-  pointers; HTTP/1.1 requests on `127.0.0.1`.
+- In: the folder `hypha serve` started in, the registry file that lists projects, a port (0 picks a free one), a clock,
+  an entropy source and a lister of the processes of a process id as `fn` pointers; HTTP/1.1 requests on `127.0.0.1`.
 - Out: the page of `page/`, built into the binary, and JSON answers; the failure `protocol` when the port cannot be
   bound.
 
@@ -36,7 +36,8 @@ projects through `app`.
     argument is a string, a whole number, true or false, or a list of strings; anything else, and an unknown verb,
     is refused with a message that names the fix.
   - `/api/trace` with `folder`, `run` and `from`: the text of `.hypha/runs/<run>.log` from byte `from`, the byte to
-    continue from and whether more follows.
+    continue from and whether more follows; and `processes`, the processes of the run's command while its job has not
+    ended and its run lives (pid, parent, name and the seconds it has run, the command first), else an empty list.
   - `/api/roles` with `folder`: the four roles of the project. `/api/role` with `folder`, `name` and the fields of a
     role keeps its file; with `reset: true` it drops the file.
   - `/api/quit`: answers, then the view stops.

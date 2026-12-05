@@ -1,4 +1,4 @@
-use hypha_app::{Arguments, Drive, Given, Role, Running, Snapshot, Traced};
+use hypha_app::{Arguments, Drive, Given, Role, Running, Snapshot, Spawned, Traced};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::audit::Concern;
 use hypha_domain::render::agenda::Blocked;
@@ -158,8 +158,22 @@ pub fn role(role: &Role) -> Value {
 }
 
 #[must_use]
-pub fn traced(read: &Traced) -> Value {
-    json!({ "text": read.text, "next": read.next, "more": read.more })
+pub fn traced(read: &Traced, processes: &[Spawned]) -> Value {
+    json!({
+        "text": read.text,
+        "next": read.next,
+        "more": read.more,
+        "processes": processes.iter().map(process).collect::<Vec<Value>>(),
+    })
+}
+
+fn process(spawned: &Spawned) -> Value {
+    json!({
+        "pid": spawned.pid,
+        "parent": spawned.parent,
+        "name": spawned.name,
+        "seconds": spawned.seconds,
+    })
 }
 
 pub fn arguments(given: &Value) -> Result<Arguments, Failure> {

@@ -146,7 +146,7 @@ export interface Traced {
   text: string;
   next: number;
   more: boolean;
-  processes?: Spawned[];
+  processes: Spawned[];
 }
 
 export interface Listed {

@@ -13,6 +13,7 @@ pub trait Process {
     type Child;
 
     fn start(&self, name: &str, role: &str, command: &[String], trace: Trace) -> Result<Self::Child, String>;
+    fn id(&self, child: &Self::Child) -> u32;
     fn poll(&self, child: &mut Self::Child) -> Result<Option<Option<i32>>, String>;
     fn end(&self, child: &mut Self::Child) -> Result<(), String>;
     fn pause(&self);
@@ -47,6 +48,12 @@ pub fn beat(setting: &Setting, name: &str, now: i64) -> Result<bool, Failure> {
         ledger.beat_run(name, now.saturating_add(RUN_SECONDS))
     })?;
     Ok(stop.unwrap_or(true))
+}
+
+pub fn attach(setting: &Setting, name: &str, pid: u32) -> Result<(), Failure> {
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| ledger.attach_run(name, pid))?;
+    Ok(())
 }
 
 pub fn finish(setting: &Setting, name: &str) -> Result<(), Failure> {

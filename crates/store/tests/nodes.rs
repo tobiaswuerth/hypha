@@ -185,6 +185,13 @@ fn a_read_cannot_write() -> Result<(), Box<dyn Error>> {
     .ok_or("a read wrote")?;
     assert_eq!(failure.code, Code::Storage);
     assert!(failure.message.starts_with(&site.store.display().to_string()));
+    assert!(
+        failure
+            .message
+            .ends_with(": check that you may read and write the store and its folder"),
+        "{}",
+        failure.message
+    );
     assert_eq!(read(&site, |ledger| ledger.node("t-0001"))?, None);
     Ok(())
 }

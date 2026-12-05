@@ -4,6 +4,7 @@ use core::time::Duration;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use hypha_app::Spawned;
 use hypha_domain::answers::{Code, Failure};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -36,6 +37,7 @@ pub fn open(
     port: u16,
     clock: fn() -> i64,
     entropy: fn() -> u64,
+    listing: fn(u32) -> Vec<Spawned>,
 ) -> Result<Web, Failure> {
     let runtime = Builder::new_current_thread()
         .enable_all()
@@ -53,6 +55,7 @@ pub fn open(
         token,
         clock,
         entropy,
+        listing,
     };
     Ok(Web {
         runtime,

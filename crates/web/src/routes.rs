@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use hypha_app::{
-    CLI_LEASE_SECONDS, Call, Edit, Setting, delist, detail, enlist, keep, known, perform, reset, roles, snapshot,
-    trace, verb,
+    CLI_LEASE_SECONDS, Call, Edit, Setting, Spawned, delist, detail, enlist, keep, known, perform, processes, reset,
+    roles, snapshot, trace, verb,
 };
 use hypha_domain::answers::{Code, Failure};
 use serde_json::{Value, json};
@@ -57,6 +57,7 @@ pub struct Door {
     pub token: String,
     pub clock: fn() -> i64,
     pub entropy: fn() -> u64,
+    pub listing: fn(u32) -> Vec<Spawned>,
 }
 
 #[must_use]
@@ -105,7 +106,7 @@ fn called(path: &str, asked: &Asked, door: &Door) -> Reply {
             .and_then(|folder| delist(&door.registry, &folder))
             .map(|projects| json!({ "projects": listed(&projects) })),
         DO => done(body, door, now),
-        TRACE => followed(body),
+        TRACE => followed(body, door, now),
         ROLES => folder(body)
             .and_then(|folder| roles(&folder))
             .map(|roles| json!({ "roles": roles.iter().map(role).collect::<Vec<Value>>() })),
@@ -162,10 +163,13 @@ fn done(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
     Ok(json!({ "text": text }))
 }
 
-fn followed(body: &Value) -> Result<Value, Failure> {
+fn followed(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
     let job = body.get("run").and_then(Value::as_i64).unwrap_or_default();
     let from = body.get("from").and_then(Value::as_u64).unwrap_or_default();
-    trace(&folder(body)?, job, from).map(|read| traced(&read))
+    let folder = folder(body)?;
+    let read = trace(&folder, job, from)?;
+    let running = processes(&folder, job, now, door.listing)?;
+    Ok(traced(&read, &running))
 }
 
 fn edited(body: &Value) -> Result<Value, Failure> {

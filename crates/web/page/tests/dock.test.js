@@ -165,7 +165,7 @@ test('the processes of a run show under its head, each indented below the one th
   assert.ok(!shown(page.window, '#strip-3'));
 });
 
-test('a pane of a server that tells no processes shows no strip', async () => {
+test('a pane shows no strip until a read tells its processes', async () => {
   const page = await running();
   await open(page.window);
   assert.ok(!shown(page.window, '#strip-3'));
