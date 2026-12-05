@@ -260,3 +260,21 @@ test('Escape closes the node that is shown, and leaves the traces open', async (
   assert.ok(!shown(page.window, '#detail'));
   assert.ok(shown(page.window, '#dock'));
 });
+
+test('Close all closes every open trace as each close control would, and hides the dock', async () => {
+  const both = like({
+    runs: RUNNING.runs,
+    jobs: [
+      { ...JOB, startedAt: sample.now - 60 },
+      { ...JOB, n: 4, startedAt: sample.now - 30 },
+    ],
+  });
+  const page = await opened({ '/api/look': () => ({ body: both }), '/api/trace': traced });
+  await tap(page.window, '#runs-body li:nth-child(1)', 'Trace');
+  await tap(page.window, '#runs-body li:nth-child(2)', 'Trace');
+  assert.equal(all(page.window, '#panes .pane').length, 2);
+  assert.equal(needed(page.window, '#dock-all').getAttribute('title'), 'Close every open trace');
+  await click(page.window, '#dock-all');
+  assert.equal(all(page.window, '#panes .pane').length, 0);
+  assert.ok(!shown(page.window, '#dock'));
+});

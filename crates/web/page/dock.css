@@ -16,8 +16,22 @@
   display: none;
 }
 
-#dock-grip {
+#dock-bar {
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 8px;
+}
+
+#dock-all {
+  flex: none;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+#dock-grip {
+  flex: 1;
   height: 12px;
   padding: 0;
   display: flex;

@@ -19,7 +19,7 @@ import { clearDock, drawDock, listenDock, remembered, sizeDock } from './dock.js
 import { draw, drawProjects, element, field, linked, live, say, tune } from './draw.js';
 import { drawMap, placed, tidy, unplace } from './map.js';
 import { clock, pieces, signature, within } from './model.js';
-import { drawPanels } from './panels.js';
+import { drawPanels, foldsKept, listenFolds } from './panels.js';
 
 /** @typedef {import('./types.js').Host} Host */
 /** @typedef {import('./types.js').View} View */
@@ -290,6 +290,7 @@ function listen(view) {
   });
   document.addEventListener('visibilitychange', () => refresh(view));
   listenDock(view);
+  listenFolds(view);
 }
 
 /**
@@ -348,6 +349,7 @@ function start(host) {
       goal: '',
       filled: false,
       folded: false,
+      folds: foldsKept(host.localStorage),
       roles: [],
       role: '',
       asking: '',
