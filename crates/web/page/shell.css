@@ -1,0 +1,147 @@
+#stage {
+  flex: 1 1 0;
+  min-height: 0;
+  position: relative;
+  display: flex;
+}
+
+main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+  gap: 12px;
+  padding: 12px 16px;
+  overflow: hidden;
+}
+
+main[hidden] {
+  display: none;
+}
+
+.wide,
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.side {
+  overflow-y: auto;
+}
+
+.side > * {
+  flex: none;
+}
+
+section,
+details.fold {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+details.fold > summary,
+details.inner > summary {
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+details.inner > summary {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+details.fold[open] > summary {
+  margin-bottom: 8px;
+}
+
+details.fold > summary h2 {
+  margin: 0;
+}
+
+#activity .body,
+#runs-body {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+#needs {
+  max-height: 45vh;
+  overflow-y: auto;
+}
+
+#needs:has(.rows),
+#needs:has(form:not([hidden])) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+#map {
+  flex: 1 1 0;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+}
+
+#knowledge {
+  flex: 0 1 auto;
+  max-height: 34%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#knowledge-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@supports (overscroll-behavior: contain) {
+  main,
+  .side,
+  .strip,
+  .events,
+  .event pre,
+  #needs,
+  #runs-body,
+  #knowledge-body,
+  #notice,
+  #panes,
+  #detail pre,
+  #activity .body {
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 900px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: min-content;
+    overflow: auto;
+  }
+
+  .side {
+    overflow: visible;
+  }
+
+  #map {
+    flex: none;
+  }
+
+  #map-body {
+    height: 50vh;
+  }
+
+  #knowledge {
+    max-height: none;
+  }
+}

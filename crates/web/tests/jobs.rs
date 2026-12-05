@@ -121,8 +121,90 @@ fn a_look_shows_the_jobs_the_runs_and_the_drive() -> Result<(), Box<dyn Error>> 
     let live = runs.first().ok_or("no run")?;
     assert_eq!(text(live, "/name"), "b");
     assert_eq!(live.get("command"), Some(&json!("agent")));
+    assert_eq!(live.get("minutes"), Some(&json!(0)));
     assert_eq!(seen.pointer("/drive/agents"), Some(&json!(3)));
     assert_eq!(seen.pointer("/drive/command"), Some(&json!("agent {brief}")));
+    Ok(())
+}
+
+struct Looking {
+    folder: PathBuf,
+    seen: RefCell<Option<Result<Value, Box<dyn Error>>>>,
+}
+
+impl Process for Looking {
+    type Child = ();
+
+    fn start(&self, _name: &str, _role: &str, _command: &[String], _trace: Trace) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn id(&self, _child: &()) -> u32 {
+        0
+    }
+
+    fn poll(&self, _child: &mut ()) -> Result<Option<Option<i32>>, String> {
+        let reply = respond(&post(LOOK, &json!({ "folder": self.folder })), &door(&self.folder));
+        self.seen.replace(Some(answer(&reply)));
+        Ok(Some(Some(0)))
+    }
+
+    fn end(&self, _child: &mut ()) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn pause(&self) {}
+
+    fn now(&self) -> i64 {
+        NOW
+    }
+
+    fn say(&self, _text: &str) {}
+}
+
+#[test]
+fn a_look_while_an_agent_works_gives_its_run_the_minutes_of_its_role() -> Result<(), Box<dyn Error>> {
+    let folder = project("leashed")?;
+    let described = Arguments::default().with("criterion", "the tables parse");
+    let added = act(
+        &ADD,
+        &folder,
+        None,
+        described.with("kind", "task").with("title", "Parse the tables"),
+    )?;
+    let task = added.split_whitespace().nth(1).ok_or("no id in the answer")?;
+    act(
+        &DRIVE,
+        &folder,
+        None,
+        Arguments::default().with("command", "agent {brief}"),
+    )?;
+    let setting = Setting {
+        directory: folder.clone(),
+        agent: None,
+        role: None,
+        lease: CLI_LEASE_SECONDS,
+    };
+    let order = Order {
+        name: "a".to_owned(),
+        task: Some(task.to_owned()),
+        command: Vec::new(),
+        hypha: "/bin/hypha".to_owned(),
+        entropy: 5,
+    };
+    let looking = Looking {
+        folder,
+        seen: RefCell::new(None),
+    };
+    work(&setting, &order, &looking)?;
+    let seen = looking.seen.take().ok_or("the command was never polled")??;
+    let runs = seen.get("runs").and_then(Value::as_array).ok_or("no runs")?;
+    let [live] = runs.as_slice() else {
+        return Err(format!("not one run: {runs:?}").into());
+    };
+    assert_eq!(text(live, "/name"), "a");
+    assert_eq!(live.get("minutes"), Some(&json!(5)));
+    assert_eq!(seen.pointer("/jobs/0/startedAt"), Some(&json!(NOW)));
     Ok(())
 }
 

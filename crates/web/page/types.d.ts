@@ -75,6 +75,7 @@ export interface Run {
   command: string;
   startedAt: number;
   stop: boolean;
+  minutes: number;
 }
 
 export interface Job {
@@ -204,10 +205,25 @@ export interface Drag {
   moved: boolean;
 }
 
-export interface Watch {
+export interface Pane {
   run: number;
   next: number;
   raw: boolean;
+  thinking: boolean;
+  pending: string;
+  lines: string[];
+  unseen: number;
+  follows: boolean;
+  busy: boolean;
+  over: boolean;
+  done: boolean;
+  failed: string;
+  processes: Spawned[] | undefined;
+}
+
+export interface Sizing {
+  y: number;
+  height: number;
 }
 
 export interface State {
@@ -221,10 +237,13 @@ export interface State {
   stopped: boolean;
   goal: string;
   filled: boolean;
+  folded: boolean;
   roles: Role[];
   role: string;
   asking: string;
-  watch: Watch | null;
+  panes: Pane[];
+  dock: number;
+  sizing: Sizing | null;
   places: Record<string, Place>;
   frame: Frame | null;
   drag: Drag | null;
@@ -245,7 +264,7 @@ export interface Acts {
   aim: (goal: string) => void;
   ask: (question: string) => void;
   edit: (role: Role) => void;
-  follow: (run: number, title: string) => Promise<void>;
+  trace: (run: number) => Promise<void>;
 }
 
 export interface View {

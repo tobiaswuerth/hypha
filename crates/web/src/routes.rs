@@ -9,7 +9,9 @@ use serde_json::{Value, json};
 
 use crate::http::{Asked, JSON, Reply};
 use crate::json::{arguments, pictured, role, traced};
-use crate::page::{ACTS, API, APP, BOARD, DIGEST, DRAW, GRAPH, ICON, INDEX, MAIN, MAP, MODEL, PANELS, STYLE};
+use crate::page::{
+    ACTS, API, APP, BOARD, DIGEST, DOCK, DOCK_STYLE, DRAW, GRAPH, ICON, INDEX, MAIN, MAP, MODEL, PANELS, SHELL, STYLE,
+};
 
 pub const LOOPBACK: &str = "127.0.0.1";
 pub const HELLO: &str = "/api/hello";
@@ -27,7 +29,7 @@ pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
 pub const SVG: &str = "image/svg+xml";
-pub const PAGES: [(&str, &str, &str); 14] = [
+pub const PAGES: [(&str, &str, &str); 17] = [
     ("/", HTML, INDEX),
     ("/main.js", SCRIPT, MAIN),
     ("/app.js", SCRIPT, APP),
@@ -38,9 +40,12 @@ pub const PAGES: [(&str, &str, &str); 14] = [
     ("/map.js", SCRIPT, MAP),
     ("/panels.js", SCRIPT, PANELS),
     ("/digest.js", SCRIPT, DIGEST),
+    ("/dock.js", SCRIPT, DOCK),
     ("/model.js", SCRIPT, MODEL),
     ("/style.css", CSS, STYLE),
+    ("/shell.css", CSS, SHELL),
     ("/board.css", CSS, BOARD),
+    ("/dock.css", CSS, DOCK_STYLE),
     ("/icon.svg", SVG, ICON),
 ];
 

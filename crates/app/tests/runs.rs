@@ -148,7 +148,7 @@ fn a_snapshot_lists_the_live_runs_until_they_stop_beating() -> Result<(), Box<dy
     let names: Vec<String> = snapshot(&setting.directory, NOW + 5)?
         .runs
         .into_iter()
-        .map(|run| run.name)
+        .map(|running| running.run.name)
         .collect();
     assert_eq!(names, ["a"]);
     assert_eq!(snapshot(&setting.directory, NOW + RUN_SECONDS)?.runs, []);

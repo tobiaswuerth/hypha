@@ -5,18 +5,18 @@ import {
   edit,
   enrol,
   enroll,
-  follow,
   perform,
   plan,
   pull,
-  retrace,
   save,
   step,
+  trace,
   unask,
   unedit,
 } from './acts.js';
 import { call, look, Refused } from './api.js';
-import { draw, drawProjects, element, field, linked, live, say } from './draw.js';
+import { clearDock, drawDock, listenDock, remembered, sizeDock } from './dock.js';
+import { draw, drawProjects, element, field, linked, live, say, tune } from './draw.js';
 import { drawMap, placed, tidy, unplace } from './map.js';
 import { clock, pieces, signature, within } from './model.js';
 import { drawPanels } from './panels.js';
@@ -28,7 +28,7 @@ import { drawPanels } from './panels.js';
 /** @typedef {import('./types.js').Listed} Listed */
 /** @typedef {import('./types.js').Told} Told */
 
-const POLL_MS = 2000;
+const POLL_MS = 1000;
 const CURRENT = 'hypha.current';
 const OVERLAYS = ['detail', 'answering', 'roling'];
 const NO_PROJECT = "No project yet: type a project's folder above and click Open, or Create to start one in it.";
@@ -56,11 +56,11 @@ function paint(view) {
   draw(view, seen);
   drawPanels(view, seen);
   drawMap(view, seen);
+  drawDock(view, seen);
 }
 
 /** @param {View} view */
 function close(view) {
-  view.state.watch = null;
   element(view.document, 'detail').hidden = true;
 }
 
@@ -78,14 +78,16 @@ async function choose(view, project) {
     actor: null,
     goal: '',
     filled: false,
+    folded: false,
     roles: [],
     role: '',
     asking: '',
-    watch: null,
+    panes: [],
     places: placed(host.localStorage, project),
     frame: null,
     drag: null,
   });
+  clearDock(view);
   host.localStorage.setItem(CURRENT, project);
   for (const id of OVERLAYS) {
     element(document, id).hidden = true;
@@ -106,7 +108,8 @@ async function forget(view, project) {
     unplace(view, project);
     state.projects = listed.projects;
     if (state.current === project) {
-      Object.assign(state, { current: null, snapshot: null, signature: '' });
+      Object.assign(state, { current: null, snapshot: null, signature: '', panes: [] });
+      clearDock(view);
       host.localStorage.removeItem(CURRENT);
       element(view.document, 'view').hidden = true;
     }
@@ -202,10 +205,8 @@ async function show(view, id) {
   const { document } = view;
   try {
     const shown = /** @type {Told} */ (await call(view, '/api/show', { folder: view.state.current, id }));
-    view.state.watch = null;
     element(document, 'detail-title').textContent = id;
     element(document, 'detail-text').replaceChildren(...linked(view, pieces(shown.text)));
-    element(document, 'rawing').hidden = true;
     element(document, 'detail').hidden = false;
   } catch (failure) {
     say(view, String(failure), true);
@@ -226,6 +227,7 @@ async function refresh(view) {
     }
     live(view, `live · change ${seen.seq} · ${clock(seen.now)}`, false);
     state.snapshot = seen;
+    tune(view, seen);
     const now = signature(seen);
     if (now !== state.signature) {
       state.signature = now;
@@ -277,7 +279,6 @@ function listen(view) {
   on('roling', 'submit', (event) => save(view, event));
   on('role-reset', 'click', () => enrol(view, { reset: true }));
   on('role-cancel', 'click', () => unedit(view));
-  on('raw', 'change', () => retrace(view));
   on('tidy', 'click', () => {
     tidy(view);
     paint(view);
@@ -288,6 +289,7 @@ function listen(view) {
     }
   });
   document.addEventListener('visibilitychange', () => refresh(view));
+  listenDock(view);
 }
 
 /**
@@ -312,6 +314,7 @@ async function greet(view, hello) {
 /** @param {View} view */
 async function begin(view) {
   listen(view);
+  sizeDock(view);
   drawProjects(view);
   if (view.token === '') {
     say(view, 'Open the address that hypha serve printed, with its #token at the end.', true);
@@ -344,10 +347,13 @@ function start(host) {
       stopped: false,
       goal: '',
       filled: false,
+      folded: false,
       roles: [],
       role: '',
       asking: '',
-      watch: null,
+      panes: [],
+      dock: remembered(host.localStorage),
+      sizing: null,
       places: {},
       frame: null,
       drag: null,
@@ -374,7 +380,7 @@ function start(host) {
       },
       ask: (question) => ask(view, question),
       edit: (role) => edit(view, role),
-      follow: (run, title) => follow(view, run, title),
+      trace: (run) => trace(view, run),
     },
   };
   return begin(view);

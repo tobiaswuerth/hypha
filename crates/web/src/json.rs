@@ -1,8 +1,8 @@
-use hypha_app::{Arguments, Drive, Given, Role, Snapshot, Spawned, Traced};
+use hypha_app::{Arguments, Drive, Given, Role, Running, Snapshot, Spawned, Traced};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::audit::Concern;
 use hypha_domain::render::agenda::Blocked;
-use hypha_domain::values::{Agent, Change, Checkpoint, Claim, Job, Lease, Link, Node, Run};
+use hypha_domain::values::{Agent, Change, Checkpoint, Claim, Job, Lease, Link, Node};
 use serde_json::{Value, json};
 
 #[must_use]
@@ -61,8 +61,15 @@ fn link(link: &Link) -> Value {
     })
 }
 
-fn run(run: &Run) -> Value {
-    json!({ "name": run.name, "command": run.command, "startedAt": run.started_at, "stop": run.stop })
+fn run(running: &Running) -> Value {
+    let Running { run, minutes } = running;
+    json!({
+        "name": run.name,
+        "command": run.command,
+        "startedAt": run.started_at,
+        "stop": run.stop,
+        "minutes": minutes,
+    })
 }
 
 fn agent(agent: &Agent) -> Value {

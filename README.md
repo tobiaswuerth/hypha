@@ -34,8 +34,11 @@ the server says what waits for you.
 
 The view shows the goal as a map, from the start over its tasks to the target, with what each task left beside it:
 drag a node, pan and zoom, and click a node to read it. It lists what needs you, with a form to answer an agent's
-question, the agents that run, each with Stop and with the trace of what its command writes, every run with how it
-ended, the roles, the knowledge by kind, and every change as it happens.
+question, the agents that run, each with the time of its run as a bar, Stop and a Trace button, every run with how it
+ended, the roles, the knowledge by kind, and every change as it happens. The page fits the window and each part
+scrolls on its own. A trace opens as a pane in a dock at the bottom, beside the others you opened: one line for each
+thing the agent said, called or got back, which opens on click, and a pane that follows the end only while you read
+the end.
 
 ## Status
 

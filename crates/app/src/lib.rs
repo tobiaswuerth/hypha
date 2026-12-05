@@ -53,7 +53,7 @@ pub use verbs::show::SHOW;
 pub use verbs::status::STATUS;
 pub use verbs::stop::STOP;
 pub use verbs::update::UPDATE;
-pub use view::{MOST_CHANGES, MOST_JOBS, Snapshot, detail, snapshot, trace};
+pub use view::{MOST_CHANGES, MOST_JOBS, Running, Snapshot, detail, snapshot, trace};
 
 pub const HUMAN: &str = "human";
 pub const MCP: &str = "mcp";

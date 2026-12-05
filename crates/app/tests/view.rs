@@ -6,7 +6,8 @@ use std::error::Error;
 use acts::{act, added, stored};
 use common::{NOW, claim, named, project, seed};
 use hypha_app::{
-    Arguments, CHECKPOINT, Call, DRIVE, MOST_CHANGES, MOST_JOBS, NEXT, SHOW, Setting, detail, perform, snapshot, trace,
+    Arguments, CHECKPOINT, Call, DRIVE, Edit, MOST_CHANGES, MOST_JOBS, NEXT, SHOW, Setting, begin, detail, keep,
+    perform, snapshot, trace,
 };
 use hypha_domain::answers::Code;
 use hypha_domain::audit::Trouble;
@@ -318,5 +319,59 @@ fn the_trace_of_a_folder_without_a_project_is_missing() -> Result<(), Box<dyn Er
     let folder = fresh!("untraced")?;
     let failure = trace(&folder, 1, 0).err().ok_or("traced no project")?;
     assert_eq!(failure.code, Code::Missing);
+    Ok(())
+}
+
+fn lasting(profile: &str, name: &str) -> Job {
+    Job {
+        profile: profile.to_owned(),
+        name: name.to_owned(),
+        ..job(NOW)
+    }
+}
+
+#[test]
+fn a_snapshot_gives_each_live_run_the_minutes_of_the_role_its_job_works_in() -> Result<(), Box<dyn Error>> {
+    let setting = project("leashed")?;
+    let edit = Edit {
+        name: "work".to_owned(),
+        model: String::new(),
+        arguments: String::new(),
+        actions: "show, find, add, conclude".to_owned(),
+        minutes: "7".to_owned(),
+        prompt: "Work.".to_owned(),
+    };
+    keep(&setting.directory, &edit)?;
+    for name in ["a", "b", "c", "d"] {
+        begin(&setting, name, "agent", NOW)?;
+    }
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.start_job(&lasting("work", "a"))?;
+        ledger.start_job(&lasting("plan", "b"))?;
+        let ended = Job {
+            ended_at: NOW + 1,
+            ..lasting("work", "d")
+        };
+        let n = ledger.start_job(&ended)?;
+        ledger.end_job(&Job { n, ..ended })?;
+        Ok(())
+    })?;
+    let runs = snapshot(&setting.directory, NOW + 2)?.runs;
+    let leashes: Vec<(&str, u32)> = runs.iter().map(|each| (each.run.name.as_str(), each.minutes)).collect();
+    assert_eq!(leashes, [("a", 7), ("b", 5), ("c", 0), ("d", 0)]);
+    Ok(())
+}
+
+#[test]
+fn a_snapshot_names_the_unknown_role_of_a_live_job_instead_of_guessing_its_minutes() -> Result<(), Box<dyn Error>> {
+    let setting = project("unleashed")?;
+    begin(&setting, "a", "agent", NOW)?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| ledger.start_job(&lasting("ghost", "a")))?;
+    let failure = snapshot(&setting.directory, NOW + 1)
+        .err()
+        .ok_or("a snapshot of a run in no role")?;
+    assert_eq!(failure.code, Code::Argument);
     Ok(())
 }

@@ -1,4 +1,4 @@
-import { button, el, element, empty, field, fill, idButton, linked } from './draw.js';
+import { button, el, element, empty, field, fill, fold, idButton, linked, traceButton } from './draw.js';
 import { aims, driving, pieces, shifts } from './model.js';
 
 /** @typedef {import('./types.js').View} View */
@@ -16,6 +16,11 @@ function drawDrive(view, seen) {
   const said = told.said === '' ? null : el(document, 'p', { class: 'small muted said' }, told.said);
   const tag = el(document, 'span', { class: told.on ? 'tag ready' : 'tag settled' }, told.state);
   fill(view, 'drive', [el(document, 'p', {}, tag, ` ${told.line}`), said]);
+  element(document, 'drive-state').textContent = `${told.state} · ${told.line}`;
+  if (!state.folded) {
+    state.folded = true;
+    fold(document, 'drive').open = seen.drive.command === '';
+  }
   if (state.filled) {
     return;
   }
@@ -55,6 +60,9 @@ function drawGoals(view, seen) {
           ),
         ];
   fill(view, 'goals', [el(document, 'div', { class: 'tabs' }, tabs), ...about]);
+  if (goals.length === 0) {
+    fold(document, 'goaling-fold').open = true;
+  }
 }
 
 /**
@@ -71,7 +79,7 @@ function drawRuns(view, seen) {
       el(document, 'span', { class: 'small' }, shift.label),
       linked(view, pieces(shift.node)),
       el(document, 'span', { class: 'muted small' }, shift.state),
-      button(view, 'Trace', () => view.acts.follow(shift.n, shift.label)),
+      traceButton(view, shift.n),
     ),
   );
   const none = empty(view, 'No run yet: set the command and press Start, and hypha serve starts the agents.');

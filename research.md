@@ -614,6 +614,22 @@ trace 38% faster. [doi:10.48550/arXiv.2607.26300](https://doi.org/10.48550/arXiv
 **Hypha:** the view shows what a run's command writes while it runs, as a digest of what the agent said and called,
 or as written.
 
+### The eyes have it: a task by data type taxonomy for information visualizations (Shneiderman, 1996)
+
+Sets out the mantra for interfaces to large collections: overview first, zoom and filter, then details on demand.
+[doi:10.1109/VL.1996.545307](https://doi.org/10.1109/VL.1996.545307)
+
+**Hypha:** the page is an overview that never scrolls as a whole, with the map, what needs you and one line for each
+agent; a trace opens only when you ask for it, as a pane of the dock, and its long calls and results open on click.
+
+### The importance of percent-done progress indicators for computer-human interfaces (Myers, 1985)
+
+Found that people prefer, and wait more willingly for, a program that shows how far it has come over one that shows
+nothing. [doi:10.1145/317456.317459](https://doi.org/10.1145/317456.317459)
+
+**Hypha:** each agent shows its time as a bar of its role's minutes, a pulse stands on the pane of a run that is
+at work, and the page looks again every second.
+
 ### "The diagram is like guardrails": structuring GenAI-assisted hypotheses exploration with an interactive shared representation (Ding et al., 2025)
 
 In a study with 22 people, a node-link diagram shared with the AI gave an overview, structured the work and made it

@@ -5,6 +5,7 @@
 /** @typedef {import('./types.js').Change} Change */
 /** @typedef {import('./types.js').Job} Job */
 /** @typedef {import('./types.js').Run} Run */
+/** @typedef {import('./types.js').Spawned} Spawned */
 /** @typedef {GraphNode & { claim: Claim }} Held */
 /** @typedef {string | { id: string }} Piece */
 /** @typedef {{ label: string, subject: Piece[], command: string, question: string }} Need */
@@ -13,6 +14,9 @@
 /** @typedef {{ name: string, seen: string, quiet: boolean, work: Work[], run: Running | null }} Worker */
 /** @typedef {{ n: number, label: string, node: string, state: string, hint: string }} Shift */
 /** @typedef {{ kind: string, label: string, on: boolean }} Tab */
+/** @typedef {{ text: string, value: number, max: number, late: boolean, live: boolean }} Timing */
+/** @typedef {{ pid: number, name: string, seconds: number, depth: number }} Branch */
+/** @typedef {{ name: string, role: string, node: string }} Titled */
 /** @typedef {{ node: GraphNode, flags: string[] }} Row */
 /** @typedef {{ change: Change, title: string }} Event */
 
@@ -21,6 +25,8 @@ export const MINUTE = 60;
 export const HOUR = 3600;
 export const DAY = 86_400;
 export const MILLISECONDS = 1000;
+export const LAST_SHARE = 5;
+export const CLOCK_DIGITS = 2;
 export const USUAL_PRIORITY = 2;
 export const KINDS = ['finding', 'hypothesis', 'decision', 'question', 'summary', 'hint'];
 export const CLOSED = [
@@ -51,6 +57,22 @@ export function ago(seconds) {
     return `${Math.floor(whole / HOUR)} h`;
   }
   return `${Math.floor(whole / DAY)} d`;
+}
+
+/** @param {number} seconds */
+export function timer(seconds) {
+  const whole = Math.max(0, Math.floor(seconds));
+  const rest = String(whole % MINUTE).padStart(CLOCK_DIGITS, '0');
+  return `${Math.floor(whole / MINUTE)}:${rest}`;
+}
+
+/** @param {number} seconds */
+export function span(seconds) {
+  const whole = Math.max(0, Math.round(seconds));
+  if (whole < MINUTE) {
+    return `${whole} s`;
+  }
+  return whole < HOUR ? `${Math.floor(whole / MINUTE)} min` : `${Math.floor(whole / HOUR)} h`;
 }
 
 /** @param {number} seconds */
@@ -329,6 +351,17 @@ export function driving(snapshot) {
 }
 
 /**
+ * @param {Job} job
+ * @param {boolean} running
+ */
+function finished(job, running) {
+  if (job.endedAt > 0) {
+    return `${job.result} after ${ago(job.endedAt - job.startedAt)}`;
+  }
+  return running ? '' : 'ended without a word';
+}
+
+/**
  * @param {Snapshot} snapshot
  * @returns {Shift[]}
  */
@@ -336,15 +369,79 @@ export function shifts(snapshot) {
   const running = new Set(snapshot.runs.map((run) => run.name));
   return snapshot.jobs.map((job) => {
     const label = `#${job.n} ${job.name} · ${job.role}`;
-    if (job.endedAt > 0) {
-      const state = `${job.result} after ${ago(job.endedAt - job.startedAt)}`;
-      return { n: job.n, label, node: job.node, state, hint: job.ending };
-    }
-    const state = running.has(job.name) ? `running for ${ago(snapshot.now - job.startedAt)}` : 'ended without a word';
-    return { n: job.n, label, node: job.node, state, hint: '' };
+    const over = finished(job, running.has(job.name));
+    const state = over === '' ? `running for ${ago(snapshot.now - job.startedAt)}` : over;
+    return { n: job.n, label, node: job.node, state, hint: job.ending };
   });
 }
 
+/**
+ * @param {Snapshot} snapshot
+ * @param {number} n
+ * @returns {Timing}
+ */
+export function timing(snapshot, n) {
+  const none = { text: '', value: 0, max: 0, late: false, live: false };
+  const job = snapshot.jobs.find((one) => one.n === n);
+  if (job === undefined) {
+    return none;
+  }
+  const run = snapshot.runs.find((one) => one.name === job.name);
+  if (run === undefined || job.endedAt > 0) {
+    return { ...none, text: finished(job, run !== undefined) };
+  }
+  const elapsed = Math.max(0, snapshot.now - job.startedAt);
+  const total = run.minutes * MINUTE;
+  if (total === 0) {
+    return { ...none, text: `running for ${ago(elapsed)}`, live: true };
+  }
+  const text = `${timer(elapsed)} of ${run.minutes} min`;
+  const late = (total - elapsed) * LAST_SHARE <= total;
+  return { text, value: Math.min(elapsed, total), max: total, late, live: true };
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @param {number} n
+ */
+export function ended(snapshot, n) {
+  return snapshot.jobs.some((job) => job.n === n && job.endedAt > 0);
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @param {number} n
+ * @returns {Titled}
+ */
+export function titled(snapshot, n) {
+  const job = snapshot.jobs.find((one) => one.n === n);
+  return job === undefined
+    ? { name: `run ${n}`, role: '', node: '' }
+    : { name: job.name, role: job.role, node: job.node };
+}
+
+/**
+ * @param {Spawned} one
+ * @param {Map<number, Spawned>} byPid
+ */
+function depth(one, byPid) {
+  const seen = new Set([one.pid]);
+  let count = 0;
+  for (let up = byPid.get(one.parent); up !== undefined && !seen.has(up.pid); up = byPid.get(up.parent)) {
+    seen.add(up.pid);
+    count += 1;
+  }
+  return count;
+}
+
+/**
+ * @param {Spawned[]} processes
+ * @returns {Branch[]}
+ */
+export function outline(processes) {
+  const byPid = new Map(processes.map((one) => [one.pid, one]));
+  return processes.map((one) => ({ pid: one.pid, name: one.name, seconds: one.seconds, depth: depth(one, byPid) }));
+}
 /**
  * @param {Snapshot} snapshot
  * @param {string} wanted

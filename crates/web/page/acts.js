@@ -1,7 +1,8 @@
 import { call } from './api.js';
+import { split } from './digest.js';
+import { drawStrip, MOST_ROWS, take } from './dock.js';
 import { element, field, say } from './draw.js';
 import { ID } from './model.js';
-import { digest } from './digest.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Given} Given */
@@ -9,6 +10,7 @@ import { digest } from './digest.js';
 /** @typedef {import('./types.js').Role} Role */
 /** @typedef {import('./types.js').Roles} Roles */
 /** @typedef {import('./types.js').Traced} Traced */
+/** @typedef {import('./types.js').Pane} Pane */
 
 const FIRST = new RegExp(ID.source, 'u');
 
@@ -203,61 +205,88 @@ async function save(view, event) {
   });
 }
 
-/** @param {View} view */
-async function pull(view) {
-  const { state, document } = view;
-  const { watch } = state;
-  if (watch === null) {
+/**
+ * @param {View} view
+ * @param {Pane} pane
+ * @param {Traced} read
+ */
+function absorb(view, pane, read) {
+  const { lines, pending } = split(pane.pending, read.text);
+  pane.pending = pending;
+  pane.next = read.next;
+  pane.processes = read.processes;
+  pane.lines.push(...lines);
+  pane.lines.splice(0, Math.max(0, pane.lines.length - MOST_ROWS));
+  take(view, pane, lines);
+}
+
+/**
+ * @param {View} view
+ * @param {Pane} pane
+ */
+async function pullOne(view, pane) {
+  const { state } = view;
+  if (pane.busy || pane.done) {
     return;
   }
+  pane.busy = true;
   try {
-    const body = { folder: state.current, run: watch.run, from: watch.next };
-    const read = /** @type {Traced} */ (await call(view, '/api/trace', body));
-    if (state.watch !== watch) {
-      return;
-    }
-    const text = element(document, 'detail-text');
-    text.append(digest(read.text, watch.raw));
-    text.scrollTop = text.scrollHeight;
-    watch.next = read.next;
-    if (read.more) {
-      await pull(view);
+    let more = true;
+    while (more) {
+      const over = pane.over;
+      const body = { folder: state.current, run: pane.run, from: pane.next };
+      const read = /** @type {Traced} */ (await call(view, '/api/trace', body));
+      if (!state.panes.includes(pane)) {
+        return;
+      }
+      absorb(view, pane, read);
+      more = read.more;
+      pane.done = over && !more;
     }
   } catch (failure) {
-    state.watch = null;
+    Object.assign(pane, { done: true, failed: String(failure) });
+    drawStrip(view, pane);
     say(view, String(failure), true);
+  } finally {
+    pane.busy = false;
   }
-}
-
-/**
- * @param {View} view
- * @param {number} run
- */
-async function reread(view, run) {
-  view.state.watch = { run, next: 0, raw: field(view.document, 'raw').checked };
-  element(view.document, 'detail-text').replaceChildren();
-  await pull(view);
-}
-
-/**
- * @param {View} view
- * @param {number} run
- * @param {string} title
- */
-async function follow(view, run, title) {
-  const { document } = view;
-  element(document, 'detail-title').textContent = `What ${title} writes`;
-  element(document, 'rawing').hidden = false;
-  element(document, 'detail').hidden = false;
-  await reread(view, run);
 }
 
 /** @param {View} view */
-async function retrace(view) {
-  const { watch } = view.state;
-  if (watch !== null) {
-    await reread(view, watch.run);
-  }
+async function pull(view) {
+  await Promise.all(view.state.panes.map((pane) => pullOne(view, pane)));
 }
 
-export { answer, ask, drive, edit, enrol, enroll, follow, perform, plan, pull, retrace, save, step, unask, unedit };
+/**
+ * @param {View} view
+ * @param {number} run
+ */
+async function trace(view, run) {
+  const { state } = view;
+  const open = state.panes.find((each) => each.run === run);
+  if (open !== undefined) {
+    state.panes = state.panes.filter((each) => each !== open);
+    view.acts.paint();
+    return;
+  }
+  /** @type {Pane} */
+  const pane = {
+    run,
+    next: 0,
+    raw: false,
+    thinking: false,
+    pending: '',
+    lines: [],
+    unseen: 0,
+    follows: true,
+    busy: false,
+    over: false,
+    done: false,
+    failed: '',
+    processes: undefined,
+  };
+  state.panes.push(pane);
+  view.acts.paint();
+  await pullOne(view, pane);
+}
+export { answer, ask, drive, edit, enrol, enroll, perform, plan, pull, save, step, trace, unask, unedit };

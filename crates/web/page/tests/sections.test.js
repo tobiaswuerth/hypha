@@ -6,7 +6,7 @@ import { all, click, like, opened, sample, text } from './fake.js';
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 
 const NO_GOAL =
-  'No goal yet: say below what to reach, how to tell that it is reached and where the project stands, then press Start.';
+  'No goal yet: add one under Goals, saying what to reach, how to tell that it is reached and where the project stands, then press Start.';
 const NO_RUN = 'No run yet: set the command and press Start, and hypha serve starts the agents.';
 
 /** @param {Snapshot} seen */
@@ -81,17 +81,22 @@ test('an agent that runs shows its job with Trace and Stop, and one asked to sto
   const job = { n: 3, name: 'a', role: 'work', node: 't-wy7d', endedAt: 0, ending: '', result: '' };
   const seen = like({
     runs: [
-      { name: 'a', command: 'agent', startedAt: sample.now - 300, stop: false },
-      { name: 'r', command: 'helper', startedAt: sample.now - 60, stop: true },
+      { name: 'a', command: 'agent', startedAt: sample.now - 300, stop: false, minutes: 5 },
+      { name: 'r', command: 'helper', startedAt: sample.now - 60, stop: true, minutes: 5 },
     ],
     jobs: [{ ...job, startedAt: sample.now - 300 }],
   });
   const page = await showing(seen);
   assert.deepEqual(all(page.window, '#agents-body .agent .name'), ['a', 'b', 'r']);
   assert.deepEqual(all(page.window, '#agents-body .run'), [
-    'work t-wy7d · started 5 min ago TraceStop',
-    'starts · started 1 min ago stopping',
+    'work t-wy7d 5:00 of 5 min TraceStop',
+    'starts started 1 min ago stopping',
   ]);
+  const lines = [...page.window.document.querySelectorAll('#agents-body .run')];
+  assert.deepEqual(
+    lines.map((line) => line.getAttribute('title')),
+    ['started 5 min ago', 'started 1 min ago'],
+  );
   assert.deepEqual(all(page.window, '#agents-body .run .id'), ['t-wy7d']);
   assert.deepEqual(all(page.window, '#runs-body li span'), ['#3 a · work', 'running for 5 min']);
 });

@@ -27,7 +27,7 @@ projects through `app`.
   - `/api/look` with `folder`: the project in or above that folder as JSON (`pictured`, keys in camelCase): its
     nodes (with body, criterion and refs), links, agents, the last checkpoint of each claimed task, the newest changes
     first, the ready tasks best first, the blocked tasks with their blockers, what needs the human, who plans, the
-    live runs, the recent jobs and the drive (whether agents are started, how many, with which command, what the
+    live runs (each with the minutes of its role), the recent jobs and the drive (whether agents are started, how many, with which command, what the
     scheduler last said).
   - `/api/show` with `folder` and `id`: what `hypha show <id> --provenance` answers.
   - `/api/open` with `folder`: puts the project on the list of projects (the registry file of `Door`); answers the
@@ -48,11 +48,23 @@ projects through `app`.
 ## The page
 
 - `index.html` loads `main.js`, which starts `app.js` on the window; `app.js` holds the state and the actions,
-  `api.js` the calls, `draw.js` the elements, and `model.js` decides from a snapshot what each section shows, without
-  the DOM. `style.css` and `board.css` style it, `icon.svg` marks its tab.
-- It polls `/api/look` every 2 s while it is visible and redraws only when the project changed, or each minute for
-  the times it shows, which it counts from the view's clock. It keeps the folders of the projects you opened in the
-  browser's local storage.
+  `api.js` the calls, `draw.js` the elements, `dock.js` the dock of traces, and `model.js` decides from a snapshot what
+  each section shows, without the DOM; `digest.js` turns the lines of a trace into events, also without it.
+  `style.css` holds the colors and the basic elements, `shell.css` the layout of the window, `board.css` the map and
+  the lists, `dock.css` the dock; `icon.svg` marks the tab.
+- The layout is a shell that never scrolls as a whole: the header, then the map and the knowledge on the left and a
+  column of 380 px on the right, each scrolling on its own with `overscroll-behavior: contain`, then the dock. The
+  scheduler and the roles are folds, closed once the project has a command.
+- It polls `/api/look` every second while it is visible, redraws only when the project changed and moves the time bars
+  of the runs on each look, counting from the view's clock. It keeps the folders of the projects you opened, and the
+  height of the dock, in the browser's local storage.
+- A trace opens with Trace on a run, as a pane of the dock (at least 360 px wide, the panes side by side, scrolling
+  sideways). Each pane polls `/api/trace` from its own offset, again at once while more follows, and holds back a last
+  line that has no end yet. It shows one line for each event of `digest.js`: a call as its name and its first
+  argument, a result as its first line, a text, a thought, or a line as it is; "as written" shows every line as it
+  is, and a body opens on click. It follows the end while the reader is within 24 px of it and otherwise keeps its
+  place and counts what came as "↓ N new". When `/api/trace` also answers `processes` (`pid`, `parent`, `name`,
+  `seconds`), the pane lists them as a tree under its head.
 - Every element is built from text, never from markup, so that nothing an agent writes runs in the browser.
 - Ids, commands and the first line of a change never break across lines; a long command scrolls. The human shows
   among the agents only while holding a task.

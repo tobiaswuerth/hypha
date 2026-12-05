@@ -1,4 +1,4 @@
-import { activity, basename, clock, needs, pieces, planning, shelf, tone, workers } from './model.js';
+import { activity, basename, clock, needs, pieces, planning, shelf, timing, tone, workers } from './model.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
@@ -7,6 +7,7 @@ import { activity, basename, clock, needs, pieces, planning, shelf, tone, worker
 /** @typedef {import('./model.js').Work} Work */
 /** @typedef {import('./model.js').Running} Running */
 /** @typedef {import('./model.js').Event} Event */
+/** @typedef {import('./model.js').Timing} Timing */
 /** @typedef {Node | string | null} Child */
 /** @typedef {Record<string, string | ((event: globalThis.Event) => unknown)>} Props */
 
@@ -30,6 +31,14 @@ function element(document, id) {
  */
 function field(document, id) {
   return /** @type {HTMLInputElement} */ (element(document, id));
+}
+
+/**
+ * @param {Document} document
+ * @param {string} id
+ */
+function fold(document, id) {
+  return /** @type {HTMLDetailsElement} */ (element(document, id));
 }
 
 /**
@@ -116,6 +125,52 @@ function button(view, label, pressed) {
 function idButton(view, id) {
   const shown = () => view.acts.show(id);
   return el(view.document, 'button', { class: 'id', type: 'button', title: `Show ${id}`, onclick: shown }, id);
+}
+
+/**
+ * @param {View} view
+ * @param {number} run
+ */
+function traceButton(view, run) {
+  const open = view.state.panes.some((pane) => pane.run === run);
+  const title = open ? 'Close this trace' : 'Open what it writes and the processes it started';
+  const props = { type: 'button', class: open ? 'on' : '', 'aria-pressed': String(open), title };
+  return el(view.document, 'button', { ...props, onclick: () => view.acts.trace(run) }, 'Trace');
+}
+
+/**
+ * @param {View} view
+ * @param {Element} shown
+ * @param {Timing} told
+ */
+function fillClock(view, shown, told) {
+  const { document } = view;
+  const props = { class: told.late ? 'late' : '', max: String(told.max), value: String(told.value), title: told.text };
+  const bar = told.max === 0 ? null : el(document, 'progress', props);
+  shown.replaceChildren(
+    ...[bar, el(document, 'span', { class: 'small muted' }, told.text)].filter((one) => one !== null),
+  );
+}
+
+/**
+ * @param {View} view
+ * @param {Snapshot} seen
+ * @param {number} run
+ */
+function clockOf(view, seen, run) {
+  const shown = el(view.document, 'span', { class: 'clock', 'data-job': String(run) });
+  fillClock(view, shown, timing(seen, run));
+  return shown;
+}
+
+/**
+ * @param {View} view
+ * @param {Snapshot} seen
+ */
+function tune(view, seen) {
+  for (const shown of view.document.querySelectorAll('.clock[data-job]')) {
+    fillClock(view, shown, timing(seen, Number(shown.getAttribute('data-job'))));
+  }
 }
 
 /**
@@ -223,10 +278,11 @@ function working(view, work) {
 
 /**
  * @param {View} view
+ * @param {Snapshot} seen
  * @param {string} name
  * @param {Running} run
  */
-function ran(view, name, run) {
+function ran(view, seen, name, run) {
   const { document } = view;
   const end = run.stopping
     ? el(document, 'span', { class: 'muted' }, 'stopping')
@@ -236,8 +292,18 @@ function ran(view, name, run) {
         { type: 'button', class: 'halt', title: `End ${name}'s command`, onclick: () => view.acts.halt(name) },
         'Stop',
       );
-  const trace = run.job === 0 ? null : button(view, 'Trace', () => view.acts.follow(run.job, `${name} · ${run.doing}`));
-  return el(document, 'div', { class: 'run small' }, linked(view, pieces(run.doing)), ` · ${run.since} `, trace, end);
+  const [time, trace] = run.job === 0 ? [run.since, null] : [clockOf(view, seen, run.job), traceButton(view, run.job)];
+  return el(
+    document,
+    'div',
+    { class: 'run small', title: run.since },
+    linked(view, pieces(run.doing)),
+    ' ',
+    time,
+    ' ',
+    trace,
+    end,
+  );
 }
 
 /**
@@ -258,7 +324,7 @@ function drawAgents(view, seen) {
         ? worker.work.flatMap((work) => working(view, work))
         : el(document, 'div', { class: 'claim muted small' }, 'holds no task');
     const heading = el(document, 'div', {}, named, ' ', el(document, 'span', { class: 'muted small' }, worker.seen));
-    const running = worker.run === null ? null : ran(view, worker.name, worker.run);
+    const running = worker.run === null ? null : ran(view, seen, worker.name, worker.run);
     return el(document, 'div', { class: worker.quiet ? 'agent quiet' : 'agent' }, heading, running, held);
   });
   const planner = planning(seen);
@@ -344,4 +410,22 @@ function drawActivity(view, seen) {
   ]);
 }
 
-export { button, draw, drawProjects, dress, el, element, empty, field, fill, idButton, linked, live, say };
+export {
+  button,
+  clockOf,
+  draw,
+  drawProjects,
+  dress,
+  el,
+  element,
+  empty,
+  field,
+  fill,
+  fold,
+  idButton,
+  linked,
+  live,
+  say,
+  traceButton,
+  tune,
+};
