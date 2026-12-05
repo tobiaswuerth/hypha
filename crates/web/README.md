@@ -146,7 +146,9 @@ projects through `app`.
   `checkpoint: …`, `concluded: …`, `handed the task back`, `blocked by …`, `dropped the task`), by a tool or by the
   command line; each command with its result, `passed` or `failed with exit code N`; the files it edited, read or
   searched, each run of them folded into one line (`edited 4 files: a.rs, b.rs, c.rs, …`, `read 6 files`, `searched 2
-  times`); and each error that belongs to no command. A line opens its whole content on click. All shows one line for
+  times`); each error that belongs to no command; and each thought or text of the agent as a row cut to one line (a burst of
+  consecutive thoughts is its newest one). The toggle `thinking` is on in a new pane, in both modes, and hides the
+  thoughts of that pane when pressed. A line opens its whole content on click. All shows one line for
   each event as before: a call as its name and its first argument, a result as its first line, a text, a thought, or a
   line as it is, each once per line (an event that repeats an earlier one of its line, or a text that a call of its
   line was given, is left out); then "as written" shows every line as it is. A pane holds at most 200 rows, appends

@@ -220,6 +220,14 @@ div.event::before,
   color: var(--trouble);
 }
 
+.events.quiet .event.thinking {
+  display: none;
+}
+
+.event.mark.said > summary::before {
+  content: "¶";
+}
+
 .event.mark.brief > summary::before {
   content: "»";
 }

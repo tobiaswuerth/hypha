@@ -55,8 +55,13 @@ test('Trace on a run opens a pane in the dock that shows what its command writes
   assert.ok(shown(page.window, '#dock'));
   assert.equal(text(page.window, '#head-3 strong'), 'a');
   assert.equal(text(page.window, '#head-3 .task'), 'work t-wy7d Profile the importer');
-  assert.deepEqual(all(page.window, '#events-3 .event'), ['reading the parser', 'plain line', 'second part']);
-  assert.deepEqual(classes(page.window, '#events-3 .event'), ['event text', 'event plain', 'event plain']);
+  assert.deepEqual(all(page.window, '#events-3 .event'), ['reading the parser', 'hm', 'plain line', 'second part']);
+  assert.deepEqual(classes(page.window, '#events-3 .event'), [
+    'event text',
+    'event thinking',
+    'event plain',
+    'event plain',
+  ]);
   assert.deepEqual(page.sent('/api/trace'), [
     { folder: SHOP, run: 3, from: 0 },
     { folder: SHOP, run: 3, from: 100 },
@@ -201,12 +206,14 @@ test('as written and thinking redraw the lines the pane holds, without asking th
     toggles().map((one) => [one.textContent, one.getAttribute('aria-pressed')]),
     [
       ['All', 'true'],
+      ['thinking', 'true'],
       ['as written', 'false'],
-      ['thinking', 'false'],
     ],
   );
-  await tap(page.window, '#head-3', 'thinking');
   assert.deepEqual(all(page.window, '#events-3 .event'), ['reading the parser', 'hm', 'plain line', 'second part']);
+  await tap(page.window, '#head-3', 'thinking');
+  assert.deepEqual(all(page.window, '#events-3 .event'), ['reading the parser', 'plain line', 'second part']);
+  await tap(page.window, '#head-3', 'thinking');
   await tap(page.window, '#head-3', 'as written');
   assert.deepEqual(
     all(page.window, '#events-3 .event').map((one) => one.slice(0, 16)),
@@ -217,8 +224,7 @@ test('as written and thinking redraw the lines the pane holds, without asking th
     ['true', 'true', 'true'],
   );
   await tap(page.window, '#head-3', 'as written');
-  await tap(page.window, '#head-3', 'thinking');
-  assert.deepEqual(all(page.window, '#events-3 .event'), ['reading the parser', 'plain line', 'second part']);
+  assert.deepEqual(all(page.window, '#events-3 .event'), ['reading the parser', 'hm', 'plain line', 'second part']);
   assert.equal(page.sent('/api/trace').length, 2);
 });
 

@@ -94,13 +94,13 @@ test('All shows every line as today, with the toggles of its lines, and the summ
   const page = await tracing([WORK]);
   await tap(page.window, '#runs-body li:first-child', 'Trace');
   const buttons = () => all(page.window, '#head-3 button:not(.id)');
-  assert.deepEqual(buttons(), ['All', '×']);
+  assert.deepEqual(buttons(), ['All', 'thinking', '×']);
   await tap(page.window, '#head-3', 'All');
-  assert.deepEqual(buttons(), ['All', 'as written', 'thinking', '×']);
+  assert.deepEqual(buttons(), ['All', 'thinking', 'as written', '×']);
   assert.equal(page.window.document.querySelectorAll('#events-3 .event').length, 9);
   assert.equal(page.window.document.querySelectorAll('#events-3 .mark').length, 0);
   await tap(page.window, '#head-3', 'All');
-  assert.deepEqual(buttons(), ['All', '×']);
+  assert.deepEqual(buttons(), ['All', 'thinking', '×']);
   assert.equal(summary(page.window).length, 5);
   assert.equal(page.sent('/api/trace').length, 1);
 });
@@ -178,4 +178,53 @@ test('a result for the oldest row and a new row come together: the oldest row le
   assert.equal(rows.length, MOST_ROWS);
   assert.equal(rows.at(0), 'ran run 1');
   assert.equal(rows.at(-1), 'ran last');
+});
+
+/** @param {string} words */
+const thought = (words) => line({ type: 'thinking', thinking: words });
+
+test('a pane shows each new thought and text of the agent as a row, and a burst of thoughts as its newest', async () => {
+  const page = await tracing([
+    thought('one') +
+      thought('two\nmore') +
+      line({ type: 'text', text: 'Saying it' }) +
+      call('shell', { command: 'ls' }),
+  ]);
+  await tap(page.window, '#runs-body li:first-child', 'Trace');
+  assert.deepEqual(summary(page.window), ['two', 'Saying it', 'ran ls']);
+  const classes = [...page.window.document.querySelectorAll('#events-3 .event')].map((one) => one.className);
+  assert.deepEqual(classes, ['event mark thinking', 'event mark said', 'event mark command']);
+  assert.equal(needed(page.window, '#events-3 .thinking pre').textContent, 'two\nmore');
+});
+
+test('thinking is on in a new pane in both modes, and one pane can switch it off without drawing its rows again', async () => {
+  const page = await tracing([thought('weighing it') + call('shell', { command: 'ls' })]);
+  await tap(page.window, '#runs-body li:first-child', 'Trace');
+  const buttons = () => [...page.window.document.querySelectorAll('#head-3 button[aria-pressed]')];
+  assert.deepEqual(
+    buttons().map((one) => [one.textContent, one.getAttribute('aria-pressed')]),
+    [
+      ['All', 'false'],
+      ['thinking', 'true'],
+    ],
+  );
+  const rows = [...page.window.document.querySelectorAll('#events-3 .event')];
+  assert.equal(needed(page.window, '#events-3').className, 'events');
+  await tap(page.window, '#head-3', 'thinking');
+  assert.equal(needed(page.window, '#events-3').className, 'events quiet');
+  assert.deepEqual([...page.window.document.querySelectorAll('#events-3 .event')], rows);
+  assert.equal(page.sent('/api/trace').length, 1);
+  await tap(page.window, '#head-3', 'All');
+  assert.equal(needed(page.window, '#events-3').className, 'events quiet');
+  await tap(page.window, '#head-3', 'thinking');
+  assert.equal(needed(page.window, '#events-3').className, 'events');
+  assert.deepEqual(all(page.window, '#events-3 .event.thinking'), ['weighing it']);
+});
+
+test('the card says what the agent thinks while that is the newest word of its trace', async () => {
+  const page = await tracing([thought('weighing the lexer'), call('shell', { command: 'make' })]);
+  await tap(page.window, '#runs-body li:first-child', 'Trace');
+  assert.deepEqual(all(page.window, '#agents-body .card .doing'), ['weighing the lexer']);
+  await page.timers[0]?.();
+  assert.deepEqual(all(page.window, '#agents-body .card .doing'), ['ran make']);
 });

@@ -409,6 +409,10 @@ export function marks(before, found) {
         next.length,
         mark({ kind: 'error', what: `error: ${one.head || 'failed'}`, body: one.body || one.head, items: [], ref: '' }),
       );
+    } else if ((one.kind === 'thinking' || one.kind === 'text') && !one.user && one.head !== '') {
+      const kind = one.kind === 'thinking' ? 'thinking' : 'said';
+      const thought = mark({ kind, what: one.head, body: one.body || one.head, items: [], ref: '' });
+      put(last?.kind === 'thinking' && kind === 'thinking' ? next.length - 1 : next.length, thought);
     } else if (one.kind === 'text' && one.user && !next.some((each) => each.kind === 'brief')) {
       put(
         next.length,

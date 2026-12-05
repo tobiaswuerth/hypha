@@ -4,6 +4,10 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A trace pane shows what the agent thinks and says as rows of its summary (a burst of thoughts as its newest one), the
+  card says what it thinks while that is the newest word, and `thinking` is on in every new pane, in both modes, until you
+  switch it off for that pane.
+
 ## 0.8.0 - 2026-12-05
 
 - The view shows who works where: each live run has one colour and a card in the Agents panel (oldest run first) with its

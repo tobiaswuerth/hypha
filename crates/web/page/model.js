@@ -22,7 +22,7 @@
 /** @typedef {'working' | 'waiting' | 'blocked' | 'done' | 'failed'} CardState */
 /** @typedef {{ n: number, name: string, role: string, node: string, title: string, hue: number, state: CardState, live: boolean, stopping: boolean, started: number }} Card */
 /** @typedef {{ hue: number, state: 'working' | 'blocked', by: string }} Holder */
-/** @typedef {{ run: number, auto: boolean, marks?: { what: string }[] }} Opened */
+/** @typedef {{ run: number, auto: boolean, marks?: { kind: string, what: string }[] }} Opened */
 /** @typedef {{ change: Change, title: string }} Event */
 
 export const HUMAN = 'human';
@@ -581,7 +581,8 @@ function going(snapshot, hues, run, panes) {
   const job = snapshot.jobs.find((one) => one.name === run.name && one.endedAt === 0);
   const waiting = job === undefined || run.stop;
   const [role, node, n] = job === undefined ? ['', '', 0] : [job.role, job.node, job.n];
-  const last = panes.find((pane) => pane.run === n)?.marks?.at(-1)?.what ?? '';
+  const said = (/** @type {{ kind: string }} */ mark) => mark.kind === 'thinking' || mark.kind === 'said';
+  const last = panes.find((pane) => pane.run === n)?.marks?.findLast((mark) => !said(mark))?.what ?? '';
   const stuck = obstructed(snapshot, node) || last.startsWith(BLOCKED_BY);
   const state = waiting ? 'waiting' : stuck ? 'blocked' : 'working';
   const title = snapshot.nodes.find((one) => one.id === node)?.title ?? '';

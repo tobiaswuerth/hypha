@@ -88,12 +88,24 @@ test('a run whose trace ends in a call that says what blocks it is blocked, unti
   const seen = having([A]);
   const hues = hued(seen, {});
   const state = (/** @type {string[]} */ marks) =>
-    cards(seen, hues, [{ run: 3, auto: false, marks: marks.map((what) => ({ what })) }], false).map((one) => one.state);
+    cards(
+      seen,
+      hues,
+      [
+        {
+          run: 3,
+          auto: false,
+          marks: marks.map((what) => ({ what, kind: what.startsWith('thought') ? 'thinking' : 'hypha' })),
+        },
+      ],
+      false,
+    ).map((one) => one.state);
   assert.deepEqual(state(['claimed a task', 'blocked by the schema is settled']), ['blocked']);
   assert.deepEqual(state(['blocked by the schema is settled', 'checkpoint']), ['working']);
+  assert.deepEqual(state(['blocked by the schema is settled', 'thought: what now']), ['blocked']);
   assert.deepEqual(state([]), ['working']);
   const held = holders(like({ ...seen, states: { 't-wy7d': { name: 'running', ids: [], by: 'a', count: 0 } } }), hues, [
-    { run: 3, auto: false, marks: [{ what: 'blocked by x' }] },
+    { run: 3, auto: false, marks: [{ what: 'blocked by x', kind: 'hypha' }] },
   ]);
   assert.deepEqual(
     [...held.values()].map((one) => one.state),
