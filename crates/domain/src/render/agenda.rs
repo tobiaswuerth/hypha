@@ -1,6 +1,8 @@
 use crate::ago::lease;
 use crate::planning::Turn;
 use crate::profiles::PLAN;
+use crate::proofs::Proof;
+use crate::render::proofs::told;
 use crate::render::lists::{DOT, brief, cut, more, number, section};
 use crate::render::orient::Progress;
 use crate::values::{Checkpoint, Node};
@@ -41,6 +43,7 @@ pub struct Agenda {
     pub blocked: Vec<Blocked>,
     pub claims: Vec<Node>,
     pub unfinished: Vec<Left>,
+    pub proofs: Vec<Proof>,
     pub ready: usize,
     pub minutes: u32,
     pub now: i64,
@@ -151,7 +154,11 @@ fn waited(waiting: &Waiting, now: i64) -> String {
 }
 
 fn plan(agenda: &Agenda) -> String {
-    let goals: Vec<Vec<String>> = agenda.goals.iter().map(aim).collect();
+    let goals: Vec<Vec<String>> = agenda
+        .goals
+        .iter()
+        .map(|progress| aim(progress, &agenda.proofs, agenda.now))
+        .collect();
     let unfinished: Vec<Vec<String>> = agenda.unfinished.iter().map(|each| vec![left(each)]).collect();
     let questions: Vec<Vec<String>> = agenda.questions.iter().map(|node| vec![titled(node)]).collect();
     let hypotheses: Vec<Vec<String>> = agenda.hypotheses.iter().map(|node| vec![titled(node)]).collect();
@@ -210,12 +217,18 @@ fn one_line(text: &str, most: usize) -> String {
     format!("{}…", kept.trim_end())
 }
 
-fn aim(progress: &Progress) -> Vec<String> {
+fn aim(progress: &Progress, proofs: &[Proof], now: i64) -> Vec<String> {
     let mut lines = vec![goal_line(progress)];
     let known = one_line(&progress.goal.body, MOST_KNOWN_CHARS);
     if !known.is_empty() {
         lines.push(format!("known: {known}"));
     }
+    lines.extend(
+        proofs
+            .iter()
+            .filter(|proof| proof.goal == progress.goal.id)
+            .map(|proof| told(proof, now)),
+    );
     lines
 }
 

@@ -1,6 +1,7 @@
 use hypha_domain::ago::MINUTE;
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{PLAN, Turn};
+use hypha_domain::proofs::Proof;
 use hypha_domain::render::agenda::{
     Agenda, Blocked, Left, MOST_PLANNED, NEW_GOAL, Waiting, agenda, holder, how, resting, waits,
 };
@@ -60,10 +61,33 @@ fn empty(turn: Turn, claim: bool) -> Agenda {
         blocked: Vec::new(),
         claims: Vec::new(),
         unfinished: Vec::new(),
+        proofs: Vec::new(),
         ready: 0,
         minutes: 5,
         now: NOW,
     }
+}
+
+#[test]
+fn a_planner_sees_under_each_goal_what_its_check_said_last() {
+    let failing = Proof {
+        seq: 9,
+        at: NOW - 3 * MINUTE,
+        said: "exit 1: budget warns on add FAILED".to_owned(),
+        ..Proof::new("g-1", "python -m unittest")
+    };
+    let view = Agenda {
+        proofs: vec![failing, Proof::new("g-9", "true")],
+        ..empty(Turn::Plan(lease("a")), true)
+    };
+    let text = agenda(&view);
+    assert!(
+        text.contains(
+            "\n           check `python -m unittest` failed 3 min ago: exit 1: budget warns on add FAILED\n"
+        ),
+        "{text}"
+    );
+    assert!(!text.contains("`true`"), "{text}");
 }
 
 #[test]

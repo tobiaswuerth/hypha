@@ -6,6 +6,7 @@ mod links;
 mod perform;
 mod plan;
 mod processes;
+mod proofs;
 mod ready;
 mod renew;
 mod review;

@@ -5,7 +5,7 @@ use rusqlite::{Connection, TransactionBehavior};
 
 use crate::ledger::failed;
 
-pub const LAYOUT: [&str; 5] = [FIRST, SECOND, THIRD, FOURTH, FIFTH];
+pub const LAYOUT: [&str; 6] = [FIRST, SECOND, THIRD, FOURTH, FIFTH, SIXTH];
 
 const FIRST: &str = "
 CREATE TABLE node (
@@ -58,6 +58,11 @@ CREATE TABLE setting (name TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
 
 const FIFTH: &str = "
 ALTER TABLE run ADD COLUMN pid INTEGER NOT NULL DEFAULT 0;
+";
+
+const SIXTH: &str = "
+CREATE TABLE proof (goal TEXT PRIMARY KEY REFERENCES node(id), command TEXT NOT NULL, seq INTEGER NOT NULL DEFAULT 0,
+  at INTEGER NOT NULL DEFAULT 0, passed INTEGER NOT NULL DEFAULT 0, said TEXT NOT NULL DEFAULT '') STRICT;
 ";
 
 pub fn migrate(connection: &mut Connection, store: &Path) -> Result<(), Failure> {

@@ -60,7 +60,8 @@ fn the_settings_are_kept_in_the_store_and_a_start_turns_the_scheduler_on_with_a_
         .with("agents", 2_i64)
         .with("runs", 5_i64)
         .with("command", "  agent --prompt {brief}  ")
-        .with("model", " small ");
+        .with("model", " small ")
+        .with("check-seconds", 300_i64);
     let answer = drive(&setting, NOW, given)?;
     assert!(answer.contains("off: hypha drive --start"), "{answer}");
     assert!(answer.contains("\nCOMMAND    agent --prompt {brief}\n"), "{answer}");
@@ -80,6 +81,7 @@ fn the_settings_are_kept_in_the_store_and_a_start_turns_the_scheduler_on_with_a_
         kept,
         [
             ("agents", "2"),
+            ("check_seconds", "300"),
             ("command", "agent --prompt {brief}"),
             ("model", "small"),
             ("on", "1"),
@@ -139,7 +141,15 @@ fn a_command_without_a_place_for_the_brief_and_counts_out_of_range_are_refused()
         message.starts_with("the command has no place for the brief: "),
         "{message}"
     );
-    for (name, value) in [("agents", 0_i64), ("agents", 17), ("runs", 0), ("runs", 10_001)] {
+    let ranges = [
+        ("agents", 0_i64),
+        ("agents", 17),
+        ("runs", 0),
+        ("runs", 10_001),
+        ("check-seconds", 0),
+        ("check-seconds", 3_601),
+    ];
+    for (name, value) in ranges {
         let (code, message) = refused(&setting, Arguments::default().with(name, value))?;
         assert_eq!(code, Code::Argument, "--{name} {value}");
         assert!(

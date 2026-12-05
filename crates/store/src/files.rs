@@ -15,7 +15,11 @@ pub const ROLES: &str = "roles";
 pub const TRACES: &str = "runs";
 pub const MOST_TRACES: i64 = 200;
 pub const MOST_TRACE_BYTES: u64 = 65_536;
+pub const CHECKS: &str = "checks";
+pub const MOST_PROOF_BYTES: u64 = 8_192;
 const NEW: &str = "hypha-new";
+const CONTINUATION_MASK: u8 = 0b1100_0000;
+const CONTINUATION: u8 = 0b1000_0000;
 
 #[derive(Debug)]
 pub struct Trace {
@@ -72,6 +76,38 @@ pub fn open_trace(site: &Site, job: i64) -> Result<Trace, Failure> {
     dropped(&within(site, TRACES, &format!("{}.log", job - MOST_TRACES)))?;
     let file = File::create(&path).map_err(storage(&path))?;
     Ok(Trace { path, file })
+}
+
+pub fn open_proof_log(site: &Site, goal: &str) -> Result<Trace, Failure> {
+    let path = within(site, CHECKS, &format!("{goal}.log"));
+    let folder = site.store.with_file_name(CHECKS);
+    fs::create_dir_all(&folder).map_err(storage(&folder))?;
+    let file = File::create(&path).map_err(storage(&path))?;
+    Ok(Trace { path, file })
+}
+
+pub fn read_proof_log(site: &Site, goal: &str) -> Result<String, Failure> {
+    let path = within(site, CHECKS, &format!("{goal}.log"));
+    if !path.try_exists().map_err(storage(&path))? {
+        return Ok(String::new());
+    }
+    let file = File::open(&path).map_err(storage(&path))?;
+    let length = file.metadata().map_err(storage(&path))?.len();
+    let from = length.saturating_sub(MOST_PROOF_BYTES);
+    let mut bytes = vec![0_u8; usize::try_from(length - from).unwrap_or_default()];
+    let mut filled = 0;
+    let mut read = bytes.len();
+    while read > 0 && filled < bytes.len() {
+        let rest = bytes.get_mut(filled..).unwrap_or_default();
+        read = part(&file, rest, from + wide(filled), &path)?;
+        filled += read;
+    }
+    bytes.truncate(filled);
+    let start = bytes
+        .iter()
+        .position(|byte| byte & CONTINUATION_MASK != CONTINUATION)
+        .unwrap_or(bytes.len());
+    Ok(String::from_utf8_lossy(bytes.get(start..).unwrap_or_default()).into_owned())
 }
 
 pub fn read_trace(site: &Site, job: i64, from: u64) -> Result<Traced, Failure> {

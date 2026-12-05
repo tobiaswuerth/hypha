@@ -7,13 +7,13 @@ use std::error::Error;
 use std::fs;
 use std::io::{BufRead, BufReader, Read};
 use std::net::TcpListener;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Stdio};
 
 use calls::{call, exchange};
 use common::{home, hypha, said};
 use hypha_testkit::fresh;
-use projects::{goal, shown, step};
+use projects::{added, goal, shown, step};
 use serde_json::{Value, json};
 use tree::Tree;
 
@@ -259,6 +259,48 @@ fn the_view_lists_the_processes_of_a_running_command_until_it_ends() -> Result<(
     assert!(tree.finish()?.status.success());
     let (status, ended) = trace()?;
     assert_eq!((status, ended.get("processes")), (200, Some(&json!([]))));
+    quit(view)?;
+    Ok(())
+}
+
+fn checked(name: &str, check: &str, seconds: &str) -> Result<(PathBuf, String), Box<dyn Error>> {
+    let folder = fresh!(name)?;
+    assert!(hypha(&folder, None).arg("init").output()?.status.success());
+    let goal = added(
+        &folder,
+        &["goal", "Ship it", "--criterion", "its check passes", "--check", check],
+    )?;
+    driven(&folder, "1")?;
+    let limit = hypha(&folder, None)
+        .args(["drive", "--check-seconds", seconds])
+        .output()?;
+    assert!(limit.status.success(), "{}", String::from_utf8_lossy(&limit.stderr));
+    Ok((folder, goal))
+}
+
+#[cfg(windows)]
+const SLEEPS: &str = "powershell -NoProfile -Command Start-Sleep -Seconds 30";
+
+#[cfg(not(windows))]
+const SLEEPS: &str = "sleep 30";
+
+#[test]
+fn serve_runs_the_check_of_a_goal_and_marks_the_goal_met_once_it_passes() -> Result<(), Box<dyn Error>> {
+    let (folder, goal) = checked("serve-checked", &format!("\"{HYPHA}\" --version"), "60")?;
+    let mut view = serve(&folder)?;
+    heard_until(&mut view, &format!("the check of {goal} passed, so it is met"))?;
+    assert!(shown(&folder, &goal)?.starts_with(&format!("{goal} goal met ")));
+    quit(view)?;
+    Ok(())
+}
+
+#[test]
+fn serve_ends_a_check_that_runs_past_its_seconds() -> Result<(), Box<dyn Error>> {
+    let (folder, goal) = checked("serve-slow-check", SLEEPS, "1")?;
+    let mut view = serve(&folder)?;
+    let failed = format!("the check of {goal} failed: ran out of time");
+    heard_all(&mut view, &[&failed, "paused after 1 runs, "])?;
+    assert!(shown(&folder, &goal)?.starts_with(&format!("{goal} goal open ")));
     quit(view)?;
     Ok(())
 }

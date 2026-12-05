@@ -2,11 +2,12 @@ use std::path::{Path, PathBuf};
 use std::process::Child;
 use std::time::Duration;
 
-use hypha_app::{Rounds, Starter, round};
+use hypha_app::{Rounds, Starter, Trace, round};
 use hypha_cli::Hosting;
 use hypha_web::Pulse;
 
 use crate::launch::{started, this};
+use crate::proving::proved;
 use crate::{announce, now};
 
 #[derive(Debug, Default)]
@@ -21,6 +22,10 @@ impl Starter for Fleet {
 
     fn reap(&mut self) {
         self.children.retain_mut(|child| matches!(child.try_wait(), Ok(None)));
+    }
+
+    fn prove(&mut self, argv: &[String], folder: &Path, log: Trace, seconds: u64) -> Result<Option<i32>, String> {
+        proved(argv, folder, log, seconds)
     }
 }
 

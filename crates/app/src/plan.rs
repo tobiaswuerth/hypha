@@ -70,6 +70,7 @@ pub fn plan(ledger: &mut Ledger<'_>, call: &Call, asked: &Wanted) -> Result<Stri
         blocked: blocked(ledger)?,
         claims: ledger.live_claims(call.now)?,
         unfinished: unfinished(ledger)?,
+        proofs: ledger.proofs()?,
         ready,
         minutes,
         now: call.now,

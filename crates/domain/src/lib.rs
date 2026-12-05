@@ -9,6 +9,7 @@ pub mod jobs;
 pub mod kinds;
 pub mod planning;
 pub mod profiles;
+pub mod proofs;
 pub mod ranking;
 pub mod relations;
 pub mod render;

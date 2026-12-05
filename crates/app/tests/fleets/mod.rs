@@ -1,11 +1,13 @@
 mod cycles;
+mod proofs;
 mod rounds;
 mod ticks;
 
 use std::error::Error;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use hypha_app::{Arguments, Call, DRIVE, Setting, Starter, perform};
+use hypha_app::{Arguments, Call, DRIVE, Setting, Starter, Trace, perform};
 use hypha_domain::kinds::Kind;
 use hypha_domain::schedule::{Limits, Tick};
 use hypha_domain::values::{Job, Node};
@@ -59,6 +61,11 @@ struct Fleet {
     started: Vec<(Vec<String>, PathBuf)>,
     reaped: usize,
     broken: bool,
+    proved: Vec<(String, PathBuf)>,
+    exit: Option<i32>,
+    says: String,
+    unprovable: bool,
+    limit: u64,
 }
 
 impl Starter for Fleet {
@@ -72,5 +79,15 @@ impl Starter for Fleet {
 
     fn reap(&mut self) {
         self.reaped += 1;
+    }
+
+    fn prove(&mut self, argv: &[String], folder: &Path, mut log: Trace, seconds: u64) -> Result<Option<i32>, String> {
+        if self.unprovable {
+            return Err("no such program".to_owned());
+        }
+        self.limit = seconds;
+        self.proved.push((argv.join(" "), folder.to_path_buf()));
+        log.file.write_all(self.says.as_bytes()).map_err(|error| error.to_string())?;
+        Ok(self.exit)
     }
 }

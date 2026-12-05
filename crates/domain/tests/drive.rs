@@ -1,7 +1,7 @@
 use hypha_domain::answers::Code;
 use hypha_domain::drive::{
-    AGENTS, COMMAND, Drive, MODEL, MOST_AGENTS, MOST_NAME_CHARS, ON, RUNS, SAID, SAID_AT, SINCE, agent_name, count,
-    drive, startable, words,
+    AGENTS, CHECK_SECONDS, COMMAND, Drive, MODEL, MOST_AGENTS, MOST_NAME_CHARS, ON, RUNS, SAID, SAID_AT, SINCE,
+    USUAL_CHECK_SECONDS, agent_name, count, drive, startable, words,
 };
 use hypha_domain::fields::caller;
 use hypha_domain::render::drive::{NO_COMMAND, NO_MODEL, OFF, driven};
@@ -33,6 +33,7 @@ fn the_settings_of_a_project_make_its_drive() {
         (MODEL, "small"),
         (SAID, "paused"),
         (SAID_AT, "710"),
+        (CHECK_SECONDS, "300"),
     ]));
     assert_eq!(
         made,
@@ -45,8 +46,11 @@ fn the_settings_of_a_project_make_its_drive() {
             model: "small".to_owned(),
             said: "paused".to_owned(),
             said_at: 710,
+            check_seconds: 300,
         }
     );
+    assert_eq!(drive(&[]).check_seconds, USUAL_CHECK_SECONDS);
+    assert_eq!(USUAL_CHECK_SECONDS, 120);
 }
 
 #[test]
