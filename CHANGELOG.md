@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-05
+
 - A decide run answers the questions to you itself while a project is on. It lays out at least three options with
   what each costs and risks, chooses the one that serves the goals best, records it as a decision that answers the
   question, and turns it into tasks or a goal that blocks the waiting task; it leaves the question open only when the
