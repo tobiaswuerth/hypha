@@ -70,6 +70,13 @@ pub const PLAN: Profile = Profile {
          several did, or the goal when it follows from nothing done yet.",
         "An UNFINISHED task did not fit one run: split what remains into parts with --parent <task>, drop it, or leave \
          it whole to have a worker try it again once this round ends.",
+        "A STUCK task had runs that left no result, and no worker gets it again until you change it. Read what its runs \
+         left, then do one of these: split it into parts with --parent <task>; take another approach: add the tasks \
+         that reach its goal another way, then drop it with hypha update <task> --status dropped --reason \"<why>\"; \
+         park it with hypha update <task> --status later; or drop it. Ask the human only when the task needs what \
+         only they have, an account, money, a secret or a preference only they can state: hypha add question \
+         \"<what only the human can tell>\" --to human --blocks <task>. A stuck task you leave as it is reaches the \
+         human as it is.",
         "A goal that BLOCKED names as what a task waits on clears the way for that task: plan what resolves it, after \
          hypha show <goal> for what the runs left, or link an open task that does it already with hypha update \
          <task> --link part_of:<goal>. The task is ready again once that goal is met or dropped.",
@@ -82,7 +89,8 @@ pub const PLAN: Profile = Profile {
     ],
     endings: &[
         "planned: stop once the steps are added",
-        "cannot plan: hypha add question \"<what only the human can tell>\" --to human",
+        "cannot plan: hypha add question \"<what only the human can tell>\" --to human --blocks <the task that \
+         waits for it, if one does>",
     ],
     actions: &["show", "find", "add", "update"],
     adds: true,

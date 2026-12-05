@@ -1,9 +1,9 @@
 use hypha_domain::jobs::{
-    FRUITLESS, MOST_ENDING_CHARS, YIELDS, Yield, asks, awaits_review, ending, fruitless, judges, of_decision, of_plan,
-    of_review, of_task, of_tidy, reviews, run_of, told, unfinished,
+    FRUITLESS, MOST_ENDING_CHARS, YIELDS, Yield, awaits_review, ending, judges, of_decision, of_plan, of_review,
+    of_task, of_tidy, reviews, run_of, told, unfinished,
 };
 use hypha_domain::kinds::Kind;
-use hypha_domain::render::jobs::{MOST_LEFT_CHARS, stuck, stuck_title, waits};
+use hypha_domain::render::jobs::{MOST_LEFT_CHARS, leftover};
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Checkpoint, Job, Node, OPERATIONS, Operation};
 
@@ -102,24 +102,8 @@ fn how_a_run_ended_is_kept_trimmed_and_short() {
 }
 
 #[test]
-fn a_task_asks_the_human_after_every_second_run_that_left_it_open_handed_back_or_not() {
-    let jobs = [
-        job("t-0001", Yield::Nothing),
-        job("t-0002", Yield::Nothing),
-        job("t-0001", Yield::Returned),
-        job("t-0001", Yield::Nothing),
-        job("t-0002", Yield::Concluded),
-        job("t-0001", Yield::Lost),
-        job("t-0003", Yield::Dropped),
-    ];
+fn only_a_run_that_ended_without_a_result_is_fruitless() {
     assert_eq!(FRUITLESS, [Yield::Nothing, Yield::Returned]);
-    assert_eq!(fruitless(&jobs, "t-0001"), 3);
-    assert_eq!(fruitless(&jobs, "t-0002"), 1);
-    assert_eq!(fruitless(&jobs, "t-0003"), 0);
-    assert!(!asks(0, 1) && asks(1, 1) && asks(2, 1));
-    assert!(!asks(2, 3) && asks(3, 3) && asks(6, 3));
-    let asked: Vec<bool> = (0..=4).map(|runs| asks(runs, 2)).collect();
-    assert_eq!(asked, [false, false, true, false, true]);
 }
 
 #[test]
@@ -274,11 +258,7 @@ fn a_finding_awaits_review_until_two_review_runs_that_were_given_it_have_ended_a
 }
 
 #[test]
-fn a_stuck_task_asks_what_should_change_with_what_its_last_runs_left_and_says_that_it_waits() {
-    assert_eq!(
-        stuck_title("t-0001", 2),
-        "t-0001 has no result after 2 runs: what should change?"
-    );
+fn what_the_last_runs_of_a_stuck_task_left_is_told_oldest_first_without_late_notes() {
     let late = Checkpoint {
         late: true,
         ..note(9, "z", "", "came after the claim was lost")
@@ -296,22 +276,11 @@ fn a_stuck_task_asks_what_should_change_with_what_its_last_runs_left_and_says_th
     assert_eq!(last, [(5, "b"), (7, "c")]);
     assert_eq!(told(&notes, 3).len(), 3);
     assert_eq!(told(&notes, 1).iter().map(|left| left.seq).collect::<Vec<i64>>(), [7]);
-    assert_eq!(
-        stuck(&told(&notes, 2)),
-        "No run finished this task. What the last runs left:\n- b: no permission to run the check\n- c: the header \
-         row\nAnswer with what should change, split the task into parts, or drop it: the task waits until this \
-         question is settled."
-    );
+    assert_eq!(told(&[], 2), Vec::<&Checkpoint>::new());
+    let said: Vec<String> = told(&notes, 2).into_iter().map(leftover).collect();
+    assert_eq!(said, ["b: no permission to run the check", "c: the header row"]);
     let wordy = note(1, "a", "", &"x".repeat(900));
     let silent = note(2, "b", " ", "");
-    let said = stuck(&told(&[wordy, silent], 2));
-    assert!(
-        said.contains(&format!("\n- a: {}…\n- b: nothing\n", "x".repeat(MOST_LEFT_CHARS))),
-        "{said}"
-    );
-    assert_eq!(told(&[], 2), Vec::<&Checkpoint>::new());
-    assert_eq!(
-        waits("t-0001", "q-0001"),
-        "t-0001 now waits on q-0001, which asks you what should change\n"
-    );
+    assert_eq!(leftover(&wordy), format!("a: {}…", "x".repeat(MOST_LEFT_CHARS)));
+    assert_eq!(leftover(&silent), "b: nothing");
 }

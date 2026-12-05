@@ -137,7 +137,7 @@ fn change(change: &Change) -> Value {
 fn state(state: &TaskState) -> Value {
     let (ids, by, count) = match state {
         TaskState::Waits(ids) => (ids.clone(), "", 0),
-        TaskState::Stuck(question) => (vec![question.clone()], "", 0),
+        TaskState::Stuck(runs) => (Vec::new(), "", *runs),
         TaskState::Running(runner) => (Vec::new(), runner.as_str(), 0),
         TaskState::Review(findings) => (Vec::new(), "", *findings),
         TaskState::Ready

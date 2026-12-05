@@ -102,6 +102,15 @@ pub const STATES: &[Place] = &[
         "state:ready",
         "A task is ready",
         &["an open task that nothing blocks, ranked best first"],
+        &[],
+    ),
+    place!(
+        "state:stuck",
+        "A task is stuck",
+        &[
+            "runs of the task ended without a result as often as the policy's attempts, since the task last changed",
+            "no worker gets it until a planning round changes it: splits it, edits it, changes its status or links a new blocker",
+        ],
         &[Gauge::Policy(Key::Attempts)],
     ),
     place!(
@@ -165,7 +174,12 @@ pub const RESTS: &[Place] = &[
 pub const EFFECTS: &[Place] = &[
     place!("effect:finding", "Finding", &["a fact with its evidence"], &[]),
     place!("effect:task", "Task", &["a step with a criterion"], &[]),
-    place!("effect:goal", "Goal", &["a target, or what a stuck task waits on"], &[]),
+    place!(
+        "effect:goal",
+        "Goal",
+        &["a target, or what a blocked task waits on"],
+        &[]
+    ),
     place!("effect:question", "Question", &["a question to you"], &[]),
     place!(
         "effect:decision",

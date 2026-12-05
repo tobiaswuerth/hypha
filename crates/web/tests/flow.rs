@@ -70,7 +70,7 @@ fn the_flow_route_answers_the_flow_the_stats_the_policy_the_drive_and_the_playbo
         }))
     );
     let policy = seen.get("policy").and_then(Value::as_array).ok_or("no policy")?;
-    assert_eq!(policy.len(), 13);
+    assert_eq!(policy.len(), 12);
     assert_eq!(
         policy.first(),
         Some(&json!({
@@ -194,10 +194,10 @@ fn a_playbook_is_saved_and_applied_through_do_beside_the_registry_file() -> Resu
         answer(&respond(&post(DO, &body), &door(&folder)))
     };
     let saved = doing("playbook", json!({ "export": "mine" }))?;
-    assert!(text(&saved, "/text").starts_with("saved this project's setup as playbook mine: 13 limits"));
+    assert!(text(&saved, "/text").starts_with("saved this project's setup as playbook mine: 12 limits"));
     assert!(folder.join("playbooks").join("mine.txt").is_file());
     let applied = doing("playbook", json!({ "apply": "mine" }))?;
-    assert!(text(&applied, "/text").starts_with("applied playbook mine: 13 limits"));
+    assert!(text(&applied, "/text").starts_with("applied playbook mine: 12 limits"));
     let refused = doing("playbook", json!({ "apply": "gone" }))?;
     assert!(text(&refused, "/error").starts_with("no playbook gone: "));
     assert_eq!(NOW, 100_000);

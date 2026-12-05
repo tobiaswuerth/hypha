@@ -4,6 +4,16 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A task whose runs ended without a result as often as `attempts` (2 unless set) is stuck, and Hypha no longer adds a
+  goal that clears the way for it or a question to you. Gone: those automatic goals, the policy key `obstacles` (a
+  stored value is ignored and dropped the next time the policy is written; a playbook that lists it applies the rest
+  and says it ignored it) and the question "what should change?". In their place no worker gets a stuck task again
+  until a planning round changed it (split it into parts, edited its title, body or criterion, changed its status or
+  linked a new blocker), and the planner's agenda lists it under STUCK with what its runs left. The planner splits it,
+  takes another approach, parks it as later or drops it, and asks you only for what only you have. A stuck task that a
+  planning round left as it was reaches Needs you once as STUCK, a task you can open, split or drop. A worker's
+  `conclude --release --blocked` still makes a goal the task waits on.
+
 ## 0.9.1 - 2026-12-05
 
 - Several servers on one project can reclaim the same lost run without one of them failing: a run's claims are freed

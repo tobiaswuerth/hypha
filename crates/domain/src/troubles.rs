@@ -3,6 +3,7 @@ use crate::render::lists::number;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Trouble {
     Marked,
+    Stuck,
     Unproven,
     Unverified,
     SelfVerified,
@@ -15,8 +16,9 @@ pub enum Trouble {
     Idle,
 }
 
-pub const TROUBLES: [Trouble; 11] = [
+pub const TROUBLES: [Trouble; 12] = [
     Trouble::Marked,
+    Trouble::Stuck,
     Trouble::Unproven,
     Trouble::Unverified,
     Trouble::SelfVerified,
@@ -39,6 +41,7 @@ impl Trouble {
     pub const fn label(self) -> &'static str {
         match self {
             Self::Marked => "MARKED",
+            Self::Stuck => "STUCK",
             Self::Unproven => "EVIDENCE",
             Self::Unverified => "VERIFY",
             Self::SelfVerified => "OWN TEST",
@@ -56,6 +59,10 @@ impl Trouble {
     pub fn counted(self, count: usize) -> String {
         let (one, many) = match self {
             Self::Marked => ("node marked for review", "nodes marked for review"),
+            Self::Stuck => (
+                "task stuck after its runs and a planning round",
+                "tasks stuck after their runs and a planning round",
+            ),
             Self::Unproven => ("finding without evidence", "findings without evidence"),
             Self::Unverified => (
                 "finding of a done task not verified",

@@ -363,51 +363,20 @@
       },
       {
         "from": "role:work",
-        "label": "blocked, or no result after several runs: a goal that clears the way",
-        "limits": [
-          {
-            "editable": true,
-            "key": "attempts",
-            "least": 1,
-            "meaning": "runs of a task that end without a result before it asks for help",
-            "most": 10,
-            "source": "policy",
-            "unit": "count",
-            "value": 2
-          },
-          {
-            "editable": true,
-            "key": "obstacles",
-            "least": 0,
-            "meaning": "goals that clear the way for a stuck task, one above the other, before you are asked",
-            "most": 10,
-            "source": "policy",
-            "unit": "count",
-            "value": 2
-          }
-        ],
+        "label": "blocked: a goal that the task waits on",
+        "limits": [],
         "order": 0,
         "to": "effect:goal"
       },
       {
         "from": "role:work",
-        "label": "no way left to clear the task: asks you",
+        "label": "the runs that left no result add up to the attempts",
         "limits": [
           {
             "editable": true,
             "key": "attempts",
             "least": 1,
-            "meaning": "runs of a task that end without a result before it asks for help",
-            "most": 10,
-            "source": "policy",
-            "unit": "count",
-            "value": 2
-          },
-          {
-            "editable": true,
-            "key": "obstacles",
-            "least": 0,
-            "meaning": "goals that clear the way for a stuck task, one above the other, before you are asked",
+            "meaning": "runs of a task that end without a result before it is stuck",
             "most": 10,
             "source": "policy",
             "unit": "count",
@@ -415,7 +384,21 @@
           }
         ],
         "order": 0,
-        "to": "effect:question"
+        "to": "state:stuck"
+      },
+      {
+        "from": "state:stuck",
+        "label": "the planner reads it in its agenda: splits it, takes another approach, parks it or drops it",
+        "limits": [],
+        "order": 0,
+        "to": "state:news"
+      },
+      {
+        "from": "state:stuck",
+        "label": "a planning round left it as it was: asks you",
+        "limits": [],
+        "order": 0,
+        "to": "rest:human"
       },
       {
         "from": "role:plan",
@@ -1071,12 +1054,22 @@
         "id": "state:ready",
         "kind": "state",
         "label": "A task is ready",
+        "limits": []
+      },
+      {
+        "detail": [
+          "runs of the task ended without a result as often as the policy's attempts, since the task last changed",
+          "no worker gets it until a planning round changes it: splits it, edits it, changes its status or links a new blocker"
+        ],
+        "id": "state:stuck",
+        "kind": "state",
+        "label": "A task is stuck",
         "limits": [
           {
             "editable": true,
             "key": "attempts",
             "least": 1,
-            "meaning": "runs of a task that end without a result before it asks for help",
+            "meaning": "runs of a task that end without a result before it is stuck",
             "most": 10,
             "source": "policy",
             "unit": "count",
@@ -1233,7 +1226,7 @@
           "model: none named",
           "a job yields: planned, unplanned, silent, lost",
           "ends: planned: stop once the steps are added",
-          "ends: cannot plan: hypha add question \"<what only the human can tell>\" --to human"
+          "ends: cannot plan: hypha add question \"<what only the human can tell>\" --to human --blocks <the task that waits for it, if one does>"
         ],
         "id": "role:plan",
         "kind": "role",
@@ -1443,7 +1436,7 @@
       },
       {
         "detail": [
-          "a target, or what a stuck task waits on"
+          "a target, or what a blocked task waits on"
         ],
         "id": "effect:goal",
         "kind": "effect",
@@ -1501,18 +1494,9 @@
     },
     {
       "default": 2,
-      "key": "obstacles",
-      "least": 0,
-      "meaning": "goals that clear the way for a stuck task, one above the other, before you are asked",
-      "most": 10,
-      "unit": "count",
-      "value": 2
-    },
-    {
-      "default": 2,
       "key": "attempts",
       "least": 1,
-      "meaning": "runs of a task that end without a result before it asks for help",
+      "meaning": "runs of a task that end without a result before it is stuck",
       "most": 10,
       "unit": "count",
       "value": 2

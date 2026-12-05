@@ -61,6 +61,7 @@ fn empty(turn: Turn, claim: bool) -> Agenda {
         blocked: Vec::new(),
         claims: Vec::new(),
         unfinished: Vec::new(),
+        stuck: Vec::new(),
         later: Vec::new(),
         proofs: Vec::new(),
         ready: 0,

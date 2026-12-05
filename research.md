@@ -215,8 +215,8 @@ rather than a longer one.
 Treats what keeps a goal from being reached as an obstacle and resolves it at the level of goals, by new goals that
 prevent or mitigate it. [doi:10.1109/32.879820](https://doi.org/10.1109/32.879820)
 
-**Hypha:** what blocks a task becomes a goal that the task waits on, from a worker's `--blocked` or, in a driven
-project, after two runs without a result; a planner plans it and the block lifts once it is met or dropped.
+**Hypha:** what blocks a task becomes a goal that the task waits on, from a worker's `--blocked`; a planner plans it
+and the block lifts once it is met or dropped. A task whose runs left no result is stuck and goes to the planner.
 
 ### IDEAgent: agentic quality-diversity search for research idea generation (Gumma et al., 2026)
 
@@ -330,7 +330,8 @@ From 1,600 annotated traces of seven frameworks: fourteen failure modes in three
 between agents, and task verification. [doi:10.48550/arXiv.2503.13657](https://doi.org/10.48550/arXiv.2503.13657)
 
 **Hypha:** a finding counts as verified only when another agent or a named test checks it, and `status` lists those
-waiting.
+waiting. A step that only hands a conclusion from one agent to another is a place to fail, so a stuck task goes straight
+to a planner and a question straight to the human.
 
 ### Large language models cannot self-correct reasoning yet (Huang et al., 2024)
 
@@ -338,6 +339,8 @@ Without outside feedback, LLMs asked to review their own reasoning rarely improv
 [doi:10.48550/arXiv.2310.01798](https://doi.org/10.48550/arXiv.2310.01798)
 
 **Hypha:** an author verifies its own finding only with a named test, and `review` flags findings verified that way.
+A second model that re-judges without new information is not asked: a task that left no result goes to a planner with
+what its runs left, and a review checks a finding against its evidence.
 
 ### LLM evaluators recognize and favor their own generations (Panickssery et al., 2024)
 
@@ -704,10 +707,9 @@ result the task stops being ready.
 Models a human reviewer who tires as escalations grow: past a point, more escalation makes a system less safe.
 [doi:10.48550/arXiv.2606.08919](https://doi.org/10.48550/arXiv.2606.08919)
 
-**Hypha:** a stuck task asks the human once for every two runs without a result, in one question that says what
-happened and what the choices are. A driven project adds its summary tasks itself, and Needs you leaves out what a
-role or a rule settles. These counts are defaults of a
-per-project policy (`hypha policy`): the attention to spare differs between projects.
+**Hypha:** a stuck task reaches the human once, and only after a planning round left it as it was, as a task they
+can open, split or drop. A driven project adds its summary tasks itself, and Needs you leaves out what a role or a
+rule settles. The counts are defaults of a per-project policy (`hypha policy`): the attention to spare differs.
 
 ### Careful judge: safe and efficient human-AI collaborative decision making (Zhang et al., 2026)
 

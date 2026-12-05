@@ -2,7 +2,7 @@ use crate::answers::{Code, Failure};
 use crate::drive::{
     AGENTS, CHECK_SECONDS, MODEL, MOST_AGENTS, MOST_CHECK_SECONDS, MOST_NAME_CHARS, MOST_RUNS, RUNS, plain_name,
 };
-use crate::policy::{Key, assignment};
+use crate::policy::{Key, assignment, retired};
 use crate::profiles::{Profile, profile, role};
 
 pub const EXTENSION: &str = "txt";
@@ -26,6 +26,7 @@ pub struct Playbook {
     pub check_seconds: Option<usize>,
     pub model: Option<String>,
     pub roles: Vec<(String, String)>,
+    pub ignored: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -169,6 +170,13 @@ impl Reader<'_> {
     }
 
     fn limit(&mut self, number: usize, text: &str) -> Result<(), Failure> {
+        let name = text.split_once(SEPARATOR).map_or(text, |(name, _)| name).trim();
+        if retired(name) {
+            if !self.book.ignored.iter().any(|ignored| ignored == name) {
+                self.book.ignored.push(name.to_owned());
+            }
+            return Ok(());
+        }
         let (key, value) = assignment(text).map_err(|failure| self.failed(number, &failure))?;
         if self.book.policy.iter().any(|(set, _)| *set == key) {
             let problem = format!("{} is there twice", key.limit().name);
@@ -322,6 +330,12 @@ pub fn describe(book: &Playbook) -> String {
     if !book.roles.is_empty() {
         let names: Vec<&str> = book.roles.iter().map(|(name, _)| name.as_str()).collect();
         parts.push(format!("roles {}", names.join(", ")));
+    }
+    if !book.ignored.is_empty() {
+        parts.push(format!(
+            "ignored {}, which Hypha does not keep as limits any more",
+            book.ignored.join(", ")
+        ));
     }
     parts.join(", ")
 }

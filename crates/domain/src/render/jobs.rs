@@ -8,8 +8,6 @@ pub const MOST_LEFT_CHARS: usize = 400;
 pub const REMAINING: &str = "see what the run left in the working tree, then go on from it or start over";
 pub const LOST_HOW: &str = "the run stopped before Hypha settled it: its beat lapsed, as when hypha serve ended with \
                             it, or the machine slept or crashed";
-const ASKED: &str = "Answer with what should change, split the task into parts, or drop it: the task waits until this \
-                     question is settled.";
 
 #[must_use]
 pub fn idle(name: &str, agenda: &str) -> String {
@@ -74,36 +72,14 @@ pub fn planned(name: &str, added: usize, moved: usize) -> String {
 }
 
 #[must_use]
-pub fn stuck_title(id: &str, runs: usize) -> String {
-    format!("{id} has no result after {runs} runs: what should change?")
-}
-
-#[must_use]
-pub fn stuck(told: &[&Checkpoint]) -> String {
-    format!(
-        "No run finished this task. What the last runs left:\n{}{ASKED}",
-        leftovers(told)
-    )
-}
-
-#[must_use]
-pub fn leftovers(told: &[&Checkpoint]) -> String {
-    told.iter().map(|note| left(note)).collect()
-}
-
-fn left(note: &Checkpoint) -> String {
+pub fn leftover(note: &Checkpoint) -> String {
     let said = [note.uncertain.trim(), note.remaining.trim()]
         .into_iter()
         .find(|text| !text.is_empty())
         .unwrap_or("nothing");
     let kept: String = said.chars().take(MOST_LEFT_CHARS).collect();
     let cut = if kept.len() < said.len() { "…" } else { "" };
-    format!("- {}: {kept}{cut}\n", note.agent)
-}
-
-#[must_use]
-pub fn waits(id: &str, question: &str) -> String {
-    format!("{id} now waits on {question}, which asks you what should change\n")
+    format!("{}: {kept}{cut}", note.agent)
 }
 
 #[must_use]

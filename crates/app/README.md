@@ -53,8 +53,8 @@ from or held to.
   written, a key named by both lists is refused, and the answer is the list of every key with its value, default, unit,
   bounds and meaning (domain ``render::policy``). It is not for agents (``agents: false``). Whoever decides with a
   limit reads the policy from the same settings where it reads the drive, once per call, and passes it down:
-  ``work`` (the briefs fill ``{tasks}`` and ``{tidied}``), ``assign`` and the settling of a job (``attempts``,
-  ``obstacles``), ``cycle`` (``Limits`` holds the policy for ``tick``, which gives it to the review, decide, tidy and
+  ``work`` (the briefs fill ``{tasks}`` and ``{tidied}``), ``assign``, ``states``, ``next`` and the ``survey``
+  (``attempts``, for the stuck tasks), ``cycle`` (``Limits`` holds the policy for ``tick``, which gives it to the review, decide, tidy and
   planning checks, to ``tended`` as ``summary_after`` and to ``proven`` as ``proof_seconds``), ``beat`` (``plan_seconds``
   of the planner's lease), ``next`` (the planning round and its ``tasks``), ``add`` (the ``tasks`` of a run), the
   ``survey`` (``Survey::policy`` for the audit), ``status`` (``idle_seconds``), ``states`` and the ``Snapshot``, which
@@ -114,11 +114,9 @@ from or held to.
   retracted findings of the name; a planning round counts the nodes added and the statuses changed and closes the
   planning lease at the planner's own last change; a tidy run counts the nodes its name retired (domain ``tidies``); a decide run yields ``decided`` when its question is answered by its end, else ``left``. The brief and tools files go once the job is settled. Each job is
   kept in the store from its assignment (``start_job``) and closed with how the command ended and what the run yielded
-  (``end_job``, domain ``jobs``). When domain ``asks`` says so, after every run that is a multiple of the policy's ``attempts`` (2) in the count of those that left the task without a
-  result, and unless another agent holds the task by then, a driven project adds the goal that clears the way for the
-  task (domain ``obstacles::clearing``) through ``obstacles::obstruct``, as ``conclude --blocked`` does, until
-  ``obstacles::spent`` says the task has had the policy's ``obstacles`` such goals or lies that deep in them; then, and in a
-  project nobody drives, it adds a question to the human that blocks the task. Settling a job that was reclaimed meanwhile does nothing (``taken_back``). A run
+  (``end_job``, domain ``jobs``). Settling a job adds no goal and no question: a task whose runs left no result is
+  stuck by what ``ready::stalled`` reads from the jobs, the history and the links of the task (domain ``stuck``), and
+  the planner's agenda lists it. Settling a job that was reclaimed meanwhile does nothing (``taken_back``). A run
   whose agent never called Hypha (no call of the name since the job started) yields ``silent``: its task is handed
   back but not counted as tried, and a silent planning round drops its lease so the next run plans again. ``tick``
   counts the silent runs in a row since the start, and domain ``schedule`` stops at the policy's ``silent``.

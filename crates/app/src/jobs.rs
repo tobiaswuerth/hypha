@@ -1,19 +1,14 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::drive::{Drive, agent_name, drive, startable, words};
-use hypha_domain::jobs::{
-    FRUITLESS, Yield, asks, ending, fruitless, judges, of_decision, of_plan, of_review, of_task, of_tidy, told,
-};
+use hypha_domain::jobs::{Yield, ending, judges, of_decision, of_plan, of_review, of_task, of_tidy};
 use hypha_domain::kinds::Kind;
 use hypha_domain::marks::cleared as unmarked;
-use hypha_domain::obstacles::clearing;
 use hypha_domain::planning::{PLAN, closed as rounded_off};
 use hypha_domain::policy::{Policy, policy};
 use hypha_domain::profiles::{DECIDE, Occasion, Profile, TIDY, WORK, brief, briefed, filled, fitting, tools_file};
 use hypha_domain::ranking::live;
-use hypha_domain::relations::{Item, Relation};
 use hypha_domain::render::jobs::{
-    assigned, decided, idle, planned, rechecked as rechecked_by, reviewed, settled, silent, stuck, stuck_title,
-    taken_back, tidied, traced, waits,
+    assigned, decided, idle, planned, rechecked as rechecked_by, reviewed, settled, silent, taken_back, tidied, traced,
 };
 use hypha_domain::render::runs::deadline;
 use hypha_domain::render::tidy::matter as tidy_matter;
@@ -24,10 +19,8 @@ use hypha_domain::work::complete;
 use hypha_store::{Ledger, Site, Trace, drop_brief, find, keep_brief, keep_tools, open_trace, read, write};
 
 use crate::decide::{matter as settling, pending as undecided};
-use crate::graph::{create, known, of_kind};
-use crate::links::connect;
+use crate::graph::{known, of_kind};
 use crate::lost::release;
-use crate::obstacles::{obstruct, spent};
 use crate::plan::progress;
 use crate::review::{Pending, matter, pending};
 use crate::roles::{fillable, filling, role_of};
@@ -35,7 +28,7 @@ use crate::runs::{Process, Watch, attach, begin, finish, unwatched, watch};
 use crate::table::Context;
 use crate::tidy::wanted as tidy_wanted;
 use crate::verbs::next::NEXT;
-use crate::{Arguments, Call, HUMAN, Setting};
+use crate::{Arguments, Call, Setting};
 
 struct Assignment {
     profile: &'static Profile,
@@ -288,8 +281,8 @@ fn settle(site: &Site, call: &Call, assignment: &Assignment, how: &str, silent: 
         (None, false) if profile == TIDY.name => write(site, |ledger| cleared(ledger, call, assignment.seq))?,
         (None, false) => write(site, |ledger| rounded(ledger, call, assignment.seq))?,
     };
-    let asked = write(site, |ledger| closed(ledger, call, assignment, how, yielded))?;
-    Ok(said + &asked)
+    write(site, |ledger| closed(ledger, call, assignment, how, yielded))?;
+    Ok(said)
 }
 
 fn hushed(ledger: &mut Ledger<'_>, call: &Call) -> Result<(Yield, String), Failure> {
@@ -362,7 +355,7 @@ fn closed(
     assignment: &Assignment,
     how: &str,
     yielded: Yield,
-) -> Result<String, Failure> {
+) -> Result<(), Failure> {
     let ended = Job {
         ended_at: call.now,
         ending: ending(how),
@@ -370,27 +363,5 @@ fn closed(
         ..assignment.job.clone()
     };
     ledger.end_job(&ended)?;
-    let Some(task) = assignment.node.as_ref().filter(|_| FRUITLESS.contains(&yielded)) else {
-        return Ok(String::new());
-    };
-    let runs = fruitless(&ledger.jobs_of(&task.id)?, &task.id);
-    let settings = ledger.settings()?;
-    let (driving, rules) = (drive(&settings), policy(&settings));
-    if !asks(runs, rules.attempts) || known(ledger, &task.id)?.status != Status::Open {
-        return Ok(String::new());
-    }
-    let checkpoints = ledger.checkpoints(&task.id)?;
-    let left = told(&checkpoints, rules.attempts);
-    if driving.on && !spent(ledger, &task.id, &rules)? {
-        return obstruct(ledger, call, task, &clearing(task, &left));
-    }
-    let draft = Node {
-        recipient: HUMAN.to_owned(),
-        body: stuck(&left),
-        area: task.area.clone(),
-        ..Node::new("", Kind::Question, &stuck_title(&task.id, runs))
-    };
-    let question = create(ledger, call, &draft, Operation::Add, 0)?;
-    connect(ledger, call, &question, &Item::new(Relation::Blocks, &task.id))?;
-    Ok(waits(&task.id, &question.id))
+    Ok(())
 }

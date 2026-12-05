@@ -2,13 +2,13 @@ use std::error::Error;
 
 use hypha_app::{Arguments, Setting, snapshot, work};
 use hypha_domain::drive::{ON, YES};
-use hypha_domain::relations::Relation;
+use hypha_domain::states::TaskState;
 use hypha_store::{find, write};
 
 use super::deciding::{asked as questioned, driving, roles};
 use super::leash::goal_with_task;
-use super::obstacles::{below, met, obstacles, on};
 use super::reviews::{asked, settled};
+use super::stuck::on;
 use super::{Act, driven, order, tables, worker};
 use crate::common::{NOW, project};
 use crate::limited::limited;
@@ -77,107 +77,29 @@ fn a_project_that_allows_no_decide_run_gives_the_human_its_questions_at_once() -
 }
 
 #[test]
-fn a_project_clears_the_way_after_as_many_runs_and_asks_after_as_many_goals_as_its_policy_says()
+fn a_project_that_allows_three_attempts_gets_a_task_stuck_at_the_third_and_one_that_allows_one_at_the_first()
 -> Result<(), Box<dyn Error>> {
-    let setting = project("policy-obstacles")?;
-    tables(&setting)?;
-    driven(
-        &setting,
-        Arguments::default()
-            .with("command", "agent {brief}")
-            .with("start", true),
-    )?;
-    limited(&setting, &["attempts=1", "obstacles=1"])?;
-    let first = work(&setting, &on("t-0001"), &worker(&setting, Act::Leaves))?;
-    assert!(first.contains("t-0001 waits on "), "{first}");
-    assert!(!first.contains("asks you"), "{first}");
-    let goals = obstacles(&setting)?;
-    let [goal] = goals.as_slice() else {
-        return Err(format!("not one goal clears the way: {goals:?}").into());
-    };
-    met(&setting, &goal.id)?;
-    let second = work(&setting, &on("t-0001"), &worker(&setting, Act::Leaves))?;
-    assert!(second.contains("which asks you what should change"), "{second}");
-    assert_eq!(obstacles(&setting)?.len(), 1);
-    Ok(())
-}
-
-#[test]
-fn a_project_that_allows_three_attempts_waits_for_the_third_and_keeps_what_the_three_left() -> Result<(), Box<dyn Error>>
-{
-    let setting = project("policy-attempts")?;
-    tables(&setting)?;
-    driven(
-        &setting,
-        Arguments::default()
-            .with("command", "agent {brief}")
-            .with("start", true),
-    )?;
-    limited(&setting, &["attempts=3"])?;
-    for _ in 0..2 {
-        let said = work(&setting, &on("t-0001"), &worker(&setting, Act::Leaves))?;
-        assert!(!said.contains("waits on"), "{said}");
+    for (attempts, runs) in [(3_usize, 3_usize), (1, 1)] {
+        let setting = project(&format!("policy-attempts-{attempts}"))?;
+        tables(&setting)?;
+        driven(
+            &setting,
+            Arguments::default()
+                .with("command", "agent {brief}")
+                .with("start", true),
+        )?;
+        limited(&setting, &[format!("attempts={attempts}").as_str()])?;
+        for ran in 1..=runs {
+            let stuck = |setting: &Setting| -> Result<bool, Box<dyn Error>> {
+                let seen = snapshot(&setting.directory, NOW)?;
+                Ok(matches!(seen.states.get("t-0001"), Some(TaskState::Stuck(_))))
+            };
+            assert!(!stuck(&setting)?, "{attempts} attempts: stuck before run {ran}");
+            work(&setting, &on("t-0001"), &worker(&setting, Act::Leaves))?;
+        }
+        let seen = snapshot(&setting.directory, NOW)?;
+        assert_eq!(seen.states.get("t-0001"), Some(&TaskState::Stuck(runs)));
     }
-    let third = work(&setting, &on("t-0001"), &worker(&setting, Act::Leaves))?;
-    assert!(third.contains("t-0001 waits on "), "{third}");
-    let goals = obstacles(&setting)?;
-    let [goal] = goals.as_slice() else {
-        return Err(format!("not one goal clears the way: {goals:?}").into());
-    };
-    assert_eq!(goal.body.matches("\n- a: ").count(), 3, "{}", goal.body);
-    Ok(())
-}
-
-fn clearing(setting: &Setting, task: &str) -> Result<String, Box<dyn Error>> {
-    let seen = snapshot(&setting.directory, NOW)?;
-    let found = seen
-        .links
-        .iter()
-        .find(|link| link.relation == Relation::Blocks && link.target == task && link.source.starts_with("g-"));
-    Ok(found
-        .map(|link| link.source.clone())
-        .ok_or_else(|| format!("no goal clears the way for {task}"))?)
-}
-
-#[test]
-fn a_project_that_allows_three_obstacles_asks_the_human_only_three_goals_deep() -> Result<(), Box<dyn Error>> {
-    let setting = project("policy-deep")?;
-    tables(&setting)?;
-    driven(
-        &setting,
-        Arguments::default()
-            .with("command", "agent {brief}")
-            .with("start", true),
-    )?;
-    limited(&setting, &["attempts=1", "obstacles=3"])?;
-    let mut task = "t-0001".to_owned();
-    for part in ["t-0002", "t-0003", "t-0004"] {
-        let said = work(&setting, &on(&task), &worker(&setting, Act::Leaves))?;
-        assert!(said.contains(&format!("{task} waits on ")), "{said}");
-        assert!(!said.contains("asks you"), "{said}");
-        below(&setting, part, &clearing(&setting, &task)?)?;
-        task = part.to_owned();
-    }
-    let asked = work(&setting, &on(&task), &worker(&setting, Act::Leaves))?;
-    assert!(asked.contains("which asks you what should change"), "{asked}");
-    Ok(())
-}
-
-#[test]
-fn a_project_asks_the_human_at_once_when_it_allows_no_obstacle() -> Result<(), Box<dyn Error>> {
-    let setting = project("policy-no-obstacles")?;
-    tables(&setting)?;
-    driven(
-        &setting,
-        Arguments::default()
-            .with("command", "agent {brief}")
-            .with("start", true),
-    )?;
-    limited(&setting, &["obstacles=0"])?;
-    work(&setting, &on("t-0001"), &worker(&setting, Act::Leaves))?;
-    let asked = work(&setting, &on("t-0001"), &worker(&setting, Act::Leaves))?;
-    assert!(asked.contains("which asks you what should change"), "{asked}");
-    assert_eq!(obstacles(&setting)?.len(), 0);
     Ok(())
 }
 

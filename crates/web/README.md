@@ -30,8 +30,8 @@ projects through `app`.
     least every minute). The project in or above that folder as JSON (`pictured`, keys in camelCase): its
     nodes (with body, criterion and refs), links, agents, the last checkpoint of each claimed task, the newest changes
     first, the ready tasks best first, the state of each task (`states`: its `name` (`ready`, `running`, `waits`, `planning`,
-    `stuck`, `moot`, `later`, `review`, `done` or `dropped`) with the `ids` it waits on or is stuck on, who it runs
-    `by` and the `count` of findings in review), the blocked tasks with their blockers, what needs the human, who plans, the
+    `stuck`, `moot`, `later`, `review`, `done` or `dropped`) with the `ids` it waits on, who it runs
+    `by` and the `count` of findings in review or of runs behind a stuck task), the blocked tasks with their blockers, what needs the human, who plans, the
     live runs (each with the minutes of its role), the recent jobs, `deciding` (for each open question to the human or
     to all: `question`, the decide `runs` that took it up, the `most` it gets and whether the human left it to them as
     `yours`; the nodes carry their `tags`) and the drive (whether agents are started, how many, with which command, what the
@@ -168,8 +168,7 @@ projects through `app`.
   the claim of an agent that nobody drives shows `reserved for 1 h more` or `reservation ran out 5 min ago` with its
   checkpoint.
 - A colour means one thing everywhere (map, labels, tags, cards, runs, legend): grey a task not started (ready, or
-  waiting for planning), blue one that a live run works on, amber one that waits on another node, red one stuck on a
-  question that reached you, a failed run ending and what Needs you lists, purple one in review (done, with findings not
+  waiting for planning), blue one that a live run works on, amber one that waits on another node, red one stuck after runs that left no result, a failed run ending and what Needs you lists, purple one in review (done, with findings not
   verified yet), green only what is done and verified, a met goal and a verified finding; later is light grey and
   dashed, dropped and moot are faded and struck through, a retracted finding is red and faded. A state also keeps its
   word or its shape (the label under the id, the dash, the strike, the icon), and the colours hold 3:1 against the panel

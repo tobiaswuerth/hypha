@@ -2,6 +2,7 @@ use crate::answers::{Code, Failure};
 
 pub const PREFIX: &str = "policy.";
 pub const SEPARATOR: char = '=';
+pub const RETIRED: [&str; 1] = ["obstacles"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unit {
@@ -23,7 +24,6 @@ impl Unit {
 pub enum Key {
     Reviews,
     Decisions,
-    Obstacles,
     Attempts,
     Silent,
     TidyAt,
@@ -36,10 +36,9 @@ pub enum Key {
     ProofSeconds,
 }
 
-pub const KEYS: [Key; 13] = [
+pub const KEYS: [Key; 12] = [
     Key::Reviews,
     Key::Decisions,
-    Key::Obstacles,
     Key::Attempts,
     Key::Silent,
     Key::TidyAt,
@@ -108,17 +107,10 @@ impl Key {
                 Unit::Count,
                 (0, 10),
             ),
-            Self::Obstacles => Limit::new(
-                self,
-                "obstacles",
-                "goals that clear the way for a stuck task, one above the other, before you are asked",
-                Unit::Count,
-                (0, 10),
-            ),
             Self::Attempts => Limit::new(
                 self,
                 "attempts",
-                "runs of a task that end without a result before it asks for help",
+                "runs of a task that end without a result before it is stuck",
                 Unit::Count,
                 (1, 10),
             ),
@@ -187,7 +179,6 @@ impl Key {
 pub struct Policy {
     pub reviews: usize,
     pub decisions: usize,
-    pub obstacles: usize,
     pub attempts: usize,
     pub silent: usize,
     pub tidy_at: usize,
@@ -203,7 +194,6 @@ pub struct Policy {
 pub const USUAL: Policy = Policy {
     reviews: 2,
     decisions: 2,
-    obstacles: 2,
     attempts: 2,
     silent: 3,
     tidy_at: 5,
@@ -228,7 +218,6 @@ impl Policy {
         match key {
             Key::Reviews => self.reviews,
             Key::Decisions => self.decisions,
-            Key::Obstacles => self.obstacles,
             Key::Attempts => self.attempts,
             Key::Silent => self.silent,
             Key::TidyAt => self.tidy_at,
@@ -248,10 +237,6 @@ impl Policy {
             Key::Reviews => Self { reviews: value, ..self },
             Key::Decisions => Self {
                 decisions: value,
-                ..self
-            },
-            Key::Obstacles => Self {
-                obstacles: value,
                 ..self
             },
             Key::Attempts => Self {
@@ -302,6 +287,24 @@ pub fn policy(settings: &[(String, String)]) -> Policy {
             .filter(|value| limit.admits(*value));
         made.with(*key, value.unwrap_or_else(|| limit.usual()))
     })
+}
+
+#[must_use]
+pub fn retired(name: &str) -> bool {
+    RETIRED.contains(&name)
+}
+
+#[must_use]
+pub fn stale(settings: &[(String, String)]) -> Vec<String> {
+    settings
+        .iter()
+        .map(|(name, _)| name)
+        .filter(|name| {
+            name.strip_prefix(PREFIX)
+                .is_some_and(|key| !KEYS.iter().any(|known| known.limit().name == key))
+        })
+        .cloned()
+        .collect()
 }
 
 pub fn named(name: &str) -> Result<Limit, Failure> {

@@ -87,7 +87,7 @@ fn the_policy_is_set_through_the_policy_verb_and_comes_back_in_the_look() -> Res
     );
     assert_eq!(
         before.pointer("/policy").and_then(Value::as_array).map(Vec::len),
-        Some(13)
+        Some(12)
     );
     let set = done(&folder, "policy", &json!({ "set": ["reviews=3", "plan_seconds=900"] }));
     assert_eq!(set.status, 200, "{}", set.body);

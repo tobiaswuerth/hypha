@@ -23,6 +23,7 @@ fn book() -> Playbook {
                 "Tidy up, then stop.\n  keep this indent\n".to_owned(),
             ),
         ],
+        ignored: Vec::new(),
     }
 }
 
@@ -110,7 +111,7 @@ fn a_broken_playbook_is_refused_with_its_line_and_the_fix() {
         ),
         (
             "[policy]\nlimit = 3\n",
-            "playbook mine line 2: no policy key \"limit\": use one of reviews, decisions, obstacles, attempts, silent, \
+            "playbook mine line 2: no policy key \"limit\": use one of reviews, decisions, attempts, silent, \
              tidy_at, tidied, tasks, summary_after, idle_seconds, long_seconds, plan_seconds, proof_seconds",
         ),
         (
@@ -251,4 +252,14 @@ fn the_answers_say_what_was_saved_applied_and_made_the_default() {
         defaulted("fast"),
         "playbook fast is now the default: hypha init applies it to a new project\n"
     );
+}
+
+#[test]
+fn a_key_taken_out_of_the_policy_is_ignored_with_the_rest_applied_and_said_once() -> Result<(), Box<dyn Error>> {
+    let book = parse("old", "[policy]\nobstacles = 3\nreviews = 3\nobstacles = 1\n")?;
+    assert_eq!(book.policy, [(Key::Reviews, 3)]);
+    assert_eq!(book.ignored, ["obstacles"]);
+    assert!(describe(&book).contains("ignored obstacles, which Hypha does not keep as limits any more"));
+    assert!(!written(&book).contains("obstacles"));
+    Ok(())
 }

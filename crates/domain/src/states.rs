@@ -8,7 +8,7 @@ pub enum TaskState {
     Running(String),
     Waits(Vec<String>),
     Planning,
-    Stuck(String),
+    Stuck(usize),
     Moot,
     Later,
     Review(usize),
@@ -37,11 +37,11 @@ impl TaskState {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Facts<'a> {
     pub blockers: &'a [Node],
-    pub reaching: &'a [String],
     pub run: Option<&'a str>,
     pub moot: bool,
     pub parked: bool,
     pub unfinished: bool,
+    pub stuck: usize,
     pub findings: usize,
 }
 
@@ -76,12 +76,11 @@ fn unsettled(task: &Node, facts: &Facts<'_>, now: i64) -> TaskState {
         .iter()
         .filter(|blocker| !blocker.status.settled())
         .collect();
-    let question = waiting.iter().find(|blocker| facts.reaching.contains(&blocker.id));
-    if let Some(asked) = question {
-        return TaskState::Stuck(asked.id.clone());
-    }
     if !waiting.is_empty() {
         return TaskState::Waits(waiting.iter().map(|blocker| blocker.id.clone()).collect());
+    }
+    if facts.stuck > 0 {
+        return TaskState::Stuck(facts.stuck);
     }
     if facts.unfinished {
         TaskState::Planning

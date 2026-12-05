@@ -148,8 +148,7 @@ and a call with one bad item changes nothing.
 |---|---|---|---|
 | `reviews` | 2 | 0 to 10 | review runs a finding gets before it is left to you |
 | `decisions` | 2 | 0 to 10 | decide runs a question to you gets before it reaches you |
-| `obstacles` | 2 | 0 to 10 | goals that clear the way for a stuck task, one above the other, before you are asked |
-| `attempts` | 2 | 1 to 10 | runs of a task that end without a result before it asks for help |
+| `attempts` | 2 | 1 to 10 | runs of a task that end without a result before it is stuck |
 | `silent` | 3 | 1 to 20 | runs in a row that never call Hypha before the scheduler stops |
 | `tidy_at` | 5 | 1 to 100 | items to tidy that make a tidy run due |
 | `tidied` | 20 | 1 to 200 | nodes one tidy run may change |
@@ -219,11 +218,13 @@ view, ends a run's command within seconds.
 When runs go wrong, the scheduler stops rather than spends. A task that a run left unfinished goes to no other worker
 until a planning round has seen it. A worker that cannot go on until something else holds hands its task back with
 `--blocked "<what must hold first>"`: that becomes a goal the task waits on, under the task's goals, which a planner
-plans like any other, and the task is ready again once that goal is met or dropped. After every second run that
-leaves a task open (`attempts`), a driven project does the same with a goal that clears the way for the task and keeps
-what those runs left; only when two such goals (`obstacles`) did not help, or the task lies that many such goals deep,
-does the task wait on a question to you that says why. After three runs in a row (`silent`) whose agent never called
-Hypha, the scheduler stops starting agents and says what to check.
+plans like any other, and the task is ready again once that goal is met or dropped. A task whose runs ended without a
+result as often as `attempts` (2 unless set) is stuck: no worker gets it again until a planning round changes it, by
+splitting it into parts, editing its title, body or criterion, changing its status or linking a new blocker, and the
+planner's agenda lists it under STUCK with what its runs left. The planner splits it, takes another approach, parks it
+as later or drops it, and asks you only when the task needs what only you have. A stuck task that a planning round left
+as it was reaches Needs you once, as a task you can open, split or drop. After three runs in a row (`silent`) whose
+agent never called Hypha, the scheduler stops starting agents and says what to check.
 
 ### Goal checks and review
 
@@ -243,8 +244,8 @@ the mark, changes the node, or retracts or drops it.
 
 ### What needs you
 
-The server asks you only for what no agent can settle: a question addressed to you, a task that runs keep leaving
-unfinished, a finding that the reviews the policy allows (two unless set) left open, and a node marked for review that as many reviews left marked. The view lists these in Needs you with a form to answer, and
+The server asks you only for what no agent can settle: a question addressed to you, a task that stays stuck after its runs
+and a planning round, a finding that the reviews the policy allows (two unless set) left open, and a node marked for review that as many reviews left marked. The view lists these in Needs you with a form to answer, and
 `hypha status` and `hypha orient` say the same on the command line. Answer a question by adding the answer linked to
 it, and tell agents what to look at with `hypha hint`.
 

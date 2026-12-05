@@ -1,10 +1,11 @@
 use hypha_domain::answers::Failure;
+use hypha_domain::jobs::told;
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{PLAN, Turn, fresh, turn};
 use hypha_domain::policy::{Policy, seconds};
 use hypha_domain::proofs::failed_since;
 use hypha_domain::relations::Relation;
-use hypha_domain::render::agenda::{Agenda, Later, Left, Waiting, agenda};
+use hypha_domain::render::agenda::{Agenda, Later, Left, Stuck, Waiting, agenda};
 use hypha_domain::render::orient::Progress;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Lease, Node};
@@ -13,7 +14,7 @@ use hypha_store::Ledger;
 
 use crate::Call;
 use crate::graph::{inward, of_kind, outward};
-use crate::ready::{blocked, left_unfinished, others};
+use crate::ready::{blocked, left_unfinished, others, stalled};
 
 pub fn due(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<bool, Failure> {
     let own = ledger
@@ -77,7 +78,8 @@ pub fn plan(ledger: &mut Ledger<'_>, call: &Call, asked: &Wanted) -> Result<Stri
         hypotheses,
         blocked: blocked(ledger)?,
         claims: ledger.live_claims(call.now)?,
-        unfinished: unfinished(ledger)?,
+        unfinished: unfinished(ledger, policy.attempts)?,
+        stuck: stuck(ledger, policy.attempts)?,
         later: later(ledger)?,
         proofs: ledger.proofs()?,
         ready,
@@ -88,16 +90,35 @@ pub fn plan(ledger: &mut Ledger<'_>, call: &Call, asked: &Wanted) -> Result<Stri
     Ok(agenda(&view))
 }
 
-fn unfinished(ledger: &Ledger<'_>) -> Result<Vec<Left>, Failure> {
+fn unfinished(ledger: &Ledger<'_>, attempts: usize) -> Result<Vec<Left>, Failure> {
     let mut left = Vec::new();
     for task in ledger.nodes(&of_kind(Kind::Task, Some(Status::Open)))? {
-        if left_unfinished(ledger, &task.id)? {
+        if stalled(ledger, &task.id, attempts)?.is_none() && left_unfinished(ledger, &task.id)? {
             let notes = ledger.checkpoints(&task.id)?;
             let note = last_checkpoint(&notes).cloned();
             left.push(Left { task, note });
         }
     }
     Ok(left)
+}
+
+fn stuck(ledger: &Ledger<'_>, attempts: usize) -> Result<Vec<Stuck>, Failure> {
+    let mut stuck = Vec::new();
+    for task in ledger.nodes(&of_kind(Kind::Task, Some(Status::Open)))? {
+        let Some(stall) = stalled(ledger, &task.id, attempts)? else {
+            continue;
+        };
+        let left = told(&ledger.checkpoints(&task.id)?, attempts)
+            .into_iter()
+            .cloned()
+            .collect();
+        stuck.push(Stuck {
+            task,
+            runs: stall.runs,
+            left,
+        });
+    }
+    Ok(stuck)
 }
 
 fn later(ledger: &Ledger<'_>) -> Result<Vec<Later>, Failure> {

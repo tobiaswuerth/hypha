@@ -1,12 +1,14 @@
 use std::error::Error;
 
-use hypha_app::{begin, work};
+use hypha_app::{begin, snapshot, work};
 use hypha_domain::answers::Code;
 use hypha_domain::kinds::Kind;
+use hypha_domain::relations::Relation;
 use hypha_domain::render::jobs::REMAINING;
+use hypha_domain::states::TaskState;
 use hypha_domain::statuses::Status;
-use hypha_domain::values::Node;
-use hypha_store::{find, read};
+use hypha_domain::values::{Link, Node};
+use hypha_store::{find, read, write};
 
 use super::{Act, LINGERS, PID, order, worker};
 use super::{checkpoints, free, kept, tables, task};
@@ -280,58 +282,65 @@ fn every_run_is_kept_with_its_profile_how_it_ended_and_what_it_yielded() -> Resu
     Ok(())
 }
 
+fn nodes_of(setting: &hypha_app::Setting) -> Result<Vec<(Kind, String)>, Box<dyn Error>> {
+    let seen = snapshot(&setting.directory, NOW)?;
+    Ok(seen.nodes.into_iter().map(|node| (node.kind, node.id)).collect())
+}
+
 #[test]
-fn a_task_left_without_a_result_twice_waits_on_a_question_to_the_human() -> Result<(), Box<dyn Error>> {
+fn a_task_left_without_a_result_twice_is_stuck_and_asks_nobody_and_no_worker_gets_it() -> Result<(), Box<dyn Error>> {
     let setting = project("job-stuck")?;
     tables(&setting)?;
+    let before = nodes_of(&setting)?;
     let first = work(&setting, &order("a"), &worker(&setting, Act::Leaves))?;
     assert!(!first.contains("waits on"), "{first}");
+    assert_eq!(stuck_runs(&setting)?, None);
     let second = work(&setting, &again("a"), &worker(&setting, Act::Leaves))?;
-    let (_, asked) = second
-        .split_once("\nt-0001 now waits on ")
-        .ok_or("the second run without a result asked nothing")?;
-    let (id, rest) = asked.split_once(',').ok_or("the answer names no question")?;
-    assert_eq!(rest, " which asks you what should change\n");
-    let question = task(&setting, id)?;
-    assert_eq!(
-        (question.kind, question.recipient.as_str(), question.title.as_str()),
-        (
-            Kind::Question,
-            "human",
-            "t-0001 has no result after 2 runs: what should change?"
-        )
-    );
-    assert_eq!(
-        question.body,
-        "No run finished this task. What the last runs left:\n- a: the run ended before it concluded: a ended with \
-         exit code 1\n- a: the run ended before it concluded: a ended with exit code 1\nAnswer with what should \
-         change, split the task into parts, or drop it: the task waits until this question is settled."
-    );
+    assert!(!second.contains("waits on") && !second.contains("asks you"), "{second}");
+    assert_eq!(nodes_of(&setting)?, before, "no goal and no question was added");
+    assert_eq!(stuck_runs(&setting)?, Some(2));
     let third = work(&setting, &order("a"), &worker(&setting, Act::Concludes))?;
-    assert!(third.starts_with("nothing for a to do\n"), "{third}");
+    assert!(
+        third.starts_with(
+            "nothing for a to do
+"
+        ),
+        "{third}"
+    );
     assert_eq!(task(&setting, "t-0001")?.status, Status::Open);
     Ok(())
 }
 
 #[test]
-fn a_task_handed_back_twice_waits_on_a_question_that_says_what_its_agents_left() -> Result<(), Box<dyn Error>> {
+fn a_task_handed_back_twice_is_stuck_with_what_its_agents_left_for_the_planner() -> Result<(), Box<dyn Error>> {
     let setting = project("job-returned")?;
     tables(&setting)?;
-    let first = work(&setting, &order("a"), &worker(&setting, Act::Releases))?;
-    assert!(!first.contains("waits on"), "{first}");
-    let second = work(&setting, &again("b"), &worker(&setting, Act::Releases))?;
-    let (_, asked) = second
-        .split_once("\nt-0001 now waits on ")
-        .ok_or("the second hand-back asked nothing")?;
-    let (id, _) = asked.split_once(',').ok_or("the answer names no question")?;
-    let question = task(&setting, id)?;
-    assert_eq!(question.title, "t-0001 has no result after 2 runs: what should change?");
+    seed(&setting, Node::new("g-0001", Kind::Goal, "Tables load"), "human")?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.insert_link(&Link::new("t-0001", Relation::PartOf, "g-0001"))
+    })?;
+    work(&setting, &again("a"), &worker(&setting, Act::Releases))?;
+    work(&setting, &again("b"), &worker(&setting, Act::Releases))?;
+    assert_eq!(stuck_runs(&setting)?, Some(2));
+    let hand = worker(&setting, Act::Mute);
+    work(&setting, &order("c"), &hand)?;
+    assert_eq!(hand.role.borrow().as_str(), "plan");
+    let brief = hand.brief.borrow().clone();
     assert!(
-        question
-            .body
-            .contains("What the last runs left:\n- a: the header row\n- b: the header row\nAnswer with"),
-        "{}",
-        question.body
+        brief.contains("STUCK")
+            && brief
+                .contains("t-0001 \"Parse tables\" · 2 runs without a result · a: the header row · b: the header row"),
+        "{brief}"
     );
+    assert!(!brief.contains("UNFINISHED  t-0001"), "{brief}");
     Ok(())
+}
+
+fn stuck_runs(setting: &hypha_app::Setting) -> Result<Option<usize>, Box<dyn Error>> {
+    let seen = snapshot(&setting.directory, NOW)?;
+    Ok(match seen.states.get("t-0001") {
+        Some(TaskState::Stuck(runs)) => Some(*runs),
+        _ => None,
+    })
 }

@@ -58,9 +58,12 @@ store's health, and how answers and failures read.
   all settled, and `unplanned` one with no open task (a later task is not open).
 - `obstacles`: what a task waits on when it cannot go on. `blockable` lets only a hand-back name what blocks it,
   `obstacle` makes the goal for it from `conclude --blocked` (one line, its criterion the same, its body naming the
-  task), `clearing` the goal that clears the way for a task without a result after every second run (its body what
-  those runs left), and `obstructed` says that the task waits on it. `exhausted` says a task has had
-  `most` (the policy's `obstacles`, 2) such goals, counting those above it, so that the human is asked instead.
+  task), and `obstructed` says that the task waits on it.
+- `stuck`: when a task is stuck. `reshaped` is the newest seq at which the task changed (its title, body or criterion
+  edited, its status changed, a part or a blocker linked to it), and `stalled` says, from a `Record` of the task's jobs,
+  history, links and the planning rounds, that as many runs as the policy's `attempts` ended without a result since
+  then (a run counts only if it began at or after that seq), with the count and whether a planning round that began
+  after the last of them has ended (`seen`).
 - `leases`: `lease_until` says when a claim or its renewal lapses: `lease` seconds after `now` for a call by hand, the end of the run it is made in and `RUN_GRACE_SECONDS` (60: time for the last beat and the release after the command ended, little enough that a dead run frees its task at once) for a call of a run; `run_end` reads the `HYPHA_RUN_END` the binary was given, refusing what is no positive whole number of seconds with the fix.
 - `planning`: the project's planning lease `PLAN` for the `seconds` it is given (the policy's `plan_seconds`, 600). `turn` says whether the caller plans
   (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
@@ -96,8 +99,9 @@ store's health, and how answers and failures read.
   how many of its findings still wait for review) and answers one `TaskState` with its reason. Done is `Review(n)` while
   `n` findings of it wait for review, else `Done`; dropped is `Dropped`; later is `Later`. Of an open or claimed task
   the first that holds wins: a live claim or a work run (`Running(who)`), a later goal (`Later`), goals that ended
-  (`Moot`), an unsettled blocker that is a question that reaches the human (`decisions::reaches`: to the human, or to all while driven, and while driven only after the decide runs left it open, as Needs you has it; `Stuck(question)`), unsettled blockers and
-  parts (`Waits(ids)`), a run that left it unfinished (`Planning`), else `Ready`; a lapsed claim leaves it ready.
+  (`Moot`), unsettled blockers and
+  parts, questions to the human among them (`Waits(ids)`), runs that left no result as often as the attempts since the
+  task last changed (`Stuck(runs)`), a run that left it unfinished (`Planning`), else `Ready`; a lapsed claim leaves it ready.
   `TaskState::name` is what the view reads.
 - `ranking`: `rank` (open before lapsed claims, priority, tasks unblocked, other agents in the area, age in
   hours, creation); `reasons` (`p1 · unblocks 3 · b in area · 2 h old`); `live` and `stale` claims, `GRACE_SECONDS`
@@ -112,8 +116,8 @@ store's health, and how answers and failures read.
   blanks, a double quote grouping what it holds. `agent_name` takes 1 to `MOST_NAME_CHARS` (32) letters, digits, `-`
   and `_`, and not `all`, so that a name reaches no shell unquoted; `startable` refuses a drive without a command.
   `CHECK_SECONDS` holds the seconds a goal's check may run, 120 unless set, at most 3,600.
-- `policy`: the limits and intervals of a project's scheduler and roles, one field of `Policy` for each of the thirteen
-  `Key`s (`reviews`, `decisions`, `obstacles`, `attempts`, `silent`, `tidy_at`, `tidied`, `tasks`, `summary_after`,
+- `policy`: the limits and intervals of a project's scheduler and roles, one field of `Policy` for each of the twelve
+  `Key`s (`reviews`, `decisions`, `attempts`, `silent`, `tidy_at`, `tidied`, `tasks`, `summary_after`,
   `idle_seconds`, `long_seconds`, `plan_seconds`, `proof_seconds`). `USUAL` holds the defaults, which are the limits
   Hypha had before they became settings, and `Policy::default` is `USUAL`. `Key::limit` is the table of one key: its
   name, its meaning in a line, its `Unit` (`count` or `seconds`) and its bounds, which hold its default; `Limit::admits`
@@ -252,8 +256,7 @@ store's health, and how answers and failures read.
   `Returned`, or `Nothing` while the worker still holds it), `of_plan` from the count of nodes a planner added
   (`Planned`, `Unplanned`) and `of_review` from the count of findings a reviewer settled (`Reviewed`, `Unreviewed`) and `of_tidy` from the count of nodes a tidier retired (`Tidied`, `Untidied`), and `of_decision` from whether the question the run took is answered by its end (`Decided`, `Left`). `Lost` is what `hypha serve` writes for a run whose beat lapsed for good: it is no try of its task (not in `FRUITLESS`), no silent run, and `finished` (a job that ended with a result of its role) leaves it out of `reviews` and `decisions`.
   `judges` tells the operations (`verify`, `retract`) that settle a finding. `ending` keeps how the command ended,
-  cut at `MOST_ENDING_CHARS` (400). `fruitless` counts the runs that left a task open (`FRUITLESS`: left without a result, or handed back), `asks` is
-  true at every multiple of `attempts` (the policy's `attempts`, 2), and `told` picks the checkpoints of the last `attempts` such runs.
+  cut at `MOST_ENDING_CHARS` (400). `FRUITLESS` names the yields that left a task open (left without a result, or handed back), and `told` picks the checkpoints of the last `attempts` such runs.
   `unfinished` is true while a task's last ended run left it open, no part has been added since that run ended (a
   `created_seq` above the run's `ended_seq`), and no plan or rethink round that started after it (a number above the
   run's `ended_n`) has ended with a plan or none (`saw`): such a task goes to the planner, not to a worker, and once a
@@ -303,8 +306,7 @@ store's health, and how answers and failures read.
   without a result, or silent), `silent` (a planning, review, tidy or decide run that never called Hypha), `planned` (nodes added,
   statuses changed), `reviewed`, `rechecked` (a marked node's mark cleared, or left), `tidied` (nodes retired), `decided` (a question answered, or left to the human), `traced` (where the command's output is
   kept), `under_review` (the settled task whose findings a reviewer gets), `under_mark` (a marked node, the cause of its mark and the node as `show` gives it), `unfinished`, the checkpoint note of a
-  run without a result, cut at `MOST_UNFINISHED_CHARS` (400), and for a task that asks the human `stuck_title`,
-  `stuck` (what the last runs left as the reason, `leftovers`, each cut at `MOST_LEFT_CHARS` (400)) and `waits`. `reclaimed` is the line for a run whose beat lapsed (the tasks open again, the planning turn free), `LOST_HOW` how its job ended, and `taken_back` what its own `hypha work` says when it settles afterwards.
+  run without a result, cut at `MOST_UNFINISHED_CHARS` (400), and `leftover`, a line of what one run left, cut at `MOST_LEFT_CHARS` (400). `reclaimed` is the line for a run whose beat lapsed (the tasks open again, the planning turn free), `LOST_HOW` how its job ended, and `taken_back` what its own `hypha work` says when it settles afterwards.
 - `health`: compares SQLite's version with `LEAST_SQLITE` (3.51.3) and the journal mode with `JOURNAL` (`wal`).
 - `answers`: each `Failure` has a `Code` (`exists`, `missing`, `storage`, `protocol`, `argument`, `refused`,
   `conflict`, `similar`), printed after the first line of its message.

@@ -539,18 +539,9 @@
     },
     {
       "default": 2,
-      "key": "obstacles",
-      "least": 0,
-      "meaning": "goals that clear the way for a stuck task, one above the other, before you are asked",
-      "most": 10,
-      "unit": "count",
-      "value": 2
-    },
-    {
-      "default": 2,
       "key": "attempts",
       "least": 1,
-      "meaning": "runs of a task that end without a result before it asks for help",
+      "meaning": "runs of a task that end without a result before it is stuck",
       "most": 10,
       "unit": "count",
       "value": 2

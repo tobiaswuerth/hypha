@@ -34,6 +34,7 @@ pub struct Survey {
     pub checkpoints: BTreeMap<String, i64>,
     pub reviews: BTreeMap<String, usize>,
     pub marks: BTreeMap<String, usize>,
+    pub stuck: BTreeMap<String, usize>,
     pub actor: String,
     pub human: bool,
     pub driven: bool,
@@ -83,6 +84,7 @@ pub fn audit(survey: &Survey) -> Vec<Concern> {
     for node in &survey.nodes {
         let checks = [
             marked(survey, node),
+            stuck(survey, node),
             unproven(&atlas, node),
             unverified(&atlas, survey, node),
             verified(survey, node),
@@ -135,6 +137,19 @@ fn marked(survey: &Survey, node: &Node) -> Option<Concern> {
         format!("{}{cause}{left}", line(node, &[])),
         command,
     ))
+}
+
+fn stuck(survey: &Survey, node: &Node) -> Option<Concern> {
+    let runs = survey.stuck.get(&node.id)?;
+    let subject = format!(
+        "{}{DOT}{runs} runs without a result, and a planning round left it as it was",
+        line(node, &[])
+    );
+    let command = format!(
+        "hypha add task \"<part>\" --parent {} --criterion \"<how to tell>\", or hypha update {} --status dropped",
+        node.id, node.id
+    );
+    Some(concern(Trouble::Stuck, subject, command))
 }
 
 fn unproven(atlas: &Atlas<'_>, node: &Node) -> Option<Concern> {

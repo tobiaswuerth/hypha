@@ -29,7 +29,7 @@ const TASKS: &[Gauge] = &[Gauge::Policy(Key::Tasks)];
 const TIDIED: &[Gauge] = &[Gauge::Policy(Key::Tidied)];
 const REVIEWS: &[Gauge] = &[Gauge::Policy(Key::Reviews)];
 const DECISIONS: &[Gauge] = &[Gauge::Policy(Key::Decisions)];
-const CLEARS: &[Gauge] = &[Gauge::Policy(Key::Attempts), Gauge::Policy(Key::Obstacles)];
+const ATTEMPTS: &[Gauge] = &[Gauge::Policy(Key::Attempts)];
 
 pub const LADDER: &[Lane] = &[
     lane!(
@@ -173,16 +173,30 @@ pub const WRITES: &[Lane] = &[
     lane!(
         "role:work",
         "effect:goal",
-        "blocked, or no result after several runs: a goal that clears the way",
+        "blocked: a goal that the task waits on",
         0,
-        CLEARS,
+        NONE,
     ),
     lane!(
         "role:work",
-        "effect:question",
-        "no way left to clear the task: asks you",
+        "state:stuck",
+        "the runs that left no result add up to the attempts",
         0,
-        CLEARS,
+        ATTEMPTS,
+    ),
+    lane!(
+        "state:stuck",
+        "state:news",
+        "the planner reads it in its agenda: splits it, takes another approach, parks it or drops it",
+        0,
+        NONE,
+    ),
+    lane!(
+        "state:stuck",
+        "rest:human",
+        "a planning round left it as it was: asks you",
+        0,
+        NONE,
     ),
     lane!(
         "role:plan",

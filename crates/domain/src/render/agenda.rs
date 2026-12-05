@@ -1,6 +1,7 @@
 use crate::ago::lease;
 use crate::planning::Turn;
 use crate::proofs::Proof;
+use crate::render::jobs::leftover;
 use crate::render::lists::{DOT, brief, cut, more, number, section};
 use crate::render::orient::Progress;
 use crate::render::proofs::told;
@@ -16,6 +17,13 @@ pub const NEW_GOAL: &str = "hypha add goal \"<what success means>\" --criterion 
 pub struct Left {
     pub task: Node,
     pub note: Option<Checkpoint>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Stuck {
+    pub task: Node,
+    pub runs: usize,
+    pub left: Vec<Checkpoint>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,6 +56,7 @@ pub struct Agenda {
     pub blocked: Vec<Blocked>,
     pub claims: Vec<Node>,
     pub unfinished: Vec<Left>,
+    pub stuck: Vec<Stuck>,
     pub later: Vec<Later>,
     pub proofs: Vec<Proof>,
     pub ready: usize,
@@ -181,6 +190,7 @@ fn plan(agenda: &Agenda) -> String {
         .map(|progress| aim(progress, &agenda.proofs, agenda.now))
         .collect();
     let unfinished: Vec<Vec<String>> = agenda.unfinished.iter().map(|each| vec![left(each)]).collect();
+    let stuck: Vec<Vec<String>> = agenda.stuck.iter().map(|each| vec![stalled(each)]).collect();
     let questions: Vec<Vec<String>> = agenda.questions.iter().map(|node| vec![titled(node)]).collect();
     let hypotheses: Vec<Vec<String>> = agenda.hypotheses.iter().map(|node| vec![titled(node)]).collect();
     let blocked: Vec<Vec<String>> = agenda.blocked.iter().map(|each| vec![waits(each)]).collect();
@@ -192,6 +202,7 @@ fn plan(agenda: &Agenda) -> String {
     let lists = [
         ("GOALS", goals, "hypha find --kind goal --status open"),
         ("UNFINISHED", unfinished, "hypha find --kind task --status open"),
+        ("STUCK", stuck, "hypha find --kind task --status open"),
         ("QUESTIONS", questions, "hypha find --kind question --status open"),
         ("UNTESTED", hypotheses, "hypha find --kind hypothesis --status open"),
         ("BLOCKED", blocked, "hypha find --kind task --status open"),
@@ -249,6 +260,16 @@ fn left(left: &Left) -> String {
                 .filter(|said| !said.is_empty()),
         );
     }
+    parts.join(DOT)
+}
+
+fn stalled(stuck: &Stuck) -> String {
+    let task = &stuck.task;
+    let mut parts = vec![
+        format!("{} \"{}\"", task.id, task.title),
+        format!("{} runs without a result", stuck.runs),
+    ];
+    parts.extend(stuck.left.iter().map(leftover));
     parts.join(DOT)
 }
 

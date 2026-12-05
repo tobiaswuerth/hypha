@@ -9,7 +9,8 @@ use crate::render::orient::Busy;
 use crate::values::{Agent, EVERYONE, Lease, Node};
 
 pub const MOST_STATUS: usize = 8;
-pub const NEEDING: [Trouble; 5] = [
+pub const NEEDING: [Trouble; 6] = [
+    Trouble::Stuck,
     Trouble::Unverified,
     Trouble::Contradicted,
     Trouble::Stale,

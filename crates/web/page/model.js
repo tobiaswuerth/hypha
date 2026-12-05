@@ -343,7 +343,7 @@ export function stateLabel(state, most = state.ids.length) {
     case 'planning':
       return 'waits for planning';
     case 'stuck':
-      return `stuck on question ${ids}`;
+      return `stuck: no result after ${state.count} runs`;
     case 'moot':
       return 'moot: its goals are over';
     case 'review':
