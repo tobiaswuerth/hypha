@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use hypha_app::{Counted, Setting, beat, begin, cycle, reclaim, reclaimed, tick};
+use hypha_app::{Arguments, Call, Counted, DRIVE, Setting, beat, begin, cycle, perform, reclaim, reclaimed, tick};
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::PLAN;
 use hypha_domain::relations::Relation;
@@ -147,6 +147,34 @@ fn a_planner_that_was_lost_gives_the_planning_turn_back() -> Result<(), Box<dyn 
     assert_eq!(read(&site, |ledger| ledger.lease(PLAN))?, None);
     let kept = jobs(&setting)?;
     assert_eq!(kept.iter().map(|job| job.result.as_str()).collect::<Vec<_>>(), ["lost"]);
+    Ok(())
+}
+
+#[test]
+fn a_paused_project_still_takes_back_the_planning_turn_of_a_lost_planner_and_starts_nobody()
+-> Result<(), Box<dyn Error>> {
+    let setting = project("lost-plan-paused")?;
+    goal(&setting, "g-0001")?;
+    driven(&setting, NOW, 1, 10)?;
+    standing(&setting, "a1", "plan", "")?;
+    let site = find(&setting.directory)?;
+    let taken = Lease {
+        name: PLAN.to_owned(),
+        owner: "a1".to_owned(),
+        until: LOST_AT + 500,
+        seq: 0,
+    };
+    write(&site, |ledger| ledger.take_lease(&taken, NOW))?;
+    let pause = Arguments::default().with("pause", true);
+    perform(&DRIVE, &Call::new(setting.clone(), NOW + 1, 3, pause))?;
+    let mut fleet = Fleet::default();
+    assert_eq!(
+        cycled(&setting, LOST_AT, &mut fleet)?.as_deref(),
+        Some("a1's run stopped before it was settled: planning is free again")
+    );
+    assert_eq!(read(&site, |ledger| ledger.lease(PLAN))?, None);
+    assert_eq!(fleet.started.len(), 0);
+    assert_eq!(cycled(&setting, LOST_AT + 1, &mut fleet)?, None);
     Ok(())
 }
 
