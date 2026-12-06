@@ -66,7 +66,7 @@ store's health, and how answers and failures read.
   (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
   last round (`Idle`); `fresh` says whether goals, questions, findings, decisions or hints were added since; `abandoned` says
   that a round's planner recorded nothing since it took the lease; `closed` ends a round at the latest change of its
-  planner, and `extended` holds a round for another `seconds`. `room` refuses a task beyond `most` (the policy's `tasks`, 3) that a role may add
+  planner that came before any change of another actor, so a task handed back while the round ran counts as new, and `extended` holds a round for another `seconds`. `room` refuses a task beyond `most` (the policy's `tasks`, 3) that a role may add
   in one run, and `sourced` a task of a role that plans which names neither what it follows from (`--from`: findings,
   tasks or the goal) nor a task as its parent.
 - `audit`: the concerns `review`, `status` and `ATTENTION` show, from a `Survey` of nodes, links, review causes,
@@ -222,10 +222,9 @@ store's health, and how answers and failures read.
   `attention` counts them for `orient`.
 - `render::overview`: `status` for the human: `AGENTS` (live claims with checkpoint, lease and last call first, then
   agents without a claim, counted past the budget; agents quiet for a day counted), `PLANNING` (who plans, or idle
-  until news), `READY`, `BLOCKED`, `NEEDS YOU` (questions to the human, findings to verify,
-  contradictions, stale claims, goals to check, idle tasks), `HINTS` with their delivery and `SINCE YOUR LAST CALL`,
-  at most
-  `MOST_STATUS` (8) each.
+  until news), `READY`, `BLOCKED`, `NEEDS YOU` (questions to the human and every concern the audit gives the human,
+  the same as the view's Needs you), `HINTS` with their delivery and `SINCE YOUR LAST CALL`, at most `MOST_STATUS` (8)
+  each.
 - `render::show`: a node from a `Shown`: header, area, tags, recipient, author and age, claim with lease and fence,
   criterion (`when`, `done when`, `test`), the cause of a review mark, who verified it, the reason given with the move
   to its status (under the status, such as `retracted`), refs or how to add evidence, body, links out and in by

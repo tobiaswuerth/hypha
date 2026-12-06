@@ -10,7 +10,6 @@ What changed for users, newest first.
   then its body, folded when it is long; then its links grouped by relation, each with a count. Its history and the
   full record that `hypha show` prints are folded below. Refs that are ids open their node and refs that are web
   addresses open in a new tab, and long words and any script wrap inside the tab.
-
 - The controls of the scheduler (its state, the agents at once, the runs spent, Start and Pause) and Save as default,
   Reset layout and Stop are a panel of their own, Drive, that moves, docks, folds and hides like the others. The
   built-in layout puts it beside the Scheduler across the top. The bar above the panels keeps the projects, the live
@@ -23,9 +22,22 @@ What changed for users, newest first.
   tab in front of an open node brings the Node tab forward.
 - A label on the map is cut to the width of its box, also when its letters are wide, with the whole title in its
   hover text.
-
 - The panels of the view always fill the whole window: on a wide window, or with little in its panels, the areas
   no longer stop short of the right edge, after a resize of the window and after a saved layout loads.
+
+## 0.9.6 - 2026-12-06
+
+- A trace pane whose read fails on the way, as when the connection drops, says so once and reads again at the next
+  look, and drops the note once a read gets through; a trace the server refuses still stops being read.
+- Stopping hypha serve asks with words that hold on every system: an agent still at work may be ended with it, so
+  pause first and stop once the agents are done to let them finish.
+- `hypha status` lists under NEEDS YOU everything the view lists under Needs you: a deadlock, a node marked for review,
+  a finding without evidence or verified by its author's test, and a claim held too long no longer go unmentioned there.
+
+## 0.9.5 - 2026-12-06
+
+- A task handed back while a planning round runs makes the next round due, so the project no longer stands still with
+  nothing under Needs you when a worker hands a task back to the planner during its round.
 
 ## 0.9.4 - 2026-12-06
 
