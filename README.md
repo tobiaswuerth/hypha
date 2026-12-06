@@ -135,7 +135,9 @@ and the knowledge list marks it.
 Needs you in the view, and `hypha status` on the command line, list only what no agent can settle: a question to you
 (or, while the project is driven, to all) and a task that stays stuck after a planning round. In a project nobody
 drives, they also list the findings to verify and the nodes marked for review. Answer a question in a few words; the
-planner turns the answer into tasks or a decision. `hypha hint` tells agents what to look at.
+planner turns the answer into tasks or a decision. Before a project rests on a question nobody answered, one planning
+round decides it itself where work waits on it, unless it needs what only you have (an account, money, a secret, a
+preference); you can still answer otherwise. `hypha hint` tells agents what to look at.
 
 ## The view
 

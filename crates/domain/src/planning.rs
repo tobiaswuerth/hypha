@@ -2,7 +2,8 @@ use crate::answers::{Code, Failure};
 use crate::jobs::Yield;
 use crate::kinds::Kind;
 use crate::profiles::{PLAN as PLANNER, Profile};
-use crate::values::{Change, Job, Lease, Node, Operation};
+use crate::statuses::Status;
+use crate::values::{Change, EVERYONE, HUMAN, Job, Lease, Node, Operation};
 
 pub const PLAN: &str = "plan";
 pub const PROMPTING: [Kind; 5] = [Kind::Goal, Kind::Question, Kind::Finding, Kind::Decision, Kind::Hint];
@@ -75,6 +76,14 @@ pub fn heard(answer: &Node, rounds: &[Job], lease: Option<&Lease>) -> bool {
         return planned.any(|round| round.started_seq >= answer.created_seq);
     }
     lease.is_some_and(|held| held.seq >= answer.created_seq)
+}
+
+#[must_use]
+pub fn undecided(questions: &[Node], rounds: &[Job], lease: Option<&Lease>) -> bool {
+    questions.iter().any(|question| {
+        let asks_the_human = [HUMAN, EVERYONE].contains(&question.recipient.as_str());
+        question.status == Status::Open && asks_the_human && !heard(question, rounds, lease)
+    })
 }
 
 #[must_use]

@@ -766,6 +766,16 @@ steer. [doi:10.1145/302979.303030](https://doi.org/10.1145/302979.303030)
 **Hypha:** agents ask the human with questions, the human steers with hints that reach agents in their next answer,
 and `status` lists what needs the human.
 
+### Towards adjustable autonomy for the real world (Scerri, Pynadath and Tambe, 2002)
+
+Transfer-of-control strategies hand a decision from an agent to a person and, when no answer comes before waiting
+costs the team more than a wrong choice, back to the agent, instead of one rigid transfer that stalls the team.
+[doi:10.1613/jair.1037](https://doi.org/10.1613/jair.1037)
+
+**Hypha:** a question to the human goes to Needs you at once, and before the project rests on it one planning round
+takes it back: it decides the question where work waits on it and plans on, and leaves to the human only what only
+the human has; the human can still answer otherwise.
+
 ### ParallelPilot: supporting coordination and monitoring in parallel AI coding (Long et al., 2026)
 
 Developers who supervise several coding agents at once plan, isolate, log, observe and triage them; a planning view,

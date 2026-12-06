@@ -1,7 +1,8 @@
 use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
-use hypha_domain::planning::{PLAN, Turn, abandoned, closed, extended, fresh, heard, turn};
-use hypha_domain::values::{Change, Job, Lease, Node, Operation};
+use hypha_domain::planning::{PLAN, Turn, abandoned, closed, extended, fresh, heard, turn, undecided};
+use hypha_domain::statuses::Status;
+use hypha_domain::values::{Change, EVERYONE, HUMAN, Job, Lease, Node, Operation};
 
 const NOW: i64 = 10_000;
 const PLAN_SECONDS: i64 = 600;
@@ -175,4 +176,28 @@ fn where_no_round_ever_ran_an_answer_is_heard_once_the_planning_lease_passed_it(
         !heard(&answered, &[silent], Some(&lease("a", NOW, 40))),
         "once rounds ran, the lease says nothing"
     );
+}
+
+fn question(id: &str, to: &str, status: Status) -> Node {
+    Node {
+        recipient: to.to_owned(),
+        status,
+        created_seq: 10,
+        ..Node::new(id, Kind::Question, "May the agent post codes to the doors?")
+    }
+}
+
+#[test]
+fn a_question_to_the_human_or_to_all_is_undecided_until_a_planning_round_that_began_after_it_has_ended() {
+    let asked = [question("q-0001", HUMAN, Status::Open)];
+    assert!(undecided(&asked, &[round("plan", 9, 160, Yield::Planned)], None));
+    assert!(!undecided(&asked, &[round("plan", 10, 160, Yield::Unplanned)], None));
+    let to_all = [question("q-0002", EVERYONE, Status::Open)];
+    assert!(undecided(&to_all, &[], Some(&lease("a", NOW, 9))));
+    let elsewhere = [
+        question("q-0003", "b", Status::Open),
+        question("q-0004", HUMAN, Status::Answered),
+        question("q-0005", "", Status::Open),
+    ];
+    assert!(!undecided(&elsewhere, &[], Some(&lease("a", NOW, 9))));
 }

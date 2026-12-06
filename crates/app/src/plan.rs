@@ -2,7 +2,7 @@ use hypha_domain::answers::Failure;
 use hypha_domain::jobs::told;
 use hypha_domain::kinds::Kind;
 use hypha_domain::limits::PLAN_SECONDS;
-use hypha_domain::planning::{PLAN, Turn, fresh, heard, turn};
+use hypha_domain::planning::{PLAN, Turn, fresh, heard, turn, undecided};
 use hypha_domain::policy::Policy;
 use hypha_domain::proofs::failed_since;
 use hypha_domain::relations::Relation;
@@ -176,6 +176,11 @@ pub fn round(ledger: &Ledger<'_>, call: &Call) -> Result<Turn, Failure> {
             fresh(&ledger.changes(held.seq)?)
                 || failed_since(&ledger.proofs()?, held.until)
                 || unseen(&cycles(ledger)?, held.seq)
+                || undecided(
+                    &ledger.nodes(&of_kind(Kind::Question, Some(Status::Open)))?,
+                    &ledger.jobs_of(NO_NODE)?,
+                    Some(held),
+                )
         }
         None => true,
     };

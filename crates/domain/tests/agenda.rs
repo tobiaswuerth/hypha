@@ -142,7 +142,11 @@ fn the_planner_gets_goals_questions_hypotheses_blocked_tasks_claims_and_how_to_a
             task: claimed("t-4", "b"),
             waiting: vec![task("t-5", Status::Open), task("t-6", Status::Open)],
         }],
-        questions: vec![Node::new("q-1", Kind::Question, "Which parser?")],
+        questions: vec![Node {
+            author: "b".to_owned(),
+            recipient: "human".to_owned(),
+            ..Node::new("q-1", Kind::Question, "Which parser?")
+        }],
         hypotheses: (0..=MOST_PLANNED)
             .map(|place| Node::new(&format!("hy-{place}"), Kind::Hypothesis, "Lines mark spans"))
             .collect(),
@@ -160,7 +164,7 @@ fn the_planner_gets_goals_questions_hypotheses_blocked_tasks_claims_and_how_to_a
         "b on t-4 \"Parse\" · 12 min left: t-5, t-6 wait on it\n",
         "GOALS      g-1 \"Tables load\" · when: all load · 1 of 1 tasks settled\n",
         "           g-2 \"Tables load\" · no tasks yet\n",
-        "QUESTIONS  q-1 \"Which parser?\"\n",
+        "QUESTIONS  q-1 \"Which parser?\" asked by b to human\n",
         "UNTESTED   hy-0 \"Lines mark spans\"\n",
         "           1 more: hypha find --kind hypothesis --status open\n",
         "BLOCKED    t-5 \"Parse\" waits on t-4, q-1\n",

@@ -4,6 +4,13 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.0.1 - 2026-12-06
+
+- A question to you no longer stops an unattended project: before the project rests on a question nobody answered, one
+  planning round takes it up, decides it with a decision linked to the question where work waits on it, and plans on;
+  it leaves the question to you only when it needs what only you have, an account, money, a secret or a preference.
+  You can still answer otherwise. The planner's agenda names who asked each question and to whom.
+
 ## 1.0.0 - 2026-12-06
 
 - Hypha 1.0: within version 1 a store written by an earlier release migrates itself on its first use, and the command

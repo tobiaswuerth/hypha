@@ -133,3 +133,38 @@ fn an_answer_of_an_agent_is_no_news_to_the_planner() -> Result<(), Box<dyn Error
     assert!(!said.contains("ANSWERED"), "{said}");
     Ok(())
 }
+
+pub(super) fn asking() -> Arguments {
+    Arguments::default()
+        .with("kind", "question")
+        .with("title", "May the agent post guessed codes to the doors?")
+        .with("to", "human")
+}
+
+#[test]
+fn a_question_the_planner_asked_the_human_gets_one_planning_round_to_decide_it_before_the_project_rests()
+-> Result<(), Box<dyn Error>> {
+    let setting = project("answers-decide")?;
+    start(&setting)?;
+    let goal = Node {
+        criterion: "imports take under a second".to_owned(),
+        ..Node::new("g-0001", Kind::Goal, "Cut the import time")
+    };
+    seed(&setting, goal, "human")?;
+    let asks = worker(&setting, Act::Asks);
+    work(&setting, &order("a"), &asks)?;
+    assert_eq!(asks.role.borrow().as_str(), "plan");
+    let decides = worker(&setting, Act::Leaves);
+    work(&setting, &order("b"), &decides)?;
+    assert_eq!(decides.role.borrow().as_str(), "plan");
+    let brief = decides.brief.borrow().clone();
+    assert!(
+        brief.contains("\"May the agent post guessed codes to the doors?\" asked by a to human"),
+        "{brief}"
+    );
+    assert!(brief.contains("decide it yourself"), "{brief}");
+    let rests = worker(&setting, Act::Leaves);
+    let said = work(&setting, &order("c"), &rests)?;
+    assert!(said.starts_with("nothing for c to do"), "{said}");
+    Ok(())
+}
