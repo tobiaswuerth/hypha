@@ -57,6 +57,7 @@ pub enum Act {
     Clears,
     Splits,
     Summarises,
+    Asks,
 }
 
 pub const ADDED: [&str; 4] = [
@@ -251,6 +252,7 @@ impl Process for Worker {
                     .with("criterion", "a profile names the slowest step"),
             ),
             Act::Meets => self.does(name, role, &UPDATE, given.with("id", "g-0001").with("status", "met")),
+            Act::Asks => self.does(name, role, &ADD, answers::asking()),
             Act::Verifies => self.does(
                 name,
                 role,

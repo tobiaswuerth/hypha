@@ -84,6 +84,11 @@ pub const PLAN: Profile = Profile {
          decision \"<the choice>\" --body \"<why>\" --link answers:<question>. The steps that follow: tasks with --from \
          naming the answer. What must hold before a waiting task can go on: hypha add goal \"<what must hold>\" \
          --criterion \"<how to tell>\" --blocks <the task>.",
+        "A question in QUESTIONS to the human or to all that nobody answered yet: when work waits on it, decide it \
+         yourself as the goal and what the project knows suggest, and plan on from your choice: hypha add decision \
+         \"<the choice>\" --body \"<why>\" --link answers:<question>. The human sees it and can answer otherwise. \
+         Leave it open only when it needs what only the human has: an account, money, a secret or a preference only \
+         they can state.",
         "A goal whose tasks are all SETTLED: check it against its criterion with your own eyes, reading the findings, \
          opening the files and running what shows it. Reached: hypha update <goal> --status met; a goal with a \
          check is marked met by Hypha once its check passes, so add a finding with what should make the check pass. \
