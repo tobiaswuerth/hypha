@@ -47,6 +47,8 @@ const DRAGGED_PX = 60;
 const WITHIN_PX = 6;
 const STEP_PERCENT = 2;
 const WHEEL_UP = 1_000_000;
+const STILL_FRAMES = 10;
+const MOST_FRAMES = 600;
 const NEAR = 24;
 /** @type {{ state: 'visible', timeout: number }} */
 const VISIBLE = { state: 'visible', timeout: PATIENCE_MS };
@@ -97,6 +99,28 @@ function atEnd(page) {
   );
 }
 
+/**
+ * @param {Element} list
+ * @param {{ still: number, most: number }} frames
+ * @returns {Promise<number>}
+ */
+function settled(list, { still, most }) {
+  return new Promise((resolve) => {
+    const seen = { top: list.scrollTop, same: 0, frames: 0 };
+    const look = () => {
+      seen.same = list.scrollTop === seen.top ? seen.same + 1 : 0;
+      seen.top = list.scrollTop;
+      seen.frames += 1;
+      if (seen.same >= still || seen.frames >= most) {
+        resolve(seen.top);
+      } else {
+        requestAnimationFrame(look);
+      }
+    };
+    requestAnimationFrame(look);
+  });
+}
+
 /** @param {Page} page */
 async function traced(page) {
   await page.locator('#agents-body .card button', { hasText: 'Trace' }).click();
@@ -109,7 +133,7 @@ async function traced(page) {
   await events.hover();
   await page.mouse.wheel(0, -WHEEL_UP);
   await page.locator('#panes .news').waitFor(VISIBLE);
-  const kept = await events.evaluate((list) => list.scrollTop);
+  const kept = await events.evaluate(settled, { still: STILL_FRAMES, most: MOST_FRAMES });
   await page.locator('#panes .news').click();
   await page.locator('#panes .news').waitFor(HIDDEN);
   await atEnd(page);
