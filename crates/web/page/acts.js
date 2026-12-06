@@ -1,6 +1,6 @@
 import { call } from './api.js';
 import { element, field, say } from './draw.js';
-import { EVERYONE, ID } from './model.js';
+import { ID } from './model.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Given} Given */
@@ -148,20 +148,12 @@ async function answer(view, event) {
   }
 }
 
-/**
- * @param {View} view
- * @param {string} question
- * @param {string[]} tags
- */
-async function leave(view, question, tags) {
-  await perform(view, 'update', { id: question, to: EVERYONE, tags });
-}
-
 /** @param {View} view */
 async function enroll(view) {
   try {
     const listed = /** @type {Roles} */ (await call(view, '/api/roles', { folder: view.state.current }));
     view.state.roles = listed.roles;
+    view.state.ignored = listed.ignored;
   } catch (failure) {
     say(view, String(failure), true);
   }
@@ -242,21 +234,4 @@ async function save(view, event) {
   });
 }
 
-export {
-  answer,
-  attempt,
-  ask,
-  drive,
-  edit,
-  enrol,
-  enroll,
-  keepRole,
-  leave,
-  offer,
-  perform,
-  plan,
-  save,
-  step,
-  unask,
-  unedit,
-};
+export { answer, attempt, ask, drive, edit, enrol, enroll, keepRole, offer, perform, plan, save, step, unask, unedit };

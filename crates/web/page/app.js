@@ -1,4 +1,4 @@
-import { answer, ask, drive, edit, enrol, leave, perform, plan, save, step, unask, unedit } from './acts.js';
+import { answer, ask, drive, edit, enrol, perform, plan, save, step, unask, unedit } from './acts.js';
 import { call, look } from './api.js';
 import { keep, resetLayout, saveDefault } from './arrange.js';
 import { drawDock, listenDock } from './dock.js';
@@ -219,6 +219,7 @@ function start(host) {
       dropped: false,
       moving: null,
       roles: [],
+      ignored: [],
       templates: [],
       role: '',
       asking: '',
@@ -260,7 +261,6 @@ function start(host) {
         paint(view);
       },
       ask: (question) => ask(view, question),
-      leave: (question, tags) => leave(view, question, tags),
       edit: (role) => edit(view, role),
       trace: (run) => trace(view, run),
       remap: () => remap(view),

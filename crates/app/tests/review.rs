@@ -5,12 +5,12 @@ use std::error::Error;
 
 use acts::{act, added, stored};
 use common::{NOW, claim, named, project, seed};
-use hypha_app::{Arguments, CONCLUDE, NEXT, REVIEW, UPDATE};
+use hypha_app::{Arguments, CONCLUDE, NEXT, REVIEW, STATUS, UPDATE};
 use hypha_domain::drive::{ON, YES};
 use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
-use hypha_domain::values::{Job, Link, Node};
+use hypha_domain::values::{Link, Node};
 use hypha_store::{find, write};
 
 const IDLE_SECONDS: i64 = 86_400;
@@ -57,8 +57,8 @@ fn troubles(own: &str) -> Vec<String> {
          tasks settled; check its criterion: hypha update g-0001 --status met\n"
             .to_owned(),
         "UNTESTED   1 hypothesis nothing tests\n".to_owned(),
-        "SUMMARY    1 area behind its summary\n           eval: 10 nodes and no summary: hypha add task \"Summarise \
-         eval\" --criterion \"a current summary covers eval\" --area eval --priority 3\n"
+        "SUMMARY    1 area behind its summary\n           eval: 10 nodes and no summary: hypha add summary \"<what eval \
+         holds>\" --area eval --body \"<its state>\"\n"
             .to_owned(),
         "IDLE       1 ready task nobody took for a day\n           t-0001 task open \"Merge spans\" · untouched for \
          1 d: hypha next --task t-0001\n"
@@ -67,42 +67,26 @@ fn troubles(own: &str) -> Vec<String> {
 }
 
 #[test]
-fn a_driven_project_asks_the_human_to_verify_a_finding_once_two_reviews_of_any_of_its_tasks_left_it_open()
+fn a_driven_project_lists_a_finding_the_reviews_left_open_but_does_not_ask_the_human_to_verify_it()
 -> Result<(), Box<dyn Error>> {
     let setting = project("reviewed-out")?;
-    for id in ["t-0001", "t-0002"] {
-        let done = Node {
-            status: Status::Done,
-            ..Node::new(id, Kind::Task, "Parse tables")
-        };
-        seed(&setting, done, "human")?;
-    }
+    let done = Node {
+        status: Status::Done,
+        ..Node::new("t-0001", Kind::Task, "Parse tables")
+    };
+    seed(&setting, done, "human")?;
     seed(&setting, evidenced("f-0001", "Tables need lines"), "c")?;
     let site = find(&setting.directory)?;
-    let reviewed = |task: &str| {
-        write(&site, |ledger| {
-            let n = ledger.start_job(&Job::new("r", "review", task, NOW))?;
-            let ended = Job {
-                n,
-                ended_at: NOW,
-                result: "unreviewed".to_owned(),
-                ..Job::new("r", "review", task, NOW)
-            };
-            ledger.end_job(&ended)
-        })
-    };
     write(&site, |ledger| {
-        ledger.set(ON, YES)?;
-        ledger.insert_link(&Link::new("f-0001", Relation::DerivedFrom, "t-0001"))?;
-        ledger.insert_link(&Link::new("f-0001", Relation::DerivedFrom, "t-0002"))
+        ledger.insert_link(&Link::new("f-0001", Relation::DerivedFrom, "t-0001"))
     })?;
     let human = named(&setting, "human", NOW);
-    let asks = || act(&REVIEW, &human, Arguments::default()).map(|answer| answer.contains("VERIFY"));
-
-    reviewed("t-0001")?;
-    assert!(!asks()?, "one review so far");
-    reviewed("t-0002")?;
-    assert!(asks()?, "a review of either task is a review of the finding");
+    let reviews = || act(&REVIEW, &human, Arguments::default()).map(|answer| answer.contains("VERIFY"));
+    let needs = || act(&STATUS, &human, Arguments::default()).map(|answer| answer.contains("f-0001"));
+    assert!(reviews()? && needs()?, "nobody drives the project: the human verifies");
+    write(&site, |ledger| ledger.set(ON, YES))?;
+    assert!(reviews()?, "the finding stays on the list of what is unverified");
+    assert!(!needs()?, "and Needs you does not ask for it");
     Ok(())
 }
 
@@ -170,11 +154,13 @@ fn review_lists_every_kind_of_trouble_with_a_command_to_settle_it() -> Result<()
         answer.starts_with("review: 11 things to look at, most urgent first\n"),
         "{answer}"
     );
-    let summarising = Arguments::default()
-        .with("area", "eval")
-        .with("priority", 3_i64)
-        .with("criterion", "the eval summary is current");
-    added(&named(&setting, "a", LATER), "task", "Summarise eval", summarising)?;
+    let summarising = Arguments::default().with("area", "eval");
+    added(
+        &named(&setting, "a", LATER),
+        "summary",
+        "Where eval stands",
+        summarising,
+    )?;
     let hidden = act(&REVIEW, &named(&setting, "a", LATER), Arguments::default())?;
     assert!(!hidden.contains("SUMMARY"), "{hidden}");
     assert!(stored(&setting, "t-0001")?.review);

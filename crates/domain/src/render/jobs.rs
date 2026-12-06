@@ -8,8 +8,6 @@ pub const MOST_LEFT_CHARS: usize = 400;
 pub const REMAINING: &str = "see what the run left in the working tree, then go on from it or start over";
 pub const LOST_HOW: &str = "the run stopped before Hypha settled it: its beat lapsed, as when hypha serve ended with \
                             it, or the machine slept or crashed";
-const ASKED: &str = "Answer with what should change, split the task into parts, or drop it: the task waits until this \
-                     question is settled.";
 
 #[must_use]
 pub fn idle(name: &str, agenda: &str) -> String {
@@ -48,8 +46,6 @@ pub fn settled(name: &str, id: &str, yielded: Yield) -> String {
         | Yield::Unreviewed
         | Yield::Tidied
         | Yield::Untidied
-        | Yield::Decided
-        | Yield::Left
         | Yield::Lost => {
             format!("{name} handed {id} back\n")
         }
@@ -58,7 +54,7 @@ pub fn settled(name: &str, id: &str, yielded: Yield) -> String {
 
 #[must_use]
 pub fn silent(name: &str) -> String {
-    format!("{name} never called Hypha, so nothing was planned, reviewed, tidied or decided: its trace says why\n")
+    format!("{name} never called Hypha, so nothing was planned, reviewed or tidied: its trace says why\n")
 }
 
 #[must_use]
@@ -74,36 +70,14 @@ pub fn planned(name: &str, added: usize, moved: usize) -> String {
 }
 
 #[must_use]
-pub fn stuck_title(id: &str, runs: usize) -> String {
-    format!("{id} has no result after {runs} runs: what should change?")
-}
-
-#[must_use]
-pub fn stuck(told: &[&Checkpoint]) -> String {
-    format!(
-        "No run finished this task. What the last runs left:\n{}{ASKED}",
-        leftovers(told)
-    )
-}
-
-#[must_use]
-pub fn leftovers(told: &[&Checkpoint]) -> String {
-    told.iter().map(|note| left(note)).collect()
-}
-
-fn left(note: &Checkpoint) -> String {
+pub fn leftover(note: &Checkpoint) -> String {
     let said = [note.uncertain.trim(), note.remaining.trim()]
         .into_iter()
         .find(|text| !text.is_empty())
         .unwrap_or("nothing");
     let kept: String = said.chars().take(MOST_LEFT_CHARS).collect();
     let cut = if kept.len() < said.len() { "…" } else { "" };
-    format!("- {}: {kept}{cut}\n", note.agent)
-}
-
-#[must_use]
-pub fn waits(id: &str, question: &str) -> String {
-    format!("{id} now waits on {question}, which asks you what should change\n")
+    format!("{}: {kept}{cut}", note.agent)
 }
 
 #[must_use]
@@ -115,14 +89,6 @@ pub fn reviewed(name: &str, settled: usize) -> String {
 }
 
 #[must_use]
-pub fn rechecked(name: &str, id: &str, cleared: bool) -> String {
-    if cleared {
-        return format!("{name} cleared the mark of {id}\n");
-    }
-    format!("{name} left {id} marked\n")
-}
-
-#[must_use]
 pub fn tidied(name: &str, retired: usize) -> String {
     if retired == 0 {
         return format!("{name} retired no node\n");
@@ -131,38 +97,8 @@ pub fn tidied(name: &str, retired: usize) -> String {
 }
 
 #[must_use]
-pub fn decided(name: &str, question: &str, answered: bool) -> String {
-    if answered {
-        return format!(
-            "{name} decided {question}
-"
-        );
-    }
-    format!(
-        "{name} left {question} to the human
-"
-    )
-}
-
-#[must_use]
 pub fn traced(file: &str) -> String {
     format!("what its command writes is kept in {file}\n")
-}
-
-#[must_use]
-pub fn under_mark(node: &Node, cause: &str, shown: &str) -> String {
-    let because = if cause.is_empty() {
-        String::new()
-    } else {
-        format!(": {cause}")
-    };
-    format!(
-        "{} \"{}\" is marked for review{because}.\nWhat it rests on changed: read the node, and what replaced its \
-         source, before you decide.\n\n{}\n",
-        node.id,
-        node.title,
-        shown.trim_end()
-    )
 }
 
 #[must_use]

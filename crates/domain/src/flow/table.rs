@@ -1,8 +1,10 @@
+use crate::limits::{Fixed, IDLE_SECONDS, LONG_SECONDS, PLAN_SECONDS, PROOF_SECONDS, SUMMARY_AFTER};
 use crate::policy::Key;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Gauge {
     Policy(Key),
+    Fixed(Fixed),
     Agents,
     Runs,
     Check,
@@ -39,9 +41,8 @@ pub const STATES: &[Place] = &[
         &[
             "hypha serve looks at every project it lists, each beat",
             "it starts agents only for a project that is driven",
-            "it adds a task that summarises an area that outgrew its summary",
         ],
-        &[Gauge::Beat, Gauge::Policy(Key::SummaryAfter)],
+        &[Gauge::Beat],
     ),
     place!(
         "state:check",
@@ -50,7 +51,7 @@ pub const STATES: &[Place] = &[
             "a goal with a check runs its command when it is due",
             "a pass marks the goal met, a failure is news for the planner",
         ],
-        &[Gauge::Policy(Key::ProofSeconds), Gauge::Check],
+        &[Gauge::Fixed(PROOF_SECONDS), Gauge::Check],
     ),
     place!(
         "state:job",
@@ -73,35 +74,43 @@ pub const STATES: &[Place] = &[
         "A finding awaits review",
         &[
             "a finding of a settled task is not verified yet",
-            "no review run is live and fewer finished runs than the policy allows left it open",
-            "while the project is driven, a node marked for review waits here too, until that many finished runs left \
-             it marked",
+            "no review run is live and fewer finished runs than the policy allows left it open: it stays unverified \
+             then, and Needs you does not list it while the project is driven",
         ],
         &[Gauge::Policy(Key::Reviews)],
     ),
     place!(
-        "state:asked",
-        "A question awaits a decision",
+        "state:heavy",
+        "The graph is a heavy mess",
         &[
-            "a question to you or to all is open, or you answered one that no decide run took up",
-            "no decide run is live and fewer runs than the policy allows left it open",
+            "at least twice the policy's count of items to tidy, or an area at least twice the summary threshold behind its summary",
+            "the graph changed since the last tidy run and no tidy run is live: a tidy run may start beside the other runs, and takes one free agent",
         ],
-        &[Gauge::Policy(Key::Decisions)],
+        &[Gauge::Policy(Key::TidyAt), Gauge::Fixed(SUMMARY_AFTER)],
     ),
     place!(
         "state:unplanned",
         "A goal has no open task",
         &[
-            "an open goal has no open task, or all its tasks are settled",
+            "an open goal has no open task, or all its tasks are settled: the planner plans it, or checks it against its criterion",
             "the planning turn is free: the planner's lease is free, its own or expired with news",
             "tried before a ready task, so a goal is planned while tasks are ready",
         ],
-        &[Gauge::Policy(Key::PlanSeconds)],
+        &[Gauge::Fixed(PLAN_SECONDS)],
     ),
     place!(
         "state:ready",
         "A task is ready",
         &["an open task that nothing blocks, ranked best first"],
+        &[],
+    ),
+    place!(
+        "state:stuck",
+        "A task is stuck",
+        &[
+            "runs of the task ended without a result as often as the policy's attempts, since the task last changed",
+            "no worker gets it until a planning round changes it: splits it, edits it, changes its status or links a new blocker",
+        ],
         &[Gauge::Policy(Key::Attempts)],
     ),
     place!(
@@ -109,16 +118,16 @@ pub const STATES: &[Place] = &[
         "News since the last planning round",
         &[
             "nothing is ready and a goal is open",
-            "a goal, question, finding, decision or hint was added since the last round, or a check failed",
+            "a goal, question, finding, decision (also your answer to a question) or hint was added since the last round, or a check failed",
         ],
-        &[Gauge::Policy(Key::PlanSeconds)],
+        &[Gauge::Fixed(PLAN_SECONDS)],
     ),
     place!(
         "state:messy",
         "The graph is messy",
         &[
             "nothing else is due, the agent is the only live run and the graph changed since the last tidy run",
-            "duplicate findings, moot tasks and contradictions add up to the policy's count",
+            "duplicate findings, moot tasks, contradictions, nodes marked for review and areas behind their summary add up to the policy's count",
         ],
         &[Gauge::Policy(Key::TidyAt)],
     ),
@@ -158,19 +167,35 @@ pub const RESTS: &[Place] = &[
             "nothing is ready and no planning is due: Needs you lists what only you can answer",
             "an open task untouched for the idle time, or a claim held past the long time, is called out",
         ],
-        &[Gauge::Policy(Key::IdleSeconds), Gauge::Policy(Key::LongSeconds)],
+        &[Gauge::Fixed(IDLE_SECONDS), Gauge::Fixed(LONG_SECONDS)],
     ),
 ];
 
 pub const EFFECTS: &[Place] = &[
     place!("effect:finding", "Finding", &["a fact with its evidence"], &[]),
     place!("effect:task", "Task", &["a step with a criterion"], &[]),
-    place!("effect:goal", "Goal", &["a target, or what a stuck task waits on"], &[]),
-    place!("effect:question", "Question", &["a question to you"], &[]),
+    place!(
+        "effect:summary",
+        "Summary",
+        &["a digest of an area, which replaces the one before it"],
+        &[],
+    ),
+    place!(
+        "effect:goal",
+        "Goal",
+        &["a target, or what a blocked task waits on"],
+        &[]
+    ),
+    place!(
+        "effect:question",
+        "Question",
+        &["a question to you, listed in Needs you at once"],
+        &[]
+    ),
     place!(
         "effect:decision",
         "Decision",
-        &["a choice that answers a question"],
+        &["a choice that answers a question: yours, or one a planner records from your answer"],
         &[],
     ),
     place!(

@@ -105,7 +105,7 @@ test('a role the statistics do not know yet is drawn as one that has not run', a
   await page.tick();
   assert.deepEqual(
     all(page.window, '.flow-runs'),
-    Array.from({ length: 6 }, () => 'no run yet'),
+    Array.from({ length: 4 }, () => 'no run yet'),
   );
 });
 

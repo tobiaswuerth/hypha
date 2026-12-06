@@ -11,7 +11,6 @@ import {
   held,
   lane,
   lease,
-  needs,
   pieces,
   plural,
   shelf,
@@ -124,87 +123,6 @@ test('a text splits into its words and the ids in it', () => {
   assert.deepEqual(pieces(''), []);
 });
 
-test('the human is asked the open questions to them and the concerns', () => {
-  const asked = copy();
-  const settled = { ...node(asked, 'q-z88t'), id: 'q-0001', status: 'answered' };
-  const elsewhere = { ...node(asked, 'q-z88t'), id: 'q-0002', recipient: 'b' };
-  asked.nodes.push(settled, elsewhere);
-  const told = needs(asked);
-  assert.deepEqual(
-    told.map((need) => need.label),
-    ['QUESTION', 'EVIDENCE', 'VERIFY', 'UNTESTED'],
-  );
-  assert.deepEqual(told[0], {
-    label: 'QUESTION',
-    subject: [{ id: 'q-z88t' }, ' "Which database do we target first?" asked by a'],
-    command: 'hypha add decision "<answer>" --link answers:q-z88t',
-    question: 'q-z88t',
-    handover: [],
-  });
-  assert.equal(told[1]?.question, '');
-  assert.deepEqual(told[1]?.handover, []);
-  assert.equal(told[1]?.command, 'hypha update f-wy7d --refs <file#L10-20>');
-});
-
-/**
- * @param {Snapshot} snapshot
- * @param {Partial<import('../types.js').Deciding>} [asking]
- */
-function driven(snapshot, asking = {}) {
-  snapshot.drive.on = true;
-  snapshot.deciding = [{ question: 'q-z88t', runs: 0, most: 2, yours: false, ...asking }];
-  return snapshot;
-}
-
-test('while the project is driven, a question reaches the human once the decide runs left it open', () => {
-  const waiting = driven(copy());
-  assert.deepEqual(
-    needs(waiting).map((need) => need.label),
-    ['EVIDENCE', 'VERIFY', 'UNTESTED'],
-  );
-  const once = driven(copy(), { runs: 1 });
-  assert.equal(needs(once).length, 3);
-  const left = needs(driven(copy(), { runs: 2 }));
-  assert.deepEqual(left[0], {
-    label: 'QUESTION',
-    subject: [{ id: 'q-z88t' }, ' "Which database do we target first?" asked by a, left open by 2 decide runs'],
-    command: 'hypha add decision "<answer>" --link answers:q-z88t',
-    question: 'q-z88t',
-    handover: ['yours'],
-  });
-});
-
-test('a question the human handed to the decide runs shows again after its extra run and offers no hand-over', () => {
-  const yours = driven(copy(), { runs: 2, most: 3, yours: true });
-  assert.equal(needs(yours).length, 3);
-  const spent = driven(copy(), { runs: 3, most: 3, yours: true });
-  const [asked] = needs(spent);
-  assert.deepEqual(asked?.subject, [
-    { id: 'q-z88t' },
-    ' "Which database do we target first?" asked by a, left open by 3 decide runs after you left it to them',
-  ]);
-  assert.deepEqual(asked?.handover, []);
-});
-
-test('a hand-over keeps the tags the question has', () => {
-  const tagged = driven(copy(), { runs: 2 });
-  node(tagged, 'q-z88t').tags = ['database'];
-  assert.deepEqual(needs(tagged)[0]?.handover, ['database', 'yours']);
-});
-
-test('only a driven project asks the human the questions to all, and a question without a count is asked at once', () => {
-  const everyone = copy();
-  node(everyone, 'q-z88t').recipient = 'all';
-  assert.equal(needs(everyone).length, 3);
-  const spent = driven(everyone, { runs: 2 });
-  assert.equal(needs(spent)[0]?.label, 'QUESTION');
-  const uncounted = driven(copy());
-  uncounted.deciding = [];
-  const [asked] = needs(uncounted);
-  assert.deepEqual(asked?.subject, [{ id: 'q-z88t' }, ' "Which database do we target first?" asked by a']);
-  assert.deepEqual(asked?.handover, []);
-});
-
 test('a task is held while it is claimed by someone', () => {
   const claimed = node(sample, 't-wy7d');
   assert.equal(held(claimed), true);
@@ -252,7 +170,7 @@ test('a state reads as a short label that names what it waits on, with the ids t
     { ...NONE, name: 'waits', ids: ['g-1a2b'] },
     { ...NONE, name: 'waits', ids: ['t-1a2b', 'g-3c4d', 'q-5e6f'] },
     { ...NONE, name: 'planning' },
-    { ...NONE, name: 'stuck', ids: ['q-9k2m'] },
+    { ...NONE, name: 'stuck', count: 2 },
     { ...NONE, name: 'moot' },
     { ...NONE, name: 'later' },
     { ...NONE, name: 'review', count: 1 },
@@ -266,7 +184,7 @@ test('a state reads as a short label that names what it waits on, with the ids t
     'waits on g-1a2b',
     'waits on t-1a2b, g-3c4d, q-5e6f',
     'waits for planning',
-    'stuck on question q-9k2m',
+    'stuck: no result after 2 runs',
     'moot: its goals are over',
     'later',
     'in review: 1 finding',
@@ -297,7 +215,7 @@ test('a task that a live run holds names its holder and no reservation, since th
 test('the shelf lists a kind newest first with its marks and counts every kind', () => {
   const marked = copy();
   node(marked, 'f-wy7d').review = true;
-  marked.concerns.push({ trouble: 'SUMMARY', subject: 'area import', command: 'hypha add summary' });
+  marked.concerns.push({ trouble: 'SUMMARY', subject: 'area import', command: 'hypha add summary', asking: true });
   const { tabs, rows, noun } = shelf(marked, 'finding');
   assert.deepEqual(
     tabs.map((tab) => [tab.label, tab.on]),

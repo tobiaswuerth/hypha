@@ -1,4 +1,4 @@
-use crate::profiles::{DECIDE, REVIEW, TIDY, WORK};
+use crate::profiles::{REVIEW, TIDY, WORK};
 use crate::statuses::Status;
 use crate::values::{Checkpoint, Job, Node, Operation};
 
@@ -17,12 +17,10 @@ pub enum Yield {
     Silent,
     Tidied,
     Untidied,
-    Decided,
-    Left,
     Lost,
 }
 
-pub const YIELDS: [Yield; 14] = [
+pub const YIELDS: [Yield; 12] = [
     Yield::Concluded,
     Yield::Dropped,
     Yield::Returned,
@@ -34,8 +32,6 @@ pub const YIELDS: [Yield; 14] = [
     Yield::Silent,
     Yield::Tidied,
     Yield::Untidied,
-    Yield::Decided,
-    Yield::Left,
     Yield::Lost,
 ];
 
@@ -54,7 +50,6 @@ pub fn yields_of(role: &str) -> &'static [Yield] {
         ],
         name if name == REVIEW.name => &[Yield::Reviewed, Yield::Unreviewed, Yield::Silent, Yield::Lost],
         name if name == TIDY.name => &[Yield::Tidied, Yield::Untidied, Yield::Silent, Yield::Lost],
-        name if name == DECIDE.name => &[Yield::Decided, Yield::Left, Yield::Silent, Yield::Lost],
         _ => &[Yield::Planned, Yield::Unplanned, Yield::Silent, Yield::Lost],
     }
 }
@@ -74,8 +69,6 @@ impl Yield {
             Self::Silent => "silent",
             Self::Tidied => "tidied",
             Self::Untidied => "untidied",
-            Self::Decided => "decided",
-            Self::Left => "left",
             Self::Lost => "lost",
         }
     }
@@ -111,11 +104,6 @@ pub const fn of_tidy(retired: usize) -> Yield {
 }
 
 #[must_use]
-pub const fn of_decision(answered: bool) -> Yield {
-    if answered { Yield::Decided } else { Yield::Left }
-}
-
-#[must_use]
 pub const fn judges(operation: Operation) -> bool {
     matches!(operation, Operation::Verify | Operation::Retract)
 }
@@ -123,13 +111,6 @@ pub const fn judges(operation: Operation) -> bool {
 #[must_use]
 pub fn ending(how: &str) -> String {
     how.trim().chars().take(MOST_ENDING_CHARS).collect()
-}
-
-#[must_use]
-pub fn fruitless(jobs: &[Job], task: &str) -> usize {
-    jobs.iter()
-        .filter(|job| job.node == task && FRUITLESS.iter().any(|yielded| job.result == yielded.name()))
-        .count()
 }
 
 #[must_use]
@@ -146,7 +127,8 @@ pub fn unfinished(task: &str, jobs: &[Job], parts: &[Node], rounds: &[Job]) -> b
     })
 }
 
-fn saw(round: &Job, run: &Job) -> bool {
+#[must_use]
+pub fn saw(round: &Job, run: &Job) -> bool {
     let planned = [Yield::Planned, Yield::Unplanned]
         .iter()
         .any(|yielded| round.result == yielded.name());
@@ -189,9 +171,4 @@ pub fn told(checkpoints: &[Checkpoint], attempts: usize) -> Vec<&Checkpoint> {
     kept.sort_by_key(|left| left.seq);
     let from = kept.len().saturating_sub(attempts);
     kept.split_off(from)
-}
-
-#[must_use]
-pub const fn asks(fruitless: usize, attempts: usize) -> bool {
-    fruitless > 0 && fruitless.is_multiple_of(attempts)
 }

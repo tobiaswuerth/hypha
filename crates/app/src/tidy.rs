@@ -1,9 +1,13 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::kinds::Kind;
+use hypha_domain::limits::SUMMARY_AFTER;
 use hypha_domain::policy::Policy;
+use hypha_domain::profiles::TIDY;
 use hypha_domain::relations::Relation;
-use hypha_domain::tidy::{Mess, changed, mess, messy};
-use hypha_domain::values::Node;
+use hypha_domain::tidy::{Mess, changed, crowded, mess, messy};
+use hypha_domain::values::{Change, Node, Operation};
+use std::collections::BTreeMap;
+
 use hypha_store::{Filter, Ledger};
 
 use crate::Call;
@@ -13,6 +17,7 @@ use crate::ready::{NO_NODE, live};
 pub struct Counted {
     at: Option<i64>,
     items: usize,
+    lag: usize,
 }
 
 const LINKED: [Relation; 3] = [Relation::PartOf, Relation::Supports, Relation::Opposes];
@@ -29,20 +34,37 @@ fn scanned(ledger: &Ledger<'_>) -> Result<Mess, Failure> {
         links.extend(ledger.links_by(relation)?);
     }
     let similar = similar(ledger, &nodes)?;
-    Ok(mess(&nodes, &links, &similar))
+    let mut causes = BTreeMap::new();
+    for node in nodes.iter().filter(|node| node.review) {
+        causes.extend(marking(ledger, &node.id)?.map(|change| (node.id.clone(), change.detail)));
+    }
+    Ok(mess(&nodes, &links, &similar, &causes, SUMMARY_AFTER.value))
 }
 
-pub fn items(ledger: &Ledger<'_>, counted: &mut Counted) -> Result<usize, Failure> {
+pub fn items(ledger: &Ledger<'_>, counted: &mut Counted) -> Result<(usize, usize), Failure> {
     if !due(ledger)? {
-        return Ok(0);
+        return Ok((0, 0));
     }
     let seq = ledger.newest()?;
     if counted.at == Some(seq) {
-        return Ok(counted.items);
+        return Ok((counted.items, counted.lag));
     }
-    let items = scanned(ledger)?.items();
-    *counted = Counted { at: Some(seq), items };
-    Ok(items)
+    let found = scanned(ledger)?;
+    *counted = Counted {
+        at: Some(seq),
+        items: found.items(),
+        lag: found.lag(),
+    };
+    Ok((counted.items, counted.lag))
+}
+
+pub fn running(ledger: &Ledger<'_>, now: i64) -> Result<bool, Failure> {
+    for name in live(ledger, now)? {
+        if ledger.live_job(&name)?.is_some_and(|job| job.profile == TIDY.name) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 pub fn wanted(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<Option<Mess>, Failure> {
@@ -54,6 +76,13 @@ pub fn wanted(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<Optio
         return Ok(None);
     }
     Ok(Some(scanned(ledger)?).filter(|found| messy(found.items(), policy.tidy_at)))
+}
+
+pub fn crowded_wanted(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<Option<Mess>, Failure> {
+    if running(ledger, call.now)? || !due(ledger)? {
+        return Ok(None);
+    }
+    Ok(Some(scanned(ledger)?).filter(|found| crowded(found.items(), found.lag(), policy)))
 }
 
 fn similar(ledger: &Ledger<'_>, nodes: &[Node]) -> Result<Vec<(String, String)>, Failure> {
@@ -69,4 +98,12 @@ fn similar(ledger: &Ledger<'_>, nodes: &[Node]) -> Result<Vec<(String, String)>,
         }
     }
     Ok(pairs)
+}
+
+pub fn marking(ledger: &Ledger<'_>, id: &str) -> Result<Option<Change>, Failure> {
+    let history: Vec<Change> = ledger.history(id)?;
+    Ok(history
+        .into_iter()
+        .rev()
+        .find(|change| change.operation == Operation::Review))
 }

@@ -4,7 +4,7 @@ use crate::ago::lease;
 use crate::planning::Turn;
 use crate::policy::Policy;
 use crate::states::TaskState;
-use crate::tidy::messy;
+use crate::tidy::{crowded, messy};
 
 pub const AGENT: &str = "a";
 pub const WORK: &str = "work";
@@ -24,18 +24,19 @@ pub struct Picture {
     pub ready: usize,
     pub plannable: bool,
     pub reviewable: bool,
-    pub decidable: bool,
     pub spent: usize,
     pub jobs: usize,
     pub open: usize,
     pub silent: usize,
     pub messy: usize,
+    pub lag: usize,
+    pub tidying: bool,
 }
 
 impl Picture {
     #[must_use]
     pub fn quiet(&self) -> bool {
-        self.ready == 0 && !self.plannable && !self.reviewable && !self.decidable && self.live.is_empty()
+        self.ready == 0 && !self.plannable && !self.reviewable && self.live.is_empty()
     }
 }
 
@@ -62,12 +63,10 @@ pub fn schedule(picture: &Picture, limits: &Limits) -> Tick {
     if picture.silent >= limits.policy.silent {
         return Tick::Silenced;
     }
-    let tidying = picture.quiet() && messy(picture.messy, limits.policy.tidy_at);
-    let demand = picture.ready
-        + usize::from(picture.plannable)
-        + usize::from(picture.reviewable)
-        + usize::from(picture.decidable)
-        + usize::from(tidying);
+    let tidying = (picture.quiet() && messy(picture.messy, limits.policy.tidy_at))
+        || (!picture.tidying && crowded(picture.messy, picture.lag, &limits.policy));
+    let demand =
+        picture.ready + usize::from(picture.plannable) + usize::from(picture.reviewable) + usize::from(tidying);
     let left = limits.runs.saturating_sub(picture.spent);
     if demand > 0 && left == 0 {
         return Tick::Paused;
@@ -146,7 +145,9 @@ pub fn holds(id: &str, state: &TaskState, quiet: &QuietRuns) -> Option<String> {
         TaskState::Running(name) => Some(format!("{id} is {}", held_by(name, quiet))),
         TaskState::Waits(ids) => Some(format!("{id} waits on {}", ids.join(" and "))),
         TaskState::Deadlocked(ids) => Some(format!("{id} is deadlocked with {}", ids.join(" and "))),
-        TaskState::Stuck(question) => Some(format!("{id} waits on {question} (a question to you)")),
+        TaskState::Stuck(runs) => Some(format!(
+            "{id} is stuck after {runs} runs without a result: a planner splits, changes or drops it, or you do"
+        )),
         TaskState::Planning => Some(format!("{id} waits for a planner to split it")),
         TaskState::Moot => Some(format!("{id} is moot")),
         TaskState::Later => Some(format!("{id} is later")),

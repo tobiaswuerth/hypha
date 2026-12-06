@@ -1,6 +1,7 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::audit::audit;
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::policy;
 use hypha_domain::relations::Relation;
 use hypha_domain::render::orient::{Busy, Holding, Orientation, Progress, listed, orientation};
 use hypha_domain::statuses::Status;
@@ -38,7 +39,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         }
     }
     let survey = survey(ledger, actor, call.now)?;
-    let policy = survey.policy;
+    let policy = policy(&ledger.settings()?);
     let view = Orientation {
         project: context.site.project.display().to_string(),
         actor: actor.to_owned(),
@@ -53,7 +54,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         concerns: audit(&survey),
         nodes: survey.nodes,
         observation: observation(context.site),
-        idle: idle(ledger, call, &policy)?,
+        idle: idle(ledger, call)?,
         session: call.session,
         now: call.now,
     };

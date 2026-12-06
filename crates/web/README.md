@@ -29,12 +29,12 @@ projects through `app`.
     without the lease times of claims and the planner and with `now` cut to the minute, so a look is full at
     least every minute). The project in or above that folder as JSON (`pictured`, keys in camelCase): its
     nodes (with body, criterion and refs), links, agents, the last checkpoint of each claimed task, the newest changes
-    first, the ready tasks best first, the state of each task (`states`: its `name` (`ready`, `running`, `waits`, `deadlocked`, `planning`,
-    `stuck`, `moot`, `later`, `review`, `done` or `dropped`) with the `ids` it waits on, is deadlocked with or is stuck on, who it runs
-    `by` and the `count` of findings in review), the blocked tasks with their blockers, what needs the human, who plans, the
-    live runs (each with the minutes of its role), the recent jobs, `deciding` (for each open question to the human or
-    to all: `question`, the decide `runs` that took it up, the `most` it gets and whether the human left it to them as
-    `yours`; the nodes carry their `tags`) and the drive (whether agents are started, how many, with which command, what the
+    first, the ready tasks best first, the state of each task (`states`: its `name` (`ready`, `running`, `waits`,
+    `deadlocked`, `planning`, `stuck`, `moot`, `later`, `review`, `done` or `dropped`) with the `ids` it waits on or is
+    deadlocked with, who it runs `by` and the `count` of findings in review or of runs behind a stuck task), the blocked
+    tasks with their blockers, what needs the human (each concern with `asking`: false for a finding or mark that a driven
+    project does not ask of the human), who plans, the
+    live runs (each with the minutes of its role), the recent jobs, the nodes with their `tags` and the drive (whether agents are started, how many, with which command, what the
     scheduler last said) and the `policy`: an array in the order of the policy table, each row a `key` with its `value`,
     its `default`, its `unit` (`count` or `seconds`), its `meaning` and its `least` and `most`. `/api/do` with the verb
     `policy` and the arguments `set` or `reset` (lists of strings) changes it.
@@ -47,7 +47,7 @@ projects through `app`.
   - `/api/trace` with `folder`, `run` and `from`: the text of `.hypha/runs/<run>.log` from byte `from`, the byte to
     continue from and whether more follows; and `processes`, the processes of the run's command while its job has not
     ended and its run lives (pid, parent, name and the seconds it has run, the command first), else an empty list.
-  - `/api/roles` with `folder`: the six roles of the project. `/api/role` with `folder`, `name` and the fields of a
+  - `/api/roles` with `folder`: the four roles of the project, and `ignored`, a line for the file of a role that was taken out, which says to delete it. `/api/role` with `folder`, `name` and the fields of a
     role keeps its file; with `reset: true` it drops the file.
   - `/api/templates`: the command templates of the file `templates.txt` beside the registry file, as `templates`, a
     list of `name` and `command`, through app `offered`; a malformed file is refused with its line and the fix.
@@ -142,10 +142,9 @@ projects through `app`.
   the page cannot read falls back to the built-in one with a message. A first look at a project without a command
   shows the Scheduler, unless the layout hides it; Drive says that no command is set as long as none is, with a button
   that shows the Scheduler.
-- Needs you lists a question to the human with Answer, and, while the project is driven, only once its decide runs
-  (`deciding`) left it open, which its line says; a question to all is listed then too. Decide yourself calls `update`
-  with `to` set to `all` and the tag `yours` added to the question's tags, which hands it back to the decide runs for
-  one more run, and is offered only before that. `model.js` decides it all from the snapshot.
+- Needs you lists a question to the human with Answer at once, and a question to all while the project is driven;
+  the answer is a decision that the planner takes up in its next round. A stuck task that a planning round left as it
+  was is listed as STUCK, with how to split or drop it. `model.js` decides it all from the snapshot.
 - The Flow panel draws the answer of `/api/flow` as a chart. `figures.js` words what the chart shows (a limit as a chip
   such as `reviews 2` or `plan 10 min`, a time as `3 min 20 s`, a role's runs and endings, a playbook as what it
   holds), `boxes.js` places the boxes in four columns (states in the order the scheduler tries them, roles, effects,
@@ -230,8 +229,8 @@ projects through `app`.
   the claim of an agent that nobody drives shows `reserved for 1 h more` or `reservation ran out 5 min ago` with its
   checkpoint.
 - A colour means one thing everywhere (map, labels, tags, cards, runs, legend): grey a task not started (ready, or
-  waiting for planning), blue one that a live run works on, amber one that waits on another node, red one stuck on a
-  question that reached you or deadlocked in a circle of tasks that wait on each other, a failed run ending and what Needs you lists, purple one in review (done, with findings not
+  waiting for planning), blue one that a live run works on, amber one that waits on another node, red one stuck after
+  runs that left no result or deadlocked in a circle of tasks that wait on each other, a failed run ending and what Needs you lists, purple one in review (done, with findings not
   verified yet), green only what is done and verified, a met goal and a verified finding; later is light grey and
   dashed, dropped and moot are faded and struck through, a retracted finding is red and faded. A state also keeps its
   word or its shape (the label under the id, the dash, the strike, the icon), and the colours hold 3:1 against the panel

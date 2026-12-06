@@ -5,8 +5,6 @@ use crate::kinds::Kind;
 use crate::statuses::Status;
 use crate::values::Node;
 
-pub const SUMMARISING: &str = "summari";
-
 #[must_use]
 pub fn areas(nodes: &[Node]) -> BTreeSet<&str> {
     nodes
@@ -40,26 +38,7 @@ pub fn lagging(nodes: &[Node], after: usize) -> Vec<String> {
 }
 
 #[must_use]
-pub fn summarised(id: &str, area: &str) -> String {
-    format!("added {id} \"Summarise {area}\": {area} is behind its summary")
-}
-
-#[must_use]
-pub fn summarising(area: &str) -> Node {
-    Node {
-        criterion: format!("a current summary covers {area}"),
-        area: area.to_owned(),
-        priority: 3,
-        ..Node::new("", Kind::Task, &format!("Summarise {area}"))
-    }
-}
-
-#[must_use]
 pub fn overdue<'a>(nodes: &'a [Node], area: &str, after: usize) -> Option<(Option<&'a Node>, usize)> {
     let (summary, newer) = lag(nodes, area);
-    let summarised = nodes.iter().any(|node| {
-        let current = matches!(node.status, Status::Open | Status::Claimed);
-        node.kind == Kind::Task && current && node.area == area && node.title.to_lowercase().starts_with(SUMMARISING)
-    });
-    (newer >= after && !summarised).then_some((summary, newer))
+    (newer >= after).then_some((summary, newer))
 }

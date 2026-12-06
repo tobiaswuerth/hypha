@@ -60,14 +60,14 @@ test('states stand left, roles in the middle, effects and then actions right, an
 });
 
 test('the states keep the order the scheduler tries them in, and a role stands near the states that call it', () => {
-  const ids = ['state:held', 'state:unreviewed', 'state:asked', 'state:unplanned', 'state:ready', 'state:news'];
+  const ids = ['state:held', 'state:unreviewed', 'state:unplanned', 'state:ready', 'state:news'];
   const ys = ids.map((id) => box(id).y);
   assert.deepEqual(
     ys,
     [...ys].sort((one, other) => one - other),
   );
-  assert.ok(box('role:review').y < box('role:decide').y);
-  assert.ok(box('role:decide').y < box('role:tidy').y);
+  assert.ok(box('role:review').y < box('role:plan').y);
+  assert.ok(box('role:plan').y < box('role:tidy').y);
 });
 
 test('a state to a role is numbered by its order, the others by none, and a long label is cut with its full text kept', () => {

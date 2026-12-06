@@ -121,48 +121,39 @@ fn a_task_is_ready_only_when_every_blocker_is_settled() {
 }
 
 #[test]
-fn a_task_stuck_on_an_open_question_to_the_human_names_the_question() {
-    let blockers = [
-        blocker("t-2", Kind::Task, Status::Open),
-        asked("q-3", "agent"),
-        asked("q-4", HUMAN),
-        asked("q-5", HUMAN),
-    ];
-    let reaching = ["q-4".to_owned(), "q-5".to_owned()];
+fn a_task_waits_on_an_open_question_to_the_human_like_on_any_other_blocker() {
+    let blockers = [asked("q-4", HUMAN)];
     let facts = Facts {
         blockers: &blockers,
-        reaching: &reaching,
         ..Facts::default()
     };
-    assert_eq!(of(&at(Status::Open), &facts), TaskState::Stuck("q-4".to_owned()));
-    let unreached = Facts {
-        blockers: &blockers,
-        ..Facts::default()
-    };
-    assert_eq!(
-        of(&at(Status::Open), &unreached),
-        TaskState::Waits(["t-2", "q-3", "q-4", "q-5"].map(str::to_owned).to_vec())
-    );
+    assert_eq!(of(&at(Status::Open), &facts), TaskState::Waits(vec!["q-4".to_owned()]));
     let answered = [Node {
         status: Status::Answered,
         ..asked("q-4", HUMAN)
     }];
     let facts = Facts {
         blockers: &answered,
-        reaching: &reaching,
         ..Facts::default()
     };
     assert_eq!(of(&at(Status::Open), &facts), TaskState::Ready);
 }
 
 #[test]
+fn a_task_whose_runs_left_no_result_as_often_as_the_attempts_is_stuck() {
+    let facts = Facts {
+        stuck: 2,
+        ..Facts::default()
+    };
+    assert_eq!(of(&at(Status::Open), &facts), TaskState::Stuck(2));
+}
+
+#[test]
 fn a_task_in_a_cycle_of_waiting_is_deadlocked_with_the_others_and_not_merely_waiting() {
-    let blockers = [blocker("t-2", Kind::Task, Status::Open), asked("q-3", HUMAN)];
+    let blockers = [blocker("t-2", Kind::Task, Status::Open)];
     let circle = ["t-2".to_owned(), "t-4".to_owned()];
-    let reaching = ["q-3".to_owned()];
     let facts = Facts {
         blockers: &blockers,
-        reaching: &reaching,
         circle: &circle,
         ..Facts::default()
     };
@@ -214,18 +205,17 @@ fn a_done_task_is_in_review_while_findings_of_it_are_not_verified() {
 }
 
 #[test]
-fn one_state_wins_by_this_precedence_running_later_moot_deadlocked_stuck_waits_planning_ready() {
-    let blockers = [asked("q-1", HUMAN), blocker("t-2", Kind::Task, Status::Open)];
-    let reaching = ["q-1".to_owned()];
+fn one_state_wins_by_this_precedence_running_later_moot_deadlocked_waits_stuck_planning_ready() {
+    let blockers = [blocker("t-2", Kind::Task, Status::Open)];
     let circle = ["t-2".to_owned()];
     let mut facts = Facts {
         blockers: &blockers,
-        reaching: &reaching,
         circle: &circle,
         run: Some("a1"),
         moot: true,
         parked: true,
         unfinished: true,
+        stuck: 2,
         findings: 3,
     };
     let held = claimed("b", NOW + MINUTE);
@@ -238,11 +228,10 @@ fn one_state_wins_by_this_precedence_running_later_moot_deadlocked_stuck_waits_p
     facts.moot = false;
     assert_eq!(of(&at(Status::Open), &facts), TaskState::Deadlocked(circle.to_vec()));
     facts.circle = &[];
-    assert_eq!(of(&at(Status::Open), &facts), TaskState::Stuck("q-1".to_owned()));
-    let waiting = [blocker("t-2", Kind::Task, Status::Open)];
-    facts.blockers = &waiting;
     assert_eq!(of(&at(Status::Open), &facts), TaskState::Waits(vec!["t-2".to_owned()]));
     facts.blockers = &[];
+    assert_eq!(of(&at(Status::Open), &facts), TaskState::Stuck(2));
+    facts.stuck = 0;
     assert_eq!(of(&at(Status::Open), &facts), TaskState::Planning);
     facts.unfinished = false;
     assert_eq!(of(&at(Status::Open), &facts), TaskState::Ready);
@@ -256,7 +245,7 @@ fn every_state_has_a_name_of_its_own_that_the_view_reads() {
         TaskState::Running("b".to_owned()),
         TaskState::Waits(vec!["t-2".to_owned()]),
         TaskState::Planning,
-        TaskState::Stuck("q-1".to_owned()),
+        TaskState::Stuck(2),
         TaskState::Moot,
         TaskState::Later,
         TaskState::Review(1),

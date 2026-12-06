@@ -4,6 +4,7 @@ use crate::render::lists::number;
 pub enum Trouble {
     Deadlock,
     Marked,
+    Stuck,
     Unproven,
     Unverified,
     SelfVerified,
@@ -16,9 +17,10 @@ pub enum Trouble {
     Idle,
 }
 
-pub const TROUBLES: [Trouble; 12] = [
+pub const TROUBLES: [Trouble; 13] = [
     Trouble::Deadlock,
     Trouble::Marked,
+    Trouble::Stuck,
     Trouble::Unproven,
     Trouble::Unverified,
     Trouble::SelfVerified,
@@ -42,6 +44,7 @@ impl Trouble {
         match self {
             Self::Deadlock => "DEADLOCK",
             Self::Marked => "MARKED",
+            Self::Stuck => "STUCK",
             Self::Unproven => "EVIDENCE",
             Self::Unverified => "VERIFY",
             Self::SelfVerified => "OWN TEST",
@@ -63,6 +66,10 @@ impl Trouble {
                 "deadlocks of tasks that wait on each other",
             ),
             Self::Marked => ("node marked for review", "nodes marked for review"),
+            Self::Stuck => (
+                "task stuck after its runs and a planning round",
+                "tasks stuck after their runs and a planning round",
+            ),
             Self::Unproven => ("finding without evidence", "findings without evidence"),
             Self::Unverified => (
                 "finding of a done task not verified",

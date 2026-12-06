@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use hypha_app::{
     CLI_LEASE_SECONDS, Call, Census, Edit, Setting, Spawned, arrange, arrange_default, arranged, delist, detail,
-    enlist, flowing, keep, known, offered, perform, processes, reset, roles, snapshot, trace, unarrange, verb,
+    enlist, flowing, ignored, keep, known, offered, perform, processes, reset, roles, snapshot, trace, unarrange, verb,
 };
 use hypha_domain::answers::{Code, Failure};
 use serde_json::{Value, json};
@@ -173,8 +173,8 @@ fn called(path: &str, asked: &Asked, door: &Door) -> Reply {
         DO => done(body, door, now),
         TRACE => followed(body, door, now),
         ROLES => folder(body)
-            .and_then(|folder| roles(&folder))
-            .map(|roles| json!({ "roles": roles.iter().map(role).collect::<Vec<Value>>() })),
+            .and_then(|folder| Ok((roles(&folder)?, ignored(&folder)?)))
+            .map(|(roles, ignored)| json!({ "roles": roles.iter().map(role).collect::<Vec<Value>>(), "ignored": ignored })),
         ROLE => edited(body),
         TEMPLATES => offered(&door.registry)
             .map(|offered| json!({ "templates": offered.iter().map(template).collect::<Vec<Value>>() })),

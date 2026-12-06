@@ -225,15 +225,15 @@ rather than a longer one.
 Treats what keeps a goal from being reached as an obstacle and resolves it at the level of goals, by new goals that
 prevent or mitigate it. [doi:10.1109/32.879820](https://doi.org/10.1109/32.879820)
 
-**Hypha:** what blocks a task becomes a goal that the task waits on, from a worker's `--blocked` or, in a driven
-project, after two runs without a result; a planner plans it and the block lifts once it is met or dropped.
+**Hypha:** what blocks a task becomes a goal that the task waits on, from a worker's `--blocked`; a planner plans it
+and the block lifts once it is met or dropped. A task whose runs left no result is stuck and goes to the planner.
 
 ### IDEAgent: agentic quality-diversity search for research idea generation (Gumma et al., 2026)
 
 Searching for ideas that are good and also differ from those already tried or rejected yielded almost four times as
 many usable ones as the best baseline. [doi:10.48550/arXiv.2607.22375](https://doi.org/10.48550/arXiv.2607.22375)
 
-**Hypha:** when every task of a goal is settled and the goal is still open, the rethink role checks the goal, names
+**Hypha:** when every task of a goal is settled and the goal is still open, the plan role checks the goal, names
 at least three ways that the settled tasks did not try, and adds the most promising as tasks.
 
 ### ADaPT: as-needed decomposition and planning with language models (Prasad et al., 2024)
@@ -340,7 +340,8 @@ From 1,600 annotated traces of seven frameworks: fourteen failure modes in three
 between agents, and task verification. [doi:10.48550/arXiv.2503.13657](https://doi.org/10.48550/arXiv.2503.13657)
 
 **Hypha:** a finding counts as verified only when another agent or a named test checks it, and `status` lists those
-waiting.
+waiting. A step that only hands a conclusion from one agent to another is a place to fail, so a stuck task goes straight
+to a planner and a question straight to the human.
 
 ### Large language models cannot self-correct reasoning yet (Huang et al., 2024)
 
@@ -348,6 +349,8 @@ Without outside feedback, LLMs asked to review their own reasoning rarely improv
 [doi:10.48550/arXiv.2310.01798](https://doi.org/10.48550/arXiv.2310.01798)
 
 **Hypha:** an author verifies its own finding only with a named test, and `review` flags findings verified that way.
+A second model that re-judges without new information is not asked: a task that left no result goes to a planner with
+what its runs left, and a review checks a finding against its evidence.
 
 ### LLM evaluators recognize and favor their own generations (Panickssery et al., 2024)
 
@@ -455,7 +458,7 @@ agent's own memory stays in its harness.
 Agents keep a stream of memories, retrieve them by recency, importance and relevance, and reflect them into
 higher-level summaries. [doi:10.48550/arXiv.2304.03442](https://doi.org/10.48550/arXiv.2304.03442)
 
-**Hypha:** a summary per area stands in for its many nodes, and `review` asks for a new one once 10 nodes pass it.
+**Hypha:** a summary per area stands in for its many nodes, and the tidy role writes a new one once 10 nodes pass it.
 
 ### Recursively summarizing books with human feedback (Wu et al., 2021)
 
@@ -630,6 +633,14 @@ from 0.5% to 45%. [doi:10.48550/arXiv.2610.37738](https://doi.org/10.48550/arXiv
 **Hypha:** no verb that agents get writes a role file: you change one in the view, behind its token, or on disk, and
 the view marks the roles a project changed.
 
+### Rethinking the bounds of LLM reasoning: are multi-agent discussions the key? (Wang et al., 2024)
+
+Finds that a single agent with a strong prompt matches the multi-agent discussion methods it was compared with.
+[doi:10.48550/arXiv.2402.18272](https://doi.org/10.48550/arXiv.2402.18272)
+
+**Hypha:** the roles that only passed a conclusion on are folded into one: the plan role plans, checks a goal whose tasks
+are all settled and turns your answers into work, with one strong brief. Review stays, since it checks evidence.
+
 ## Runs that Hypha drives
 
 ### LLMs get lost in multi-turn conversation (Laban et al., 2025)
@@ -714,19 +725,18 @@ result the task stops being ready.
 Models a human reviewer who tires as escalations grow: past a point, more escalation makes a system less safe.
 [doi:10.48550/arXiv.2606.08919](https://doi.org/10.48550/arXiv.2606.08919)
 
-**Hypha:** a stuck task asks the human once for every two runs without a result, in one question that says what
-happened and what the choices are. A driven project adds its summary tasks itself, and Needs you leaves out what a
-role or a rule settles. These counts are defaults of a
-per-project policy (`hypha policy`): the attention to spare differs between projects.
+**Hypha:** a stuck task reaches the human once, and only after a planning round left it as it was, as a task they
+can open, split or drop. A driven project writes its summaries itself, and Needs you leaves out what a role or a
+rule settles. The counts are defaults of a per-project policy (`hypha policy`): the attention to spare differs.
 
 ### Careful judge: safe and efficient human-AI collaborative decision making (Zhang et al., 2026)
 
 Routes a case to a human reviewer only after the model abstains, and so keeps decisions safe with 25 to 81% fewer
 human queries. [doi:10.48550/arXiv.2610.09043](https://doi.org/10.48550/arXiv.2610.09043)
 
-**Hypha:** while the project is driven, reviewers check each finding of a settled task, and the human is asked to
-verify one only after two review runs given it left it open. A question to the human is asked the same way: two
-decide runs take it up first, and Needs you lists it only if both left it open.
+**Hypha:** while the project is driven, reviewers check each finding of a settled task, and one that two review runs
+left open stays unverified and is not asked of the human, since nothing waits for it. A question to the human needs no such
+check: no model can answer it better, so it goes straight to Needs you.
 
 ### ReDAct: uncertainty-aware deferral for LLM agents (Piatrashyn et al., 2026)
 
@@ -734,8 +744,8 @@ An agent with a cheap model defers a decision to a stronger one only when its pr
 calibrated threshold, and deferring about 15% of decisions matched the quality of using the large model alone.
 [doi:10.48550/arXiv.2604.07036](https://doi.org/10.48550/arXiv.2604.07036)
 
-**Hypha:** a decide run chooses among at least three options it lays out with their costs and risks, and leaves a
-question open only when the answer needs what only the human has; each question gets two such runs before it defers.
+**Hypha:** a planner defers to the human only for what only they have, an account, money, a secret or a preference, and
+asks it as a question that blocks the task; anything else it decides itself from what the project knows.
 
 ### When should AI agents ask? Clarification requests under limited human attention (Wang, Liu and Wang, 2026)
 
@@ -743,8 +753,8 @@ Several agents share one person with limited attention, so whether an agent shou
 questions, and a policy that coordinates them cut the cost by 18 to 31% against three standard rules for when to ask.
 [doi:10.48550/arXiv.2610.41129](https://doi.org/10.48550/arXiv.2610.41129)
 
-**Hypha:** a question waits for the human only after the decide runs gave up on it, and the human answers in a few
-words, or presses Decide yourself, which gives the runs one more try that must choose.
+**Hypha:** a question to the human is listed in Needs you at once, and the human answers in a few words; the planner
+turns the answer into tasks or a decision in its next round.
 
 ## People in the loop
 

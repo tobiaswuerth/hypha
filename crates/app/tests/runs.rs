@@ -3,7 +3,7 @@ mod common;
 use std::error::Error;
 
 use common::{NOW, claim, named, project, seed};
-use hypha_app::{Arguments, Call, NEXT, POLICY, STOP, Setting, beat, begin, finish, perform, snapshot};
+use hypha_app::{Arguments, Call, NEXT, STOP, Setting, beat, begin, finish, perform, snapshot};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::PLAN;
@@ -140,26 +140,6 @@ fn a_beat_extends_the_planning_lease_of_its_run_and_no_other() -> Result<(), Box
         (extended.owner, extended.until, extended.seq),
         ("a".to_owned(), NOW + 100 + PLAN_SECONDS, held.seq)
     );
-    Ok(())
-}
-
-#[test]
-fn a_beat_holds_the_planning_lease_for_the_seconds_the_policy_says() -> Result<(), Box<dyn Error>> {
-    let setting = project("run-plans-policy")?;
-    seed(
-        &setting,
-        Node::new("g-0001", Kind::Goal, "Cut the import time"),
-        "human",
-    )?;
-    let by_hand = Arguments::default().with("set", vec!["plan_seconds=90".to_owned()]);
-    perform(&POLICY, &Call::new(setting.clone(), NOW, 3, by_hand))?;
-    let held = planning(&setting, "a", NOW)?.ok_or("no one plans")?;
-    assert_eq!(held.until, NOW + 90);
-    begin(&setting, "a", "agent", NOW)?;
-    assert!(!beat(&setting, "a", NOW + 40)?);
-    let site = find(&setting.directory)?;
-    let extended = read(&site, |ledger| ledger.lease(PLAN))?.ok_or("the lease went")?;
-    assert_eq!(extended.until, NOW + 40 + 90);
     Ok(())
 }
 

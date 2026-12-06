@@ -20,7 +20,7 @@ function bound(changes) {
     editable: true,
     least: 0,
     most: 10,
-    meaning: 'review runs a finding gets before it is left to you',
+    meaning: 'review runs a finding gets before it stays unverified',
     ...changes,
   };
 }
@@ -40,7 +40,7 @@ test('a chip names the limit and its value, in the unit a reader thinks in', () 
 test('a chip says whether it can be edited, and a fixed one says why it cannot', () => {
   const open = chipOf(bound({}));
   assert.equal(open.editable, true);
-  assert.equal(open.title, 'review runs a finding gets before it is left to you (0 to 10)');
+  assert.equal(open.title, 'review runs a finding gets before it stays unverified (0 to 10)');
   const fixed = chipOf(
     bound({ key: 'beat', unit: 'seconds', value: 3, source: 'fixed', editable: false, least: 3, most: 3 }),
   );

@@ -71,6 +71,7 @@ export interface Concern {
   trouble: string;
   subject: string;
   command: string;
+  asking: boolean;
 }
 
 export interface Planner {
@@ -95,13 +96,6 @@ export interface Job {
   endedAt: number;
   ending: string;
   result: string;
-}
-
-export interface Deciding {
-  question: string;
-  runs: number;
-  most: number;
-  yours: boolean;
 }
 
 export interface Drive {
@@ -143,7 +137,6 @@ export interface Snapshot {
   planner: Planner | null;
   runs: Run[];
   jobs: Job[];
-  deciding: Deciding[];
   drive: Drive;
   policy: Limit[];
 }
@@ -162,6 +155,7 @@ export interface Role {
 
 export interface Roles {
   roles: Role[];
+  ignored: string[];
 }
 
 export interface Template {

@@ -101,7 +101,10 @@ fn gap(earlier: &Job, later: &Job) -> i64 {
 }
 
 fn transitions(jobs: &[Job]) -> Vec<Follow> {
-    let mut ordered: Vec<&Job> = jobs.iter().collect();
+    let mut ordered: Vec<&Job> = jobs
+        .iter()
+        .filter(|job| PROFILES.iter().any(|profile| profile.name == job.profile))
+        .collect();
     ordered.sort_by_key(|job| (job.started_at, job.n));
     let mut pairs: BTreeMap<(&str, &str), (usize, i64)> = BTreeMap::new();
     for (earlier, later) in ordered.iter().zip(ordered.iter().skip(1)) {

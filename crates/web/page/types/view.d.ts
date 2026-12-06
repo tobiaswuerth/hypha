@@ -91,6 +91,7 @@ export interface State {
   dropped: boolean;
   moving: Moving | null;
   roles: Role[];
+  ignored: string[];
   templates: Template[];
   role: string;
   asking: string;
@@ -129,7 +130,6 @@ export interface Acts {
   paint: () => void;
   aim: (goal: string) => void;
   ask: (question: string) => void;
-  leave: (question: string, tags: string[]) => Promise<void>;
   edit: (role: Role) => void;
   trace: (run: number) => Promise<void>;
   remap: () => void;

@@ -50,7 +50,7 @@ test('each state of a task has its label and its colour on the map, and the long
   /** @type {[TaskState, string, string][]} */
   const cases = [
     [state('planning'), 'waits for planning', 'ready'],
-    [state('stuck', { ids: ['q-9k2m'] }), 'stuck on question q-9k2m', 'stuck'],
+    [state('stuck', { count: 2 }), 'stuck: no result after 2 runs', 'stuck'],
     [state('waits', { ids: ['t-1a2b', 'g-3c4d', 'q-5e6f'] }), 'waits on t-1a2b +2', 'waiting'],
     [state('deadlocked', { ids: ['t-1a2b', 'g-3c4d'] }), 'deadlocked with t-1a2b +1', 'stuck'],
     [state('moot'), 'moot: its goals are over', 'dropped'],
@@ -75,14 +75,14 @@ test('each state of a task has its label and its colour on the map, and the long
   );
 });
 
-test('the detail of a task that is stuck names the question, as a link, and a hint carries the whole state', async () => {
+test('the detail of a task that is stuck says after how many runs, and a hint carries the whole state', async () => {
   const seen = like({});
-  seen.states['t-z88t'] = state('stuck', { ids: ['q-z88t'] });
+  seen.states['t-z88t'] = state('stuck', { count: 3 });
   const page = await opened({ ...SHOW, '/api/look': () => ({ body: seen }) });
   await pressed(page.window, 't-z88t');
-  assert.deepEqual(all(page.window, '#detail-head .chip .id'), ['q-z88t']);
-  assert.equal(text(page.window, '#detail-head .chip'), 'stuck on question q-z88t');
-  assert.ok(text(page.window, `${spot('t-z88t')} title`).includes('stuck on question q-z88t'));
+  assert.deepEqual(all(page.window, '#detail-head .chip .id'), []);
+  assert.equal(text(page.window, '#detail-head .chip'), 'stuck: no result after 3 runs');
+  assert.ok(text(page.window, `${spot('t-z88t')} title`).includes('stuck: no result after 3 runs'));
 });
 
 test('the detail of a task in a cycle of waiting names every task it is deadlocked with, as links', async () => {

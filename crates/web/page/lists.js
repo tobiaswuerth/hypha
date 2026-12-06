@@ -59,14 +59,8 @@ function draw(view, seen) {
  */
 function wanted(view, need) {
   const { document } = view;
-  const hand =
-    need.handover.length > 0
-      ? [' ', button(view, 'Decide yourself', () => view.acts.leave(need.question, need.handover))]
-      : [];
   const way =
-    need.question === ''
-      ? command(view, need.command)
-      : [button(view, 'Answer', () => view.acts.ask(need.question)), ...hand];
+    need.question === '' ? command(view, need.command) : [button(view, 'Answer', () => view.acts.ask(need.question))];
   return el(
     document,
     'li',

@@ -81,17 +81,26 @@ fn a_retracted_finding_counts_as_settled_too() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-pub(super) fn asked(setting: &Setting) -> Result<Vec<String>, Box<dyn Error>> {
+pub(super) fn unverified(setting: &Setting) -> Result<Vec<(String, bool)>, Box<dyn Error>> {
     let concerns = snapshot(&setting.directory, NOW)?.concerns;
     Ok(concerns
         .into_iter()
         .filter(|concern| concern.trouble == Trouble::Unverified)
-        .map(|concern| concern.subject)
+        .map(|concern| (concern.subject, concern.asking))
+        .collect())
+}
+
+pub(super) fn asked(setting: &Setting) -> Result<Vec<String>, Box<dyn Error>> {
+    Ok(unverified(setting)?
+        .into_iter()
+        .filter(|(_, asking)| *asking)
+        .map(|(subject, _)| subject)
         .collect())
 }
 
 #[test]
-fn a_review_that_settles_nothing_is_tried_once_more_and_then_left_to_the_human() -> Result<(), Box<dyn Error>> {
+fn a_review_that_settles_nothing_is_tried_once_more_and_then_the_finding_stays_unverified_without_asking_the_human()
+-> Result<(), Box<dyn Error>> {
     let setting = project("job-unreviewed")?;
     settled(&setting)?;
     write(&find(&setting.directory)?, |ledger| ledger.set(ON, YES))?;
@@ -111,9 +120,14 @@ fn a_review_that_settles_nothing_is_tried_once_more_and_then_left_to_the_human()
     assert_eq!(next.role.borrow().as_str(), "work");
     let unreviewed = ["a", "review", "a ended with exit code 1", "unreviewed"].map(str::to_owned);
     assert_eq!(kept(&setting, "t-0001")?, [unreviewed.clone(), unreviewed]);
-    assert_eq!(
-        asked(&setting)?,
-        ["f-0001 finding stated \"Tables parse\" · from t-0001 · 2 reviews left it open"]
+    assert_eq!(asked(&setting)?, Vec::<String>::new());
+    let listed = unverified(&setting)?;
+    assert!(listed.iter().all(|(_, asking)| !asking), "{listed:?}");
+    assert!(
+        listed
+            .iter()
+            .any(|(subject, _)| subject == "f-0001 finding stated \"Tables parse\" · from t-0001"),
+        "{listed:?}"
     );
     Ok(())
 }

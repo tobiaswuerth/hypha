@@ -25,6 +25,48 @@ What changed for users, newest first.
 - The panels of the view always fill the whole window: on a wide window, or with little in its panels, the areas
   no longer stop short of the right edge, after a resize of the window and after a saved layout loads.
 
+- The policy keeps five keys: `reviews`, `attempts`, `tasks`, `silent` and `tidy_at`. The other limits are fixed
+  values that the Flow shows with what they mean: `tidied` (20), `summary_after` (10), `idle_seconds` (a day),
+  `long_seconds` (two hours), `plan_seconds` (ten minutes) and `proof_seconds` (a minute). A stored value of a key that
+  is gone (these six, `obstacles` and `decisions`) is ignored and dropped the next time the policy is written;
+  `hypha policy --set` of one is refused with the keys left, and a playbook that lists one applies the rest and says
+  what it ignored. A role's prompt may still name `{tidied}`, which a brief fills with 20.
+- One role consolidates the graph. The tidy role also re-checks the nodes marked for review (already so) and writes
+  the summary of an area that is behind it, with `hypha add summary ... --area <area>`, which replaces the old one; the
+  areas behind their summary count as items toward `tidy_at`. Gone: the task "Summarise <area>" that a driven project
+  added for such an area, and the scheduler's step that added it. The tidy brief lists the areas under BEHIND, and the
+  `SUMMARY` concern now names the command that writes the summary. A tidy run may also start while other runs live or
+  tasks are ready, when the mess is large (twice `tidy_at` items, or an area 20 nodes behind its
+  summary): it takes one free agent, never starts beside another tidy run, and still waits until the graph changed
+  since the last tidy run ended. The Flow shows it as a state of its own, "The graph is a heavy mess".
+
+- The decide role and the rethink role are gone, and with them the policy key `decisions` (a stored value is ignored
+  and dropped the next time the policy is written; a playbook that lists it, or a role `decide` or `rethink`, applies
+  the rest and says what it ignored). A file `.hypha/roles/decide.md` or `rethink.md` is ignored, and the roles panel
+  says so and tells you to delete it. The plan role does their work: it checks a goal whose tasks are all settled
+  (marks it met, or names three ways not tried and adds the most promising), and a question to you goes straight to
+  Needs you, without runs that try to answer it first. Your answer is news for the planner, whose agenda lists each
+  answer since its last round under ANSWERED, and who turns it into tasks or a decision. Decide yourself is gone from
+  Needs you. A run of a role that was taken out stays in the history of runs but follows and is followed by no role in
+  the Flow.
+- A finding that the review runs the policy allows (`reviews`) left open stays unverified and no longer reaches
+  Needs you while a project is driven: the knowledge list still marks it, and a project nobody drives lists it as
+  before. The policy key `reviews` now reads "review runs a finding gets before it stays unverified". A node marked
+  for review is no longer the reviewer's work: it is an item of the tidy role (counted toward `tidy_at`), whose brief
+  says to read what it rests on and clear the mark, change the node, or retract or drop it, and a mark the tidier could
+  not settle does not reach Needs you either while a project is driven. The look carries `asking` on each concern, which
+  says whether it is asked of you.
+
+- A task whose runs ended without a result as often as `attempts` (2 unless set) is stuck, and Hypha no longer adds a
+  goal that clears the way for it or a question to you. Gone: those automatic goals, the policy key `obstacles` (a
+  stored value is ignored and dropped the next time the policy is written; a playbook that lists it applies the rest
+  and says it ignored it) and the question "what should change?". In their place no worker gets a stuck task again
+  until a planning round changed it (split it into parts, edited its title, body or criterion, changed its status or
+  linked a new blocker), and the planner's agenda lists it under STUCK with what its runs left. The planner splits it,
+  takes another approach, parks it as later or drops it, and asks you only for what only you have. A stuck task that a
+  planning round left as it was reaches Needs you once as STUCK, a task you can open, split or drop. A worker's
+  `conclude --release --blocked` still makes a goal the task waits on.
+
 ## 0.9.8 - 2026-12-06
 
 - A goal's check that a signal ends, as when it crashes or the system kills it, says that it ended by a signal; it used

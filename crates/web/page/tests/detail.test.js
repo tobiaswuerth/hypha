@@ -104,7 +104,9 @@ test('review marks gather the re-check, the findings in review and the troubles 
     'marked for a re-check · evidence',
   );
   assert.equal(facts(read(like({}), 'd-z88t'))['Review'], undefined);
-  const loose = like({ concerns: [{ trouble: 'STALE', subject: 'the planner went quiet', command: 'hypha orient' }] });
+  const loose = like({
+    concerns: [{ trouble: 'STALE', subject: 'the planner went quiet', command: 'hypha orient', asking: true }],
+  });
   assert.equal(facts(read(loose, 'f-wy7d'))['Review'], undefined);
 });
 

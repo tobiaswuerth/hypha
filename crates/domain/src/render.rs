@@ -1,5 +1,4 @@
 pub mod agenda;
-pub mod decisions;
 pub mod delta;
 pub mod drive;
 pub mod found;

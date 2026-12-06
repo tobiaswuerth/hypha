@@ -78,7 +78,7 @@ fn jobs(setting: &Setting) -> Result<Vec<Job>, Box<dyn Error>> {
 }
 
 pub fn cycled(setting: &Setting, now: i64, fleet: &mut Fleet) -> Result<Option<String>, Box<dyn Error>> {
-    Ok(cycle(setting, now, 3, "/bin/hypha", fleet, &mut Counted::default())?)
+    Ok(cycle(setting, now, "/bin/hypha", fleet, &mut Counted::default())?)
 }
 
 #[test]

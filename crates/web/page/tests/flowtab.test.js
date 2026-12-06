@@ -33,7 +33,7 @@ test('opening the tab fetches the flow of the project once and draws a box for e
   assert.equal(text(page.window, '.flow-box[data-id="role:plan"] .flow-name'), 'plan');
   assert.equal(page.window.document.querySelectorAll('.flow-wire').length, STILL.flow.edges.length);
   const numbered = all(page.window, '.flow-tag');
-  assert.equal(numbered.length, 9);
+  assert.equal(numbered.length, 7);
   assert.deepEqual(numbered.slice(0, 3), ['1', '2', '3']);
 });
 
@@ -116,7 +116,7 @@ test('an editable chip opens an editor with its range and its meaning, a fixed c
   assert.deepEqual([input.value, input.min, input.max], ['2', '0', '10']);
   assert.equal(
     text(page.window, '#flow-help'),
-    'review runs a finding gets before it is left to you (0 to 10; default 2)',
+    'review runs a finding gets before it stays unverified (0 to 10; default 2)',
   );
   assert.equal(text(page.window, '#flow-title'), 'reviews · policy · state:unreviewed');
   await click(page.window, '#flow-cancel');
@@ -325,7 +325,7 @@ test('Replace and Apply ask first, and when the reader declines nothing is sent'
 test('Apply and Set as default act on the chosen playbook, and Apply confirms first', async () => {
   const page = await onFlow({
     '/api/do': () => ({ body: { text: 'done' } }),
-    '/api/roles': () => ({ body: { roles: [] } }),
+    '/api/roles': () => ({ body: { roles: [], ignored: [] } }),
   });
   page.held.flowing = { ...STILL, playbooks: BOOKS };
   page.held.now = sample.now + 10;

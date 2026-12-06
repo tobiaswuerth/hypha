@@ -223,7 +223,7 @@ async function opened(routes = {}, options = {}) {
     routes: {
       '/api/hello': hello,
       '/api/look': looking({ [SHOP]: sample }),
-      '/api/roles': () => ({ body: { roles: structuredClone(ROLES) } }),
+      '/api/roles': () => ({ body: { roles: structuredClone(ROLES), ignored: [] } }),
       '/api/open': entering([SHOP]),
       '/api/templates': () => ({ body: { templates: structuredClone(TEMPLATES) } }),
       '/api/arrangement': () => ({ body: { layout: null, source: 'none', message: '' } }),

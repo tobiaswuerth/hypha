@@ -9,7 +9,7 @@ use hypha_domain::statuses::Status;
 use hypha_domain::values::{HUMAN, Link, Node};
 use hypha_store::{find, write};
 
-use super::{Act, Worker, kept, order, tables, task, worker};
+use super::{Act, Worker, kept, order, task, worker};
 use crate::common::{NOW, named, project, seed};
 use crate::limited::limited;
 
@@ -30,7 +30,6 @@ fn finding(id: &str, title: &str) -> Node {
 }
 
 fn marked(setting: &Setting) -> Result<(), Box<dyn Error>> {
-    tables(setting)?;
     seed(setting, finding("f-0002", "The header is fixed"), "c")?;
     seed(setting, finding("f-0001", "Tables parse"), "c")?;
     let site = find(&setting.directory)?;
@@ -53,141 +52,99 @@ fn driven_and_marked(name: &str) -> Result<Setting, Box<dyn Error>> {
     let setting = project(name)?;
     marked(&setting)?;
     write(&find(&setting.directory)?, |ledger| ledger.set(ON, YES))?;
+    limited(&setting, &["tidy_at=1"])?;
     Ok(setting)
 }
 
-fn shown(setting: &Setting) -> Result<Vec<String>, Box<dyn Error>> {
+fn shown(setting: &Setting) -> Result<Vec<(String, bool)>, Box<dyn Error>> {
     let concerns = snapshot(&setting.directory, NOW)?.concerns;
     Ok(concerns
         .into_iter()
         .filter(|concern| concern.trouble == Trouble::Marked)
-        .map(|concern| concern.subject)
+        .map(|concern| (concern.subject, concern.asking))
         .collect())
 }
 
+fn subject() -> String {
+    format!("f-0001 finding stated \"Tables parse\" · {CAUSE}")
+}
+
 #[test]
-fn a_marked_node_is_reviewed_in_a_driven_project_before_a_ready_task_and_its_cleared_mark_settles_the_run()
--> Result<(), Box<dyn Error>> {
+fn a_marked_node_is_an_item_of_the_tidy_run_and_its_cleared_mark_settles_the_run() -> Result<(), Box<dyn Error>> {
     let setting = driven_and_marked("marks-cleared")?;
-    assert_eq!(shown(&setting)?, Vec::<String>::new());
+    assert_eq!(shown(&setting)?, [(subject(), false)]);
     let hand = worker(&setting, Act::Clears);
     assert_eq!(
         work(&setting, &order("a"), &hand)?,
-        "a ended with exit code 0\na cleared the mark of f-0001\n"
+        "a ended with exit code 0\na tidied: 1 node retired\n"
     );
-    assert_eq!(hand.role.borrow().as_str(), "review");
-    let said = hand.said.borrow().concat();
-    assert!(said.contains("\na reviews f-0001 \"Tables parse\"\n"), "{said}");
+    assert_eq!(hand.role.borrow().as_str(), "tidy");
     let brief = hand.brief.borrow().clone();
+    assert!(brief.contains("\n\nWHAT TO TIDY\n1 item to tidy\n"), "{brief}");
     assert!(
         brief.contains(&format!(
-            "\n\nWHAT TO REVIEW\nf-0001 \"Tables parse\" is marked for review: {CAUSE}.\nWhat it rests on changed"
+            "MARKED  nodes that rest on something that changed: read what it rests on, then settle the mark\n- {}\n",
+            subject()
         )),
         "{brief}"
     );
-    assert!(brief.contains("f-0001 finding stated v"), "{brief}");
-    assert!(brief.contains("hypha update <id> --reviewed"), "{brief}");
-    assert!(!task(&setting, "f-0001")?.review);
-    assert_eq!(task(&setting, "t-0001")?.claim, None);
-    assert_eq!(
-        kept(&setting, "f-0001")?,
-        [["a", "review", "a ended with exit code 0", "reviewed"].map(str::to_owned)]
+    assert!(
+        brief.contains("A MARKED node rests on something that changed."),
+        "{brief}"
     );
-    assert_eq!(shown(&setting)?, Vec::<String>::new());
-    let next = worker(&setting, Act::Concludes);
-    work(&setting, &order("b"), &next)?;
-    assert_eq!(next.role.borrow().as_str(), "work");
+    assert!(!task(&setting, "f-0001")?.review);
+    assert_eq!(
+        kept(&setting, "")?,
+        [["a", "tidy", "a ended with exit code 0", "tidied"].map(str::to_owned)]
+    );
+    assert_eq!(shown(&setting)?, Vec::<(String, bool)>::new());
     Ok(())
 }
 
 #[test]
-fn a_retracted_marked_node_counts_as_reviewed_too() -> Result<(), Box<dyn Error>> {
+fn a_retracted_marked_node_counts_as_tidied_too() -> Result<(), Box<dyn Error>> {
     let setting = driven_and_marked("marks-retracted")?;
     let hand = worker(&setting, Act::Retracts);
     assert_eq!(
         work(&setting, &order("a"), &hand)?,
-        "a ended with exit code 0\na cleared the mark of f-0001\n"
+        "a ended with exit code 0\na tidied: 1 node retired\n"
     );
-    assert_eq!(hand.role.borrow().as_str(), "review");
+    assert_eq!(hand.role.borrow().as_str(), "tidy");
     assert_eq!(task(&setting, "f-0001")?.status, Status::Retracted);
-    assert_eq!(
-        kept(&setting, "f-0001")?,
-        [["a", "review", "a ended with exit code 0", "reviewed"].map(str::to_owned)]
-    );
     Ok(())
 }
 
 #[test]
-fn a_node_that_review_runs_left_marked_reaches_the_human_once_as_many_runs_as_the_policy_allows_did()
+fn a_mark_the_tidy_run_could_not_settle_stays_and_never_asks_the_human_while_the_project_is_driven()
 -> Result<(), Box<dyn Error>> {
-    for most in [1_usize, 2, 3] {
-        let setting = driven_and_marked(&format!("marks-left-{most}"))?;
-        let item = format!("reviews={most}");
-        limited(&setting, &[item.as_str()])?;
-        for _ in 0..most {
-            assert_eq!(shown(&setting)?, Vec::<String>::new());
-            let hand = worker(&setting, Act::Leaves);
-            assert_eq!(
-                work(&setting, &order("a"), &hand)?,
-                "a ended with exit code 1\na left f-0001 marked\n"
-            );
-            assert_eq!(hand.role.borrow().as_str(), "review");
-        }
-        assert!(task(&setting, "f-0001")?.review);
-        let next = worker(&setting, Act::Concludes);
-        work(&setting, &order("b"), &next)?;
-        assert_eq!(next.role.borrow().as_str(), "work");
-        let unreviewed = ["a", "review", "a ended with exit code 1", "unreviewed"].map(str::to_owned);
-        assert_eq!(kept(&setting, "f-0001")?, vec![unreviewed; most]);
-        assert_eq!(
-            shown(&setting)?,
-            [format!(
-                "f-0001 finding stated \"Tables parse\" · {CAUSE} · {most} reviews left it marked"
-            )]
-        );
-    }
-    Ok(())
-}
-
-#[test]
-fn a_project_that_allows_no_review_gives_the_human_a_mark_at_once() -> Result<(), Box<dyn Error>> {
-    let setting = driven_and_marked("marks-no-review")?;
-    limited(&setting, &["reviews=0"])?;
-    let hand = worker(&setting, Act::Concludes);
-    work(&setting, &order("a"), &hand)?;
-    assert_eq!(hand.role.borrow().as_str(), "work");
-    assert_eq!(
-        shown(&setting)?,
-        [format!(
-            "f-0001 finding stated \"Tables parse\" · {CAUSE} · 0 reviews left it marked"
-        )]
-    );
-    Ok(())
-}
-
-#[test]
-fn a_mark_in_a_project_nobody_drives_is_nobodys_to_review_and_shows_at_once() -> Result<(), Box<dyn Error>> {
-    let setting = project("marks-undriven")?;
-    marked(&setting)?;
-    let hand = worker(&setting, Act::Concludes);
+    let setting = driven_and_marked("marks-left")?;
+    let hand = worker(&setting, Act::Leaves);
     assert_eq!(
         work(&setting, &order("a"), &hand)?,
-        "a ended with exit code 0\na concluded t-0001\n"
+        "a ended with exit code 1\na retired no node\n"
     );
-    assert_eq!(hand.role.borrow().as_str(), "work");
-    assert_eq!(
-        shown(&setting)?,
-        [format!("f-0001 finding stated \"Tables parse\" · {CAUSE}")]
-    );
+    assert_eq!(hand.role.borrow().as_str(), "tidy");
+    assert!(task(&setting, "f-0001")?.review);
+    assert_eq!(shown(&setting)?, [(subject(), false)]);
+    let again = worker(&setting, Act::Leaves);
+    let said = work(&setting, &order("b"), &again)?;
+    assert!(said.starts_with("nothing for b to do\n"), "{said}");
+    assert_eq!(again.role.borrow().as_str(), "");
     Ok(())
 }
 
 #[test]
-fn a_mark_made_again_after_the_reviews_began_awaits_reviews_of_its_own() -> Result<(), Box<dyn Error>> {
+fn a_mark_in_a_project_nobody_drives_asks_the_human_at_once() -> Result<(), Box<dyn Error>> {
+    let setting = project("marks-undriven")?;
+    marked(&setting)?;
+    assert_eq!(shown(&setting)?, [(subject(), true)]);
+    Ok(())
+}
+
+#[test]
+fn a_mark_made_again_after_a_tidy_run_changed_the_graph_calls_the_next_one() -> Result<(), Box<dyn Error>> {
     let setting = driven_and_marked("marks-again")?;
-    for name in ["a", "b"] {
-        work(&setting, &order(name), &worker(&setting, Act::Leaves))?;
-    }
+    work(&setting, &order("a"), &worker(&setting, Act::Leaves))?;
     seed(&setting, finding("f-0003", "The rows are complete"), "c")?;
     let site = find(&setting.directory)?;
     write(&site, |ledger| {
@@ -202,11 +159,12 @@ fn a_mark_made_again_after_the_reviews_began_awaits_reviews_of_its_own() -> Resu
         ..named(&setting, HUMAN, NOW)
     };
     perform(&UPDATE, &call)?;
-    let again = worker(&setting, Act::Clears);
+    let hand = worker(&setting, Act::Clears);
     assert_eq!(
-        work(&setting, &order("d"), &again)?,
-        "d ended with exit code 0\nd cleared the mark of f-0001\n"
+        work(&setting, &order("c"), &hand)?,
+        "c ended with exit code 0\nc tidied: 1 node retired\n"
     );
-    assert_eq!(again.role.borrow().as_str(), "review");
+    assert_eq!(hand.role.borrow().as_str(), "tidy");
+    assert!(!task(&setting, "f-0001")?.review);
     Ok(())
 }
