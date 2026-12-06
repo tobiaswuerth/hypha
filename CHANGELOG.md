@@ -4,8 +4,6 @@ What changed for users, newest first.
 
 ## Unreleased
 
-## 0.9.8 - 2026-12-06
-
 - The Node tab reads at a glance: one header with the kind, the id, the state as a chip in its colour and the title;
   then the few facts that matter (what it is done or reached when, its area, who holds it and until when, its last
   checkpoint, what it waits on or is stuck on, its review marks, who asked it, its refs) as a list of two columns;
@@ -26,6 +24,9 @@ What changed for users, newest first.
   hover text.
 - The panels of the view always fill the whole window: on a wide window, or with little in its panels, the areas
   no longer stop short of the right edge, after a resize of the window and after a saved layout loads.
+
+## 0.9.8 - 2026-12-06
+
 - A goal's check that a signal ends, as when it crashes or the system kills it, says that it ended by a signal; it used
   to say that it ran out of time, which sent the planner after a timeout that never happened. Only Linux and macOS end
   a process this way.
