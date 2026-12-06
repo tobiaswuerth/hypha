@@ -81,7 +81,7 @@ fn a_scheduler_that_waits_names_each_task_of_an_open_goal_and_what_holds_it() ->
     assert_eq!(
         cycled(&setting, NOW + 1, &mut Fleet::default())?,
         Some(format!(
-            "waits for you: t-0001 waits on q-0002 (a question to you), t-0003 waits on t-0001, t-0004 is later, \
+            "waits for you: t-0001 waits on q-0002, t-0003 waits on t-0001, t-0004 is later, \
              planning has nothing new since its last round{TAIL}"
         ))
     );

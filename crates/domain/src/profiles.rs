@@ -56,8 +56,9 @@ pub const WORK: Profile = Profile {
 
 pub const PLAN: Profile = Profile {
     name: "plan",
-    summary: "Adds the next steps of the goals as tasks and works on none of them",
-    when: "a goal has no open task, or nothing is ready and there is news",
+    summary: "Adds the next steps of the goals as tasks, checks the goals whose tasks are all settled and works on none \
+              of them",
+    when: "a goal has no open task or all its tasks are settled, or nothing is ready and there is news",
     doing: "plans what comes next",
     heading: "WHAT TO PLAN",
     rules: &[
@@ -72,6 +73,23 @@ pub const PLAN: Profile = Profile {
          several did, or the goal when it follows from nothing done yet.",
         "An UNFINISHED task did not fit one run: split what remains into parts with --parent <task>, drop it, or leave \
          it whole to have a worker try it again once this round ends.",
+        "A STUCK task had runs that left no result, and no worker gets it again until you change it. Read what its runs \
+         left, then do one of these: split it into parts with --parent <task>; take another approach: add the tasks \
+         that reach its goal another way, then drop it with hypha update <task> --status dropped --reason \"<why>\"; \
+         park it with hypha update <task> --status later; or drop it. Ask the human only when the task needs what \
+         only they have, an account, money, a secret or a preference only they can state: hypha add question \
+         \"<what only the human can tell>\" --to human --blocks <task>. A stuck task you leave as it is reaches the \
+         human as it is.",
+        "A question the human ANSWERED is news: turn each answer into work. A choice that follows from it: hypha add \
+         decision \"<the choice>\" --body \"<why>\" --link answers:<question>. The steps that follow: tasks with --from \
+         naming the answer. What must hold before a waiting task can go on: hypha add goal \"<what must hold>\" \
+         --criterion \"<how to tell>\" --blocks <the task>.",
+        "A goal whose tasks are all SETTLED: check it against its criterion with your own eyes, reading the findings, \
+         opening the files and running what shows it. Reached: hypha update <goal> --status met; a goal with a \
+         check is marked met by Hypha once its check passes, so add a finding with what should make the check pass. \
+         Not reached: say what is missing, name at least three different ways to get there that the settled tasks did \
+         not try, and add the most promising as tasks, each as much as one worker carries through in one run, with a \
+         criterion and --from the findings and tasks that led to it.",
         "A goal that BLOCKED names as what a task waits on clears the way for that task: plan what resolves it, after \
          hypha show <goal> for what the runs left, or link an open task that does it already with hypha update \
          <task> --link part_of:<goal>. The task is ready again once that goal is met or dropped.",
@@ -84,51 +102,25 @@ pub const PLAN: Profile = Profile {
     ],
     endings: &[
         "planned: stop once the steps are added",
-        "cannot plan: hypha add question \"<what only the human can tell>\" --to human",
-    ],
-    actions: &["show", "find", "add", "update"],
-    adds: true,
-};
-
-pub const RETHINK: Profile = Profile {
-    name: "rethink",
-    summary: "Checks a goal whose tasks are all settled, and finds other ways when it is not reached",
-    when: "every task of a goal is settled and the goal is still open",
-    doing: "checks the goals and thinks of other ways",
-    heading: "WHERE THE GOALS STAND",
-    rules: &[
-        "Check each goal against its criterion with your own eyes: read the findings, open the files, run what shows \
-         it.",
-        "Reached? Mark it: hypha update <goal> --status met. A goal with a check is marked met by Hypha once its \
-         check passes: for one, add a finding with what should make the check pass.",
-        "Not reached? Say what is missing, name at least three different ways to get there that the settled tasks \
-         did not try, and add the most promising as tasks, at most {tasks}, each as much as one worker carries through \
-         in one run, with a criterion, and with --from the findings and tasks that led to it.",
-        "Read before you decide: hypha show <id> opens a node named above, hypha find \"<words>\" searches what the \
-         project knows.",
-        "Claim no task, and do none of the work yourself: Hypha hands the tasks to workers.",
-    ],
-    endings: &[
         "reached: stop once the goal is marked met",
-        "not reached: stop once the new tasks are added",
-        "cannot tell: hypha add question \"<what only the human can tell>\" --to human",
+        "cannot plan: hypha add question \"<what only the human can tell>\" --to human --blocks <the task that \
+         waits for it, if one does>",
     ],
     actions: &["show", "find", "add", "update"],
     adds: true,
 };
 
-pub use settling::{DECIDE, REVIEW, TIDY};
+pub use settling::{REVIEW, TIDY};
 
-pub const PROFILES: [Profile; 6] = [PLAN, WORK, REVIEW, RETHINK, TIDY, DECIDE];
+pub const PROFILES: [Profile; 4] = [PLAN, WORK, REVIEW, TIDY];
+pub const RETIRED_ROLES: [&str; 2] = ["rethink", "decide"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Occasion {
     Task,
     Review,
     Plan,
-    Rethink,
     Tidy,
-    Decide,
 }
 
 #[must_use]
@@ -137,10 +129,16 @@ pub const fn fitting(occasion: Occasion) -> &'static Profile {
         Occasion::Task => &WORK,
         Occasion::Review => &REVIEW,
         Occasion::Plan => &PLAN,
-        Occasion::Rethink => &RETHINK,
         Occasion::Tidy => &TIDY,
-        Occasion::Decide => &DECIDE,
     }
+}
+
+#[must_use]
+pub fn retired_role(name: &str) -> String {
+    format!(
+        "the file .hypha/roles/{name}.md is ignored: Hypha has no {name} role any more, and the plan role does its \
+         work: delete the file"
+    )
 }
 
 pub fn profile(name: &str) -> Result<&'static Profile, Failure> {

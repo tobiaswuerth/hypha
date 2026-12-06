@@ -1,6 +1,6 @@
 use crate::render::line::line;
 use crate::render::lists::{DOT, more, number};
-use crate::tidy::Mess;
+use crate::tidy::{Behind, Marked, Mess};
 use crate::values::Node;
 
 pub const MOST_LISTED: usize = 10;
@@ -8,6 +8,8 @@ const REST: &str = "the next tidy run lists them";
 const DUPLICATES: &str = "DUPLICATES  findings of one area that say the same: merge each set into one finding";
 const MOOT: &str = "MOOT TASKS  open tasks of a goal that is met or dropped";
 const CONTRADICTED: &str = "CONTRADICTED  current nodes that current nodes both support and oppose";
+const BEHIND: &str = "BEHIND  areas that gained nodes since their summary: write a new summary that covers them";
+const MARKED: &str = "MARKED  nodes that rest on something that changed: read what it rests on, then settle the mark";
 
 #[must_use]
 pub fn matter(mess: &Mess) -> String {
@@ -19,8 +21,16 @@ pub fn matter(mess: &Mess) -> String {
         .collect();
     let moot: Vec<String> = mess.moot.iter().map(|node| row(node, false)).collect();
     let contradicted: Vec<String> = mess.contradicted.iter().map(|node| row(node, false)).collect();
+    let marked: Vec<String> = mess.marked.iter().map(carried).collect();
+    let behind: Vec<String> = mess.behind.iter().map(lagging).collect();
     let mut parts = vec![format!("{} to tidy\n", number(mess.items(), "item", "items"))];
-    for (label, rows) in [(DUPLICATES, sets), (MOOT, moot), (CONTRADICTED, contradicted)] {
+    for (label, rows) in [
+        (DUPLICATES, sets),
+        (MOOT, moot),
+        (CONTRADICTED, contradicted),
+        (MARKED, marked),
+        (BEHIND, behind),
+    ] {
         if !rows.is_empty() {
             parts.push(listed(label, rows));
         }
@@ -40,6 +50,25 @@ fn listed(label: &str, rows: Vec<String>) -> String {
 fn set_text(number: usize, set: &[Node]) -> String {
     let rows: Vec<String> = set.iter().map(|node| row(node, true)).collect();
     format!("set {number}\n{}", rows.join("\n"))
+}
+
+fn lagging(behind: &Behind) -> String {
+    let (area, newer) = (&behind.area, behind.newer);
+    match &behind.summary {
+        Some(summary) => format!(
+            "- {area}{DOT}{newer} nodes newer than {} \"{}\"",
+            summary.id, summary.title
+        ),
+        None => format!("- {area}{DOT}{newer} nodes and no summary"),
+    }
+}
+
+fn carried(marked: &Marked) -> String {
+    let said = line(&marked.node, &[]);
+    if marked.cause.is_empty() {
+        return format!("- {said}");
+    }
+    format!("- {said}{DOT}{}", marked.cause)
 }
 
 fn row(node: &Node, refs: bool) -> String {

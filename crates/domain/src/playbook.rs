@@ -2,8 +2,8 @@ use crate::answers::{Code, Failure};
 use crate::drive::{
     AGENTS, CHECK_SECONDS, MODEL, MOST_AGENTS, MOST_CHECK_SECONDS, MOST_NAME_CHARS, MOST_RUNS, RUNS, plain_name,
 };
-use crate::policy::{Key, assignment};
-use crate::profiles::{Profile, profile, role};
+use crate::policy::{Key, assignment, retired};
+use crate::profiles::{Profile, RETIRED_ROLES, profile, role};
 
 pub const EXTENSION: &str = "txt";
 pub const POLICY: &str = "policy";
@@ -26,6 +26,7 @@ pub struct Playbook {
     pub check_seconds: Option<usize>,
     pub model: Option<String>,
     pub roles: Vec<(String, String)>,
+    pub ignored: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,6 +60,7 @@ enum Section {
     Policy,
     Drive,
     Role(Body),
+    Ignored,
 }
 
 struct Reader<'a> {
@@ -103,7 +105,7 @@ impl Reader<'_> {
         match self.open {
             Section::Policy => self.limit(number, text),
             Section::Drive => self.setting(number, text),
-            Section::Role(_) => Err(self.refused(
+            Section::Role(_) | Section::Ignored => Err(self.refused(
                 number,
                 "a line of a role is not indented",
                 "indent every line of a role's file by two spaces, or start a new [section]",
@@ -119,6 +121,9 @@ impl Reader<'_> {
     fn indented(&mut self, number: usize, content: &str) -> Result<(), Failure> {
         if let Section::Role(body) = &mut self.open {
             body.lines.push(content.to_owned());
+            return Ok(());
+        }
+        if matches!(self.open, Section::Ignored) {
             return Ok(());
         }
         Err(self.refused(
@@ -148,6 +153,10 @@ impl Reader<'_> {
         }
         self.open = match (inner, section) {
             (POLICY, _) => Section::Policy,
+            (_, Some(name)) if RETIRED_ROLES.contains(&name) => {
+                self.book.ignored.push(inner.to_owned());
+                Section::Ignored
+            }
             (DRIVE, _) => Section::Drive,
             (_, Some(name)) => {
                 let profile = profile(name).map_err(|failure| self.failed(number, &failure))?;
@@ -170,6 +179,13 @@ impl Reader<'_> {
     }
 
     fn limit(&mut self, number: usize, text: &str) -> Result<(), Failure> {
+        let name = text.split_once(SEPARATOR).map_or(text, |(name, _)| name).trim();
+        if retired(name) {
+            if !self.book.ignored.iter().any(|ignored| ignored == name) {
+                self.book.ignored.push(name.to_owned());
+            }
+            return Ok(());
+        }
         let (key, value) = assignment(text).map_err(|failure| self.failed(number, &failure))?;
         if self.book.policy.iter().any(|(set, _)| *set == key) {
             let problem = format!("{} is there twice", key.limit().name);
@@ -323,6 +339,12 @@ pub fn describe(book: &Playbook) -> String {
     if !book.roles.is_empty() {
         let names: Vec<&str> = book.roles.iter().map(|(name, _)| name.as_str()).collect();
         parts.push(format!("roles {}", names.join(", ")));
+    }
+    if !book.ignored.is_empty() {
+        parts.push(format!(
+            "ignored {}, which Hypha does not have any more",
+            book.ignored.join(", ")
+        ));
     }
     parts.join(", ")
 }

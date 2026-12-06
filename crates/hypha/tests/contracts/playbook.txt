@@ -1,0 +1,47 @@
+verb playbook
+summary: List the playbooks, save this project's setup as one, apply one to it, or make one the default for new projects
+agents: false
+tail: Without
+opening: Find
+parameter export (text): save this project's setup (its policy, its drive settings but the command, and its edited roles) as the playbook of this name
+parameter apply (text): write the playbook of this name into this project: its policy, drive settings and roles, and nothing it leaves out
+parameter default (text): make the playbook of this name the one hypha init applies to a new project
+parameter replace (flag): with --export, overwrite a playbook of that name
+
+call as the human: playbook
+answer:
+PLAYBOOKS  none yet: hypha playbook --export <name> saves this project's setup as the first
+CHANGE     hypha playbook --export <name> saves this project's setup, --apply <name> applies one to it, --default <name> makes one the default that hypha init applies to a new project
+
+call as the human: playbook --export "lean"
+answer:
+saved this project's setup as playbook lean: 5 limits, drive agents = 1, runs = 30, check_seconds = 120, model =
+
+call as the human: playbook --export "lean"
+refused:
+playbook lean exists already: pass --replace to overwrite it, or use another name [exists]
+
+call as the human: playbook --export "lean" --replace true
+answer:
+saved this project's setup as playbook lean: 5 limits, drive agents = 1, runs = 30, check_seconds = 120, model =
+
+call as the human: playbook
+answer:
+PLAYBOOKS  lean · 5 limits, drive agents = 1, runs = 30, check_seconds = 120, model =
+CHANGE     hypha playbook --export <name> saves this project's setup, --apply <name> applies one to it, --default <name> makes one the default that hypha init applies to a new project
+
+call as the human: playbook --apply "lean"
+answer:
+applied playbook lean: 5 limits, drive agents = 1, runs = 30, check_seconds = 120, model =
+
+call as the human: playbook --default "lean"
+answer:
+playbook lean is now the default: hypha init applies it to a new project
+
+call as the human: playbook --apply "missing"
+refused:
+no playbook missing: hypha playbook lists the playbooks, hypha playbook --export missing saves one [missing]
+
+call as the human: playbook --apply "b" --export "a"
+refused:
+--export, --apply and --default exclude each other: pass one of them [argument]

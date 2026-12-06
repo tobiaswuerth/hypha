@@ -3,7 +3,6 @@ use std::collections::BTreeMap;
 use hypha_domain::ago::{HOUR, MINUTE};
 use hypha_domain::audit::{Concern, Survey, Trouble, audit};
 use hypha_domain::kinds::Kind;
-use hypha_domain::policy::{Key, USUAL};
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Claim, Link, Node};
@@ -137,8 +136,16 @@ fn findings_of_done_tasks_wait_for_another_agent_and_own_tests_are_listed_apart(
     );
 }
 
+fn asking(survey: &Survey, trouble: Trouble) -> Vec<(String, bool)> {
+    audit(survey)
+        .into_iter()
+        .filter(|concern| concern.trouble == trouble)
+        .map(|concern| (concern.subject, concern.asking))
+        .collect()
+}
+
 #[test]
-fn while_the_project_is_driven_the_human_verifies_a_finding_only_once_its_reviews_left_it_open() {
+fn while_the_project_is_driven_a_finding_the_reviews_left_open_stays_listed_but_does_not_ask_the_human() {
     let nodes = vec![
         node("t-1", Kind::Task, Status::Done),
         node("f-1", Kind::Finding, Status::Stated),
@@ -148,49 +155,42 @@ fn while_the_project_is_driven_the_human_verifies_a_finding_only_once_its_review
         Link::new("f-1", Relation::DerivedFrom, "t-1"),
         Link::new("f-2", Relation::DerivedFrom, "t-1"),
     ];
-    let reviews = BTreeMap::from([("f-1".to_owned(), 1), ("f-2".to_owned(), 2)]);
     let human = Survey {
         actor: "human".to_owned(),
         human: true,
         driven: true,
-        reviews: reviews.clone(),
         ..survey(nodes.clone(), links.clone())
     };
     assert_eq!(
-        found(&human, Trouble::Unverified),
-        [pair(
-            "f-2 finding stated \"Step\" · from t-1 · 2 reviews left it open",
-            "hypha update f-2 --status verified"
-        )]
+        asking(&human, Trouble::Unverified),
+        [
+            ("f-1 finding stated \"Step\" \u{b7} from t-1".to_owned(), false),
+            ("f-2 finding stated \"Step\" \u{b7} from t-1".to_owned(), false),
+        ]
     );
-    let patient = Survey {
-        policy: USUAL.with(Key::Reviews, 3),
-        ..human.clone()
-    };
     assert_eq!(
-        found(&patient, Trouble::Unverified),
-        Vec::<(String, String)>::new(),
-        "the policy waits for a third review"
+        found(&human, Trouble::Unverified).first(),
+        Some(&pair(
+            "f-1 finding stated \"Step\" \u{b7} from t-1",
+            "hypha update f-1 --status verified"
+        ))
     );
     let undriven = Survey { driven: false, ..human };
     assert_eq!(
-        found(&undriven, Trouble::Unverified),
-        [
-            pair(
-                "f-1 finding stated \"Step\" · from t-1",
-                "hypha update f-1 --status verified"
-            ),
-            pair(
-                "f-2 finding stated \"Step\" · from t-1",
-                "hypha update f-2 --status verified"
-            ),
-        ]
+        asking(&undriven, Trouble::Unverified)
+            .iter()
+            .map(|each| each.1)
+            .collect::<Vec<bool>>(),
+        [true, true]
     );
-    let agent = Survey {
-        reviews,
-        ..survey(nodes, links)
-    };
-    assert_eq!(found(&agent, Trouble::Unverified).len(), 2);
+    let agent = survey(nodes, links);
+    assert_eq!(
+        asking(&Survey { driven: true, ..agent }, Trouble::Unverified)
+            .iter()
+            .map(|each| each.1)
+            .collect::<Vec<bool>>(),
+        [true, true]
+    );
 }
 
 #[test]
@@ -250,15 +250,15 @@ fn a_live_claim_held_for_over_two_hours_may_need_splitting() {
             "hypha add task \"<part>\" --parent t-1 --criterion \"<how to tell>\""
         )]
     );
-    let impatient = Survey {
-        policy: USUAL.with(Key::LongSeconds, 1_800),
-        ..survey(nodes, Vec::new())
-    };
-    let subjects: Vec<String> = found(&impatient, Trouble::Long)
+    let subjects: Vec<String> = found(&survey(nodes, Vec::new()), Trouble::Long)
         .into_iter()
         .map(|(subject, _)| subject)
         .collect();
-    assert_eq!(subjects, ["a on t-1, claimed 3 h ago", "b on t-2, claimed 1 h ago"]);
+    assert_eq!(
+        subjects,
+        ["a on t-1, claimed 3 h ago"],
+        "a claim of one hour is no long one"
+    );
 }
 
 #[test]
@@ -306,8 +306,12 @@ fn a_ready_task_nobody_touched_for_a_day_is_idle() {
     idle.human = true;
     let taking = pair(subject, "HYPHA_AGENT=human hypha next --task t-1");
     assert_eq!(found(&idle, Trouble::Idle), [taking]);
-    idle.policy = USUAL.with(Key::IdleSeconds, 172_800);
-    assert_eq!(found(&idle, Trouble::Idle), Vec::<(String, String)>::new());
+    idle.now = NOW - 1;
+    assert_eq!(
+        found(&idle, Trouble::Idle),
+        Vec::<(String, String)>::new(),
+        "a day has not passed yet"
+    );
 }
 
 #[test]

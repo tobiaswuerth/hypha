@@ -5,14 +5,14 @@ use hypha_domain::answers::{Code, Failure};
 use hypha_domain::drive::{Drive, SAID, SAID_AT, drive};
 use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
-use hypha_domain::policy::{policy, seconds};
+use hypha_domain::limits::PROOF_SECONDS;
+use hypha_domain::policy::policy;
 use hypha_domain::schedule::{
     Limits, Picture, Tick, failed, names, paused, schedule, silenced, started, still, unstarted, worker,
 };
 use hypha_domain::statuses::Status;
 use hypha_store::{Ledger, delist, find, known, read, write};
 
-use crate::decide::pending as undecided;
 use crate::graph::of_kind;
 use crate::holds::held;
 use crate::lost::reclaimed;
@@ -20,8 +20,7 @@ use crate::plan::plannable;
 use crate::proofs::{Check, Checked, proven};
 use crate::ready::{candidates, live};
 use crate::review::pending;
-use crate::tend::tended;
-use crate::tidy::{Counted, items};
+use crate::tidy::{Counted, items, running};
 use crate::{Arguments, CLI_LEASE_SECONDS, Call, Setting};
 
 pub trait Starter {
@@ -40,7 +39,7 @@ pub struct Rounds {
     pub counted: BTreeMap<PathBuf, Counted>,
 }
 
-pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, entropy: u64, starter: &mut S) -> Vec<String> {
+pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, starter: &mut S) -> Vec<String> {
     starter.reap();
     let projects = match known(&rounds.registry) {
         Ok(projects) => projects,
@@ -57,7 +56,7 @@ pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, entropy: u64, starter: &
             home: PathBuf::new(),
         };
         let counted = rounds.counted.entry(project.clone()).or_default();
-        let notice = match cycle(&setting, now, entropy, &rounds.hypha, starter, counted) {
+        let notice = match cycle(&setting, now, &rounds.hypha, starter, counted) {
             Ok(notice) => notice,
             Err(failure) if failure.code != Code::Missing => Some(failure.to_string()),
             Err(failure) => {
@@ -80,7 +79,6 @@ pub fn round<S: Starter>(rounds: &mut Rounds, now: i64, entropy: u64, starter: &
 pub fn cycle<S: Starter>(
     setting: &Setting,
     now: i64,
-    entropy: u64,
     hypha: &str,
     starter: &mut S,
     counted: &mut Counted,
@@ -99,13 +97,9 @@ pub fn cycle<S: Starter>(
         policy: rules,
     };
     let check = u64::try_from(driving.check_seconds).unwrap_or(u64::MAX);
-    let every = seconds(rules.proof_seconds);
+    let every = PROOF_SECONDS.seconds();
     let mut said = attempted("the check of goals", proven(setting, now, check, every, starter));
     said.extend(attempted("the reclaim of lost runs", reclaimed(setting, now)));
-    said.extend(attempted(
-        "the summary of areas",
-        tended(setting, now, entropy, rules.summary_after),
-    ));
     let notice = match tick(setting, now, driving.since, &limits, counted)? {
         Tick::Start(names) => launched(setting, hypha, starter, &names),
         Tick::Rest if said.is_empty() => return Ok(None),
@@ -134,12 +128,13 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
             ready: 0,
             plannable: false,
             reviewable: pending(ledger, now, policy)?.is_some(),
-            decidable: undecided(ledger, now, policy)?.is_some(),
             spent: ledger.jobs_since(since)?,
             jobs: ledger.newest_job()?,
             open: ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?.len(),
             silent: hushed(ledger, since, policy.silent)?,
             messy: 0,
+            lag: 0,
+            tidying: running(ledger, now)?,
         };
         let scout = Setting {
             agent: names(&picture, 1).into_iter().next(),
@@ -147,10 +142,11 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
         };
         let call = Call::new(scout, now, 0, Arguments::default());
         picture.ready = candidates(ledger, &call.actor, now, policy)?.len();
-        let busy = picture.ready > 0 || picture.reviewable || picture.decidable || !picture.live.is_empty();
-        picture.plannable = plannable(ledger, &call, busy, policy)?;
-        if picture.quiet() {
-            picture.messy = items(ledger, counted)?;
+        let busy = picture.ready > 0 || picture.reviewable || !picture.live.is_empty();
+        picture.plannable = plannable(ledger, &call, busy)?;
+        let slot = picture.live.len() < limits.workers;
+        if picture.quiet() || (slot && !picture.tidying) {
+            (picture.messy, picture.lag) = items(ledger, counted)?;
         }
         Ok(schedule(&picture, limits))
     })

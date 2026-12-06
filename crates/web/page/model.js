@@ -9,8 +9,7 @@
 /** @typedef {import('./types.js').TaskState} TaskState */
 /** @typedef {GraphNode & { claim: Claim }} Held */
 /** @typedef {string | { id: string }} Piece */
-/** @typedef {import('./types.js').Deciding} Deciding */
-/** @typedef {{ label: string, subject: Piece[], command: string, question: string, handover: string[] }} Need */
+/** @typedef {{ label: string, subject: Piece[], command: string, question: string }} Need */
 /** @typedef {{ task: Held, lease: string, lapsed: boolean, note: string }} Work */
 /** @typedef {{ name: string, seen: string, quiet: boolean, work: Work[] }} Worker */
 /** @typedef {{ n: number, label: string, node: string, state: string, hint: string, failed: boolean }} Shift */
@@ -27,7 +26,6 @@
 
 export const HUMAN = 'human';
 export const EVERYONE = 'all';
-export const YOURS = 'yours';
 export const MINUTE = 60;
 export const HOUR = 3600;
 export const DAY = 86_400;
@@ -176,31 +174,22 @@ export function pieces(text) {
  */
 export function needs(snapshot) {
   const driven = snapshot.drive.on;
-  const counts = new Map(snapshot.deciding.map((count) => [count.question, count]));
   const asked = snapshot.nodes
     .filter((node) => node.kind === 'question' && node.status === 'open' && toHuman(node, driven))
-    .flatMap((node) => {
-      const count = driven ? counts.get(node.id) : undefined;
-      if (count !== undefined && count.runs < count.most) {
-        return [];
-      }
-      return [
-        {
-          label: 'QUESTION',
-          subject: pieces(`${node.id} "${node.title}" asked by ${node.author}${reported(count)}`),
-          command: `hypha add decision "<answer>" --link answers:${node.id}`,
-          question: node.id,
-          handover: count === undefined || count.yours ? [] : [...node.tags, YOURS],
-        },
-      ];
-    });
-  const concerns = snapshot.concerns.map((concern) => ({
-    label: concern.trouble,
-    subject: pieces(concern.subject),
-    command: concern.command,
-    question: '',
-    handover: [],
-  }));
+    .map((node) => ({
+      label: 'QUESTION',
+      subject: pieces(`${node.id} "${node.title}" asked by ${node.author}`),
+      command: `hypha add decision "<answer>" --link answers:${node.id}`,
+      question: node.id,
+    }));
+  const concerns = snapshot.concerns
+    .filter((concern) => concern.asking)
+    .map((concern) => ({
+      label: concern.trouble,
+      subject: pieces(concern.subject),
+      command: concern.command,
+      question: '',
+    }));
   return [...asked, ...concerns];
 }
 
@@ -210,15 +199,6 @@ export function needs(snapshot) {
  */
 function toHuman(node, driven) {
   return node.recipient === HUMAN || (driven && node.recipient === EVERYONE);
-}
-
-/** @param {Deciding | undefined} count */
-function reported(count) {
-  if (count === undefined) {
-    return '';
-  }
-  const handed = count.yours ? ' after you left it to them' : '';
-  return `, left open by ${count.runs} decide runs${handed}`;
 }
 
 /**
@@ -277,7 +257,7 @@ export function stateLabel(state, most = state.ids.length) {
     case 'planning':
       return 'waits for planning';
     case 'stuck':
-      return `stuck on question ${ids}`;
+      return `stuck: no result after ${state.count} runs`;
     case 'moot':
       return 'moot: its goals are over';
     case 'review':

@@ -1,0 +1,56 @@
+verb show
+summary: What does this node hold, and how is it linked?
+agents: true
+tail: Appended
+opening: Find
+parameter id (text positional required): the node's id, like t-9k2q
+parameter provenance (flag): also trace what it derives from, down to the evidence
+tool schema:
+{
+  "properties": {
+    "id": {
+      "description": "the node's id, like t-9k2q",
+      "type": "string"
+    },
+    "provenance": {
+      "description": "also trace what it derives from, down to the evidence",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "type": "object"
+}
+
+call as the human: show --id "t-wy7d"
+answer:
+t-wy7d task claimed v2 p2 "Profile the importer"
+area       import
+by         human · just now
+claimed    by a · 1 h left · fence 1
+done when  the import benchmark passes
+links out  blocks t-z88t task open import "Batch the inserts"
+           part_of g-z88t goal open "Cut the import time below 2 s"
+links in   derived_from q-z88t question open import "Which database do we target first?"
+checkpoint  just now by a
+            done       timed the parser and the inserts
+            remaining  profile the index rebuild
+
+call as the human: show --id "g-z88t" --provenance true
+answer:
+g-z88t goal open v1 p2 "Cut the import time below 2 s"
+by         human · just now
+when       a 10k-row import takes under 2 s
+links in   part_of t-z88t task open import "Batch the inserts"
+           part_of t-wy7d task claimed import "Profile the importer" [claimed by a, 1 h left]
+           part_of t-cvzs task done import "Write the benchmark"
+sources    none: g-z88t derives from no node
+
+call as the human: show --id "t-zzzz"
+refused:
+no node t-zzzz: find its id with hypha find [missing]
+
+call as the human: show
+refused:
+show needs id, a text: the node's id, like t-9k2q [argument]

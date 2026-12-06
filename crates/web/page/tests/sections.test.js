@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { clock } from '../model.js';
-import { all, click, like, opened, sample, text } from './fake.js';
+import { like, opened, sample } from './fake.js';
+import { all, click, text } from './dom.js';
 
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 
@@ -70,7 +71,7 @@ test('a change reads when, who and what on one line, and the node it touched on 
 test('a finding in review is flagged in the colour of review, and any other trouble with it in the colour of trouble', async () => {
   const seen = like({
     nodes: sample.nodes.map((one) => (one.id === 'f-z88t' ? { ...one, review: true } : one)),
-    concerns: [{ trouble: 'UNPROVEN', subject: 'f-z88t has no evidence', command: 'hypha show f-z88t' }],
+    concerns: [{ trouble: 'UNPROVEN', subject: 'f-z88t has no evidence', command: 'hypha show f-z88t', asking: true }],
   });
   const page = await showing(seen);
   const flags = [...page.window.document.querySelectorAll('#knowledge-body li')]

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { areas, isSplit, parse } from '../tiles.js';
-import { click, frame, like, measure, needed, opened, pointer, press, sample, settle } from './fake.js';
+import { parse } from '../stored.js';
+import { areas, isSplit } from '../tiles.js';
+import { frame, like, opened, sample } from './fake.js';
+import { click, measure, needed, pointer, press, settle } from './dom.js';
 
 /** @typedef {import('happy-dom').Window} Window */
 

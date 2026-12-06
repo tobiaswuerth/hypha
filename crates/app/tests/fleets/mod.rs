@@ -1,12 +1,11 @@
 mod cycles;
-mod deciding;
 mod lost;
 mod policy;
 mod proofs;
 mod rounds;
 mod standing;
-mod tending;
 mod ticks;
+mod tidying;
 mod waiting;
 
 use std::error::Error;

@@ -1,0 +1,60 @@
+verb next
+summary: What should I work on next? With --claim, take it
+agents: true
+tail: Appended
+opening: Find
+parameter claim (flag): take the best ready task; when none is ready, take the planning lease and plan what comes next
+parameter task (text): claim this task, like t-9k2q, or take it over from an agent gone quiet; implies --claim
+parameter area (text): only tasks in this area or below it, like topic/subtopic
+parameter count (number): how many ready tasks to list: 5 unless given, at most 10
+tool schema:
+{
+  "properties": {
+    "area": {
+      "description": "only tasks in this area or below it, like topic/subtopic",
+      "type": "string"
+    },
+    "claim": {
+      "description": "take the best ready task; when none is ready, take the planning lease and plan what comes next",
+      "type": "boolean"
+    },
+    "count": {
+      "description": "how many ready tasks to list: 5 unless given, at most 10",
+      "type": "integer"
+    },
+    "task": {
+      "description": "claim this task, like t-9k2q, or take it over from an agent gone quiet; implies --claim",
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
+
+call as agent c: next
+answer:
+ready: 1 task, best first
+t-tdsh p2 "Tidy the logs"
+claim the first with hypha next --claim, or one of them with hypha next --task <id>
+SINCE YOUR LAST CALL  first call of c: what others change from now on shows here
+
+call as agent c: next --count 2
+answer:
+ready: 1 task, best first
+t-tdsh p2 "Tidy the logs"
+claim the first with hypha next --claim, or one of them with hypha next --task <id>
+SINCE YOUR LAST CALL  nothing new
+
+call as agent c: next --task "t-z88t"
+refused:
+t-z88t waits on t-wy7d claimed "Profile the importer": settle those first, or take a ready task with hypha next --claim [refused]
+SINCE YOUR LAST CALL  nothing new
+
+call as agent d: next --task "t-wy7d"
+refused:
+t-wy7d is held by a, claimed just now, last checkpoint just now: only a or the human frees it or takes it over, or anyone once its lease and 5 min of grace run out (in 1 h) or it went 1 h without a checkpoint; ask a with hypha add question "<question>" --to a [refused]
+SINCE YOUR LAST CALL  first call of d: what others change from now on shows here
+
+call as agent c: next --task "t-zzzz"
+refused:
+no node t-zzzz: find its id with hypha find [missing]
+SINCE YOUR LAST CALL  nothing new

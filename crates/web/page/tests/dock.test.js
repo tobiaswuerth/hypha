@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { JOB, open, RUNNING, running, traced } from './dockkit.js';
-import { all, click, like, needed, opened, press, sample, shown, tap, text } from './fake.js';
+import { like, opened, sample } from './fake.js';
+import { all, click, needed, press, shown, tap, text } from './dom.js';
 
 /** @typedef {import('./fake.js').Route} Route */
 

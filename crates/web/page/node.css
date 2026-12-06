@@ -1,0 +1,140 @@
+#detail:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+#detail .bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+#detail-head {
+  flex: 1;
+  min-width: 0;
+}
+
+#detail-head .line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+#detail-head .kind {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+#detail-title {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+#detail-head h3 {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.chip {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 8px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+#detail-text {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+
+#detail .facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 3px 12px;
+  margin: 0 0 8px;
+}
+
+#detail .facts dt {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+#detail .facts dd {
+  min-width: 0;
+  margin: 0;
+}
+
+#detail .refs .ref {
+  display: block;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+#detail .body {
+  margin: 0 0 4px;
+  white-space: pre-wrap;
+}
+
+#detail .body.clamped {
+  max-height: 9.8em;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+
+#detail .more {
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+#detail .kin .kind {
+  flex: none;
+}
+
+#detail details {
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+#detail summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+#detail .count {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  font-weight: 400;
+  text-align: center;
+}
+
+#detail .record pre {
+  margin: 4px 0 0;
+  font: 12px / 1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

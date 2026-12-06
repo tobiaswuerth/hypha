@@ -1,12 +1,14 @@
 use std::error::Error;
 
-use hypha_app::{ADD, Arguments, UPDATE, begin, work};
+use hypha_app::{ADD, Arguments, UPDATE, begin, snapshot, work};
 use hypha_domain::kinds::Kind;
 use hypha_domain::statuses::Status;
-use hypha_domain::values::Node;
+use hypha_domain::values::{Job, Node};
+use hypha_store::{find, write};
 
 use super::{Act, Worker, kept, order, task, worker};
 use crate::common::{NOW, project, seed};
+use crate::limited::limited;
 use crate::mess::messy;
 
 #[test]
@@ -102,7 +104,7 @@ fn a_tidy_run_that_never_calls_hypha_says_so_and_is_not_called_again() -> Result
     messy(&setting)?;
     assert_eq!(
         work(&setting, &order("a"), &worker(&setting, Act::Mute))?,
-        "a ended with exit code 0\na never called Hypha, so nothing was planned, reviewed, tidied or decided: its \
+        "a ended with exit code 0\na never called Hypha, so nothing was planned, reviewed or tidied: its \
          trace says why\n"
     );
     let idle = worker(&setting, Act::Tidies);
@@ -181,4 +183,104 @@ impl Worker {
             .with("reason", "the disk benchmark shows it cold");
         self.does(name, role, &UPDATE, retracted)
     }
+}
+
+impl Worker {
+    pub fn summarises(&self, name: &str, role: &str) -> Result<u32, String> {
+        let summary = Arguments::default()
+            .with("kind", "summary")
+            .with("title", "Where eval stands")
+            .with("area", "eval")
+            .with("body", "ten findings, all of drift");
+        self.does(name, role, &ADD, summary)
+    }
+}
+
+fn behind(setting: &hypha_app::Setting) -> Result<(), Box<dyn Error>> {
+    for at in 0..10 {
+        let found = Node {
+            area: "eval".to_owned(),
+            refs: vec!["scores.csv".to_owned()],
+            ..Node::new(&format!("f-eval{at:03}"), Kind::Finding, &format!("eval {at} drifts"))
+        };
+        seed(setting, found, "a")?;
+    }
+    Ok(())
+}
+
+fn summaries(setting: &hypha_app::Setting) -> Result<Vec<Node>, Box<dyn Error>> {
+    let nodes = snapshot(&setting.directory, NOW)?.nodes;
+    Ok(nodes.into_iter().filter(|node| node.kind == Kind::Summary).collect())
+}
+
+#[test]
+fn an_area_behind_its_summary_is_an_item_of_the_tidy_run_which_writes_the_summary_itself() -> Result<(), Box<dyn Error>>
+{
+    let setting = project("tidy-summary")?;
+    behind(&setting)?;
+    limited(&setting, &["tidy_at=1"])?;
+    let hand = worker(&setting, Act::Summarises);
+    assert_eq!(
+        work(&setting, &order("a"), &hand)?,
+        "a ended with exit code 0\na tidied: 1 node retired\n"
+    );
+    assert_eq!(hand.role.borrow().as_str(), "tidy");
+    let brief = hand.brief.borrow().clone();
+    assert!(
+        brief.contains(
+            "BEHIND  areas that gained nodes since their summary: write a new summary that covers them\n- eval · 10 nodes and no summary\n"
+        ),
+        "{brief}"
+    );
+    assert!(
+        brief.contains("An area BEHIND its summary gained nodes since it"),
+        "{brief}"
+    );
+    assert!(
+        brief.contains("hypha add summary \"<what the area holds, in one line>\" --area <area>"),
+        "{brief}"
+    );
+    let written = summaries(&setting)?;
+    assert_eq!(written.len(), 1);
+    assert_eq!(written.first().map(|node| node.area.as_str()), Some("eval"));
+    assert_eq!(snapshot(&setting.directory, NOW)?.concerns.len(), 0);
+    let said = work(&setting, &order("b"), &worker(&setting, Act::Leaves))?;
+    assert!(said.starts_with("nothing for b to do\n"), "{said}");
+    Ok(())
+}
+
+#[test]
+fn a_large_mess_gets_a_tidy_run_while_another_run_lives_a_small_one_does_not_and_a_live_tidy_run_holds_the_next_back()
+-> Result<(), Box<dyn Error>> {
+    let small = project("tidy-busy-small")?;
+    messy(&small)?;
+    seed(&small, Node::new("t-0009", Kind::Task, "Parse tables"), "human")?;
+    begin(&small, "z", "agent", NOW)?;
+    let hand = worker(&small, Act::Leaves);
+    work(&small, &order("a"), &hand)?;
+    assert_eq!(hand.role.borrow().as_str(), "work", "six items are no large mess");
+
+    let large = project("tidy-busy-large")?;
+    messy(&large)?;
+    seed(&large, Node::new("t-0009", Kind::Task, "Parse tables"), "human")?;
+    limited(&large, &["tidy_at=3"])?;
+    begin(&large, "z", "agent", NOW)?;
+    let beside = worker(&large, Act::Leaves);
+    work(&large, &order("a"), &beside)?;
+    assert_eq!(
+        beside.role.borrow().as_str(),
+        "tidy",
+        "a large mess takes a slot beside the live run"
+    );
+    let site = find(&large.directory)?;
+    write(&site, |ledger| ledger.start_job(&Job::new("y", "tidy", "", NOW)))?;
+    begin(&large, "y", "agent", NOW)?;
+    let second = worker(&large, Act::Leaves);
+    work(&large, &order("b"), &second)?;
+    assert_eq!(
+        second.role.borrow().as_str(),
+        "work",
+        "no second tidy run beside a live one"
+    );
+    Ok(())
 }

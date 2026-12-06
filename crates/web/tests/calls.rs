@@ -80,16 +80,16 @@ fn the_policy_is_set_through_the_policy_verb_and_comes_back_in_the_look() -> Res
             "value": 2,
             "default": 2,
             "unit": "count",
-            "meaning": "review runs a finding gets before it is left to you",
+            "meaning": "review runs a finding gets before it stays unverified",
             "least": 0,
             "most": 10,
         }))
     );
     assert_eq!(
         before.pointer("/policy").and_then(Value::as_array).map(Vec::len),
-        Some(13)
+        Some(5)
     );
-    let set = done(&folder, "policy", &json!({ "set": ["reviews=3", "plan_seconds=900"] }));
+    let set = done(&folder, "policy", &json!({ "set": ["reviews=3", "tidy_at=9"] }));
     assert_eq!(set.status, 200, "{}", set.body);
     assert!(text(&answer(&set)?, "/text").contains("reviews 3 count · default 2"));
     let after = looked(&folder)?;
@@ -98,13 +98,13 @@ fn the_policy_is_set_through_the_policy_verb_and_comes_back_in_the_look() -> Res
     let seconds = after
         .pointer("/policy")
         .and_then(Value::as_array)
-        .and_then(|rows| rows.iter().find(|row| row.get("key") == Some(&json!("plan_seconds"))))
+        .and_then(|rows| rows.iter().find(|row| row.get("key") == Some(&json!("tidy_at"))))
         .and_then(|row| row.get("value"));
-    assert_eq!(seconds, Some(&json!(900)));
+    assert_eq!(seconds, Some(&json!(9)));
     let refused = done(&folder, "policy", &json!({ "set": ["reviews=11"] }));
     assert_eq!(refused.status, 422);
     assert!(text(&answer(&refused)?, "/error").starts_with("reviews=11 is not allowed"));
-    let reset = done(&folder, "policy", &json!({ "reset": ["reviews", "plan_seconds"] }));
+    let reset = done(&folder, "policy", &json!({ "reset": ["reviews", "tidy_at"] }));
     assert_eq!(reset.status, 200, "{}", reset.body);
     assert_eq!(looked(&folder)?.pointer("/policy/0/value"), Some(&json!(2)));
     Ok(())
@@ -182,12 +182,13 @@ fn a_trace_is_read_from_where_it_ended() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-fn the_six_roles_are_listed_kept_and_reset() -> Result<(), Box<dyn Error>> {
+fn the_four_roles_are_listed_kept_and_reset_and_a_file_of_a_role_taken_out_is_named() -> Result<(), Box<dyn Error>> {
     let folder = project("roles")?;
     let door = door(&folder);
     let listed = answer(&respond(&post(ROLES, &json!({ "folder": folder })), &door))?;
     let roles = listed.get("roles").and_then(Value::as_array).ok_or("no roles")?;
-    assert_eq!(roles.len(), 6);
+    assert_eq!(roles.len(), 4);
+    assert_eq!(listed.get("ignored"), Some(&json!([])));
     let name = text(roles.first().ok_or("no role")?, "/name").to_owned();
     assert_eq!(roles.first().and_then(|role| role.get("edited")), Some(&json!(false)));
     let edit = json!({
@@ -204,6 +205,17 @@ fn the_six_roles_are_listed_kept_and_reset() -> Result<(), Box<dyn Error>> {
         &door,
     ))?;
     assert_eq!(reset.get("edited"), Some(&json!(false)));
+    let roles = std::path::Path::new(&folder).join(".hypha").join("roles");
+    std::fs::create_dir_all(&roles)?;
+    std::fs::write(roles.join("decide.md"), "Decide.\n")?;
+    let named = answer(&respond(&post(ROLES, &json!({ "folder": folder })), &door))?;
+    assert_eq!(
+        named.get("ignored"),
+        Some(&json!([
+            "the file .hypha/roles/decide.md is ignored: Hypha has no decide role any more, and the plan role does its \
+             work: delete the file"
+        ]))
+    );
     Ok(())
 }
 

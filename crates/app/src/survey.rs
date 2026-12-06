@@ -13,7 +13,8 @@ use hypha_store::{Filter, Ledger};
 
 use crate::HUMAN;
 use crate::graph::last_checkpoint;
-use crate::review::{left_marked, marking, reviewed};
+use crate::ready::stalled;
+use crate::tidy::marking;
 
 pub const SURVEYED: [Relation; 6] = [
     Relation::Blocks,
@@ -38,19 +39,23 @@ pub fn survey(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Survey, Fail
     let mut causes = BTreeMap::new();
     let mut verified = BTreeMap::new();
     let mut checkpoints = BTreeMap::new();
-    let mut reviews = BTreeMap::new();
-    let mut marks = BTreeMap::new();
+    let mut stuck = BTreeMap::new();
+    let (driven, rules) = (drive(&settings).on, policy(&settings));
     for node in &nodes {
         let id = node.id.clone();
-        if node.kind == Kind::Finding && node.status == Status::Stated {
-            reviews.extend(reviewed(ledger, node)?.map(|count| (id.clone(), count)));
-        }
         if node.review {
             causes.extend(marking(ledger, &id)?.map(|change| (id.clone(), change.detail)));
-            marks.insert(id.clone(), left_marked(ledger, node)?);
         }
         if node.status == Status::Verified {
             verified.extend(last(ledger, &id, Operation::Verify)?.map(|detail| (id.clone(), detail)));
+        }
+        if node.kind == Kind::Task && node.status == Status::Open {
+            let stall = stalled(ledger, &id, rules.attempts)?;
+            stuck.extend(
+                stall
+                    .filter(|stall| stall.seen || !driven)
+                    .map(|stall| (id.clone(), stall.runs)),
+            );
         }
         if node.status == Status::Claimed {
             checkpoints.extend(last_checkpoint(ledger, &id)?.map(|at| (id.clone(), at)));
@@ -62,12 +67,10 @@ pub fn survey(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Survey, Fail
         causes,
         verified,
         checkpoints,
-        reviews,
-        marks,
+        stuck,
         actor: actor.to_owned(),
         human: actor == HUMAN,
-        driven: drive(&settings).on,
-        policy: policy(&settings),
+        driven,
         round: ledger.lease(PLAN)?,
         now,
     })

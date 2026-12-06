@@ -1,48 +1,32 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::drive::{Drive, agent_name, drive, startable, words};
-use hypha_domain::jobs::{
-    FRUITLESS, Yield, asks, ending, fruitless, judges, of_decision, of_plan, of_review, of_task, of_tidy, told,
-};
-use hypha_domain::kinds::Kind;
-use hypha_domain::marks::cleared as unmarked;
-use hypha_domain::obstacles::clearing;
+use hypha_domain::jobs::{Yield, ending, judges, of_plan, of_review, of_task, of_tidy};
 use hypha_domain::planning::{PLAN, closed as rounded_off};
 use hypha_domain::policy::{Policy, policy};
-use hypha_domain::profiles::{DECIDE, Occasion, Profile, TIDY, WORK, brief, briefed, filled, fitting, tools_file};
+use hypha_domain::profiles::{Occasion, Profile, TIDY, WORK, brief, briefed, filled, fitting, tools_file};
 use hypha_domain::ranking::live;
-use hypha_domain::relations::{Item, Relation};
-use hypha_domain::render::jobs::{
-    assigned, decided, idle, planned, rechecked as rechecked_by, reviewed, settled, silent, stuck, stuck_title,
-    taken_back, tidied, traced, waits,
-};
+use hypha_domain::render::jobs::{assigned, idle, planned, reviewed, settled, silent, taken_back, tidied, traced};
 use hypha_domain::render::runs::deadline;
 use hypha_domain::render::tidy::matter as tidy_matter;
-use hypha_domain::statuses::Status;
 use hypha_domain::tidy::tidies;
 use hypha_domain::values::{Job, Node, Operation};
-use hypha_domain::work::complete;
 use hypha_store::{Ledger, Site, Trace, drop_brief, find, keep_brief, keep_tools, open_trace, read, write};
 
-use crate::decide::{matter as settling, pending as undecided};
-use crate::graph::{create, known, of_kind};
-use crate::links::connect;
+use crate::graph::known;
 use crate::lost::release;
-use crate::obstacles::{obstruct, spent};
-use crate::plan::progress;
-use crate::review::{Pending, matter, pending};
+use crate::review::{matter, pending};
 use crate::roles::{fillable, filling, role_of};
 use crate::runs::{Process, Watch, attach, begin, finish, unwatched, watch};
 use crate::table::Context;
-use crate::tidy::wanted as tidy_wanted;
+use crate::tidy::{crowded_wanted, wanted as tidy_wanted};
 use crate::verbs::next::NEXT;
-use crate::{Arguments, Call, HUMAN, Setting};
+use crate::{Arguments, Call, Setting};
 
 struct Assignment {
     profile: &'static Profile,
     node: Option<Node>,
     seq: i64,
     job: Job,
-    marked: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -184,19 +168,14 @@ fn assign(
         && let Some(found) = pending(ledger, call.now, &rules)?
     {
         let shown = matter(ledger, &found, call.now)?;
-        let marked = matches!(found, Pending::Marked(_));
-        let assignment = Assignment {
-            marked,
-            ..begun(ledger, call, Occasion::Review, Some(found.subject().clone()), seq)?
-        };
+        let assignment = begun(ledger, call, Occasion::Review, Some(found.task), seq)?;
         return Ok((shown, Some(assignment)));
     }
     if wanted.is_none()
-        && let Some(found) = undecided(ledger, call.now, &rules)?
+        && let Some(mess) = crowded_wanted(ledger, call, &rules)?
     {
-        let shown = settling(ledger, &found, call.now)?;
-        let assignment = begun(ledger, call, Occasion::Decide, Some(found.question), seq)?;
-        return Ok((shown, Some(assignment)));
+        let assignment = begun(ledger, call, Occasion::Tidy, None, seq)?;
+        return Ok((tidy_matter(&mess), Some(assignment)));
     }
     let arguments = match &wanted {
         Some(id) => Arguments::default().with("task", id.as_str()),
@@ -221,7 +200,6 @@ fn assign(
         .is_some_and(|held| held.owner == call.actor && held.until > call.now);
     let occasion = match (&task, plans) {
         (Some(_), _) => Occasion::Task,
-        (None, true) if rethinks(ledger)? => Occasion::Rethink,
         (None, true) => Occasion::Plan,
         (None, false) => return tidying(ledger, call, matter, seq, &rules),
     };
@@ -243,15 +221,6 @@ fn tidying(
     Ok((tidy_matter(&mess), Some(assignment)))
 }
 
-fn rethinks(ledger: &Ledger<'_>) -> Result<bool, Failure> {
-    for goal in ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))? {
-        if complete(&progress(ledger, goal)?) {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
 fn begun(
     ledger: &mut Ledger<'_>,
     call: &Call,
@@ -268,7 +237,6 @@ fn begun(
         node,
         seq,
         job,
-        marked: false,
     })
 }
 
@@ -282,14 +250,12 @@ fn settle(site: &Site, call: &Call, assignment: &Assignment, how: &str, silent: 
     let (yielded, said) = match (&assignment.node, silent) {
         (Some(task), _) if profile == WORK.name => handed(site, call, &task.id, how, silent)?,
         (_, true) => write(site, |ledger| hushed(ledger, call))?,
-        (Some(question), false) if profile == DECIDE.name => write(site, |ledger| judged(ledger, call, question))?,
-        (Some(node), false) if assignment.marked => write(site, |ledger| rechecked(ledger, call, node))?,
         (Some(_), false) => write(site, |ledger| checked(ledger, call, assignment.seq))?,
         (None, false) if profile == TIDY.name => write(site, |ledger| cleared(ledger, call, assignment.seq))?,
         (None, false) => write(site, |ledger| rounded(ledger, call, assignment.seq))?,
     };
-    let asked = write(site, |ledger| closed(ledger, call, assignment, how, yielded))?;
-    Ok(said + &asked)
+    write(site, |ledger| closed(ledger, call, assignment, how, yielded))?;
+    Ok(said)
 }
 
 fn hushed(ledger: &mut Ledger<'_>, call: &Call) -> Result<(Yield, String), Failure> {
@@ -318,25 +284,12 @@ fn checked(ledger: &mut Ledger<'_>, call: &Call, seq: i64) -> Result<(Yield, Str
     Ok((of_review(settled), reviewed(name, settled)))
 }
 
-fn rechecked(ledger: &mut Ledger<'_>, call: &Call, node: &Node) -> Result<(Yield, String), Failure> {
-    let cleared = unmarked(&known(ledger, &node.id)?);
-    Ok((
-        of_review(usize::from(cleared)),
-        rechecked_by(&call.actor, &node.id, cleared),
-    ))
-}
-
-fn judged(ledger: &mut Ledger<'_>, call: &Call, question: &Node) -> Result<(Yield, String), Failure> {
-    let answered = known(ledger, &question.id)?.status == Status::Answered;
-    Ok((of_decision(answered), decided(&call.actor, &question.id, answered)))
-}
-
 fn cleared(ledger: &mut Ledger<'_>, call: &Call, seq: i64) -> Result<(Yield, String), Failure> {
     let name = call.actor.as_str();
     let since = ledger.changes(seq)?;
     let retired = since
         .iter()
-        .filter(|change| change.actor == name && tidies(change.operation))
+        .filter(|change| change.actor == name && tidies(change))
         .count();
     Ok((of_tidy(retired), tidied(name, retired)))
 }
@@ -362,7 +315,7 @@ fn closed(
     assignment: &Assignment,
     how: &str,
     yielded: Yield,
-) -> Result<String, Failure> {
+) -> Result<(), Failure> {
     let ended = Job {
         ended_at: call.now,
         ending: ending(how),
@@ -370,27 +323,5 @@ fn closed(
         ..assignment.job.clone()
     };
     ledger.end_job(&ended)?;
-    let Some(task) = assignment.node.as_ref().filter(|_| FRUITLESS.contains(&yielded)) else {
-        return Ok(String::new());
-    };
-    let runs = fruitless(&ledger.jobs_of(&task.id)?, &task.id);
-    let settings = ledger.settings()?;
-    let (driving, rules) = (drive(&settings), policy(&settings));
-    if !asks(runs, rules.attempts) || known(ledger, &task.id)?.status != Status::Open {
-        return Ok(String::new());
-    }
-    let checkpoints = ledger.checkpoints(&task.id)?;
-    let left = told(&checkpoints, rules.attempts);
-    if driving.on && !spent(ledger, &task.id, &rules)? {
-        return obstruct(ledger, call, task, &clearing(task, &left));
-    }
-    let draft = Node {
-        recipient: HUMAN.to_owned(),
-        body: stuck(&left),
-        area: task.area.clone(),
-        ..Node::new("", Kind::Question, &stuck_title(&task.id, runs))
-    };
-    let question = create(ledger, call, &draft, Operation::Add, 0)?;
-    connect(ledger, call, &question, &Item::new(Relation::Blocks, &task.id))?;
-    Ok(waits(&task.id, &question.id))
+    Ok(())
 }

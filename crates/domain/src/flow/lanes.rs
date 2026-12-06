@@ -1,3 +1,4 @@
+use crate::limits::{PLAN_SECONDS, PROOF_SECONDS, SUMMARY_AFTER, TIDIED as TIDIED_NODES};
 use crate::policy::Key;
 
 use super::table::Gauge;
@@ -24,12 +25,12 @@ macro_rules! lane {
 }
 
 const NONE: &[Gauge] = &[];
-const PLANS: &[Gauge] = &[Gauge::Policy(Key::PlanSeconds)];
+const PLANS: &[Gauge] = &[Gauge::Fixed(PLAN_SECONDS)];
 const TASKS: &[Gauge] = &[Gauge::Policy(Key::Tasks)];
-const TIDIED: &[Gauge] = &[Gauge::Policy(Key::Tidied)];
+const TIDIED: &[Gauge] = &[Gauge::Fixed(TIDIED_NODES)];
 const REVIEWS: &[Gauge] = &[Gauge::Policy(Key::Reviews)];
-const DECISIONS: &[Gauge] = &[Gauge::Policy(Key::Decisions)];
-const CLEARS: &[Gauge] = &[Gauge::Policy(Key::Attempts), Gauge::Policy(Key::Obstacles)];
+const ATTEMPTS: &[Gauge] = &[Gauge::Policy(Key::Attempts)];
+const HEAVY: &[Gauge] = &[Gauge::Policy(Key::TidyAt), Gauge::Fixed(SUMMARY_AFTER)];
 
 pub const LADDER: &[Lane] = &[
     lane!(
@@ -40,12 +41,12 @@ pub const LADDER: &[Lane] = &[
         NONE,
     ),
     lane!("state:held", "state:unreviewed", "otherwise", 1, NONE),
-    lane!("state:unreviewed", "state:asked", "otherwise", 2, NONE),
-    lane!("state:asked", "state:unplanned", "otherwise", 3, NONE),
-    lane!("state:unplanned", "state:ready", "otherwise", 5, NONE),
-    lane!("state:ready", "state:news", "otherwise", 6, NONE),
-    lane!("state:news", "state:messy", "otherwise", 8, NONE),
-    lane!("state:messy", "rest:rest", "otherwise: nothing is due", 10, NONE),
+    lane!("state:unreviewed", "state:heavy", "otherwise", 2, NONE),
+    lane!("state:heavy", "state:unplanned", "otherwise", 3, NONE),
+    lane!("state:unplanned", "state:ready", "otherwise", 4, NONE),
+    lane!("state:ready", "state:news", "otherwise", 5, NONE),
+    lane!("state:news", "state:messy", "otherwise", 6, NONE),
+    lane!("state:messy", "rest:rest", "otherwise: nothing is due", 8, NONE),
 ];
 
 pub const CALLS: &[Lane] = &[
@@ -53,51 +54,37 @@ pub const CALLS: &[Lane] = &[
     lane!(
         "state:unreviewed",
         "role:review",
-        "checks the findings of the settled task, or a node marked for review",
+        "checks the findings of the settled task",
         2,
         REVIEWS,
     ),
     lane!(
-        "state:asked",
-        "role:decide",
-        "answers the question, or turns your answer into work",
+        "state:heavy",
+        "role:tidy",
+        "tidies the items it lists, beside the runs that are live or the tasks that are ready",
         3,
-        DECISIONS,
-    ),
-    lane!(
-        "state:unplanned",
-        "role:rethink",
-        "every task of a goal is settled: checks the goal",
-        4,
-        PLANS,
+        HEAVY,
     ),
     lane!(
         "state:unplanned",
         "role:plan",
-        "a goal has no open task: plans the next steps",
-        5,
+        "a goal has no open task or all its tasks are settled: plans the next steps, or checks the goal",
+        4,
         PLANS,
     ),
-    lane!("state:ready", "role:work", "claims the best ready task", 6, NONE),
-    lane!(
-        "state:news",
-        "role:rethink",
-        "every task of a goal is settled: checks the goal",
-        7,
-        PLANS,
-    ),
+    lane!("state:ready", "role:work", "claims the best ready task", 5, NONE),
     lane!(
         "state:news",
         "role:plan",
         "takes the planning lease and plans on from the news",
-        8,
+        6,
         PLANS,
     ),
     lane!(
         "state:messy",
         "role:tidy",
         "tidies the items it lists",
-        9,
+        7,
         &[Gauge::Policy(Key::TidyAt)],
     ),
 ];
@@ -111,13 +98,6 @@ pub const SCHEDULER: &[Lane] = &[
         &[Gauge::Agents, Gauge::Runs],
     ),
     lane!("state:beat", "state:check", "runs the checks that are due", 0, NONE),
-    lane!(
-        "state:beat",
-        "effect:task",
-        "an area gained nodes behind its summary: adds a summary task",
-        0,
-        &[Gauge::Policy(Key::SummaryAfter)],
-    ),
     lane!(
         "state:beat",
         "rest:paused",
@@ -151,7 +131,7 @@ pub const SCHEDULER: &[Lane] = &[
         "effect:status",
         "the check passed: the goal is met",
         0,
-        &[Gauge::Policy(Key::ProofSeconds), Gauge::Check],
+        &[Gauge::Fixed(PROOF_SECONDS), Gauge::Check],
     ),
 ];
 
@@ -173,16 +153,30 @@ pub const WRITES: &[Lane] = &[
     lane!(
         "role:work",
         "effect:goal",
-        "blocked, or no result after several runs: a goal that clears the way",
+        "blocked: a goal that the task waits on",
         0,
-        CLEARS,
+        NONE,
     ),
     lane!(
         "role:work",
-        "effect:question",
-        "no way left to clear the task: asks you",
+        "state:stuck",
+        "the runs that left no result add up to the attempts",
         0,
-        CLEARS,
+        ATTEMPTS,
+    ),
+    lane!(
+        "state:stuck",
+        "state:news",
+        "the planner reads it in its agenda: splits it, takes another approach, parks it or drops it",
+        0,
+        NONE,
+    ),
+    lane!(
+        "state:stuck",
+        "rest:human",
+        "a planning round left it as it was: asks you",
+        0,
+        NONE,
     ),
     lane!(
         "role:plan",
@@ -195,45 +189,28 @@ pub const WRITES: &[Lane] = &[
     lane!(
         "role:plan",
         "effect:status",
-        "parks a task as later, or takes one up",
+        "parks a task as later, takes one up or drops it, marks a reached goal met",
         0,
         NONE,
     ),
-    lane!("role:rethink", "effect:status", "marks a reached goal met", 0, NONE),
     lane!(
-        "role:rethink",
-        "effect:task",
-        "other ways to reach a goal that is not",
-        0,
-        TASKS,
-    ),
-    lane!("role:rethink", "effect:question", "cannot tell: asks you", 0, NONE),
-    lane!(
-        "role:review",
-        "effect:status",
-        "verifies a finding, or retracts it",
+        "role:plan",
+        "effect:decision",
+        "records the choice that follows from your answer",
         0,
         NONE,
     ),
-    lane!("role:decide", "effect:decision", "records the choice", 0, NONE),
     lane!(
-        "role:decide",
-        "effect:task",
-        "the work that follows from the decision",
-        0,
-        TASKS,
-    ),
-    lane!(
-        "role:decide",
+        "role:plan",
         "effect:goal",
         "what must hold before a waiting task can go on",
         0,
         NONE,
     ),
     lane!(
-        "role:decide",
-        "effect:question",
-        "leaves it to you when only you can answer",
+        "role:review",
+        "effect:status",
+        "verifies a finding, or retracts it",
         0,
         NONE,
     ),
@@ -246,8 +223,15 @@ pub const WRITES: &[Lane] = &[
     ),
     lane!(
         "role:tidy",
+        "effect:summary",
+        "writes the summary of an area that is behind it",
+        0,
+        &[Gauge::Fixed(SUMMARY_AFTER)],
+    ),
+    lane!(
+        "role:tidy",
         "effect:status",
-        "drops moot tasks, retracts what the evidence does not hold",
+        "drops moot tasks, retracts what the evidence does not hold, clears or settles the mark of a node",
         0,
         TIDIED,
     ),
@@ -270,13 +254,6 @@ pub const FEEDS: &[Lane] = &[
     ),
     lane!("effect:finding", "state:news", "a new finding", 0, NONE),
     lane!(
-        "effect:finding",
-        "rest:human",
-        "no review verified it: asks you",
-        0,
-        REVIEWS,
-    ),
-    lane!(
         "effect:task",
         "state:ready",
         "an open task that nothing blocks",
@@ -287,27 +264,26 @@ pub const FEEDS: &[Lane] = &[
     lane!("effect:goal", "state:news", "a new goal", 0, NONE),
     lane!(
         "effect:question",
-        "state:asked",
-        "a question to you or to all",
-        0,
-        DECISIONS,
-    ),
-    lane!(
-        "effect:question",
         "rest:human",
-        "the decide runs left it open: asks you",
+        "a question to you, or to all: Needs you lists it at once",
         0,
-        DECISIONS,
+        NONE,
     ),
     lane!("effect:question", "state:news", "a new question", 0, NONE),
     lane!(
         "effect:decision",
         "state:ready",
-        "frees the tasks that waited on the question",
+        "your answer frees the tasks that waited on the question",
         0,
         NONE,
     ),
-    lane!("effect:decision", "state:news", "a new decision", 0, NONE),
+    lane!(
+        "effect:decision",
+        "state:news",
+        "a new decision, or your answer to a question: the planner turns it into work",
+        0,
+        NONE,
+    ),
     lane!(
         "effect:status",
         "state:unplanned",

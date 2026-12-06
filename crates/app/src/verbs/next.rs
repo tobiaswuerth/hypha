@@ -72,7 +72,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         .into_iter()
         .partition(|candidate| place.is_empty() || within(&candidate.task.area, &place));
     let minutes = role_of(context.site, WORK.name)?.minutes;
-    if claim && place.is_empty() && !inside.is_empty() && due(ledger, call, &policy)? {
+    if claim && place.is_empty() && !inside.is_empty() && due(ledger, call)? {
         let asked = Wanted {
             claim,
             ready: inside.len(),

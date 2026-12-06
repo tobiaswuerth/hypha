@@ -2,7 +2,9 @@ use std::path::Path;
 
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::drive::{Drive, words};
-use hypha_domain::profiles::{Filling, PROFILES, Role, filled, minutes, named, profile, role, written};
+use hypha_domain::profiles::{
+    Filling, PROFILES, RETIRED_ROLES, Role, filled, minutes, named, profile, retired_role, role, written,
+};
 use hypha_store::{Site, drop_role, find, keep_role, role_file};
 
 use crate::VERBS;
@@ -20,6 +22,17 @@ pub struct Edit {
 pub fn roles(directory: &Path) -> Result<Vec<Role>, Failure> {
     let site = find(directory)?;
     PROFILES.iter().map(|each| role_of(&site, each.name)).collect()
+}
+
+pub fn ignored(directory: &Path) -> Result<Vec<String>, Failure> {
+    let site = find(directory)?;
+    let mut said = Vec::new();
+    for name in RETIRED_ROLES {
+        if role_file(&site, name)?.is_some() {
+            said.push(retired_role(name));
+        }
+    }
+    Ok(said)
 }
 
 pub fn role_of(site: &Site, name: &str) -> Result<Role, Failure> {

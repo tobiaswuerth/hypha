@@ -184,16 +184,19 @@ fn ready_blocked_hints_and_everything_the_view_lists_under_needs_you_are_listed_
             trouble: Trouble::Stale,
             subject: "b on t-3, no checkpoint for 2 h".to_owned(),
             command: "hypha next --task t-3".to_owned(),
+            asking: true,
         },
         Concern {
             trouble: Trouble::Marked,
             subject: "f-1 finding stated \"Spans\"".to_owned(),
             command: "hypha update f-1 --reviewed".to_owned(),
+            asking: false,
         },
         Concern {
             trouble: Trouble::Settled,
             subject: "g-1 goal open \"Parse\" · 2 of 2 tasks settled; check its criterion".to_owned(),
             command: "hypha update g-1 --status met".to_owned(),
+            asking: true,
         },
     ];
     let hints = vec![
@@ -232,7 +235,6 @@ fn ready_blocked_hints_and_everything_the_view_lists_under_needs_you_are_listed_
         "BLOCKED    t-9 \"Merge\" waits on q-1\n",
         "NEEDS YOU  q-1 \"Which parser?\" asked by b: hypha add decision \"<answer>\" --link answers:q-1\n\
          \x20          b on t-3, no checkpoint for 2 h: hypha next --task t-3\n\
-         \x20          f-1 finding stated \"Spans\": hypha update f-1 --reviewed\n\
          \x20          g-1 goal open \"Parse\" · 2 of 2 tasks settled; check its criterion: hypha update g-1 \
          --status met\n",
         "HINTS      h-1 to b: delivered 3 min ago\n           h-2 to c: not yet\n           h-3 to all: every agent \
@@ -241,16 +243,26 @@ fn ready_blocked_hints_and_everything_the_view_lists_under_needs_you_are_listed_
     for part in expected {
         assert!(text.contains(part), "{part} in {text}");
     }
+    assert!(!text.contains("f-1 finding"), "{text}");
 }
 
 #[test]
-fn every_kind_of_concern_the_audit_gives_the_human_reaches_needs_you() {
+fn every_kind_of_concern_the_view_asks_the_human_reaches_needs_you_and_no_other() {
     for trouble in TROUBLES {
         let concern = Concern {
             trouble,
             subject: format!("subject of {}", trouble.label()),
             command: "hypha review".to_owned(),
+            asking: true,
         };
+        let unasked = overview(&Overview {
+            concerns: vec![Concern {
+                asking: false,
+                ..concern.clone()
+            }],
+            ..empty()
+        });
+        assert!(!unasked.contains("subject of"), "{unasked}");
         let text = overview(&Overview {
             concerns: vec![concern],
             ..empty()

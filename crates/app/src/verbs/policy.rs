@@ -1,5 +1,5 @@
 use hypha_domain::answers::{Code, Failure};
-use hypha_domain::policy::{Key, Limit, assignment, named, policy};
+use hypha_domain::policy::{Key, Limit, assignment, named, policy, stale};
 use hypha_domain::render::policy::listed;
 use hypha_store::Ledger;
 
@@ -36,6 +36,13 @@ pub fn store_limit(ledger: &mut Ledger<'_>, key: Key, value: usize) -> Result<()
     }
 }
 
+pub fn drop_stale(ledger: &mut Ledger<'_>) -> Result<(), Failure> {
+    for name in stale(&ledger.settings()?) {
+        ledger.unset(&name)?;
+    }
+    Ok(())
+}
+
 pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Failure> {
     let given = &context.call.arguments;
     let changes = given
@@ -56,11 +63,15 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         let message = format!("--set and --reset both name {}: pass it to one of them", limit.name);
         return Err(Failure::new(Code::Argument, message));
     }
+    let written = !changes.is_empty() || !resets.is_empty();
     for (key, value) in changes {
         store_limit(ledger, key, value)?;
     }
     for limit in resets {
         ledger.unset(&limit.stored())?;
+    }
+    if written {
+        drop_stale(ledger)?;
     }
     Ok(listed(&policy(&ledger.settings()?)))
 }

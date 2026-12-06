@@ -1,0 +1,42 @@
+verb policy
+summary: Show or change the limits and intervals that this project's scheduler and roles keep
+agents: false
+tail: Without
+opening: Find
+parameter set (list): limits to change, each as key=value, like reviews=3
+parameter reset (list): limits to return to their default, each by its key, like reviews
+
+call as the human: policy
+answer:
+POLICY     reviews 2 count · default 2 · 0 to 10 · review runs a finding gets before it stays unverified
+           attempts 2 count · default 2 · 1 to 10 · runs of a task that end without a result before it is stuck
+           silent 3 count · default 3 · 1 to 20 · runs in a row that never call Hypha before the scheduler stops
+           tidy_at 5 count · default 5 · 1 to 100 · items to tidy that make a tidy run due
+           tasks 3 count · default 3 · 1 to 10 · tasks one plan run may add
+CHANGE     hypha policy --set <key>=<value> changes a limit, hypha policy --reset <key> returns it to its default
+
+call as the human: policy --set a list of 1
+answer:
+POLICY     reviews 3 count · default 2 · 0 to 10 · review runs a finding gets before it stays unverified
+           attempts 2 count · default 2 · 1 to 10 · runs of a task that end without a result before it is stuck
+           silent 3 count · default 3 · 1 to 20 · runs in a row that never call Hypha before the scheduler stops
+           tidy_at 5 count · default 5 · 1 to 100 · items to tidy that make a tidy run due
+           tasks 3 count · default 3 · 1 to 10 · tasks one plan run may add
+CHANGE     hypha policy --set <key>=<value> changes a limit, hypha policy --reset <key> returns it to its default
+
+call as the human: policy --reset a list of 1
+answer:
+POLICY     reviews 2 count · default 2 · 0 to 10 · review runs a finding gets before it stays unverified
+           attempts 2 count · default 2 · 1 to 10 · runs of a task that end without a result before it is stuck
+           silent 3 count · default 3 · 1 to 20 · runs in a row that never call Hypha before the scheduler stops
+           tidy_at 5 count · default 5 · 1 to 100 · items to tidy that make a tidy run due
+           tasks 3 count · default 3 · 1 to 10 · tasks one plan run may add
+CHANGE     hypha policy --set <key>=<value> changes a limit, hypha policy --reset <key> returns it to its default
+
+call as the human: policy --set a list of 1
+refused:
+no policy key "bogus": use one of reviews, attempts, silent, tidy_at, tasks [argument]
+
+call as the human: policy --reset a list of 1 --set a list of 1
+refused:
+--set and --reset both name reviews: pass it to one of them [argument]

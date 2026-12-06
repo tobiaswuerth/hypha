@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use hypha_app::{
     CLI_LEASE_SECONDS, Call, Census, Edit, Setting, Spawned, arrange, arrange_default, arranged, delist, detail,
-    enlist, flowing, keep, known, offered, perform, processes, reset, roles, snapshot, trace, unarrange, verb,
+    enlist, flowing, ignored, keep, known, offered, perform, processes, reset, roles, snapshot, trace, unarrange, verb,
 };
 use hypha_domain::answers::{Code, Failure};
 use serde_json::{Value, json};
@@ -12,9 +12,10 @@ use crate::http::{Asked, JSON, Reply};
 use crate::json::{arguments, pictured, role, stamped, template, traced};
 use crate::layouts::{checked, chosen};
 use crate::page::{
-    ACTS, API, APP, ARRANGE, AWAY, BOARD, BOXES, CELLS, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, FIGURES, FLOW_STYLE,
-    FLOWACTS, FLOWCHART, FLOWVIEW, FRAME, GRAPH, HOMES, ICON, INDEX, LANES, LAYERED, MAIN, MAP, MODEL, NOTES, ORDER,
-    PANELS, PINNING, PLACE, RANK, ROUTE, ROWS, RUNS, SHAPES, SHELL, STYLE, TILES, TRACES, WIRE_STYLE,
+    ACTS, AGENTS_STYLE, API, APP, ARRANGE, AWAY, BOARD, BOXES, CELLS, DETAIL, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW,
+    EVENTS, FIGURES, FLOW_STYLE, FLOWACTS, FLOWCHART, FLOWVIEW, FRAME, GRAPH, HIDING, HOMES, ICON, INDEX, LANES,
+    LAYERED, LISTS, LISTS_STYLE, MAIN, MAP, MODEL, NODE_STYLE, NODETAB, NOTES, ORDER, PANELS, PINNING, PLACE, PROJECTS,
+    RANK, ROUTE, ROWS, RUNS, SHAPES, SHELL, STORED, STYLE, TILES, TRACES, WIRE_STYLE, ZONES,
 };
 
 pub const LOOPBACK: &str = "127.0.0.1";
@@ -56,7 +57,7 @@ pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
 pub const SVG: &str = "image/svg+xml";
-pub const PAGES: [(&str, &str, &str); 43] = [
+pub const PAGES: [(&str, &str, &str); 54] = [
     ("/", HTML, INDEX),
     ("/main.js", SCRIPT, MAIN),
     ("/app.js", SCRIPT, APP),
@@ -65,12 +66,19 @@ pub const PAGES: [(&str, &str, &str); 43] = [
     ("/arrange.js", SCRIPT, ARRANGE),
     ("/drag.js", SCRIPT, DRAG),
     ("/draw.js", SCRIPT, DRAW),
+    ("/lists.js", SCRIPT, LISTS),
+    ("/projects.js", SCRIPT, PROJECTS),
     ("/figures.js", SCRIPT, FIGURES),
     ("/flow.js", SCRIPT, FLOWVIEW),
     ("/flowacts.js", SCRIPT, FLOWACTS),
     ("/flowchart.js", SCRIPT, FLOWCHART),
     ("/frame.js", SCRIPT, FRAME),
+    ("/detail.js", SCRIPT, DETAIL),
+    ("/nodetab.js", SCRIPT, NODETAB),
     ("/tiles.js", SCRIPT, TILES),
+    ("/stored.js", SCRIPT, STORED),
+    ("/zones.js", SCRIPT, ZONES),
+    ("/hiding.js", SCRIPT, HIDING),
     ("/graph.js", SCRIPT, GRAPH),
     ("/away.js", SCRIPT, AWAY),
     ("/cells.js", SCRIPT, CELLS),
@@ -87,6 +95,7 @@ pub const PAGES: [(&str, &str, &str); 43] = [
     ("/map.js", SCRIPT, MAP),
     ("/panels.js", SCRIPT, PANELS),
     ("/digest.js", SCRIPT, DIGEST),
+    ("/events.js", SCRIPT, EVENTS),
     ("/dock.js", SCRIPT, DOCK),
     ("/pinning.js", SCRIPT, PINNING),
     ("/traces.js", SCRIPT, TRACES),
@@ -95,6 +104,9 @@ pub const PAGES: [(&str, &str, &str); 43] = [
     ("/runs.js", SCRIPT, RUNS),
     ("/style.css", CSS, STYLE),
     ("/shell.css", CSS, SHELL),
+    ("/lists.css", CSS, LISTS_STYLE),
+    ("/agents.css", CSS, AGENTS_STYLE),
+    ("/node.css", CSS, NODE_STYLE),
     ("/board.css", CSS, BOARD),
     ("/dock.css", CSS, DOCK_STYLE),
     ("/flow.css", CSS, FLOW_STYLE),
@@ -161,8 +173,8 @@ fn called(path: &str, asked: &Asked, door: &Door) -> Reply {
         DO => done(body, door, now),
         TRACE => followed(body, door, now),
         ROLES => folder(body)
-            .and_then(|folder| roles(&folder))
-            .map(|roles| json!({ "roles": roles.iter().map(role).collect::<Vec<Value>>() })),
+            .and_then(|folder| Ok((roles(&folder)?, ignored(&folder)?)))
+            .map(|(roles, ignored)| json!({ "roles": roles.iter().map(role).collect::<Vec<Value>>(), "ignored": ignored })),
         ROLE => edited(body),
         TEMPLATES => offered(&door.registry)
             .map(|offered| json!({ "templates": offered.iter().map(template).collect::<Vec<Value>>() })),
