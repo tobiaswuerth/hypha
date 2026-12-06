@@ -215,6 +215,7 @@ async function dragged(page) {
  */
 async function driven(page, agent) {
   await page.locator('#tab-drive').click();
+  const unset = await page.locator('#setup').isVisible();
   await page.locator('#command').fill(`"${process.execPath}" "${agent}" {file}`);
   await page.locator('#target').fill('Ship the importer');
   await page.locator('#check').fill('the release notes name it');
@@ -223,6 +224,7 @@ async function driven(page, agent) {
   await page.locator('#start').click();
   await page.locator('#agents-body .card.hue-0').waitFor(VISIBLE);
   await page.locator('#agents-body progress').waitFor(VISIBLE);
+  const setup = { unset, set: await page.locator('#setup').isVisible() };
   const dock = await traced(page);
   await page.locator('#tab-activity').click();
   await page.locator('#activity-body .id').first().click();
@@ -237,7 +239,7 @@ async function driven(page, agent) {
   await page.locator('#agents-body .card:not(.over)').waitFor(HIDDEN);
   await page.locator('#panes .pane.live').waitFor(HIDDEN);
   await page.locator('#tab-shifts').click();
-  return { dock, laid, row: (await page.locator('#runs-body li').first().textContent()) ?? '' };
+  return { dock, laid, setup, row: (await page.locator('#runs-body li').first().textContent()) ?? '' };
 }
 
 /** @param {Page} page */
@@ -363,6 +365,7 @@ test('the view follows a project live in a real browser, creates another, drives
     assert.equal((await geometry(page)).tall, true);
     const drove = await driven(page, agent);
     assert.match(drove.row, RAN);
+    assert.deepEqual(drove.setup, { unset: true, set: false });
     const { strip, ...dock } = drove.dock;
     assert.deepEqual(dock, { held: { down: false, end: false }, wide: true, quiet: 0 });
     assert.match(strip, SPAWNED);
