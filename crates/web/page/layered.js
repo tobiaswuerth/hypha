@@ -13,7 +13,8 @@ export const ROW_GAP = 44;
 export const SUB_GAP = 14;
 export const DUMMY = 10;
 export const MARGIN = 6;
-export const MOST_SPAN = 4;
+export const DUMMIES_PER_NODE = 4;
+export const MOST_FAN = 8;
 const HALF = 2;
 const WEIGHTS = [1, 2, 8];
 
@@ -34,7 +35,7 @@ function stacked(layer, into) {
       const sources = cell(into, node).map((arc) => cell(slot, arc.from));
       return sources.length === 0 ? 0 : sources.reduce((sum, at) => sum + at, 0) / sources.length;
     };
-    const members = buckets.get(depth) ?? [];
+    const members = /** @type {number[]} */ (buckets.get(depth));
     const keys = new Map(members.map((node) => [node, key(node)]));
     group.push(...members.sort((one, other) => Number(keys.get(one)) - Number(keys.get(other)) || one - other));
     for (const [at, node] of group.entries()) {
@@ -42,6 +43,36 @@ function stacked(layer, into) {
     }
   }
   return groups;
+}
+
+/**
+ * @param {Arc[]} arcs
+ * @param {number[]} where
+ * @param {number} count
+ * @returns {Set<Arc>}
+ */
+function allowed(arcs, where, count) {
+  const span = (/** @type {Arc} */ arc) => cell(where, arc.to) - cell(where, arc.from);
+  const longest = arcs
+    .filter((arc) => span(arc) > 1 && arc.short !== true)
+    .sort((one, other) => span(one) - span(other));
+  const chosen = new Set();
+  const fan = new Map();
+  let spent = 0;
+  for (const arc of longest) {
+    if (spent + span(arc) - 1 > DUMMIES_PER_NODE * count) {
+      break;
+    }
+    const ends = [`from ${arc.from}`, `to ${arc.to}`];
+    if (ends.every((end) => (fan.get(end) ?? 0) < MOST_FAN)) {
+      spent += span(arc) - 1;
+      for (const end of ends) {
+        fan.set(end, (fan.get(end) ?? 0) + 1);
+      }
+      chosen.add(arc);
+    }
+  }
+  return chosen;
 }
 
 /**
@@ -53,7 +84,7 @@ function passing(layer, arcs) {
   const delta = layer.map(() => 0);
   for (const arc of arcs) {
     const [from, to] = [cell(layer, arc.from), cell(layer, arc.to)];
-    if (to - from > 1 && to - from <= MOST_SPAN) {
+    if (to - from > 1) {
       delta[from + 1] = cell(delta, from + 1) + 1;
       delta[to] = cell(delta, to) - 1;
     }
@@ -111,14 +142,15 @@ function heights(rows, boxes, joined) {
  * @param {Arc} arc
  * @param {number[]} rowOf
  * @param {number[]} cells
+ * @param {Set<Arc>} routed
  * @returns {number[] | null}
  */
-function dummies(arc, rowOf, cells) {
+function dummies(arc, rowOf, cells, routed) {
   const span = cell(rowOf, arc.to) - cell(rowOf, arc.from);
   if (arc.short === true && span > 1) {
     return null;
   }
-  if (span > MOST_SPAN) {
+  if (span > 1 && !routed.has(arc)) {
     return [];
   }
   const first = cells.length;
@@ -134,14 +166,16 @@ function dummies(arc, rowOf, cells) {
  * @param {Arc[]} arcs
  * @param {number[]} rowOf
  * @param {number[]} cells
+ * @param {number} count
  */
-function chained(arcs, rowOf, cells) {
+function chained(arcs, rowOf, cells, count) {
   const links = /** @type {Arc[]} */ ([]);
-  const plan = arcs.map((arc) => dummies(arc, rowOf, cells));
+  const routed = allowed(arcs, rowOf, count);
+  const plan = arcs.map((arc) => dummies(arc, rowOf, cells, routed));
   for (const [at, arc] of arcs.entries()) {
     const middle = cell(plan, at);
-    const spans = cell(rowOf, arc.to) - cell(rowOf, arc.from) <= MOST_SPAN;
-    const ends = middle === null || !spans ? [] : [arc.from, ...middle, arc.to];
+    const straight = cell(rowOf, arc.to) - cell(rowOf, arc.from) > 1 && !routed.has(arc);
+    const ends = middle === null || straight ? [] : [arc.from, ...middle, arc.to];
     for (let step = 0; step + 1 < ends.length; step += 1) {
       const thin = Number(step > 0) + Number(step + HALF < ends.length);
       links.push({ from: cell(ends, step), to: cell(ends, step + 1), weight: arc.weight * cell(WEIGHTS, thin) });
@@ -181,7 +215,10 @@ export function layout(boxes, arcs, budget, foot) {
   const body = arcs.filter((arc) => arc.to !== foot);
   const layer = ranks(count, body);
   layer[foot] = Math.max(0, ...layer.filter((_, node) => node !== foot)) + 1;
-  const wrap = wrapped(stacked(layer, around(count, body).into), boxes, { budget, through: passing(layer, body) });
+  const wrap = wrapped(stacked(layer, around(count, body).into), boxes, {
+    budget,
+    through: passing(layer, [...allowed(body, layer, count)]),
+  });
   const rows = wrap.map((each) => each.row);
   const rowOf = /** @type {number[]} */ ([]);
   for (const [at, row] of rows.entries()) {
@@ -190,7 +227,7 @@ export function layout(boxes, arcs, budget, foot) {
     }
   }
   const cells = boxes.map((box) => box.wide + GAP);
-  const { links, chains, plan } = chained(arcs, rowOf, cells);
+  const { links, chains, plan } = chained(arcs, rowOf, cells, count);
   const full = rows.map((row) => [...row]);
   for (let node = count; node < cells.length; node += 1) {
     cell(full, cell(rowOf, node)).push(node);

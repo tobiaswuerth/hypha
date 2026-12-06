@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { meter } from '../cells.js';
-import { GAP, layout, MOST_SPAN, ROW_GAP, SUB_GAP } from '../layered.js';
+import { DUMMIES_PER_NODE, GAP, layout, MOST_FAN, ROW_GAP, SUB_GAP } from '../layered.js';
 import { MOST_SWEEPS, SWEEP_WORK } from '../order.js';
 import { PLACE_WORK, SOLVE_WORK } from '../place.js';
 
@@ -88,19 +88,29 @@ test('a dense plan of 300 nodes is laid out without overlap, with every arc poin
   assert.deepEqual(touching, []);
 });
 
-test('an arc that spans more rows than the most is routed without dummy points, and the others get one for each row between', () => {
+test('arcs get dummy points shortest first until a few for each node are spent, and the longer ones are routed straight', () => {
   const rows = 40;
   const boxes = [...Array(rows).fill(TASK), FOOT];
   const chain = [...Array(rows - 1).keys()].map((at) => ({ from: at, to: at + 1, weight: 4 }));
   const long = [...Array(rows - 3).keys()].map((at) => ({ from: 0, to: at + 3, weight: 4 }));
   const laid = layout(boxes, [...chain, ...long], BUDGET, rows);
   const points = laid.routes.map((route) => route?.length ?? 0);
-  assert.ok(points.every((count) => count < MOST_SPAN));
+  const total = points.reduce((sum, count) => sum + count, 0);
+  assert.ok(total <= DUMMIES_PER_NODE * (rows + 1));
+  assert.equal(laid.routes.slice(rows - 1).filter((route) => (route?.length ?? 0) > 0).length, MOST_FAN);
   assert.equal(laid.routes[rows - 1]?.length, 2);
+  assert.equal(laid.routes[rows + 4]?.length, 7);
   assert.deepEqual(laid.routes.at(-1), []);
-  assert.ok(points.reduce((sum, count) => sum + count, 0) < (rows - 1 + rows - 3) * MOST_SPAN);
 });
 
+test('a plan of the usual shape routes every arc through one dummy point for each row it passes', () => {
+  const { boxes, arcs, foot } = plan(150, 2);
+  const laid = layout(boxes, arcs, BUDGET, foot);
+  const rows = [...new Set(laid.y)].sort((one, other) => one - other);
+  const at = (/** @type {number} */ node) => rows.indexOf(Number(laid.y[node]));
+  const lacking = arcs.filter((arc, index) => laid.routes[index]?.length !== at(arc.to) - at(arc.from) - 1);
+  assert.deepEqual(lacking, []);
+});
 test('a wide layer is wrapped into rows that leave room for the dummy points that pass through, and stays near the budget', () => {
   const boxes = [...Array(60).fill(TASK), ...Array(20).fill(TASK), FOOT];
   const above = [...Array(20).keys()].map((at) => ({ from: at, to: 20 + at, weight: 4 }));
@@ -111,7 +121,8 @@ test('a wide layer is wrapped into rows that leave room for the dummy points tha
     BUDGET,
     80,
   );
-  assert.ok(laid.width < 2.2 * BUDGET);
+  assert.ok(laid.rows.length > 10);
+  assert.ok(laid.width < 2.5 * BUDGET);
 });
 
 test('the rows of one wrapped layer stand closer together than the layers do', () => {

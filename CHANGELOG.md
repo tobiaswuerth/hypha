@@ -4,6 +4,10 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The map shows every wait: one that makes a loop once a sub-goal is a box, or that is a real deadlock, is drawn as a
+  wire that runs back up, a task that waits is never drawn as a start, a task of another goal that is already settled
+  gets no stand-in, and arcs across several rows are routed through the rows between them for the usual plans.
+
 - The map of a goal is a layered drawing: every task, and every finding a task left or follows from, stands in a row
   below what it follows from, with wires that bend through the rows between and an arrow at the head, so that
   blockers, parts and the chain task, finding, task read top down; findings of one task pile up into a stack with a
