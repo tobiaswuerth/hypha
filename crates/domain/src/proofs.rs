@@ -57,9 +57,20 @@ pub fn command(text: &str) -> Result<String, Failure> {
     Ok(trimmed.to_owned())
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Halt {
+    Code(i32),
+    Signal,
+    Late,
+}
+
 #[must_use]
-pub fn outcome(code: Option<i32>, output: &str) -> (bool, String) {
-    let head = code.map_or_else(|| "ran out of time".to_owned(), |code| format!("exit {code}"));
+pub fn outcome(halt: Halt, output: &str) -> (bool, String) {
+    let head = match halt {
+        Halt::Code(code) => format!("exit {code}"),
+        Halt::Signal => "ended by a signal".to_owned(),
+        Halt::Late => "ran out of time".to_owned(),
+    };
     let flat = output.split_whitespace().collect::<Vec<&str>>().join(" ");
     let count = flat.chars().count();
     let tail: String = flat.chars().skip(count.saturating_sub(MOST_SAID_CHARS)).collect();
@@ -68,5 +79,5 @@ pub fn outcome(code: Option<i32>, output: &str) -> (bool, String) {
         (false, true) => format!("{head}: …{tail}"),
         (false, false) => format!("{head}: {tail}"),
     };
-    (code == Some(0), said)
+    (halt == Halt::Code(0), said)
 }
