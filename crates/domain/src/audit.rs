@@ -92,7 +92,7 @@ pub fn audit(survey: &Survey) -> Vec<Concern> {
             contradicted(&atlas, node),
             quiet(survey, node),
             long(survey, node),
-            settled(&atlas, node),
+            settled(&atlas, node).filter(|_| !survey.unmet.contains_key(&node.id)),
             untested(&atlas, node),
             idle(&atlas, survey, node),
         ];

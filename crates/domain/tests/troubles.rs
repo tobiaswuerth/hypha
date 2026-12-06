@@ -303,6 +303,17 @@ fn a_goal_the_survey_names_as_unmet_reaches_the_human_of_a_driven_project_with_i
         concern.command,
         "hypha add task \"<another way>\" --parent g-1 --criterion \"<how to tell>\", or hypha update g-1 --status met"
     );
+    let agent = Survey {
+        actor: "a".to_owned(),
+        human: false,
+        ..survey.clone()
+    };
+    let told: Vec<Trouble> = audit(&agent).iter().map(|concern| concern.trouble).collect();
+    assert_eq!(
+        told,
+        [Trouble::Unmet],
+        "an unmet goal is not a settled goal to check besides"
+    );
     let quiet = Survey {
         unmet: BTreeMap::new(),
         ..survey
