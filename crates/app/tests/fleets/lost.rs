@@ -114,7 +114,7 @@ fn a_run_lapsed_by_no_more_than_the_margin_is_left_alone() -> Result<(), Box<dyn
     let mut fleet = Fleet::default();
     let said = cycled(&setting, LOST_AT - 1, &mut fleet)?.ok_or("nothing was said")?;
     assert!(
-        said.starts_with("waits for you: t-0001 is held by a1, whose run went quiet: free again in about 1 s, "),
+        said.starts_with("waits for you: t-0001 is held by a1, whose run went quiet: Hypha takes it back about 90 s after its last beat, "),
         "{said}"
     );
     assert_eq!(fleet.started.len(), 0);
@@ -261,14 +261,17 @@ fn a_review_that_was_lost_leaves_its_finding_in_the_queue_and_one_that_ended_doe
 }
 
 #[test]
-fn the_seconds_left_before_a_quiet_run_is_declared_lost_count_down_from_its_last_beat() -> Result<(), Box<dyn Error>> {
+fn a_quiet_run_is_named_in_the_same_words_at_every_beat_so_that_the_server_says_it_once() -> Result<(), Box<dyn Error>>
+{
     let setting = project("lost-countdown")?;
     held(&setting, "a1", "t-0001")?;
     let said = cycled(&setting, NOW + RUN_SECONDS + 10, &mut Fleet::default())?.ok_or("nothing was said")?;
     assert!(
-        said.contains("t-0001 is held by a1, whose run went quiet: free again in about 51 s"),
+        said.contains("t-0001 is held by a1, whose run went quiet: Hypha takes it back about 90 s after its last beat"),
         "{said}"
     );
+    let later = cycled(&setting, NOW + RUN_SECONDS + 11, &mut Fleet::default())?.ok_or("nothing was said")?;
+    assert_eq!(later, said);
     Ok(())
 }
 

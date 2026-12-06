@@ -34,7 +34,7 @@ fn a_scheduler_that_waits_on_a_run_that_is_not_lost_yet_says_who_holds_the_task_
     assert_eq!(
         said,
         Some(format!(
-            "waits for you: t-0001 is held by a1, whose run went quiet: free again in about 1 s, planning has nothing new since its last round{TAIL}"
+            "waits for you: t-0001 is held by a1, whose run went quiet: Hypha takes it back about 90 s after its last beat, planning has nothing new since its last round{TAIL}"
         ))
     );
     Ok(())
@@ -104,9 +104,10 @@ fn a_scheduler_that_waits_on_a_planner_that_is_not_lost_yet_says_so() -> Result<
     write(&site, |ledger| ledger.take_lease(&taken, NOW))?;
     assert_eq!(
         cycled(&setting, LOST_AT - 1, &mut Fleet::default())?,
-        Some(format!(
-            "waits for you: planning is held by a1, whose run went quiet: free again in about 1 s{TAIL}"
-        ))
+        Some(
+            "waits on work in progress, with nothing for you to do: planning is held by a1, whose run went quiet: Hypha takes it back about 90 s after its last beat"
+                .to_owned()
+        )
     );
     Ok(())
 }

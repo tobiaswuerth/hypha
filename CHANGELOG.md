@@ -4,6 +4,13 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.2.2 - 2026-12-06
+
+- `hypha serve` no longer repeats a line every second while a run that went quiet waits to be taken back: the line
+  says that Hypha takes it back about 90 s after the run's last beat instead of counting down, and the planning turn
+  is named without the minutes left. When everything that holds the open goals passes by itself, a run at work or a
+  quiet one, the line says that it waits on work in progress, with nothing for you to do, instead of "waits for you".
+
 ## 1.2.1 - 2026-12-06
 
 - A run that died with a killed `hypha serve` no longer holds the planning turn for up to ten minutes when its project
