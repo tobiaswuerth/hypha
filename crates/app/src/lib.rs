@@ -47,6 +47,7 @@ pub use hypha_domain::drive::Drive;
 pub use hypha_domain::leases::run_end;
 pub use hypha_domain::policy::Policy;
 pub use hypha_domain::profiles::Role;
+pub use hypha_domain::proofs::Exit;
 pub use hypha_domain::templates::Template;
 pub use hypha_domain::values::HUMAN;
 pub use hypha_store::{Trace, Traced, delist, enlist, known};
