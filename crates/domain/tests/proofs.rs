@@ -1,6 +1,6 @@
 use hypha_domain::answers::Code;
 use hypha_domain::proofs::{
-    Exit, MOST_COMMAND_CHARS, MOST_SAID_CHARS, Proof, command, due, failed_since, outcome, started,
+    Halt, MOST_COMMAND_CHARS, MOST_SAID_CHARS, Proof, command, due, failed_since, outcome, started,
 };
 use hypha_domain::render::proofs::{failed, held_back, met, not_a_goal, only_human, set, told};
 
@@ -68,13 +68,13 @@ fn a_check_is_one_line_of_at_most_its_length() -> Result<(), String> {
 
 #[test]
 fn what_a_check_said_keeps_its_end_and_how_it_ended() {
-    assert_eq!(outcome(Exit::Code(0), "ok\n"), (true, "exit 0: ok".to_owned()));
-    assert_eq!(outcome(Exit::Code(2), "  "), (false, "exit 2".to_owned()));
+    assert_eq!(outcome(Halt::Code(0), "ok\n"), (true, "exit 0: ok".to_owned()));
+    assert_eq!(outcome(Halt::Code(2), "  "), (false, "exit 2".to_owned()));
     assert_eq!(
-        outcome(Exit::Signal, "segfault\n"),
+        outcome(Halt::Signal, "segfault\n"),
         (false, "ended by a signal: segfault".to_owned())
     );
-    let (passed, said) = outcome(Exit::Late, &format!("start {}end\n", "y".repeat(2 * MOST_SAID_CHARS)));
+    let (passed, said) = outcome(Halt::Late, &format!("start {}end\n", "y".repeat(2 * MOST_SAID_CHARS)));
     assert!(!passed);
     assert!(said.starts_with("ran out of time: …"), "{said}");
     assert!(said.ends_with("yend"), "{said}");

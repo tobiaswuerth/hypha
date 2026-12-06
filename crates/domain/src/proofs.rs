@@ -58,18 +58,18 @@ pub fn command(text: &str) -> Result<String, Failure> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Exit {
+pub enum Halt {
     Code(i32),
     Signal,
     Late,
 }
 
 #[must_use]
-pub fn outcome(exit: Exit, output: &str) -> (bool, String) {
-    let head = match exit {
-        Exit::Code(code) => format!("exit {code}"),
-        Exit::Signal => "ended by a signal".to_owned(),
-        Exit::Late => "ran out of time".to_owned(),
+pub fn outcome(halt: Halt, output: &str) -> (bool, String) {
+    let head = match halt {
+        Halt::Code(code) => format!("exit {code}"),
+        Halt::Signal => "ended by a signal".to_owned(),
+        Halt::Late => "ran out of time".to_owned(),
     };
     let flat = output.split_whitespace().collect::<Vec<&str>>().join(" ");
     let count = flat.chars().count();
@@ -79,5 +79,5 @@ pub fn outcome(exit: Exit, output: &str) -> (bool, String) {
         (false, true) => format!("{head}: …{tail}"),
         (false, false) => format!("{head}: {tail}"),
     };
-    (exit == Exit::Code(0), said)
+    (halt == Halt::Code(0), said)
 }
