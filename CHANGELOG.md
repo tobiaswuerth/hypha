@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.9.5 - 2026-12-06
+
 - A task handed back while a planning round runs makes the next round due, so the project no longer stands still with
   nothing under Needs you when a worker hands a task back to the planner during its round.
 
