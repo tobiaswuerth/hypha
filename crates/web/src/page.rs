@@ -5,6 +5,7 @@ pub const ACTS: &str = include_str!("../page/acts.js");
 pub const API: &str = include_str!("../page/api.js");
 pub const ARRANGE: &str = include_str!("../page/arrange.js");
 pub const DIGEST: &str = include_str!("../page/digest.js");
+pub const EVENTS: &str = include_str!("../page/events.js");
 pub const DOCK: &str = include_str!("../page/dock.js");
 pub const TRACES: &str = include_str!("../page/traces.js");
 pub const PINNING: &str = include_str!("../page/pinning.js");
@@ -24,13 +25,18 @@ pub const MODEL: &str = include_str!("../page/model.js");
 pub const ROWS: &str = include_str!("../page/rows.js");
 pub const RUNS: &str = include_str!("../page/runs.js");
 pub const TILES: &str = include_str!("../page/tiles.js");
+pub const STORED: &str = include_str!("../page/stored.js");
+pub const ZONES: &str = include_str!("../page/zones.js");
 pub const STYLE: &str = include_str!("../page/style.css");
 pub const BOARD: &str = include_str!("../page/board.css");
+pub const LISTS_STYLE: &str = include_str!("../page/lists.css");
+pub const AGENTS_STYLE: &str = include_str!("../page/agents.css");
+pub const NODE_STYLE: &str = include_str!("../page/node.css");
 pub const SHELL: &str = include_str!("../page/shell.css");
 pub const DOCK_STYLE: &str = include_str!("../page/dock.css");
 pub const FLOW_STYLE: &str = include_str!("../page/flow.css");
 pub const ICON: &str = include_str!("../page/icon.svg");
-pub const SCRIPTS: [&str; 25] = [
-    MAIN, APP, ACTS, API, ARRANGE, BOXES, DIGEST, DOCK, DRAG, DRAW, FIGURES, FLOWVIEW, FLOWACTS, FLOWCHART, FRAME,
-    GRAPH, LANES, MAP, PANELS, PINNING, MODEL, ROWS, RUNS, TILES, TRACES,
+pub const SCRIPTS: [&str; 28] = [
+    MAIN, APP, ACTS, API, ARRANGE, BOXES, DIGEST, EVENTS, DOCK, DRAG, DRAW, FIGURES, FLOWVIEW, FLOWACTS, FLOWCHART,
+    FRAME, GRAPH, LANES, MAP, PANELS, PINNING, MODEL, ROWS, RUNS, TILES, STORED, ZONES, TRACES,
 ];

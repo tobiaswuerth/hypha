@@ -12,9 +12,9 @@ use crate::http::{Asked, JSON, Reply};
 use crate::json::{arguments, pictured, role, stamped, template, traced};
 use crate::layouts::{checked, chosen};
 use crate::page::{
-    ACTS, API, APP, ARRANGE, BOARD, BOXES, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, FIGURES, FLOW_STYLE, FLOWACTS,
-    FLOWCHART, FLOWVIEW, FRAME, GRAPH, ICON, INDEX, LANES, MAIN, MAP, MODEL, PANELS, PINNING, ROWS, RUNS, SHELL, STYLE,
-    TILES, TRACES,
+    ACTS, AGENTS_STYLE, API, APP, ARRANGE, BOARD, BOXES, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, EVENTS, FIGURES,
+    FLOW_STYLE, FLOWACTS, FLOWCHART, FLOWVIEW, FRAME, GRAPH, ICON, INDEX, LANES, LISTS_STYLE, MAIN, MAP, MODEL,
+    NODE_STYLE, PANELS, PINNING, ROWS, RUNS, SHELL, STORED, STYLE, TILES, TRACES, ZONES,
 };
 
 pub const LOOPBACK: &str = "127.0.0.1";
@@ -56,7 +56,7 @@ pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
 pub const SVG: &str = "image/svg+xml";
-pub const PAGES: [(&str, &str, &str); 32] = [
+pub const PAGES: [(&str, &str, &str); 38] = [
     ("/", HTML, INDEX),
     ("/main.js", SCRIPT, MAIN),
     ("/app.js", SCRIPT, APP),
@@ -71,12 +71,15 @@ pub const PAGES: [(&str, &str, &str); 32] = [
     ("/flowchart.js", SCRIPT, FLOWCHART),
     ("/frame.js", SCRIPT, FRAME),
     ("/tiles.js", SCRIPT, TILES),
+    ("/stored.js", SCRIPT, STORED),
+    ("/zones.js", SCRIPT, ZONES),
     ("/graph.js", SCRIPT, GRAPH),
     ("/boxes.js", SCRIPT, BOXES),
     ("/lanes.js", SCRIPT, LANES),
     ("/map.js", SCRIPT, MAP),
     ("/panels.js", SCRIPT, PANELS),
     ("/digest.js", SCRIPT, DIGEST),
+    ("/events.js", SCRIPT, EVENTS),
     ("/dock.js", SCRIPT, DOCK),
     ("/pinning.js", SCRIPT, PINNING),
     ("/traces.js", SCRIPT, TRACES),
@@ -85,6 +88,9 @@ pub const PAGES: [(&str, &str, &str); 32] = [
     ("/runs.js", SCRIPT, RUNS),
     ("/style.css", CSS, STYLE),
     ("/shell.css", CSS, SHELL),
+    ("/lists.css", CSS, LISTS_STYLE),
+    ("/agents.css", CSS, AGENTS_STYLE),
+    ("/node.css", CSS, NODE_STYLE),
     ("/board.css", CSS, BOARD),
     ("/dock.css", CSS, DOCK_STYLE),
     ("/flow.css", CSS, FLOW_STYLE),

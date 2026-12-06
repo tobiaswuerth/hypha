@@ -1,22 +1,27 @@
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
+import {
+  broken,
+  CHANNELS,
+  HALF,
+  hypha,
+  launch,
+  middle,
+  PATIENCE_MS,
+  project,
+  serve,
+  spilled,
+  until,
+  watched,
+} from './browsing.js';
 
-/** @typedef {import('node:child_process').ChildProcess} ChildProcess */
-/** @typedef {import('playwright-core').Browser} Browser */
 /** @typedef {import('playwright-core').Page} Page */
-/** @typedef {{ home: string, folder: string }} Place */
+/** @typedef {import('./browsing.js').Place} Place */
 
-const ROOT = new URL('../../../../', import.meta.url);
-const BINARY = fileURLToPath(new URL(`target/debug/hypha${process.platform === 'win32' ? '.exe' : ''}`, ROOT));
-const CHANNELS = ['chrome', 'msedge'];
-const AGENT = 'HYPHA_AGENT';
 const EARLY = 60;
 const EVERY_MS = 200;
 const LIVES_MS = 100_000;
@@ -26,7 +31,6 @@ const ASKED = /asked a\d+'s run to stop/u;
 const WROTE = new RegExp(WRITTEN, 'u');
 const MOVED = 40;
 const STEPS = 4;
-const ADDRESS = /http:\/\/127\.0\.0\.1:\d+\/#[0-9a-f]+/u;
 const CHECKPOINTED = /done: timed the parser/u;
 const FOUND = /Inserts take most of the time/u;
 const PROFILED = /Profile the importer/u;
@@ -34,131 +38,18 @@ const GOAL = /Cut the import time below 2 s/u;
 const RAN = /^#1 a\d+ · plan/u;
 const SPAWNED = /^.+ \d+ · \d+ (s|min)$/u;
 const SPOTS = 4;
-const HALF = 2;
-const PATIENCE_MS = 15_000;
 const WHOLE_MS = 120_000;
-const FAILED = 400;
 const COCKPIT = { width: 1280, height: 800 };
-const ONE_LINE = 1.5;
 const LEAST_PANE = 360;
 const DRAGGED_PX = 60;
 const WITHIN_PX = 6;
 const STEP_PERCENT = 2;
-const POLL_MS = 50;
 const WHEEL_UP = 1_000_000;
 const NEAR = 24;
 /** @type {{ state: 'visible', timeout: number }} */
 const VISIBLE = { state: 'visible', timeout: PATIENCE_MS };
 /** @type {{ state: 'hidden', timeout: number }} */
 const HIDDEN = { state: 'hidden', timeout: PATIENCE_MS };
-
-/**
- * @param {string} home
- * @param {string} agent
- */
-function among(home, agent) {
-  return { ...process.env, HYPHA_HOME: home, HYPHA_ROLE: '', [AGENT]: agent };
-}
-
-/**
- * @param {Place} place
- * @param {string[]} words
- * @param {string} agent
- */
-function hypha(place, words, agent = '') {
-  const run = spawnSync(BINARY, words, { cwd: place.folder, env: among(place.home, agent), encoding: 'utf8' });
-  if (run.status !== 0) {
-    throw new Error(`hypha ${words.join(' ')} failed: ${run.stderr}`);
-  }
-  return run.stdout;
-}
-
-/** @param {Place} folder */
-function project(folder) {
-  hypha(folder, ['init']);
-  const cut = ['add', 'goal', 'Cut the import time below 2 s', '--criterion', 'a 10k-row import takes under 2 s'];
-  const [, goal = ''] = hypha(folder, cut).split(' ');
-  hypha(folder, [
-    'add',
-    'task',
-    'Profile the importer',
-    '--parent',
-    goal,
-    '--criterion',
-    'a profile names the slowest step',
-  ]);
-  hypha(folder, ['next', '--claim'], 'a');
-  hypha(folder, ['checkpoint', '--done', 'timed the parser'], 'a');
-  hypha(folder, ['add', 'finding', 'The parser allocates a buffer per row'], 'a');
-}
-
-/**
- * @param {Place} place
- * @returns {Promise<{ child: ChildProcess, address: string, ended: Promise<number | null> }>}
- */
-function serve(place) {
-  const env = among(place.home, '');
-  const words = ['serve', '--port', '0', '--every', '1'];
-  const child = spawn(BINARY, words, { cwd: place.folder, stdio: ['ignore', 'pipe', 'pipe'], env });
-  /** @type {Promise<number | null>} */
-  const ended = new Promise((resolve) => {
-    child.on('exit', resolve);
-  });
-  return new Promise((resolve, reject) => {
-    let said = '';
-    child.stdout?.setEncoding('utf8');
-    child.stdout?.on('data', (/** @type {string} */ chunk) => {
-      said += chunk;
-      const [address] = said.match(ADDRESS) ?? [];
-      if (address !== undefined) {
-        resolve({ child, address, ended });
-      }
-    });
-    child.on('exit', (code) => reject(new Error(`hypha serve ended with ${code} before it said its address: ${said}`)));
-  });
-}
-
-/**
- * @param {string[]} channels
- * @param {string[]} failures
- * @returns {Promise<Browser>}
- */
-async function launch(channels, failures) {
-  const { HYPHA_BROWSER: path = '' } = process.env;
-  if (path !== '') {
-    return chromium.launch({ executablePath: path });
-  }
-  const [channel, ...rest] = channels;
-  if (channel === undefined) {
-    throw new Error(
-      `no browser to test the page in: install Chrome or Edge, or set HYPHA_BROWSER\n${failures.join('\n')}`,
-    );
-  }
-  try {
-    return await chromium.launch({ channel });
-  } catch (failure) {
-    return launch(rest, [...failures, `${channel}: ${String(failure).split('\n')[0]}`]);
-  }
-}
-
-/** @param {Page} page */
-function watched(page) {
-  /** @type {string[]} */
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (said) => {
-    if (said.type() === 'error') {
-      errors.push(said.text());
-    }
-  });
-  page.on('response', (response) => {
-    if (response.status() >= FAILED) {
-      errors.push(`${response.status()} ${response.url()}`);
-    }
-  });
-  page.on('dialog', (dialog) => dialog.accept());
-  return errors;
-}
 
 /**
  * @param {Page} page
@@ -186,26 +77,6 @@ async function followed(page, folder) {
   const fresh = page.locator('#activity-body li.fresh').first();
   await fresh.waitFor(VISIBLE);
   return (await fresh.textContent()) ?? '';
-}
-
-/** @param {Page} page */
-function broken(page) {
-  return page.evaluate(
-    (most) =>
-      [...document.querySelectorAll('.id, .command, .event .meta')]
-        .filter((one) => one.clientHeight > most * Number.parseFloat(getComputedStyle(one).lineHeight))
-        .map((one) => one.textContent),
-    ONE_LINE,
-  );
-}
-
-/** @param {Page} page */
-function spilled(page) {
-  return page.evaluate(() =>
-    [...document.querySelectorAll('section, section .body')]
-      .filter((one) => one.scrollWidth > one.clientWidth)
-      .map((one) => one.id),
-  );
 }
 
 /** @param {Page} page */
@@ -339,30 +210,6 @@ function geometry(page) {
       wide: Number(map?.width),
     };
   });
-}
-
-/**
- * @param {Page} page
- * @param {string} selector
- */
-async function middle(page, selector) {
-  const box = await page.locator(selector).boundingBox();
-  return {
-    x: Number(box?.x) + Number(box?.width) / HALF,
-    y: Number(box?.y) + Number(box?.height) / HALF,
-    left: Number(box?.x),
-  };
-}
-
-/** @param {() => boolean} check */
-async function until(check) {
-  const end = Date.now() + PATIENCE_MS;
-  while (!check() && Date.now() < end) {
-    await new Promise((resolve) => {
-      setTimeout(resolve, POLL_MS);
-    });
-  }
-  return check();
 }
 
 /**

@@ -1,7 +1,7 @@
 import { call } from './api.js';
-import { split } from './digest.js';
 import { drawStrip, MOST_ROWS, take } from './dock.js';
 import { element, say } from './draw.js';
+import { split } from './events.js';
 import { timing } from './model.js';
 
 /** @typedef {import('./types.js').View} View */

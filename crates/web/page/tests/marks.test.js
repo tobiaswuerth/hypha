@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { events, MOST_BODY_CHARS, marks } from '../digest.js';
+import { marks } from '../digest.js';
+import { events, MOST_BODY_CHARS } from '../events.js';
 
 /** @param {unknown} value */
 const line = (value) => JSON.stringify(value);
