@@ -33,9 +33,36 @@ export const BOX = { r: 0, drop: 3, tall: 30 };
 /** @type {Size} */
 export const SMALL = { r: 0, drop: 0, tall: 20 };
 
+export const MOST_LABEL_PX = 150;
+const LABEL_PX = 12;
+const CUT = '…';
+const PLAIN_EM = 0.55;
+/** @type {[RegExp, number][]} */
+const WIDTHS = [
+  [/[⺀-￿\u{1F000}-\u{1FFFF}]/u, 1],
+  [/[MW@%mw…]/u, 0.9],
+  [/[A-Z]/u, 0.68],
+  [/\d/u, 0.58],
+  [/[ijlI!|.,:;'`ftr ]/u, 0.3],
+];
+
+/** @param {string} text */
+export function widthOf(text) {
+  const em = (/** @type {string} */ char) => WIDTHS.find(([pattern]) => pattern.test(char))?.[1] ?? PLAIN_EM;
+  return [...text].reduce((sum, char) => sum + LABEL_PX * em(char), 0);
+}
+
 /** @param {string} title */
 export function brief(title) {
-  return title.length > MOST_LABEL_CHARS ? `${title.slice(0, MOST_LABEL_CHARS - 1)}…` : title;
+  const chars = [...title];
+  if (chars.length <= MOST_LABEL_CHARS && widthOf(title) <= MOST_LABEL_PX) {
+    return title;
+  }
+  let kept = chars.slice(0, MOST_LABEL_CHARS - 1);
+  while (widthOf(`${kept.join('')}${CUT}`) > MOST_LABEL_PX) {
+    kept = kept.slice(0, -1);
+  }
+  return `${kept.join('')}${CUT}`;
 }
 
 /** @param {string[]} lines */

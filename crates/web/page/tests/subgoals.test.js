@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chart } from '../graph.js';
-import { all, click, mouse, needed, text } from './dom.js';
 import { like, opened, sample } from './fake.js';
+import { all, click, mouse, needed, text } from './dom.js';
 
 /** @typedef {import('../types.js').GraphNode} GraphNode */
 /** @typedef {import('../types.js').Snapshot} Snapshot */
@@ -133,7 +133,8 @@ test('a click on a sub-goal opens its map, and the tab of the tasks that stand i
   assert.deepEqual(page.sent('/api/show'), []);
   await mouse(page.window, '#map-body .spot.task', 'mousedown');
   await mouse(page.window, '#map-body svg', 'mouseup');
-  assert.equal(text(page.window, '#detail-text'), 'ready\nt-tdsh shown');
+  assert.equal(text(page.window, '#detail-head .chip'), 'ready');
+  assert.equal(text(page.window, '#detail-text .record pre'), 't-tdsh shown');
 });
 
 test('the link of the task a live run holds shows its goal, centres the map on it and opens it', async () => {

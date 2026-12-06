@@ -1,9 +1,9 @@
-import { events } from './digest.js';
 import { el } from './draw.js';
+import { events } from './events.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Pane} Pane */
-/** @typedef {import('./digest.js').Entry} Entry */
+/** @typedef {import('./events.js').Entry} Entry */
 /** @typedef {import('./digest.js').Mark} Mark */
 
 /**

@@ -1,10 +1,8 @@
-import { basename, lane, pieces, stateLabel, timing } from './model.js';
+import { timing } from './model.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
 /** @typedef {import('./model.js').Piece} Piece */
-/** @typedef {import('./model.js').Need} Need */
-/** @typedef {import('./model.js').Event} Event */
 /** @typedef {import('./model.js').Timing} Timing */
 /** @typedef {import('./model.js').CardState} CardState */
 /** @typedef {Node | string | null} Child */
@@ -291,20 +289,6 @@ function linked(view, parts) {
 }
 
 /**
- * @param {View} view
- * @param {string} id
- */
-function stated(view, id) {
-  const { snapshot } = view.state;
-  const state = snapshot === null ? undefined : snapshot.states[id];
-  if (state === undefined) {
-    return [];
-  }
-  const label = el(view.document, 'span', { class: `state ${lane(state)}` }, linked(view, pieces(stateLabel(state))));
-  return [label, '\n'];
-}
-
-/**
  * @param {Document} document
  * @param {CardState} state
  * @param {number} [size]
@@ -326,45 +310,9 @@ function icon(document, state, size = ICON_SIZE, place = {}) {
   return make('svg', props, make('title', {}, ICON_NAMES[state]), ...parts);
 }
 
-/**
- * @param {View} view
- * @param {string} text
- */
-function command(view, text) {
-  const copied = () => view.acts.copy(text);
-  return el(view.document, 'span', { class: 'command', title: 'Click to copy', onclick: copied }, text);
-}
-
-/** @param {View} view */
-function drawProjects(view) {
-  const { state, document } = view;
-  const tabs = state.projects.map((project) =>
-    el(
-      document,
-      'span',
-      { class: project === state.current ? 'project current' : 'project' },
-      el(
-        document,
-        'button',
-        { type: 'button', title: project, onclick: () => view.acts.choose(project) },
-        basename(project),
-      ),
-      el(
-        document,
-        'button',
-        { type: 'button', title: `Forget ${project}`, onclick: () => view.acts.forget(project) },
-        '×',
-      ),
-    ),
-  );
-  element(document, 'projects').replaceChildren(...tabs);
-}
-
 export {
   button,
   clockOf,
-  command,
-  drawProjects,
   dress,
   el,
   element,
@@ -380,7 +328,6 @@ export {
   say,
   section,
   shape,
-  stated,
   traceButton,
   tune,
   unchanged,

@@ -1,6 +1,25 @@
-import type { Bound, Flowing, Host, Role, Snapshot, Spawned, Template } from '../types.js';
+import type { Role, Snapshot, Spawned, Template } from './answers.js';
+import type { Bound, Flowing } from './flowing.js';
+import type { Layout, Moving, Place, Sizing } from './layout.js';
 
-export type Place = [number, number];
+export interface Answer {
+  ok: boolean;
+  status: number;
+  statusText: string;
+  json: () => Promise<unknown>;
+}
+
+export interface Host {
+  document: Document;
+  location: { hash: string };
+  localStorage: Storage;
+  fetch: (path: string, init: RequestInit) => Promise<Answer>;
+  setTimeout: (handler: () => void, milliseconds: number) => unknown;
+  requestAnimationFrame: (handler: () => void) => unknown;
+  confirm: (message: string) => boolean;
+  ResizeObserver: new (handler: () => void) => { observe: (target: Element) => void; disconnect: () => void };
+  navigator: { clipboard: { writeText: (text: string) => Promise<void> } };
+}
 
 export interface Frame {
   x: number;
@@ -48,73 +67,6 @@ export interface Pane {
   done: boolean;
   failed: string;
   processes: Spawned[] | undefined;
-}
-
-export interface Group {
-  id: string;
-  panels: string[];
-  active: string;
-  folded: boolean;
-}
-
-export interface Split {
-  id: string;
-  split: 'row' | 'column';
-  sizes: number[];
-  children: Area[];
-}
-
-export type Area = Split | Group;
-
-export interface Layout {
-  version: number;
-  root: Area;
-}
-
-export type Zone = 'center' | 'left' | 'right' | 'top' | 'bottom';
-
-export interface Bounds {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
-export interface Arrangement {
-  layout: unknown;
-  source: string;
-  message: string;
-}
-
-export interface Drop {
-  group: string;
-  zone: Zone;
-}
-
-export interface Moving {
-  panel: string;
-  from: Place;
-  at: Place;
-  over: Element | null;
-  live: boolean;
-  target: Drop | null;
-  where: string;
-  queued: boolean;
-}
-
-export interface Sizing {
-  split: string;
-  index: number;
-  row: boolean;
-  from: number;
-  unit: number;
-  least: number;
-  sizes: [number, number];
-  now: [number, number];
-  before: HTMLElement;
-  after: HTMLElement;
-  at: number;
-  queued: boolean;
 }
 
 export interface State {

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { measured, open, running } from './dockkit.js';
-import { click, needed, settle, shown, tap, text } from './dom.js';
 import { frame, resized } from './fake.js';
+import { click, needed, settle, shown, tap, text } from './dom.js';
 
 /** @typedef {import('happy-dom').Window} Window */
 

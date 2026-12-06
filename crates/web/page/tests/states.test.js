@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { all, click, mouse, needed, settle, text } from './dom.js';
 import { like, opened } from './fake.js';
+import { all, click, mouse, needed, settle, text } from './dom.js';
 
 /** @typedef {import('../types.js').TaskState} TaskState */
 
@@ -36,14 +36,14 @@ test('a task that waits says on the map and in its detail what it waits on, and 
   const page = await opened(SHOW);
   assert.equal(text(page.window, `${spot('t-z88t')} text.state`), 'waits on t-wy7d');
   await pressed(page.window, 't-z88t');
-  assert.equal(text(page.window, '#detail-text .state'), 'waits on t-wy7d');
-  assert.equal(needed(page.window, '#detail-text .state').getAttribute('class'), 'state waiting');
-  assert.deepEqual(all(page.window, '#detail-text .state .id'), ['t-wy7d']);
-  assert.equal(text(page.window, '#detail-text'), 'waits on t-wy7d\nt-z88t shown');
-  await click(page.window, '#detail-text .state .id');
+  assert.equal(text(page.window, '#detail-head .chip'), 'waits on t-wy7d');
+  assert.equal(needed(page.window, '#detail-head .chip').getAttribute('class'), 'chip waiting');
+  assert.deepEqual(all(page.window, '#detail-head .chip .id'), ['t-wy7d']);
+  assert.equal(text(page.window, '#detail-text .record pre'), 't-z88t shown');
+  await click(page.window, '#detail-head .chip .id');
   assert.equal(text(page.window, '#detail-title'), 't-wy7d');
-  assert.equal(text(page.window, '#detail-text .state'), 'running: a');
-  assert.deepEqual(all(page.window, '#detail-text .state .id'), []);
+  assert.equal(text(page.window, '#detail-head .chip'), 'running: a');
+  assert.deepEqual(all(page.window, '#detail-head .chip .id'), []);
 });
 
 test('each state of a task has its label and its colour on the map, and the long ones are cut to one id', async () => {
@@ -80,8 +80,8 @@ test('the detail of a task that is stuck says after how many runs, and a hint ca
   seen.states['t-z88t'] = state('stuck', { count: 3 });
   const page = await opened({ ...SHOW, '/api/look': () => ({ body: seen }) });
   await pressed(page.window, 't-z88t');
-  assert.deepEqual(all(page.window, '#detail-text .state .id'), []);
-  assert.equal(text(page.window, '#detail-text .state'), 'stuck: no result after 3 runs');
+  assert.deepEqual(all(page.window, '#detail-head .chip .id'), []);
+  assert.equal(text(page.window, '#detail-head .chip'), 'stuck: no result after 3 runs');
   assert.ok(text(page.window, `${spot('t-z88t')} title`).includes('stuck: no result after 3 runs'));
 });
 
@@ -90,18 +90,21 @@ test('the detail of a task in a cycle of waiting names every task it is deadlock
   seen.states['t-z88t'] = state('deadlocked', { ids: ['t-wy7d', 'g-3c4d'] });
   const page = await opened({ ...SHOW, '/api/look': () => ({ body: seen }) });
   await pressed(page.window, 't-z88t');
-  assert.equal(text(page.window, '#detail-text .state'), 'deadlocked with t-wy7d, g-3c4d');
-  assert.deepEqual(all(page.window, '#detail-text .state .id'), ['t-wy7d', 'g-3c4d']);
+  assert.equal(text(page.window, '#detail-head .chip'), 'deadlocked with t-wy7d, g-3c4d');
+  assert.deepEqual(all(page.window, '#detail-head .chip .id'), ['t-wy7d', 'g-3c4d']);
 });
 
-test('a node that is no task shows no state, and nor does a stale button of a project that was left', async () => {
+test('a node that is no task shows its status, and a stale button of a project that was left only the full record', async () => {
   const page = await opened({ ...SHOW, '/api/forget': () => ({ body: { projects: [] } }) });
   await click(page.window, '#needs-body .id');
-  assert.equal(text(page.window, '#detail-text'), 'q-z88t shown');
+  assert.equal(text(page.window, '#detail-head .chip'), 'open');
+  assert.equal(needed(page.window, '#detail-head .chip').getAttribute('class'), 'chip ready');
+  assert.equal(text(page.window, '#detail-text .record pre'), 'q-z88t shown');
   const stale = needed(page.window, '#activity-body .id');
   await click(page.window, '#projects .project button:last-child');
   stale.dispatchEvent(new page.window.MouseEvent('click', { bubbles: true }));
   await settle();
-  assert.equal(text(page.window, '#detail-text'), `${stale.textContent} shown`);
+  assert.equal(text(page.window, '#detail-text .record[open] pre'), `${stale.textContent} shown`);
+  assert.equal(page.window.document.querySelector('#detail-text .facts, #detail-head .chip'), null);
   assert.deepEqual(page.sent('/api/show').at(-1), { folder: null, id: stale.textContent });
 });

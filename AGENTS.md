@@ -70,31 +70,36 @@ A verb that changes what the scheduler does is not for agents (`agents: false`),
 The view's page lives in `crates/web/page`: JavaScript modules and CSS, built into the binary, with no framework
 and no build step.
 
-- `model.js`, `runs.js`, `graph.js` and `digest.js` decide from values and know no DOM: what the sections show, what
-  needs you, what the agents and runs are doing, where the nodes of the map stand, and what a trace says in short. The
-  map's layout lives in `cells.js`, `rank.js`, `order.js`, `place.js` and `layered.js` (layers, order within a layer,
-  places across, and the three joined), `homes.js`, `notes.js` and `shapes.js` say which goal's map holds a task,
-  which notes become nodes and how each is drawn, `away.js` the stand-ins of waits on tasks of other maps, and
-  `route.js` makes the curve of a wire. `draw.js` builds the elements, `shelves.js` the lists of Needs you, knowledge
-  and activity, `map.js` the map, `panels.js` the scheduler, the goals, the runs and the roles, `frame.js` the tabs
-  and the fold of the side panel and the form to open a project, `dock.js` the dock of traces with `rows.js` their rows
-  and `pinning.js` how a pane follows its end. `api.js` calls the server, `traces.js` opens and reads traces, `acts.js`
-  holds the actions that change a project, `projects.js` the choice of a project, `app.js` the state and the start,
-  and `main.js` starts the page on its window.
+- `model.js`, `runs.js`, `detail.js`, `graph.js`, `events.js`, `digest.js`, `tiles.js`, `zones.js`, `hiding.js` and
+  `stored.js` decide from values and know no DOM: what the sections show, what the agents and runs are doing and what
+  the Node tab shows of a node, where the nodes of the map stand, what a trace says in short (`events.js` its lines as
+  events, `digest.js` those as milestones), and the layout of the panels (`zones.js` where a drop lands and how a border
+  moves, `hiding.js` which panels hide and where one comes back, `stored.js` how a stored layout is read). The map's
+  layout lives in `cells.js`, `rank.js`, `order.js`, `place.js` and `layered.js` (layers, order within a layer, places
+  across, and the three joined), `homes.js`, `notes.js` and `shapes.js` say which goal's map holds a task, which notes
+  become nodes and how each is drawn, `away.js` the stand-ins of waits on tasks of other maps, and `route.js` makes
+  the curve of a wire. `draw.js` builds the elements, `lists.js` the projects and the lists of needs, knowledge and
+  activity, `map.js` the
+  map, `panels.js` the scheduler, the goals, the runs and the roles, `frame.js` the tabs, the folds, the menu of panels and
+  the form to open a project, `dock.js` the dock of traces with `rows.js` their rows and `pinning.js` how a pane follows its end. `api.js` calls the server, `traces.js` opens and reads traces, `nodetab.js` draws the Node tab, `acts.js` holds the
+  actions that change a project, `projects.js` opens, creates, chooses and forgets projects, `app.js` the state and the
+  start, and `main.js` starts the page on its window.
 - A module imports only modules named before it in that list, which `tests/order.test.js` holds; what it needs of
   `app.js` it calls through `view.acts`.
 - Every element is built from text with `el(...)`, never from markup, so that nothing an agent writes runs in the
   browser.
-- Types are JSDoc and `types.d.ts`, checked strictly by `tsc`. `types.d.ts` declares the JSON the view answers, and
-  `tests/fixture.json` is what `/api/look` answers for the sample project of `crates/web/tests/contract.rs`. When that
+- Types are JSDoc and `types.d.ts`, checked strictly by `tsc`. `types.d.ts` gathers the declarations of `types/`:
+  `answers.d.ts` the JSON the view answers, `flowing.d.ts` that of the flow, `layout.d.ts` the layout and `view.d.ts`
+  the state of the page. `tests/fixture.json` is what `/api/look` answers for the sample project of `crates/web/tests/contract.rs`. When that
   answer changes on purpose, run `HYPHA_ACCEPT=1 cargo test -p hypha-web --test contract`, read the fixture's diff,
   and change the types and the page to it.
 - A test of the page goes in `crates/web/page/tests/`, a file per subject, through `opened(routes)` with the fake
-  host of `tests/fake.js`, or through a module that knows no DOM.
+  host of `tests/fake.js` and the helpers of `tests/dom.js` that read and press the page, or through a module that
+  knows no DOM.
 - No `<label>` wraps a button: a click on its words would press the button. A label names its field with `for`.
 - The browser test, `tests/browser.e2e.js`, drives the built binary in Chrome or Edge; `HYPHA_BROWSER` names another
   Chromium-based browser.
-- Every file of `page/` but `types.d.ts` is served: add it to `PAGES` in `crates/web/src/routes.rs`.
+- Every file of `page/` but `types.d.ts` and `types/` is served: add it to `PAGES` in `crates/web/src/routes.rs`.
 
 ## The gate
 
@@ -105,7 +110,7 @@ runs one.
 |---|---|
 | `files` | git tracks or ignores every file; tracked text has no byte order mark, conflict marker, path into your home folder or UTF-8 read in another encoding and saved again, ends with a newline and stays under 512 KiB |
 | `fmt` | `cargo fmt --all --check`; Biome's format of the page |
-| `shape` | each crate's dependencies to its layer row; the pinned configuration; each effect in its home crate; every file declared by a `mod` line; the lessons of earlier bugs; no comments, no silenced lint, no file over 400 lines |
+| `shape` | each crate's dependencies to its layer row; the pinned configuration; each effect in its home crate; every file declared by a `mod` line; the lessons of earlier bugs; no comments, no silenced lint, no file over 400 lines, the page's scripts, styles, markup, declarations and tests included |
 | `lint` | `cargo clippy --workspace --all-targets --locked` against the lint table; Biome's lints of `biome.jsonc` and the TypeScript compiler of `tsconfig.json` over the page, warnings as errors |
 | `test` | every test passes, and the tests run every line and every function (`cargo llvm-cov`); the page's tests run every line, branch and function of it (`node --test`); a browser test drives the built binary |
 

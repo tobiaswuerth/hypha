@@ -1,6 +1,7 @@
 import { element } from './draw.js';
 import { arrange, GROW } from './frame.js';
-import { move, pair, portion, resize, ROOT, zoneOf } from './tiles.js';
+import { move, ROOT } from './tiles.js';
+import { pair, portion, resize, zoneOf } from './zones.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Bounds} Bounds */

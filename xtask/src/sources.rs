@@ -6,6 +6,9 @@ use crate::shape::Violation;
 use crate::workspace::{SHIPPED, Source, Workspace};
 
 pub const MOST_LINES: usize = 400;
+pub const SPLIT: &str = "split it by what it is for";
+pub const SPLIT_PAGE: &str = "split it by what it is for, and name each new file where the page lists its files: \
+                              PAGES in crates/web/src/routes.rs, index.html or tests/order.test.js";
 pub const UNSHIPPED: [&str; 2] = ["crates/testkit/", "xtask/"];
 pub const DECLARING: [&str; 5] = ["struct", "enum", "trait", "type", "union"];
 pub const TEST: &str = "test";
@@ -30,7 +33,13 @@ pub fn check(workspace: &Workspace) -> Vec<Violation> {
         .collect();
     found.extend(shipped.iter().flat_map(|(source, scanned)| held(source, scanned)));
     found.extend(renamed(&shipped));
+    found.extend(workspace.pages.iter().filter_map(|page| long(page, SPLIT_PAGE)));
     found
+}
+
+fn long(source: &Source, fix: &str) -> Option<Violation> {
+    let lines = source.text.lines().count();
+    (lines > MOST_LINES).then(|| violation(source, 1, format!("has {lines} lines, more than {MOST_LINES}: {fix}")))
 }
 
 fn ships(source: &Source) -> bool {
@@ -45,14 +54,6 @@ fn written(source: &Source, scanned: &Scanned) -> Vec<Violation> {
             "holds a comment: say it with a name, a type or a test".to_owned(),
         )
     });
-    let lines = source.text.lines().count();
-    let long = (lines > MOST_LINES).then(|| {
-        violation(
-            source,
-            1,
-            format!("has {lines} lines, more than {MOST_LINES}: split it by what it is for"),
-        )
-    });
     let silenced = numbered(&scanned.code)
         .filter(|(_, line)| silences(line))
         .map(|(number, _)| {
@@ -62,7 +63,7 @@ fn written(source: &Source, scanned: &Scanned) -> Vec<Violation> {
                 "silences a check: change the code, or ask the maintainer".to_owned(),
             )
         });
-    comments.chain(long).chain(silenced).collect()
+    comments.chain(long(source, SPLIT)).chain(silenced).collect()
 }
 
 fn held(source: &Source, scanned: &Scanned) -> Vec<Violation> {

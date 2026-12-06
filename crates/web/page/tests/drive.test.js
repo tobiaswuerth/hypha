@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { clock } from '../model.js';
-import { click, field, send, shown, text, type } from './dom.js';
 import { like, opened, SHOP, sample } from './fake.js';
+import { click, field, send, shown, text, type } from './dom.js';
 
 /** @typedef {import('./fake.js').Route} Route */
 /** @typedef {import('../types.js').Snapshot} Snapshot */
@@ -27,14 +27,16 @@ async function driven(first, routes = {}) {
   return { ...page, seen };
 }
 
-test('the scheduler says whether it is on, how far it is and what it said last', async () => {
+test('the Drive panel says whether the scheduler is on and how far it is, and the Scheduler what it said last', async () => {
   const page = await driven(ON);
-  assert.equal(text(page.window, '#drive-body p'), 'on 3 at once · 4 of 30 runs spent');
-  assert.equal(text(page.window, '#drive-body .said'), `${clock(sample.now)} started a4`);
+  assert.equal(text(page.window, '#drive-state'), 'on');
+  assert.equal(text(page.window, '#spent'), '4 of 30');
+  assert.equal(text(page.window, '#drive-body'), `${clock(sample.now)} started a4`);
   assert.deepEqual([shown(page.window, '#start'), shown(page.window, '#pause')], [false, true]);
   assert.deepEqual(typed(page.window), ['agent {brief}', 'small', '3', '30']);
   const paused = await driven(sample);
-  assert.equal(text(paused.window, '#drive-body'), 'paused 1 at once · 0 of 30 runs spent');
+  assert.equal(text(paused.window, '#drive-state'), 'paused');
+  assert.equal(text(paused.window, '#drive-body'), '');
   assert.deepEqual([shown(paused.window, '#start'), shown(paused.window, '#pause')], [true, false]);
 });
 
@@ -43,7 +45,7 @@ test('what is typed into the settings survives the next look', async () => {
   type(page.window, { '#command': 'other {file}' });
   page.seen.now = like({ drive: { ...ON.drive, spent: 5 } });
   await page.timers[0]?.();
-  assert.equal(text(page.window, '#drive-body p'), 'on 3 at once · 5 of 30 runs spent');
+  assert.equal(text(page.window, '#spent'), '5 of 30');
   assert.deepEqual(typed(page.window), ['other {file}', 'small', '3', '30']);
 });
 

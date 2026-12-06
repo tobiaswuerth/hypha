@@ -4,6 +4,27 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The Node tab reads at a glance: one header with the kind, the id, the state as a chip in its colour and the title;
+  then the few facts that matter (what it is done or reached when, its area, who holds it and until when, its last
+  checkpoint, what it waits on or is stuck on, its review marks, who asked it, its refs) as a list of two columns;
+  then its body, folded when it is long; then its links grouped by relation, each with a count. Its history and the
+  full record that `hypha show` prints are folded below. Refs that are ids open their node and refs that are web
+  addresses open in a new tab, and long words and any script wrap inside the tab.
+- The controls of the scheduler (its state, the agents at once, the runs spent, Start and Pause) and Save as default,
+  Reset layout and Stop are a panel of their own, Drive, that moves, docks, folds and hides like the others. The
+  built-in layout puts it beside the Scheduler across the top. The bar above the panels keeps the projects, the live
+  status and Panels, a menu that hides any panel and shows a hidden one again beside its neighbours. A layout saved by
+  an earlier version gets the Drive panel as a strip across the top. The state of the scheduler, its agents at once
+  and its runs spent show once, in Drive; the Scheduler keeps its form and what the scheduler said last. The tabs of
+  an area wrap onto a second row when they do not fit, so every tab stays in reach. The Panels menu closes on a press
+  outside it or when focus leaves it, Escape returns focus to Panels, and a toggle keeps the focus on its item. A
+  hidden Scheduler stays hidden in a project without a command; Drive then says so and offers to show it. Hiding the
+  tab in front of an open node brings the Node tab forward.
+- A label on the map is cut to the width of its box, also when its letters are wide, with the whole title in its
+  hover text.
+- The panels of the view always fill the whole window: on a wide window, or with little in its panels, the areas
+  no longer stop short of the right edge, after a resize of the window and after a saved layout loads.
+
 - The policy keeps five keys: `reviews`, `attempts`, `tasks`, `silent` and `tidy_at`. The other limits are fixed
   values that the Flow shows with what they mean: `tidied` (20), `summary_after` (10), `idle_seconds` (a day),
   `long_seconds` (two hours), `plan_seconds` (ten minutes) and `proof_seconds` (a minute). A stored value of a key that

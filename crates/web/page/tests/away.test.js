@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chart } from '../graph.js';
 import { aimsOf } from '../homes.js';
-import { all, mouse } from './dom.js';
 import { like, opened, sample } from './fake.js';
+import { all, mouse } from './dom.js';
 
 /** @typedef {import('../types.js').GraphNode} GraphNode */
 /** @typedef {import('../types.js').Snapshot} Snapshot */

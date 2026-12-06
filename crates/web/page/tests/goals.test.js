@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { all, click, field, needed, send, text, type } from './dom.js';
 import { like, opened, SHOP, sample } from './fake.js';
+import { all, click, field, needed, send, text, type } from './dom.js';
 
 /** @typedef {import('./fake.js').Route} Route */
 /** @typedef {import('../types.js').Snapshot} Snapshot */

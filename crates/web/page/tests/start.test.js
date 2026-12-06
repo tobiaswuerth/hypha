@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { start } from '../app.js';
-import { CURRENT } from '../projects.js';
 import { clock } from '../model.js';
-import { all, field, shown, text } from './dom.js';
+import { CURRENT } from '../projects.js';
 import { BARN, fake, HERE, like, looking, opened, SHOP, sample } from './fake.js';
+import { all, field, shown, text } from './dom.js';
 
 /** @typedef {import('./fake.js').Route} Route */
 
@@ -68,7 +68,8 @@ test('the page opens the project hypha serve started in and draws every section 
   assert.deepEqual(all(window, '#agents-body .agent .name'), ['a', 'b']);
   assert.match(text(window, '#agents-body .note'), CHECKPOINTED);
   assert.deepEqual(all(window, '#agents-body .agent:last-child .claim'), ['holds no task']);
-  assert.equal(text(window, '#drive-body'), 'paused 1 at once · 0 of 30 runs spent');
+  assert.equal(text(window, '#drive-state'), 'paused');
+  assert.equal(text(window, '#drive-body'), '');
   assert.deepEqual(all(window, '#goals-body .tabs button'), ['g-z88t open · 1 running', 'g-wy7d open', 'no-goal open']);
   assert.equal(all(window, '#map-body svg.map .spot').length, 7);
   assert.equal(text(window, '#runs-body .empty').slice(0, 11), 'No run yet:');

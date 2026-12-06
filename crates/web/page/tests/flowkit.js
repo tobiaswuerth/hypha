@@ -1,6 +1,6 @@
 import flowing from '../../tests/flowing.json' with { type: 'json' };
-import { click } from './dom.js';
 import { like, opened, sample } from './fake.js';
+import { click } from './dom.js';
 
 /** @typedef {import('../types.js').Flowing} Flowing */
 /** @typedef {import('../types.js').Playbook} Playbook */

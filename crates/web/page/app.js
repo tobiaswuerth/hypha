@@ -3,16 +3,17 @@ import { call, look } from './api.js';
 import { keep, resetLayout, saveDefault } from './arrange.js';
 import { drawDock, listenDock } from './dock.js';
 import { listenDrag } from './drag.js';
-import { drawProjects, element, linked, live, say, stated, tune } from './draw.js';
+import { element, live, say, tune } from './draw.js';
 import { drawFlow, listenFlow } from './flow.js';
 import { flow, limit, restore, shelve } from './flowacts.js';
-import { arrange, closeNode, listenFrame, openNode, showPanel } from './frame.js';
+import { arrange, listenFrame, showPanel } from './frame.js';
+import { draw, drawProjects } from './lists.js';
 import { drawMap, tidy } from './map.js';
-import { clock, pieces, signature } from './model.js';
-import { follow, followKept, pull, showFollow, toggleFollow, trace } from './traces.js';
+import { clock, signature } from './model.js';
+import { closeNode, show } from './nodetab.js';
 import { chooseTemplate, drawPanels } from './panels.js';
 import { choose, create, forget, greet, open } from './projects.js';
-import { draw } from './shelves.js';
+import { follow, followKept, pull, showFollow, toggleFollow, trace } from './traces.js';
 import { usual } from './tiles.js';
 
 /** @typedef {import('./types.js').Host} Host */
@@ -78,22 +79,6 @@ async function stop(view) {
     view.state.stopped = true;
     live(view, 'stopped', true);
     say(view, stopped.text, false);
-  } catch (failure) {
-    say(view, String(failure), true);
-  }
-}
-
-/**
- * @param {View} view
- * @param {string} id
- */
-async function show(view, id) {
-  const { document } = view;
-  try {
-    const shown = /** @type {Told} */ (await call(view, '/api/show', { folder: view.state.current, id }));
-    element(document, 'detail-title').textContent = id;
-    element(document, 'detail-text').replaceChildren(...stated(view, id), ...linked(view, pieces(shown.text)));
-    openNode(view);
   } catch (failure) {
     say(view, String(failure), true);
   }

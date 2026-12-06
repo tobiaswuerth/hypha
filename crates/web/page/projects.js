@@ -2,11 +2,13 @@ import { enroll, offer } from './acts.js';
 import { call, Refused } from './api.js';
 import { load } from './arrange.js';
 import { clearDock } from './dock.js';
-import { drawProjects, element, field, say } from './draw.js';
+import { element, field, say } from './draw.js';
 import { clearFlow } from './flow.js';
-import { closeNode, showForm } from './frame.js';
+import { showForm } from './frame.js';
+import { drawProjects } from './lists.js';
 import { placed, unplace } from './map.js';
 import { within } from './model.js';
+import { closeNode } from './nodetab.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Hello} Hello */
@@ -14,7 +16,7 @@ import { within } from './model.js';
 /** @typedef {import('./types.js').Listed} Listed */
 /** @typedef {import('./types.js').Told} Told */
 
-export const CURRENT = 'hypha.current';
+const CURRENT = 'hypha.current';
 const OVERLAYS = ['answering', 'roling'];
 const NO_PROJECT = "No project yet: type a project's folder above and click Open, or Create to start one in it.";
 
@@ -22,7 +24,7 @@ const NO_PROJECT = "No project yet: type a project's folder above and click Open
  * @param {View} view
  * @param {string} project
  */
-export async function choose(view, project) {
+async function choose(view, project) {
   const { host, document } = view;
   Object.assign(view.state, {
     current: project,
@@ -34,7 +36,6 @@ export async function choose(view, project) {
     filled: false,
     folded: false,
     roles: [],
-    ignored: [],
     role: '',
     asking: '',
     panes: [],
@@ -67,7 +68,7 @@ export async function choose(view, project) {
  * @param {View} view
  * @param {string} project
  */
-export async function forget(view, project) {
+async function forget(view, project) {
   const { state, host } = view;
   try {
     const listed = /** @type {Listed} */ (await call(view, '/api/forget', { folder: project }));
@@ -93,7 +94,7 @@ export async function forget(view, project) {
  * @param {View} view
  * @param {string} folder
  */
-export async function enter(view, folder) {
+async function enter(view, folder) {
   const opened = /** @type {Opened} */ (await call(view, '/api/open', { folder }));
   field(view.document, 'folder').value = '';
   view.state.projects = opened.projects;
@@ -105,7 +106,7 @@ export async function enter(view, folder) {
  * @param {View} view
  * @param {globalThis.Event} event
  */
-export async function open(view, event) {
+async function open(view, event) {
   event.preventDefault();
   const wanted = field(view.document, 'folder').value.trim();
   if (wanted === '') {
@@ -123,7 +124,7 @@ export async function open(view, event) {
 }
 
 /** @param {View} view */
-export async function create(view) {
+async function create(view) {
   const wanted = field(view.document, 'folder').value.trim();
   if (wanted === '') {
     say(view, 'Type the folder to create the project in first.', true);
@@ -143,7 +144,7 @@ export async function create(view) {
  * @param {View} view
  * @param {Hello} hello
  */
-export async function greet(view, hello) {
+async function greet(view, hello) {
   const { state, host } = view;
   state.projects = hello.projects;
   const here = hello.projects.find((project) => within(hello.folder, project));
@@ -158,3 +159,5 @@ export async function greet(view, hello) {
   }
   await choose(view, first);
 }
+
+export { CURRENT, choose, create, forget, greet, open };

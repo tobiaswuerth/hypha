@@ -1,4 +1,4 @@
-import { button, command, el, element, empty, idButton, linked, section } from './draw.js';
+import { button, el, element, empty, idButton, linked, section } from './draw.js';
 import { activity, basename, clock, needs, pieces, shelf, tone } from './model.js';
 
 /** @typedef {import('./types.js').View} View */
@@ -8,9 +8,43 @@ import { activity, basename, clock, needs, pieces, shelf, tone } from './model.j
 
 /**
  * @param {View} view
+ * @param {string} text
+ */
+function command(view, text) {
+  const copied = () => view.acts.copy(text);
+  return el(view.document, 'span', { class: 'command', title: 'Click to copy', onclick: copied }, text);
+}
+
+/** @param {View} view */
+function drawProjects(view) {
+  const { state, document } = view;
+  const tabs = state.projects.map((project) =>
+    el(
+      document,
+      'span',
+      { class: project === state.current ? 'project current' : 'project' },
+      el(
+        document,
+        'button',
+        { type: 'button', title: project, onclick: () => view.acts.choose(project) },
+        basename(project),
+      ),
+      el(
+        document,
+        'button',
+        { type: 'button', title: `Forget ${project}`, onclick: () => view.acts.forget(project) },
+        '×',
+      ),
+    ),
+  );
+  element(document, 'projects').replaceChildren(...tabs);
+}
+
+/**
+ * @param {View} view
  * @param {Snapshot} seen
  */
-export function draw(view, seen) {
+function draw(view, seen) {
   element(view.document, 'view').hidden = false;
   view.document.title = `hypha · ${basename(seen.project)}`;
   drawNeeds(view, seen);
@@ -23,7 +57,7 @@ export function draw(view, seen) {
  * @param {View} view
  * @param {Need} need
  */
-export function wanted(view, need) {
+function wanted(view, need) {
   const { document } = view;
   const way =
     need.question === '' ? command(view, need.command) : [button(view, 'Answer', () => view.acts.ask(need.question))];
@@ -40,7 +74,7 @@ export function wanted(view, need) {
  * @param {View} view
  * @param {Snapshot} seen
  */
-export function drawNeeds(view, seen) {
+function drawNeeds(view, seen) {
   const found = needs(seen);
   section(view, 'needs', found, () => {
     const rows = found.map((need) => wanted(view, need));
@@ -52,7 +86,7 @@ export function drawNeeds(view, seen) {
  * @param {View} view
  * @param {Snapshot} seen
  */
-export function drawKnowledge(view, seen) {
+function drawKnowledge(view, seen) {
   const shown = shelf(seen, view.state.kind);
   section(view, 'knowledge', shown, () => shelved(view, shown));
 }
@@ -61,7 +95,7 @@ export function drawKnowledge(view, seen) {
  * @param {View} view
  * @param {ReturnType<typeof shelf>} shown
  */
-export function shelved(view, shown) {
+function shelved(view, shown) {
   const { document } = view;
   const { tabs, rows, noun } = shown;
   const buttons = tabs.map((tab) =>
@@ -92,7 +126,7 @@ export function shelved(view, shown) {
  * @param {View} view
  * @param {Event} event
  */
-export function happened(view, event) {
+function happened(view, event) {
   const { document, state } = view;
   const { change, title } = event;
   const fresh = state.seen > 0 && change.seq > state.seen;
@@ -123,7 +157,7 @@ export function happened(view, event) {
  * @param {View} view
  * @param {Snapshot} seen
  */
-export function drawActivity(view, seen) {
+function drawActivity(view, seen) {
   const { document, state } = view;
   const events = activity(seen, state.actor);
   section(view, 'activity', [events, state.actor, state.seen], () => {
@@ -134,3 +168,5 @@ export function drawActivity(view, seen) {
     return [only, rows.length > 0 ? el(document, 'ol', { class: 'rows' }, rows) : empty(view, 'Nothing happened yet.')];
   });
 }
+
+export { draw, drawProjects };

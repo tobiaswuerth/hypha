@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { move, usual } from '../tiles.js';
-import { all, click, needed, settle, text } from './dom.js';
 import { like, opened, sample, SHOP } from './fake.js';
+import { all, click, needed, settle, text } from './dom.js';
 
 /** @typedef {import('./fake.js').Route} Route */
 
@@ -57,10 +57,10 @@ test('a stored layout that names no panel the page knows falls back to the built
 
 test('a layout from an older version of the page is mended: panels it lacks come back beside their kin', async () => {
   const old = JSON.parse(JSON.stringify(usual()));
-  old.root.children[0].children[2].panels = ['knowledge', 'shifts', 'nowhere'];
+  old.root.children[1].children[2].panels = ['knowledge', 'shifts', 'nowhere'];
   const page = await driven(stored(old));
   assert.deepEqual(all(page.window, '#group-g5 [role="tab"]').slice(0, 3), ['Knowledge', 'Runs', 'Activity']);
-  assert.equal(all(page.window, '.group [role="tab"]').length, 12);
+  assert.equal(all(page.window, '.group [role="tab"]').length, 13);
 });
 
 test('the message of the server is shown, whether or not a layout came with it', async () => {
