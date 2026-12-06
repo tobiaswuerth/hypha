@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A task handed back while a planning round runs makes the next round due, so the project no longer stands still with
+  nothing under Needs you when a worker hands a task back to the planner during its round.
+
 ## 0.9.4 - 2026-12-06
 
 - The map shows every wait: one that makes a loop once a sub-goal is a box, or that is a real deadlock, is drawn as a
