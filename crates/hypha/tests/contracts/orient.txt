@@ -1,0 +1,38 @@
+verb orient
+summary: Where am I, and does anything need my attention?
+agents: true
+tail: Inline
+opening: Find
+tool schema:
+{
+  "properties": {},
+  "type": "object"
+}
+
+call as agent a: orient
+answer:
+PROJECT    <project>
+YOU        agent a
+           holding t-wy7d "Profile the importer" · claimed just now · 1 h left · fence 1
+           last checkpoint just now · done: timed the parser and the inserts · remaining: profile the index rebuild
+           recorded during t-wy7d: 1 question (hypha show t-wy7d)
+GOAL       g-z88t open "Cut the import time below 2 s" · when: a 10k-row import takes under 2 s · 1 of 3 tasks settled
+           g-wy7d open "Document the importer" · when: the README explains the import · no tasks yet: hypha add task "<title>" --parent g-wy7d --criterion "<how to tell>"
+SINCE YOUR LAST CALL  ! h-z88t hint from human: "Look at the parser first"
+READY      t-tdsh p2 "Tidy the logs"
+ATTENTION  1 finding without evidence · 1 finding of a done task not verified · 1 hypothesis nothing tests: hypha review lists them
+MAP        import 5 · ops 1
+STORE      <project>/.hypha/store.db (SQLite <version>)
+
+call as the human: orient
+answer:
+PROJECT    <project>
+YOU        human, HYPHA_AGENT not set: an agent sets HYPHA_AGENT=<its name>; you set HYPHA_AGENT=human to claim
+           asked of you: q-z88t "Which database do we target first?"
+GOAL       g-z88t open "Cut the import time below 2 s" · when: a 10k-row import takes under 2 s · 1 of 3 tasks settled
+           g-wy7d open "Document the importer" · when: the README explains the import · no tasks yet: hypha add task "<title>" --parent g-wy7d --criterion "<how to tell>"
+OTHERS     a on t-wy7d import · checkpoint just now
+READY      t-tdsh p2 "Tidy the logs"
+ATTENTION  1 finding without evidence · 1 finding of a done task not verified · 1 hypothesis nothing tests: hypha review lists them
+MAP        import 5 · ops 1
+STORE      <project>/.hypha/store.db (SQLite <version>)

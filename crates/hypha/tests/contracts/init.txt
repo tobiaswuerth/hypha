@@ -1,0 +1,26 @@
+verb init
+summary: Create the project's store in the current folder, with the default playbook's setup when there is one
+agents: false
+tail: Without
+opening: Create
+
+call as the human: init
+answer:
+created the project in <project>
+STORE      <project>/.hypha/store.db (SQLite <version>)
+
+Next, open the project in the view and let Hypha run its agents:
+
+  hypha serve
+
+In the view, say where the project starts and what its target is, set the command that starts your agent for one job,
+and press Start. The same from the command line:
+
+  hypha add goal "<the target>" --criterion "<how to tell that it is reached>" --body "<where things stand>"
+  hypha drive --command "<your agent's command> {brief}" --start
+
+hypha serve gives a fresh agent one job at a time, with the role the project needs next: plan, work, review or tidy.
+
+call as the human: init
+refused:
+<project> already holds a project: open it in the view, or run hypha status there [exists]

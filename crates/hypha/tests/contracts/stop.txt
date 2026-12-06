@@ -1,0 +1,14 @@
+verb stop
+summary: End the command of an agent that hypha work started
+agents: false
+tail: Without
+opening: Find
+parameter name (text positional required): the agent whose run to end, like a7
+
+call as the human: stop --name "a7"
+refused:
+no run of a7: hypha status lists the agents that run [missing]
+
+call as the human: stop
+refused:
+stop needs name, a text: the agent whose run to end, like a7 [argument]

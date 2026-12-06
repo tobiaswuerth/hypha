@@ -1,0 +1,102 @@
+verb conclude
+summary: Finish my claimed task with its findings, or hand it back
+agents: true
+tail: Appended
+opening: Find
+parameter task (text): the task you claimed, like t-9k2q; your one claimed task unless given
+parameter finding (list): a finding to record, as its title of at most 120 characters; one per result, also "tried X: it did not work"
+parameter findings (list): findings, decisions or summaries you added already, like f-31cq, that are this task's result
+parameter refs (list): pointers to the evidence of the new findings, like src/a.rs#L10-20
+parameter nothing (text): why there is no finding; it becomes the finding "No result: <why>"
+parameter drop (flag): end the task as dropped instead of done
+parameter release (flag): hand the task back open, for another agent to go on; needs a checkpoint since the claim
+parameter blocked (text): with --release: what must hold before the task can go on, in one line; it becomes a goal the task waits on
+parameter done (text): what is done so far
+parameter remaining (text): what remains to be done
+parameter decisions (text): what you decided, and why
+parameter uncertain (text): what you are unsure of
+parameter fence (number): the fence of your claim, as next or show gave it; only from another process acting as you
+tool schema:
+{
+  "properties": {
+    "blocked": {
+      "description": "with --release: what must hold before the task can go on, in one line; it becomes a goal the task waits on",
+      "type": "string"
+    },
+    "decisions": {
+      "description": "what you decided, and why",
+      "type": "string"
+    },
+    "done": {
+      "description": "what is done so far",
+      "type": "string"
+    },
+    "drop": {
+      "description": "end the task as dropped instead of done",
+      "type": "boolean"
+    },
+    "fence": {
+      "description": "the fence of your claim, as next or show gave it; only from another process acting as you",
+      "type": "integer"
+    },
+    "finding": {
+      "description": "a finding to record, as its title of at most 120 characters; one per result, also \"tried X: it did not work\"",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "findings": {
+      "description": "findings, decisions or summaries you added already, like f-31cq, that are this task's result",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "nothing": {
+      "description": "why there is no finding; it becomes the finding \"No result: <why>\"",
+      "type": "string"
+    },
+    "refs": {
+      "description": "pointers to the evidence of the new findings, like src/a.rs#L10-20",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "release": {
+      "description": "hand the task back open, for another agent to go on; needs a checkpoint since the claim",
+      "type": "boolean"
+    },
+    "remaining": {
+      "description": "what remains to be done",
+      "type": "string"
+    },
+    "task": {
+      "description": "the task you claimed, like t-9k2q; your one claimed task unless given",
+      "type": "string"
+    },
+    "uncertain": {
+      "description": "what you are unsure of",
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
+
+call as agent c: conclude --finding a list of 1
+refused:
+you hold no claim: pass --task <id>, or claim a task with hypha next --claim [refused]
+SINCE YOUR LAST CALL  first call of c: what others change from now on shows here
+
+call as agent a: conclude
+refused:
+concluding t-wy7d needs a finding, also when it did not work: pass --finding "<what you found>", --findings <id>, or --nothing "<why there is none>" [refused]
+SINCE YOUR LAST CALL  ! h-z88t hint from human: "Look at the parser first"
+
+call as agent a: conclude --finding a list of 1 --refs a list of 1
+answer:
+concluded t-wy7d task done v3 p2 "Profile the importer"
+findings   f-cvzs finding stated import "The index rebuild takes 12% of the import time"
+ready now  t-z88t task open import "Batch the inserts"
+SINCE YOUR LAST CALL  nothing new

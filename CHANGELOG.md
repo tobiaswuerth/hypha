@@ -4,6 +4,10 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-06
+
+- Hypha 1.0: within version 1 a store written by an earlier release migrates itself on its first use, and the command
+  line, the tools agents call and the JSON the view answers change only by additions.
 - The Node tab reads at a glance: one header with the kind, the id, the state as a chip in its colour and the title;
   then the few facts that matter (what it is done or reached when, its area, who holds it and until when, its last
   checkpoint, what it waits on or is stuck on, its review marks, who asked it, its refs) as a list of two columns;

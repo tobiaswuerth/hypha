@@ -1,0 +1,128 @@
+verb update
+summary: Change a node's fields, status or links
+agents: true
+tail: Appended
+opening: Find
+parameter id (text positional required): the node's id, like t-9k2q
+parameter version (number): the version you read with show; needed to change title, body or criterion
+parameter status (text): the new status, like dropped or verified; claiming and finishing a task have verbs of their own
+parameter title (text): a new title of one line
+parameter body (text): a new body
+parameter criterion (text): a new criterion; a hypothesis takes one once
+parameter area (text): a new area, a path like topic/subtopic
+parameter to (text): a new recipient: an agent's name, human or all
+parameter check (text): for a goal, set by the human: a new command whose exit code 0 shows it is reached
+parameter test (text): with --status verified: the test that checks the finding, like parse_spans
+parameter reason (text): why the status changes; needed to retract
+parameter priority (number): 1 (high) to 3 (low)
+parameter tags (list): one-word labels that replace the old ones
+parameter refs (list): more pointers to evidence, like src/a.rs#L10-20
+parameter link (list): new links: "answers:q-4p1q" answers a question, "supersedes:f-31cq" or "relates:t-9k2q:<label>"
+parameter unlink (list): links to remove, like "answers:q-4p1q"
+parameter reviewed (flag): clear the review mark once you checked the node
+tool schema:
+{
+  "properties": {
+    "area": {
+      "description": "a new area, a path like topic/subtopic",
+      "type": "string"
+    },
+    "body": {
+      "description": "a new body",
+      "type": "string"
+    },
+    "check": {
+      "description": "for a goal, set by the human: a new command whose exit code 0 shows it is reached",
+      "type": "string"
+    },
+    "criterion": {
+      "description": "a new criterion; a hypothesis takes one once",
+      "type": "string"
+    },
+    "id": {
+      "description": "the node's id, like t-9k2q",
+      "type": "string"
+    },
+    "link": {
+      "description": "new links: \"answers:q-4p1q\" answers a question, \"supersedes:f-31cq\" or \"relates:t-9k2q:<label>\"",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "priority": {
+      "description": "1 (high) to 3 (low)",
+      "type": "integer"
+    },
+    "reason": {
+      "description": "why the status changes; needed to retract",
+      "type": "string"
+    },
+    "refs": {
+      "description": "more pointers to evidence, like src/a.rs#L10-20",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "reviewed": {
+      "description": "clear the review mark once you checked the node",
+      "type": "boolean"
+    },
+    "status": {
+      "description": "the new status, like dropped or verified; claiming and finishing a task have verbs of their own",
+      "type": "string"
+    },
+    "tags": {
+      "description": "one-word labels that replace the old ones",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "test": {
+      "description": "with --status verified: the test that checks the finding, like parse_spans",
+      "type": "string"
+    },
+    "title": {
+      "description": "a new title of one line",
+      "type": "string"
+    },
+    "to": {
+      "description": "a new recipient: an agent's name, human or all",
+      "type": "string"
+    },
+    "unlink": {
+      "description": "links to remove, like \"answers:q-4p1q\"",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "version": {
+      "description": "the version you read with show; needed to change title, body or criterion",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "type": "object"
+}
+
+call as the human: update --id "t-cvzs" --priority 3
+answer:
+updated t-cvzs task done v4 p3 "Write the benchmark"
+changed priority
+
+call as the human: update --id "t-z88t" --title "Batch the inserts by 500"
+refused:
+changing the title of t-z88t needs --version: run hypha show t-z88t and pass the version it shows [argument]
+
+call as the human: update --id "t-z88t" --status "nowhere"
+refused:
+a task has no status nowhere: use one of open, claimed, done, dropped, later [argument]
+
+call as the human: update --id "t-zzzz" --priority 1
+refused:
+no node t-zzzz: find its id with hypha find [missing]

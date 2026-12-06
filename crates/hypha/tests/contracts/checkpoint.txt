@@ -1,0 +1,56 @@
+verb checkpoint
+summary: Save where my claimed task stands, so that anyone can go on from here
+agents: true
+tail: Appended
+opening: Find
+parameter task (text): the task you claimed, like t-9k2q; your one claimed task unless given
+parameter done (text): what is done so far
+parameter remaining (text): what remains to be done
+parameter decisions (text): what you decided, and why
+parameter uncertain (text): what you are unsure of
+parameter fence (number): the fence of your claim, as next or show gave it; only from another process acting as you
+tool schema:
+{
+  "properties": {
+    "decisions": {
+      "description": "what you decided, and why",
+      "type": "string"
+    },
+    "done": {
+      "description": "what is done so far",
+      "type": "string"
+    },
+    "fence": {
+      "description": "the fence of your claim, as next or show gave it; only from another process acting as you",
+      "type": "integer"
+    },
+    "remaining": {
+      "description": "what remains to be done",
+      "type": "string"
+    },
+    "task": {
+      "description": "the task you claimed, like t-9k2q; your one claimed task unless given",
+      "type": "string"
+    },
+    "uncertain": {
+      "description": "what you are unsure of",
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
+
+call as agent a: checkpoint --done "profiled the parser" --remaining "profile the index"
+answer:
+saved checkpoint 2 of t-wy7d · lease 1 h left
+SINCE YOUR LAST CALL  ! h-z88t hint from human: "Look at the parser first"
+
+call as agent c: checkpoint --done "nothing claimed"
+refused:
+you hold no claim: pass --task <id>, or claim a task with hypha next --claim [refused]
+SINCE YOUR LAST CALL  first call of c: what others change from now on shows here
+
+call as agent a: checkpoint
+refused:
+a checkpoint needs at least one of --done, --remaining, --decisions or --uncertain [argument]
+SINCE YOUR LAST CALL  nothing new

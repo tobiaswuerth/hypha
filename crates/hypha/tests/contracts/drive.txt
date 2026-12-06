@@ -1,0 +1,42 @@
+verb drive
+summary: Start or pause this project's agents, and set how many work at once and with which command
+agents: false
+tail: Without
+opening: Find
+parameter agents (number): how many agents work at once, 1 unless set
+parameter runs (number): how many runs one start may spend before the scheduler pauses, 30 unless set
+parameter command (text): the command that starts an agent for one job, with {brief} where its harness takes the prompt or {file} for the path of a file that holds it; {model}, {arguments} and {mcp} take the role's model, its further arguments and the path of a file that names the agents' tools
+parameter model (text): the model for {model} in the command, for a role that names none
+parameter check-seconds (number): how long the check of a goal may run before Hypha ends it, 120 unless set
+parameter start (flag): let hypha serve start agents for this project, with a fresh count of runs
+parameter pause (flag): start no further agent; those that run finish their job
+
+call as the human: drive
+answer:
+DRIVE      off: hypha drive --start lets hypha serve start agents for this project
+COMMAND    none yet: pass --command "<the command that starts your agent for one job, with {file} or {brief} in it>"
+MODEL      none: a role names its own, or the command needs none
+
+call as the human: drive --agents 2 --runs 10
+answer:
+DRIVE      off: hypha drive --start lets hypha serve start agents for this project
+COMMAND    none yet: pass --command "<the command that starts your agent for one job, with {file} or {brief} in it>"
+MODEL      none: a role names its own, or the command needs none
+
+call as the human: drive --pause true --start true
+refused:
+--start and --pause exclude each other: pass one of them [argument]
+
+call as the human: drive --command "agent --no-prompt"
+refused:
+the command has no place for the brief: write {brief} where the agent's harness takes its prompt, or {file} for the path of a file that holds it [argument]
+
+call as the human: drive --agents 0
+refused:
+--agents 0 is out of range: pass a whole number from 1 to 16 [argument]
+
+call as the human: drive --pause true
+answer:
+DRIVE      off: hypha drive --start lets hypha serve start agents for this project
+COMMAND    none yet: pass --command "<the command that starts your agent for one job, with {file} or {brief} in it>"
+MODEL      none: a role names its own, or the command needs none

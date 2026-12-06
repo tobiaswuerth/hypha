@@ -148,6 +148,10 @@ form {
   gap: 4px 6px;
 }
 
+.steer[hidden] {
+  display: none;
+}
+
 form input {
   flex: 1;
   min-width: 160px;
