@@ -7,7 +7,7 @@ opening: Create
 call as the human: init
 answer:
 created the project in <project>
-STORE      <project>/.hypha\store.db (SQLite <version>)
+STORE      <project>/.hypha/store.db (SQLite <version>)
 
 Next, open the project in the view and let Hypha run its agents:
 

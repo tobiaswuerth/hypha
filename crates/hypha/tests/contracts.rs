@@ -66,11 +66,31 @@ fn cleaned(text: &str, sample: &Sample) -> String {
         let shown = folder.display().to_string();
         text = text.replace(&shown, name).replace(&shown.replace('\\', "/"), name);
     }
-    let text = text.replace("<project>\\", "<project>/");
+    let text = forward(&text);
     match sqlite_version(&text) {
         Some(version) => text.replace(&version, "SQLite <version>"),
         None => text,
     }
+}
+
+fn forward(text: &str) -> String {
+    let lines: Vec<String> = text
+        .split('\n')
+        .map(|line| {
+            let words: Vec<String> = line
+                .split(' ')
+                .map(|word| {
+                    if word.starts_with("<project>") || word.starts_with("<home>") {
+                        word.replace('\\', "/")
+                    } else {
+                        word.to_owned()
+                    }
+                })
+                .collect();
+            words.join(" ")
+        })
+        .collect();
+    lines.join("\n")
 }
 
 fn sqlite_version(text: &str) -> Option<String> {

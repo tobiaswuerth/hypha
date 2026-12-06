@@ -22,7 +22,7 @@ SINCE YOUR LAST CALL  ! h-z88t hint from human: "Look at the parser first"
 READY      t-tdsh p2 "Tidy the logs"
 ATTENTION  1 finding without evidence · 1 finding of a done task not verified · 1 hypothesis nothing tests: hypha review lists them
 MAP        import 5 · ops 1
-STORE      <project>/.hypha\store.db (SQLite <version>)
+STORE      <project>/.hypha/store.db (SQLite <version>)
 
 call as the human: orient
 answer:
@@ -35,4 +35,4 @@ OTHERS     a on t-wy7d import · checkpoint just now
 READY      t-tdsh p2 "Tidy the logs"
 ATTENTION  1 finding without evidence · 1 finding of a done task not verified · 1 hypothesis nothing tests: hypha review lists them
 MAP        import 5 · ops 1
-STORE      <project>/.hypha\store.db (SQLite <version>)
+STORE      <project>/.hypha/store.db (SQLite <version>)
