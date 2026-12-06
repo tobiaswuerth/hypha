@@ -76,9 +76,10 @@ function drawDrive(view, seen) {
   pill.className = told.on ? 'tag working' : 'tag settled';
   pill.title = told.line;
   element(document, 'spent').textContent = told.spent;
+  element(document, 'setup').hidden = seen.drive.command !== '';
   if (!state.folded) {
     state.folded = true;
-    if (seen.drive.command === '') {
+    if (seen.drive.command === '' && !state.layout.hidden?.includes('drive')) {
       view.acts.panel('drive');
     }
   }

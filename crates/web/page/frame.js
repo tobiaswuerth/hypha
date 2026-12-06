@@ -1,6 +1,6 @@
 import { el, element, field } from './draw.js';
 import { hide, reveal } from './hiding.js';
-import { groupOf, groups, isSplit, NAMES, titleOf, toggled } from './tiles.js';
+import { activate, groupOf, groups, isSplit, NAMES, titleOf, toggled } from './tiles.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Area} Area */
@@ -10,6 +10,7 @@ import { groupOf, groups, isSplit, NAMES, titleOf, toggled } from './tiles.js';
 
 const DETAIL = 'detail';
 const TRACES = 'traces';
+const SCHEDULER = 'drive';
 export const GROW = 1000;
 const WHOLE = '1 1 0px';
 const PERCENT = 100;
@@ -227,8 +228,12 @@ function arrange(view) {
  * @param {string} name
  */
 function flip(view, name) {
-  const { layout } = view.state;
-  view.state.layout = layout.hidden?.includes(name) ? reveal(layout, name) : hide(layout, name);
+  const { state } = view;
+  const { layout } = state;
+  const front = groupOf(layout, name);
+  const next = layout.hidden?.includes(name) ? reveal(layout, name) : hide(layout, name);
+  const lost = state.node && front?.active === name && front.panels.includes(DETAIL);
+  state.layout = lost ? activate(next, DETAIL) : next;
   return changed(view);
 }
 
@@ -238,19 +243,21 @@ function flip(view, name) {
  */
 function drawMenu(view, hidden) {
   const { document } = view;
+  const list = element(document, 'panel-list');
+  if (list.children.length !== NAMES.length) {
+    const made = NAMES.map((name) =>
+      el(document, 'button', { type: 'button', 'data-panel': name, onclick: () => flip(view, name) }, titleOf(name)),
+    );
+    list.replaceChildren(...made);
+  }
   const lone = NAMES.length - hidden.length === 1;
-  const choices = NAMES.map((name) => {
+  for (const choice of list.children) {
+    const name = String(choice.getAttribute('data-panel'));
     const shown = !hidden.includes(name);
-    const props = {
-      type: 'button',
-      'aria-pressed': String(shown),
-      'data-panel': name,
-      title: shown ? `Hide ${titleOf(name)}` : `Show ${titleOf(name)} again`,
-      onclick: () => flip(view, name),
-    };
-    return el(document, 'button', lone && shown ? { ...props, disabled: '' } : props, titleOf(name));
-  });
-  element(document, 'panel-list').replaceChildren(...choices);
+    choice.setAttribute('aria-pressed', String(shown));
+    choice.setAttribute('title', shown ? `Hide ${titleOf(name)}` : `Show ${titleOf(name)} again`);
+    choice.toggleAttribute('disabled', lone && shown);
+  }
   element(document, 'panels').textContent = hidden.length > 0 ? `Panels · ${hidden.length} hidden` : 'Panels';
 }
 
@@ -318,15 +325,34 @@ function listenFrame(view) {
   element(document, 'plus').addEventListener('click', () =>
     showForm(view, element(document, 'adding').hasAttribute('hidden')),
   );
-  element(document, 'panels').addEventListener('click', () =>
-    showMenu(view, element(document, 'panel-list').hasAttribute('hidden')),
-  );
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
+  listenMenu(view);
+  element(document, 'setup-show').addEventListener('click', () => showPanel(view, SCHEDULER));
+  arrange(view);
+}
+
+/** @param {View} view */
+function listenMenu(view) {
+  const { document } = view;
+  const menu = element(document, 'panel-menu');
+  const open = () => !element(document, 'panel-list').hasAttribute('hidden');
+  element(document, 'panels').addEventListener('click', () => showMenu(view, !open()));
+  document.addEventListener('pointerdown', (event) => {
+    if (!menu.contains(/** @type {Node} */ (event.target))) {
       showMenu(view, false);
     }
   });
-  arrange(view);
+  menu.addEventListener('focusout', (event) => {
+    if (!menu.contains(/** @type {Node | null} */ (/** @type {FocusEvent} */ (event).relatedTarget))) {
+      showMenu(view, false);
+    }
+  });
+  menu.addEventListener('keydown', (event) => {
+    if (/** @type {KeyboardEvent} */ (event).key === 'Escape' && open()) {
+      event.stopPropagation();
+      showMenu(view, false);
+      element(document, 'panels').focus();
+    }
+  });
 }
 
 export { arrange, listenFrame, showForm, showPanel };

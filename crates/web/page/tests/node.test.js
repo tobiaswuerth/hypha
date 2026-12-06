@@ -119,7 +119,14 @@ test('a short body shows whole, and its ids lead on', async () => {
 });
 
 test('refs are links: an address opens in a new tab, an id opens its node, and a file reads as a path', async () => {
-  const refs = ['https://example.com/report', 'bench/import.txt#L10-20', 'f-wy7d', 'javascript:alert(1)'];
+  const refs = [
+    'https://example.com/report',
+    'HTTPS://EXAMPLE.COM/x',
+    'bench/import.txt#L10-20',
+    'f-wy7d',
+    'javascript:alert(1)',
+    'FTP://example.com/x',
+  ];
   const page = await changed('t-wy7d', { refs });
   await open(page.window, 't-wy7d');
   assert.equal(text(page.window, '#detail-text .facts dt:last-of-type'), 'Refs');
@@ -127,8 +134,12 @@ test('refs are links: an address opens in a new tab, an id opens its node, and a
   assert.equal(anchor.getAttribute('href'), 'https://example.com/report');
   assert.equal(anchor.getAttribute('target'), '_blank');
   assert.equal(anchor.getAttribute('rel'), 'noopener noreferrer');
-  assert.equal(all(page.window, '#detail-text .refs a').length, 1);
-  assert.deepEqual(all(page.window, '#detail-text .refs span.ref'), refs.slice(1));
+  assert.deepEqual(
+    [...page.window.document.querySelectorAll('#detail-text .refs a')].map((one) => one.getAttribute('rel')),
+    ['noopener noreferrer', 'noopener noreferrer'],
+  );
+  assert.deepEqual(all(page.window, '#detail-text .refs a'), refs.slice(0, 2));
+  assert.deepEqual(all(page.window, '#detail-text .refs span.ref'), refs.slice(2));
   await click(page.window, '#detail-text .refs .id');
   assert.equal(text(page.window, '#detail-title'), 'f-wy7d');
 });

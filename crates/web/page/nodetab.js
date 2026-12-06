@@ -12,7 +12,7 @@ import { activate, groupOf } from './tiles.js';
 /** @typedef {import('./detail.js').Dossier} Dossier */
 
 const DETAIL = 'detail';
-const WEB = /^https?:\/\/\S+$/u;
+const WEB = /^https?:\/\/\S+$/iu;
 
 /**
  * @param {View} view

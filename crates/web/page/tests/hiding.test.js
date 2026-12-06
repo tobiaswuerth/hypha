@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { NAMES, PANELS } from '../tiles.js';
+import { hide } from '../hiding.js';
+import { NAMES, PANELS, usual } from '../tiles.js';
+import { all, click, needed, pointer, settle, shown, tap, text } from './dom.js';
 import { like, opened, sample } from './fake.js';
-import { all, click, needed, press, shown, tap, text } from './dom.js';
 
 /** @typedef {import('./fake.js').Route} Route */
 /** @typedef {import('happy-dom').Window} Window */
@@ -56,6 +57,27 @@ function lastKept(page) {
   return /** @type {import('../types.js').Layout} */ (last?.['layout']);
 }
 
+/**
+ * @param {Window} window
+ * @param {string} selector
+ * @param {string} key
+ */
+async function keyed(window, selector, key) {
+  needed(window, selector).dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true }));
+  await settle();
+}
+
+/**
+ * @param {Window} window
+ * @param {string} from
+ * @param {string | null} to
+ */
+async function left(window, from, to) {
+  const relatedTarget = to === null ? null : needed(window, to);
+  needed(window, from).dispatchEvent(new window.FocusEvent('focusout', { bubbles: true, relatedTarget }));
+  await settle();
+}
+
 /** @param {Window} window */
 function pressed(window) {
   return all(window, '#panel-list button[aria-pressed="false"]');
@@ -103,12 +125,91 @@ test('the menu of panels lists each as shown, hides one on a press, and shows it
   assert.equal(needed(page.window, '#tab-goals').getAttribute('aria-selected'), 'true');
   assert.equal(text(page.window, '#panels'), 'Panels');
   assert.equal(lastKept(page).hidden, undefined);
-  await press(page.window, 'Escape');
+  await keyed(page.window, '#panel-list [data-panel="goals"]', 'Escape');
   assert.ok(!shown(page.window, '#panel-list'));
   assert.equal(needed(page.window, '#panels').getAttribute('aria-expanded'), 'false');
+  assert.equal(page.window.document.activeElement?.id, 'panels');
   await click(page.window, '#panels');
   await click(page.window, '#panels');
   assert.ok(!shown(page.window, '#panel-list'));
+});
+
+test('the menu closes on a press outside it and when focus leaves it, and Escape there leaves an open node', async () => {
+  const page = await stored(null, { '/api/show': SHOW });
+  await click(page.window, '#panels');
+  await pointer(page.window, '#panel-list [data-panel="goals"]', 'pointerdown');
+  assert.ok(shown(page.window, '#panel-list'));
+  await pointer(page.window, '#map-body', 'pointerdown');
+  assert.ok(!shown(page.window, '#panel-list'));
+  assert.equal(needed(page.window, '#panels').getAttribute('aria-expanded'), 'false');
+  await pointer(page.window, '#map-body', 'pointerdown');
+  assert.ok(!shown(page.window, '#panel-list'));
+  await click(page.window, '#panels');
+  await left(page.window, '#panel-list [data-panel="goals"]', '#panel-list [data-panel="map"]');
+  assert.ok(shown(page.window, '#panel-list'));
+  await left(page.window, '#panel-list [data-panel="map"]', '#tab-map');
+  assert.ok(!shown(page.window, '#panel-list'));
+  await click(page.window, '#panels');
+  await left(page.window, '#panels', null);
+  assert.ok(!shown(page.window, '#panel-list'));
+  await click(page.window, '#agents-body .claim .id');
+  await click(page.window, '#panels');
+  await keyed(page.window, '#panels', 'Enter');
+  assert.ok(shown(page.window, '#panel-list'));
+  await keyed(page.window, '#panels', 'Escape');
+  assert.ok(!shown(page.window, '#panel-list'));
+  assert.ok(shown(page.window, '#detail'));
+  await keyed(page.window, '#panels', 'Escape');
+  assert.ok(!shown(page.window, '#detail'));
+});
+
+test('a toggle of the menu keeps the focus on its item, so that Space can press it again', async () => {
+  const page = await stored(null);
+  await click(page.window, '#panels');
+  const item = needed(page.window, '#panel-list [data-panel="roles"]');
+  item.focus();
+  await click(page.window, '#panel-list [data-panel="roles"]');
+  assert.equal(item.getAttribute('aria-pressed'), 'false');
+  assert.equal(page.window.document.activeElement, item);
+  assert.ok(item.isConnected);
+  await click(page.window, '#panel-list [data-panel="roles"]');
+  assert.equal(item.getAttribute('aria-pressed'), 'true');
+  assert.equal(page.window.document.activeElement, item);
+});
+
+test('a hidden Scheduler stays hidden in a project with no command, and Drive offers to show it', async () => {
+  const bare = like({ drive: { ...sample.drive, command: '' } });
+  const hiding = await opened({
+    '/api/look': () => ({ body: bare }),
+    '/api/arrangement': () => ({ body: { layout: hide(usual(), 'drive'), source: 'project', message: '' } }),
+  });
+  assert.equal(needed(hiding.window, '#drive').parentElement?.id, 'shelf');
+  assert.ok(shown(hiding.window, '#setup'));
+  await click(hiding.window, '#setup-show');
+  assert.ok(shown(hiding.window, '#drive'));
+  assert.equal(needed(hiding.window, '#drive').closest('.group')?.id, 'group-g7');
+  const plain = await opened({ '/api/look': () => ({ body: bare }) });
+  assert.ok(shown(plain.window, '#drive') && shown(plain.window, '#setup'));
+  const driven = await stored(null);
+  assert.ok(!shown(driven.window, '#setup'));
+});
+
+test('hiding the tab in front of an open node brings the Node tab forward', async () => {
+  const page = await stored(null, { '/api/show': SHOW });
+  await click(page.window, '#agents-body .claim .id');
+  await click(page.window, '#tab-knowledge');
+  assert.ok(!shown(page.window, '#detail'));
+  await click(page.window, '#panel-list [data-panel="knowledge"]');
+  assert.ok(shown(page.window, '#detail'));
+  assert.equal(needed(page.window, '#tab-detail').getAttribute('aria-selected'), 'true');
+  await click(page.window, '#panel-list [data-panel="shifts"]');
+  assert.ok(shown(page.window, '#detail'));
+  await click(page.window, '#panel-list [data-panel="map"]');
+  assert.ok(shown(page.window, '#flow') && shown(page.window, '#detail'));
+  await click(page.window, '#close');
+  await click(page.window, '#tab-activity');
+  await click(page.window, '#panel-list [data-panel="activity"]');
+  assert.equal(needed(page.window, '#tab-roles').getAttribute('aria-selected'), 'true');
 });
 
 test('the last panel that shows cannot be hidden', async () => {

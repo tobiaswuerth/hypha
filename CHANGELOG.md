@@ -17,7 +17,12 @@ What changed for users, newest first.
   status and Panels, a menu that hides any panel and shows a hidden one again beside its neighbours. A layout saved by
   an earlier version gets the Drive panel as a strip across the top. The state of the scheduler, its agents at once
   and its runs spent show once, in Drive; the Scheduler keeps its form and what the scheduler said last. The tabs of
-  an area wrap onto a second row when they do not fit, so every tab stays in reach.
+  an area wrap onto a second row when they do not fit, so every tab stays in reach. The Panels menu closes on a press
+  outside it or when focus leaves it, Escape returns focus to Panels, and a toggle keeps the focus on its item. A
+  hidden Scheduler stays hidden in a project without a command; Drive then says so and offers to show it. Hiding the
+  tab in front of an open node brings the Node tab forward.
+- A label on the map is cut to the width of its box, also when its letters are wide, with the whole title in its
+  hover text.
 
 - The panels of the view always fill the whole window: on a wide window, or with little in its panels, the areas
   no longer stop short of the right edge, after a resize of the window and after a saved layout loads.

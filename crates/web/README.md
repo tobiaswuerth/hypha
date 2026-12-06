@@ -99,7 +99,9 @@ projects through `app`.
 - The page is a bar and, under it, panels that tile the window, fill its whole width and height and never scroll as a
   whole, each with its own scroll and `overscroll-behavior: contain`. The bar stays: the projects (a "+" shows the form
   to open or create one), the live status and Panels, a menu with a toggle for each panel that hides it or shows it
-  again (the last panel that shows cannot be hidden), which says how many are hidden. The panels are Drive (the
+  again (the last panel that shows cannot be hidden), which says how many are hidden; it closes on a press outside it,
+  when focus leaves it, or on Escape, which returns focus to Panels, and a toggle keeps the focus on its item. Hiding
+  the tab in front of an open node brings the Node tab forward. The panels are Drive (the
   scheduler's state, its agents at once, its runs spent, Start and Pause, Save as default, Reset layout and Stop), Needs
   you, Goals, Agents, Map (with its legend and Tidy on one line over its
   foot), Flow (a tab of the Map's area), Knowledge, Runs, Activity, Scheduler (what the scheduler said last, and the form for the command, the model and the runs, in one row when its area is at least 600 px wide), Roles, Node (the
@@ -137,7 +139,8 @@ projects through `app`.
 - The layout is kept on the server: the page asks `/api/arrangement` when it opens a project and saves after each
   drop, resize, fold and tab; a save asked while another is under way is sent once more, last. A stored layout that
   the page cannot read falls back to the built-in one with a message. A first look at a project without a command
-  shows the Scheduler.
+  shows the Scheduler, unless the layout hides it; Drive says that no command is set as long as none is, with a button
+  that shows the Scheduler.
 - Needs you lists a question to the human with Answer, and, while the project is driven, only once its decide runs
   (`deciding`) left it open, which its line says; a question to all is listed then too. Decide yourself calls `update`
   with `to` set to `all` and the tag `yours` added to the question's tags, which hands it back to the decide runs for
@@ -196,6 +199,8 @@ projects through `app`.
   the running tasks of each goal with those of its sub-goals. Each
   task shows its state under its id as a short label (`waits on t-1a2b`, `deadlocked with t-3c4d`, `waits for planning`, `in review: 2
   findings`), in the colour of its state, and the Node tab opens with the same label, whose ids lead on to those nodes.
+  A title is cut with an ellipsis to 24 characters and to the width of its box, by an estimate of each character's
+  width (wide letters, digits and wide scripts take more), and stays whole in the hover text.
 - The Node tab shows what it holds at a glance first and the rest on demand, as `detail.js` decides it from the
   snapshot. A header holds the kind, the id, the state as a chip in the colour of its lane (the status in the colour
   of its tone for a node that is no task) and the title. A list of two columns holds the facts that apply: Done when
@@ -206,7 +211,7 @@ projects through `app`.
   Blocked by, Blocks, Derived from, Source of, and so on, a relation it does not know by its name), each group with a
   count and folded past 8; then the History of the node from the changes of the snapshot and the Full record that
   `/api/show` answers, both folded. Every id, in a fact, a ref, the body or a link, opens its node; a ref that is a web
-  address opens in a new tab with no opener, and any other ref reads as a path. A node the snapshot lacks shows its
+  address (`http` or `https`, in any case) opens in a new tab with no opener, and any other ref reads as a path. A node the snapshot lacks shows its
   record alone, unfolded. Long words and any script wrap, so nothing reaches past the tab.
 - Each live run has one colour, from a palette of eight that `model.js` hands out in the order the runs start (a run
   keeps its colour for its life, and a colour that its run left goes to the next run that starts), in `--agent-0` to
