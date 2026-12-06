@@ -8,58 +8,34 @@ parameter reset (list): limits to return to their default, each by its key, like
 
 call as the human: policy
 answer:
-POLICY     reviews 2 count · default 2 · 0 to 10 · review runs a finding gets before it is left to you
-           decisions 2 count · default 2 · 0 to 10 · decide runs a question to you gets before it reaches you
-           obstacles 2 count · default 2 · 0 to 10 · goals that clear the way for a stuck task, one above the other, before you are asked
-           attempts 2 count · default 2 · 1 to 10 · runs of a task that end without a result before it asks for help
+POLICY     reviews 2 count · default 2 · 0 to 10 · review runs a finding gets before it stays unverified
+           attempts 2 count · default 2 · 1 to 10 · runs of a task that end without a result before it is stuck
            silent 3 count · default 3 · 1 to 20 · runs in a row that never call Hypha before the scheduler stops
            tidy_at 5 count · default 5 · 1 to 100 · items to tidy that make a tidy run due
-           tidied 20 count · default 20 · 1 to 200 · nodes one tidy run may change
-           tasks 3 count · default 3 · 1 to 10 · tasks one plan, rethink or decide run may add
-           summary_after 10 count · default 10 · 1 to 1000 · nodes an area gains after its summary before a summary task is added
-           idle_seconds 86400 seconds · default 86400 · 60 to 2592000 · time an open task or an agent may lie untouched before it is called idle
-           long_seconds 7200 seconds · default 7200 · 60 to 604800 · time a claim may be held before it is called long
-           plan_seconds 600 seconds · default 600 · 30 to 86400 · time a planning round holds the planner's lease
-           proof_seconds 60 seconds · default 60 · 1 to 3600 · time between two runs of a goal's check
+           tasks 3 count · default 3 · 1 to 10 · tasks one plan run may add
 CHANGE     hypha policy --set <key>=<value> changes a limit, hypha policy --reset <key> returns it to its default
 
 call as the human: policy --set a list of 1
 answer:
-POLICY     reviews 3 count · default 2 · 0 to 10 · review runs a finding gets before it is left to you
-           decisions 2 count · default 2 · 0 to 10 · decide runs a question to you gets before it reaches you
-           obstacles 2 count · default 2 · 0 to 10 · goals that clear the way for a stuck task, one above the other, before you are asked
-           attempts 2 count · default 2 · 1 to 10 · runs of a task that end without a result before it asks for help
+POLICY     reviews 3 count · default 2 · 0 to 10 · review runs a finding gets before it stays unverified
+           attempts 2 count · default 2 · 1 to 10 · runs of a task that end without a result before it is stuck
            silent 3 count · default 3 · 1 to 20 · runs in a row that never call Hypha before the scheduler stops
            tidy_at 5 count · default 5 · 1 to 100 · items to tidy that make a tidy run due
-           tidied 20 count · default 20 · 1 to 200 · nodes one tidy run may change
-           tasks 3 count · default 3 · 1 to 10 · tasks one plan, rethink or decide run may add
-           summary_after 10 count · default 10 · 1 to 1000 · nodes an area gains after its summary before a summary task is added
-           idle_seconds 86400 seconds · default 86400 · 60 to 2592000 · time an open task or an agent may lie untouched before it is called idle
-           long_seconds 7200 seconds · default 7200 · 60 to 604800 · time a claim may be held before it is called long
-           plan_seconds 600 seconds · default 600 · 30 to 86400 · time a planning round holds the planner's lease
-           proof_seconds 60 seconds · default 60 · 1 to 3600 · time between two runs of a goal's check
+           tasks 3 count · default 3 · 1 to 10 · tasks one plan run may add
 CHANGE     hypha policy --set <key>=<value> changes a limit, hypha policy --reset <key> returns it to its default
 
 call as the human: policy --reset a list of 1
 answer:
-POLICY     reviews 2 count · default 2 · 0 to 10 · review runs a finding gets before it is left to you
-           decisions 2 count · default 2 · 0 to 10 · decide runs a question to you gets before it reaches you
-           obstacles 2 count · default 2 · 0 to 10 · goals that clear the way for a stuck task, one above the other, before you are asked
-           attempts 2 count · default 2 · 1 to 10 · runs of a task that end without a result before it asks for help
+POLICY     reviews 2 count · default 2 · 0 to 10 · review runs a finding gets before it stays unverified
+           attempts 2 count · default 2 · 1 to 10 · runs of a task that end without a result before it is stuck
            silent 3 count · default 3 · 1 to 20 · runs in a row that never call Hypha before the scheduler stops
            tidy_at 5 count · default 5 · 1 to 100 · items to tidy that make a tidy run due
-           tidied 20 count · default 20 · 1 to 200 · nodes one tidy run may change
-           tasks 3 count · default 3 · 1 to 10 · tasks one plan, rethink or decide run may add
-           summary_after 10 count · default 10 · 1 to 1000 · nodes an area gains after its summary before a summary task is added
-           idle_seconds 86400 seconds · default 86400 · 60 to 2592000 · time an open task or an agent may lie untouched before it is called idle
-           long_seconds 7200 seconds · default 7200 · 60 to 604800 · time a claim may be held before it is called long
-           plan_seconds 600 seconds · default 600 · 30 to 86400 · time a planning round holds the planner's lease
-           proof_seconds 60 seconds · default 60 · 1 to 3600 · time between two runs of a goal's check
+           tasks 3 count · default 3 · 1 to 10 · tasks one plan run may add
 CHANGE     hypha policy --set <key>=<value> changes a limit, hypha policy --reset <key> returns it to its default
 
 call as the human: policy --set a list of 1
 refused:
-no policy key "bogus": use one of reviews, decisions, obstacles, attempts, silent, tidy_at, tidied, tasks, summary_after, idle_seconds, long_seconds, plan_seconds, proof_seconds [argument]
+no policy key "bogus": use one of reviews, attempts, silent, tidy_at, tasks [argument]
 
 call as the human: policy --reset a list of 1 --set a list of 1
 refused:

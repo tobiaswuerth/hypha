@@ -191,11 +191,6 @@ fn a_task_is_in_the_one_state_its_status_and_facts_call_for() -> Result<(), Box<
         let blockers = (0..dice.below(4))
             .map(|at| some_node(&mut dice, &format!("t-{}", at + 1)))
             .collect::<Result<Vec<Node>, _>>()?;
-        let reaching: Vec<String> = blockers
-            .iter()
-            .filter(|_| dice.chance())
-            .map(|blocker| blocker.id.clone())
-            .collect();
         let circle = if dice.chance() {
             vec!["t-9".to_owned()]
         } else {
@@ -203,12 +198,12 @@ fn a_task_is_in_the_one_state_its_status_and_facts_call_for() -> Result<(), Box<
         };
         let facts = Facts {
             blockers: &blockers,
-            reaching: &reaching,
             circle: &circle,
             run: dice.chance().then_some("b"),
             moot: dice.chance(),
             parked: dice.chance(),
             unfinished: dice.chance(),
+            stuck: dice.below(3),
             findings: dice.below(3),
         };
         let got = state(&task, &facts, NOW);
@@ -227,8 +222,18 @@ fn a_task_is_in_the_one_state_its_status_and_facts_call_for() -> Result<(), Box<
                 let running = facts.run.is_some() || matches!(got, TaskState::Running(_));
                 assert_eq!(matches!(got, TaskState::Running(_)), running, "round {round}");
                 let free = !running && !facts.parked && !facts.moot && circle.is_empty() && waiting == 0;
-                assert_eq!(got == TaskState::Ready, free && !facts.unfinished, "round {round}");
-                assert_eq!(got == TaskState::Planning, free && facts.unfinished, "round {round}");
+                let stuck = free && facts.stuck > 0;
+                assert_eq!(got == TaskState::Stuck(facts.stuck), stuck, "round {round}");
+                assert_eq!(
+                    got == TaskState::Ready,
+                    free && !stuck && !facts.unfinished,
+                    "round {round}"
+                );
+                assert_eq!(
+                    got == TaskState::Planning,
+                    free && !stuck && facts.unfinished,
+                    "round {round}"
+                );
             }
         }
     }
