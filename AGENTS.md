@@ -102,7 +102,7 @@ runs one.
 |---|---|
 | `files` | git tracks or ignores every file; tracked text has no byte order mark, conflict marker, path into your home folder or UTF-8 read in another encoding and saved again, ends with a newline and stays under 512 KiB |
 | `fmt` | `cargo fmt --all --check`; Biome's format of the page |
-| `shape` | each crate's dependencies to its layer row; the pinned configuration; each effect in its home crate; every file declared by a `mod` line; the lessons of earlier bugs; no comments, no silenced lint, no file over 400 lines |
+| `shape` | each crate's dependencies to its layer row; the pinned configuration; each effect in its home crate; every file declared by a `mod` line; the lessons of earlier bugs; no comments, no silenced lint, no file over 400 lines, the page's scripts, styles, markup, declarations and tests included |
 | `lint` | `cargo clippy --workspace --all-targets --locked` against the lint table; Biome's lints of `biome.jsonc` and the TypeScript compiler of `tsconfig.json` over the page, warnings as errors |
 | `test` | every test passes, and the tests run every line and every function (`cargo llvm-cov`); the page's tests run every line, branch and function of it (`node --test`); a browser test drives the built binary |
 

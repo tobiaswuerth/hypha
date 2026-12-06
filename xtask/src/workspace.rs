@@ -11,6 +11,9 @@ pub const CLIPPY: [&str; 2] = ["clippy.toml", ".clippy.toml"];
 pub const SHIPPED: &str = "src";
 pub const TESTS: &str = "tests";
 pub const UNREAD: [&str; 3] = ["build.rs", "examples", "benches"];
+pub const PAGE: &str = "crates/web/page";
+pub const RUST: [&str; 1] = ["rs"];
+pub const PAGE_KINDS: [&str; 5] = ["js", "css", "html", "ts", "svg"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Source {
@@ -33,6 +36,7 @@ pub struct Workspace {
     pub clippy_files: Vec<String>,
     pub cargo_files: Vec<String>,
     pub members: Vec<Member>,
+    pub pages: Vec<Source>,
 }
 
 pub fn read(root: &Path) -> io::Result<Workspace> {
@@ -61,19 +65,23 @@ pub fn read(root: &Path) -> io::Result<Workspace> {
         .into_iter()
         .map(|folder| member(root, folder))
         .collect::<io::Result<Vec<Member>>>()?;
+    let mut pages = Vec::new();
+    gather(root, PAGE, &PAGE_KINDS, &mut pages)?;
+    pages.sort_unstable_by(|one, other| one.path.cmp(&other.path));
     Ok(Workspace {
         manifest: fs::read_to_string(root.join(MANIFEST))?,
         config: fs::read_to_string(root.join(CONFIG)).unwrap_or_default(),
         clippy_files,
         cargo_files,
         members,
+        pages,
     })
 }
 
 fn member(root: &Path, folder: String) -> io::Result<Member> {
     let mut sources = Vec::new();
     for part in [SHIPPED, TESTS] {
-        gather(root, &format!("{folder}/{part}"), &mut sources)?;
+        gather(root, &format!("{folder}/{part}"), &RUST, &mut sources)?;
     }
     sources.sort_unstable_by(|one, other| one.path.cmp(&other.path));
     let unread = UNREAD
@@ -89,8 +97,9 @@ fn member(root: &Path, folder: String) -> io::Result<Member> {
     })
 }
 
-fn gather(root: &Path, path: &str, sources: &mut Vec<Source>) -> io::Result<()> {
-    if Path::new(path).extension().is_some_and(|extension| extension == "rs") {
+fn gather(root: &Path, path: &str, kinds: &[&str], sources: &mut Vec<Source>) -> io::Result<()> {
+    let kind = Path::new(path).extension().unwrap_or_default();
+    if kinds.iter().any(|one| kind == *one) {
         sources.push(Source {
             path: path.to_owned(),
             text: fs::read_to_string(root.join(path))?,
@@ -100,6 +109,7 @@ fn gather(root: &Path, path: &str, sources: &mut Vec<Source>) -> io::Result<()> 
             gather(
                 root,
                 &format!("{path}/{}", entry?.file_name().to_string_lossy()),
+                kinds,
                 sources,
             )?;
         }
