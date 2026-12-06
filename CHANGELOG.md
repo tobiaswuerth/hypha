@@ -4,6 +4,10 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A trace pane whose read fails on the way, as when the connection drops, says so once and reads again at the next
+  look, and drops the note once a read gets through; a trace the server refuses still stops being read.
+- Stopping hypha serve asks with words that hold on every system: an agent still at work may be ended with it, so
+  pause first and stop once the agents are done to let them finish.
 - `hypha status` lists under NEEDS YOU everything the view lists under Needs you: a deadlock, a node marked for review,
   a finding without evidence or verified by its author's test, and a claim held too long no longer go unmentioned there.
 
