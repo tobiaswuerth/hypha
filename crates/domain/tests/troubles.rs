@@ -34,6 +34,7 @@ fn every_trouble_has_a_label_and_counts_one_and_many() {
             "DEADLOCK",
             "MARKED",
             "STUCK",
+            "UNMET",
             "EVIDENCE",
             "VERIFY",
             "OWN TEST",
@@ -53,6 +54,7 @@ fn every_trouble_has_a_label_and_counts_one_and_many() {
             "1 deadlock of tasks that wait on each other",
             "1 node marked for review",
             "1 task stuck after its runs and a planning round",
+            "1 goal with all its tasks settled that two planning rounds left unmet",
             "1 finding without evidence",
             "1 finding of a done task not verified",
             "1 finding verified by its author's test",
@@ -72,6 +74,7 @@ fn every_trouble_has_a_label_and_counts_one_and_many() {
             "2 deadlocks of tasks that wait on each other",
             "2 nodes marked for review",
             "2 tasks stuck after their runs and a planning round",
+            "2 goals with all their tasks settled that two planning rounds left unmet",
             "2 findings without evidence",
             "2 findings of done tasks not verified",
             "2 findings verified by their author's test",
@@ -96,6 +99,7 @@ fn a_driven_project_asks_the_human_only_what_no_role_or_rule_settles() {
             Trouble::Deadlock,
             Trouble::Marked,
             Trouble::Stuck,
+            Trouble::Unmet,
             Trouble::Unproven,
             Trouble::Unverified,
             Trouble::SelfVerified,
@@ -261,6 +265,57 @@ fn a_task_the_survey_names_as_stuck_reaches_the_human_with_a_way_to_split_or_dro
     );
     let quiet = Survey {
         stuck: BTreeMap::new(),
+        ..survey
+    };
+    assert_eq!(audit(&quiet), Vec::new());
+    Ok(())
+}
+
+#[test]
+fn a_goal_the_survey_names_as_unmet_reaches_the_human_of_a_driven_project_with_its_ways_on()
+-> Result<(), Box<dyn Error>> {
+    let goal = node("g-1", Kind::Goal, Status::Open);
+    let done = node("t-1", Kind::Task, Status::Done);
+    let survey = Survey {
+        nodes: vec![goal, done],
+        links: vec![Link::new("t-1", Relation::PartOf, "g-1")],
+        unmet: BTreeMap::from([("g-1".to_owned(), 2)]),
+        actor: "human".to_owned(),
+        human: true,
+        driven: true,
+        now: NOW,
+        ..Survey::default()
+    };
+    let concerns = audit(&survey);
+    let [concern] = concerns.as_slice() else {
+        return Err(format!("{concerns:?}").into());
+    };
+    assert_eq!(concern.trouble, Trouble::Unmet);
+    assert!(concern.asking);
+    assert!(
+        concern
+            .subject
+            .ends_with("its tasks are all settled, and 2 planning rounds left it unmet"),
+        "{}",
+        concern.subject
+    );
+    assert_eq!(
+        concern.command,
+        "hypha add task \"<another way>\" --parent g-1 --criterion \"<how to tell>\", or hypha update g-1 --status met"
+    );
+    let agent = Survey {
+        actor: "a".to_owned(),
+        human: false,
+        ..survey.clone()
+    };
+    let told: Vec<Trouble> = audit(&agent).iter().map(|concern| concern.trouble).collect();
+    assert_eq!(
+        told,
+        [Trouble::Unmet],
+        "an unmet goal is not a settled goal to check besides"
+    );
+    let quiet = Survey {
+        unmet: BTreeMap::new(),
         ..survey
     };
     assert_eq!(audit(&quiet), Vec::new());

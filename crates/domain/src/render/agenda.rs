@@ -65,6 +65,7 @@ pub struct Agenda {
     pub deadlocks: Vec<Deadlock>,
     pub unfinished: Vec<Left>,
     pub stuck: Vec<Stuck>,
+    pub unmet: Vec<Progress>,
     pub answered: Vec<Answered>,
     pub later: Vec<Later>,
     pub proofs: Vec<Proof>,
@@ -201,6 +202,7 @@ fn plan(agenda: &Agenda) -> String {
     let unfinished: Vec<Vec<String>> = agenda.unfinished.iter().map(|each| vec![left(each)]).collect();
     let answered: Vec<Vec<String>> = agenda.answered.iter().map(|each| vec![replied(each)]).collect();
     let stuck: Vec<Vec<String>> = agenda.stuck.iter().map(|each| vec![stalled(each)]).collect();
+    let unmet: Vec<Vec<String>> = agenda.unmet.iter().map(|each| vec![unreached(each)]).collect();
     let questions: Vec<Vec<String>> = agenda.questions.iter().map(|node| vec![asked(node)]).collect();
     let hypotheses: Vec<Vec<String>> = agenda.hypotheses.iter().map(|node| vec![titled(node)]).collect();
     let blocked: Vec<Vec<String>> = agenda.blocked.iter().map(|each| vec![waits(each)]).collect();
@@ -227,6 +229,7 @@ fn plan(agenda: &Agenda) -> String {
             "break these first, and the next round lists the rest",
         ),
         ("GOALS", goals, "hypha find --kind goal --status open"),
+        ("UNMET", unmet, "hypha find --kind goal --status open"),
         ("ANSWERED", answered, "hypha find --kind question --status answered"),
         ("UNFINISHED", unfinished, "hypha find --kind task --status open"),
         ("STUCK", stuck, "hypha find --kind task --status open"),
@@ -352,6 +355,16 @@ fn goal_line(progress: &Progress) -> String {
         parts.push(format!("{settled} of {} tasks settled", progress.tasks.len()));
     }
     parts.join(DOT)
+}
+
+fn unreached(progress: &Progress) -> String {
+    let goal = &progress.goal;
+    format!(
+        "{} \"{}\"{DOT}all {} tasks settled and not met: the last planning round left it as it was",
+        goal.id,
+        goal.title,
+        progress.tasks.len()
+    )
 }
 
 fn asked(question: &Node) -> String {

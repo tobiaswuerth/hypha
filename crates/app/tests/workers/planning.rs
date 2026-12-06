@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use hypha_app::{ADD, Arguments, Call, Counted, tick, work};
+use hypha_app::{ADD, Arguments, Call, Counted, STATUS, perform, tick, work};
 use hypha_domain::kinds::Kind;
 use hypha_domain::policy::USUAL;
 use hypha_domain::relations::Relation;
@@ -9,7 +9,7 @@ use hypha_domain::statuses::Status;
 use hypha_domain::values::{Link, Node};
 use hypha_store::{find, write};
 
-use super::{Act, order, worker};
+use super::{Act, driven, order, worker};
 use super::{free, kept, lease};
 use crate::common::{NOW, named, project, seed};
 
@@ -127,4 +127,56 @@ fn a_goal_whose_tasks_are_all_settled_is_planned_and_checked_and_a_goal_marked_m
         [["a", "plan", "a ended with exit code 0", "planned"].map(str::to_owned)]
     );
     free(&setting, &hand)
+}
+
+#[test]
+fn a_settled_goal_a_planning_round_left_unmet_gets_one_more_round_and_then_reaches_the_human()
+-> Result<(), Box<dyn Error>> {
+    let setting = project("job-unmet")?;
+    goal(&setting)?;
+    settled(&setting)?;
+    driven(
+        &setting,
+        Arguments::default()
+            .with("command", "agent {brief}")
+            .with("start", true),
+    )?;
+    let first = worker(&setting, Act::Leaves);
+    work(&setting, &order("a"), &first)?;
+    assert_eq!(first.role.borrow().as_str(), "plan");
+    assert!(
+        !first.brief.borrow().contains("\nUNMET      "),
+        "{}",
+        first.brief.borrow()
+    );
+    let once = perform(&STATUS, &named(&setting, "human", NOW))?;
+    assert!(!once.contains("left it unmet"), "{once}");
+    let second = worker(&setting, Act::Leaves);
+    work(&setting, &order("b"), &second)?;
+    assert_eq!(second.role.borrow().as_str(), "plan");
+    let brief = second.brief.borrow().clone();
+    assert!(brief.contains("UNMET      g-0001 \"Cut the import time\""), "{brief}");
+    let third = worker(&setting, Act::Leaves);
+    let said = work(&setting, &order("c"), &third)?;
+    assert!(said.starts_with("nothing for c to do"), "{said}");
+    let human = perform(&STATUS, &named(&setting, "human", NOW))?;
+    assert!(human.contains("2 planning rounds left it unmet"), "{human}");
+    Ok(())
+}
+
+#[test]
+fn in_a_project_nobody_drives_a_goal_left_unmet_stays_a_settled_goal_for_the_human_to_check()
+-> Result<(), Box<dyn Error>> {
+    let setting = project("job-unmet-undriven")?;
+    goal(&setting)?;
+    settled(&setting)?;
+    for name in ["a", "b"] {
+        let hand = worker(&setting, Act::Leaves);
+        work(&setting, &order(name), &hand)?;
+        assert_eq!(hand.role.borrow().as_str(), "plan");
+    }
+    let human = perform(&STATUS, &named(&setting, "human", NOW))?;
+    assert!(human.contains("1 of 1 tasks settled; check its criterion"), "{human}");
+    assert!(!human.contains("left it unmet"), "{human}");
+    Ok(())
 }

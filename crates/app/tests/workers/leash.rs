@@ -106,11 +106,14 @@ fn a_task_a_round_that_checked_a_settled_goal_left_whole_goes_to_a_worker_again(
     let first = worker(&setting, Act::Leaves);
     work(&setting, &order("a"), &first)?;
     assert_eq!(first.role.borrow().as_str(), "plan");
+    let pushed = worker(&setting, Act::Leaves);
+    work(&setting, &order("b"), &pushed)?;
+    assert_eq!(pushed.role.borrow().as_str(), "plan");
     let left = worker(&setting, Act::Releases);
-    work(&setting, &order("b"), &left)?;
+    work(&setting, &order("c"), &left)?;
     assert_eq!(left.role.borrow().as_str(), "work");
     let planner = worker(&setting, Act::Leaves);
-    work(&setting, &order("c"), &planner)?;
+    work(&setting, &order("d"), &planner)?;
     assert_eq!(planner.role.borrow().as_str(), "plan");
     assert!(
         planner.brief.borrow().contains("\nUNFINISHED  t-0001"),
@@ -118,7 +121,7 @@ fn a_task_a_round_that_checked_a_settled_goal_left_whole_goes_to_a_worker_again(
         planner.brief.borrow()
     );
     let again = worker(&setting, Act::Leaves);
-    work(&setting, &order("d"), &again)?;
+    work(&setting, &order("e"), &again)?;
     assert_eq!(again.role.borrow().as_str(), "work");
     let brief = again.brief.borrow().clone();
     assert!(brief.contains("YOUR TASK\nclaimed t-0001 with fence 2\n"), "{brief}");

@@ -261,7 +261,8 @@ Argues that LLMs cannot plan or verify plans alone, and pairs them with outside 
 [doi:10.48550/arXiv.2402.01817](https://doi.org/10.48550/arXiv.2402.01817)
 
 **Hypha:** a planning round adds at most three steps with criteria, which the work and other agents then check,
-instead of a long plan up front.
+instead of a long plan up front. The code, not the planner's own verdict, notices a goal whose tasks are all settled
+that a round left unmet, tells the next round so under UNMET, and gives it to the human when that round leaves it too.
 
 ### Can large language models really improve by self-critiquing their own plans? (Valmeekam et al., 2023)
 

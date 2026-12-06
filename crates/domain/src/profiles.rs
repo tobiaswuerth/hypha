@@ -95,6 +95,11 @@ pub const PLAN: Profile = Profile {
          Not reached: say what is missing, name at least three different ways to get there that the settled tasks did \
          not try, and add the most promising as tasks, each as much as one worker carries through in one run, with a \
          criterion and --from the findings and tasks that led to it.",
+        "A goal under UNMET has all its tasks settled, and the last planning round left it as it was: do not leave it \
+         again. Check its criterion with your own eyes; reached: hypha update <goal> --status met. Not reached: add as \
+         a task the most promising way the settled tasks did not try, with --from the findings that show why they fell \
+         short; or park it with hypha update <goal> --status later, or drop it with hypha update <goal> --status \
+         dropped --reason \"<why>\". A goal you leave again reaches the human.",
         "A goal that BLOCKED names as what a task waits on clears the way for that task: plan what resolves it, after \
          hypha show <goal> for what the runs left, or link an open task that does it already with hypha update \
          <task> --link part_of:<goal>. The task is ready again once that goal is met or dropped.",

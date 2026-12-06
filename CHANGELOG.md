@@ -4,6 +4,13 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-06
+
+- A planner no longer gives up on a goal silently: when a goal's tasks are all settled, it is not met, and a planning
+  round left it as it was, one more round follows that lists it under UNMET and must act on it: mark it met, add the
+  most promising way not tried yet, park it or drop it. A goal that round leaves too reaches Needs you as UNMET, with
+  the commands to add another way or mark it met.
+
 ## 1.1.0 - 2026-12-06
 
 - The Map draws one graph of the whole project on one plane instead of a map for each goal: each open goal is a framed

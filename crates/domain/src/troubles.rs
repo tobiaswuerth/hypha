@@ -5,6 +5,7 @@ pub enum Trouble {
     Deadlock,
     Marked,
     Stuck,
+    Unmet,
     Unproven,
     Unverified,
     SelfVerified,
@@ -17,10 +18,11 @@ pub enum Trouble {
     Idle,
 }
 
-pub const TROUBLES: [Trouble; 13] = [
+pub const TROUBLES: [Trouble; 14] = [
     Trouble::Deadlock,
     Trouble::Marked,
     Trouble::Stuck,
+    Trouble::Unmet,
     Trouble::Unproven,
     Trouble::Unverified,
     Trouble::SelfVerified,
@@ -45,6 +47,7 @@ impl Trouble {
             Self::Deadlock => "DEADLOCK",
             Self::Marked => "MARKED",
             Self::Stuck => "STUCK",
+            Self::Unmet => "UNMET",
             Self::Unproven => "EVIDENCE",
             Self::Unverified => "VERIFY",
             Self::SelfVerified => "OWN TEST",
@@ -69,6 +72,10 @@ impl Trouble {
             Self::Stuck => (
                 "task stuck after its runs and a planning round",
                 "tasks stuck after their runs and a planning round",
+            ),
+            Self::Unmet => (
+                "goal with all its tasks settled that two planning rounds left unmet",
+                "goals with all their tasks settled that two planning rounds left unmet",
             ),
             Self::Unproven => ("finding without evidence", "findings without evidence"),
             Self::Unverified => (

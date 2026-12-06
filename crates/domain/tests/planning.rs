@@ -1,6 +1,6 @@
 use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
-use hypha_domain::planning::{PLAN, Turn, abandoned, closed, extended, fresh, heard, turn, undecided};
+use hypha_domain::planning::{PLAN, Turn, abandoned, closed, extended, fresh, heard, rounds_since, turn, undecided};
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Change, EVERYONE, HUMAN, Job, Lease, Node, Operation};
 
@@ -200,4 +200,18 @@ fn a_question_to_the_human_or_to_all_is_undecided_until_a_planning_round_that_be
         question("q-0005", "", Status::Open),
     ];
     assert!(!undecided(&elsewhere, &[], Some(&lease("a", NOW, 9))));
+}
+
+#[test]
+fn rounds_since_counts_the_planning_rounds_that_began_at_or_after_a_change_and_ended_having_planned() {
+    let rounds = [
+        round("plan", 9, 160, Yield::Planned),
+        round("plan", 10, 160, Yield::Unplanned),
+        round("plan", 12, 160, Yield::Planned),
+        round("plan", 14, 0, Yield::Planned),
+        round("plan", 15, 160, Yield::Silent),
+        round("tidy", 16, 160, Yield::Tidied),
+    ];
+    assert_eq!(rounds_since(10, &rounds), 2);
+    assert_eq!(rounds_since(13, &rounds), 0);
 }
