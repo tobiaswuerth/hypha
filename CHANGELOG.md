@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- `hypha status` lists under NEEDS YOU everything the view lists under Needs you: a deadlock, a node marked for review,
+  a finding without evidence or verified by its author's test, and a claim held too long no longer go unmentioned there.
+
 ## 0.9.4 - 2026-12-06
 
 - The map shows every wait: one that makes a loop once a sub-goal is a box, or that is a real deadlock, is drawn as a
