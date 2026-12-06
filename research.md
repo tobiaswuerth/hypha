@@ -102,9 +102,9 @@ prompted it, a task a planner adds names with `--from` the findings and tasks it
 A lease is a lock with a time limit that its holder renews, so the lock of a crashed holder frees itself without
 anyone detecting the crash. [doi:10.1145/74850.74870](https://doi.org/10.1145/74850.74870)
 
-**Hypha:** a claim is a lease, renewed by every call and the MCP heartbeat; a dead agent's tasks free themselves, with
-no server to notice. So is the record of a run, which `hypha work` beats each second: a run whose watcher died gives
-its name up after 30 seconds. A task stays with its live work run, so a dead watcher holds it 30 seconds at most.
+**Hypha:** a claim is a lease, renewed by every call and the MCP heartbeat, so a dead agent's tasks free themselves.
+So is the record of a run, which `hypha work` beats each second; the server takes a lost run's tasks and planning
+turn back about 90 seconds after its last beat, in a paused project too.
 
 ### The Chubby lock service for loosely-coupled distributed systems (Burrows, 2006)
 

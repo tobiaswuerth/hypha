@@ -124,8 +124,10 @@ from or held to.
   tidy with the newest change seq it was made at (``Counted``), which ``cycle`` passes to ``tick``: the duplicate scan
   runs again only when that seq moved, and the count is derived state that the server can rebuild. A
   project whose store is missing is taken off the list; any other failure is only said. ``cycle`` takes the
-  time of the binary, reads the project's ``Drive`` (off means nothing), runs the checks that are due
-  (``proven``) and reclaims the lost runs (``reclaimed``), each of the two failing alone: the notice says which failed and why (domain ``failed``) and the ``tick`` is
+  time of the binary, reclaims the lost runs (``reclaimed``) also while the project is paused, so that a run that
+  died with a killed server frees its tasks and the planning turn ``LOST_AFTER_SECONDS`` after its record lapsed, reads the project's
+  ``Drive`` (off means nothing more, but what a reclaim said), runs the checks that are due (``proven``), each of the
+  two failing alone: the notice says which failed and why (domain ``failed``) and the ``tick`` is
   taken all the same; then it takes the ``tick`` and for a
   ``Start`` has the ``Starter`` run
   ``hypha work a<N>`` in the project's folder, saying who started and who did not; what it said is kept in the

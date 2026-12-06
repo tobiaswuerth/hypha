@@ -88,8 +88,14 @@ pub fn cycle<S: Starter>(
         let settings = ledger.settings()?;
         Ok((drive(&settings), policy(&settings)))
     })?;
+    let reclaims = attempted("the reclaim of lost runs", reclaimed(setting, now));
     if !driving.on {
-        return Ok(None);
+        if reclaims.is_empty() {
+            return Ok(None);
+        }
+        let notice = reclaims.join("; ");
+        noted(setting, &driving, now, &notice)?;
+        return Ok(Some(notice));
     }
     let limits = Limits {
         workers: driving.agents,
@@ -99,7 +105,7 @@ pub fn cycle<S: Starter>(
     let check = u64::try_from(driving.check_seconds).unwrap_or(u64::MAX);
     let every = PROOF_SECONDS.seconds();
     let mut said = attempted("the check of goals", proven(setting, now, check, every, starter));
-    said.extend(attempted("the reclaim of lost runs", reclaimed(setting, now)));
+    said.extend(reclaims);
     let notice = match tick(setting, now, driving.since, &limits, counted)? {
         Tick::Start(names) => launched(setting, hypha, starter, &names),
         Tick::Rest if said.is_empty() => return Ok(None),

@@ -4,6 +4,12 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.2.1 - 2026-12-06
+
+- A run that died with a killed `hypha serve` no longer holds the planning turn for up to ten minutes when its project
+  is paused: the restarted server takes back a lost run's tasks and planning turn in every project it shows, paused or
+  not, about 90 seconds after the run's last beat, and says so.
+
 ## 1.2.0 - 2026-12-06
 
 - A planner no longer gives up on a goal silently: when a goal's tasks are all settled, it is not met, and a planning
