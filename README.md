@@ -37,7 +37,7 @@ cd hypha && cargo install --locked --path crates/hypha
 
 ## Quick start
 
-1. In your project's folder, run `hypha init`. It creates the store in `.hypha` and writes nothing else.
+1. In your project's folder, run `hypha init`. It creates the store in `.hypha` and writes nothing outside it.
 2. Run `hypha serve` and open the address it prints. It listens on this machine only, and the address carries a token
    that changes with every start.
 3. Add a goal in the Goals panel, or on the command line. A goal says what to reach and how to tell that it is reached:
@@ -83,7 +83,7 @@ the graph picks the role:
 
 | Role | Runs when | May call |
 |---|---|---|
-| plan | a goal has no open task or all its tasks are settled, or nothing is ready and there is news (a new goal, question, finding, decision, hint or answer of yours, or a failed check) | `show`, `find`, `add`, `update` |
+| plan | a goal has no open task or all its tasks are settled, or nothing is ready and there is news (a new goal, question, finding, decision, hint or answer of yours, a task handed back, or a failed check) | `show`, `find`, `add`, `update` |
 | work | a task is ready | `show`, `find`, `add`, `conclude` |
 | review | a finding of a settled task is not verified yet, and fewer reviews than the policy allows (`reviews`) left it open | `show`, `find`, `update` |
 | tidy | the graph holds at least `tidy_at` items to tidy (duplicate findings, moot tasks, contradictions, nodes marked for review, areas behind their summary), nothing else is due and the graph changed since the last tidy run; with twice that many, or an area 20 nodes behind its summary, also beside other runs | `show`, `find`, `add`, `update` |
@@ -249,9 +249,10 @@ Three more run the machinery: `hypha serve` serves the view and the scheduler (`
 serves the agents' commands as MCP tools over stdin and stdout. `hypha <command> --help` lists a command's parameters.
 
 `HYPHA_AGENT` names the caller; without it a command acts as the human, and the MCP server under a nickname such as
-`amber-fox-7k2q`. A claim lasts an hour from the command line and 15 minutes through MCP, renewed by every call, and 5
-minutes of grace follow before another agent may take the task. You can take over any claim; an agent can take over one
-that went an hour without a checkpoint. Every answer to an agent ends with `SINCE YOUR LAST CALL`: what others changed
+`amber-fox-7k2q`. A claim lasts an hour from the command line and 15 minutes through MCP, renewed by every call; a run
+that `hypha work` started holds its claim until the run ends, plus a minute. Then 5 minutes of grace follow before
+another agent may take the task. You can take over any claim; an agent can take over one that went an hour without a
+checkpoint. Every answer to an agent ends with `SINCE YOUR LAST CALL`: what others changed
 and the hints sent to it.
 
 ## Failure codes
