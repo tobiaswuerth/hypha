@@ -164,6 +164,62 @@ test('what a reader did a frame ago does not make a later scroll theirs', async 
   assert.equal(list.scrollTop, 1000);
 });
 
+test('a wheel turned up stops the following at once, though its scroll comes frames later as a smooth scroll does', async () => {
+  const page = await running();
+  const list = await opened(page.window);
+  await read(page);
+  needed(page.window, '#events-3').dispatchEvent(new page.window.WheelEvent('wheel', { deltaY: -UP, bubbles: true }));
+  assert.ok(shown(page.window, '#news-3'));
+  await resized(page);
+  await frame(page);
+  for (const top of [990, 900, UP]) {
+    list.scrollTop = top;
+    await scrolled(page.window);
+    await frame(page);
+  }
+  await read(page);
+  assert.equal(list.scrollTop, UP);
+  assert.ok(shown(page.window, '#news-3'));
+});
+
+test('a wheel turned up stops the following though the browser scrolled the list before the wheel was heard', async () => {
+  const page = await running();
+  const list = await opened(page.window);
+  await read(page);
+  list.scrollTop = 0;
+  needed(page.window, '#events-3').dispatchEvent(new page.window.WheelEvent('wheel', { deltaY: -UP, bubbles: true }));
+  await scrolled(page.window);
+  await read(page);
+  assert.equal(list.scrollTop, 0);
+  assert.ok(shown(page.window, '#news-3'));
+});
+
+test('a key that pages up stops the following at once, and another key waits for its scroll', async () => {
+  const page = await running();
+  const list = await opened(page.window);
+  await read(page);
+  const pressed = (/** @type {string} */ key) =>
+    needed(page.window, '#events-3').dispatchEvent(new page.window.KeyboardEvent('keydown', { key, bubbles: true }));
+  pressed('End');
+  assert.ok(!shown(page.window, '#news-3'));
+  pressed('PageUp');
+  assert.ok(shown(page.window, '#news-3'));
+  list.scrollTop = UP;
+  await scrolled(page.window);
+  await read(page);
+  assert.equal(list.scrollTop, UP);
+});
+
+test('a wheel turned up over a pane already at its top leaves it following', async () => {
+  const page = await running();
+  const list = await opened(page.window);
+  list.scrollTop = 0;
+  needed(page.window, '#events-3').dispatchEvent(new page.window.WheelEvent('wheel', { deltaY: -UP, bubbles: true }));
+  assert.ok(!shown(page.window, '#news-3'));
+  await read(page);
+  assert.equal(list.scrollTop, 1000);
+});
+
 test('a pane the reader scrolled up counts what came, offers to follow, and jumps down on request', async () => {
   const page = await running();
   const list = await opened(page.window);

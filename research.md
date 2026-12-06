@@ -832,16 +832,40 @@ the token drawn at its start.
 Lays a directed graph out in layers and orders the nodes of each layer by the barycenter of their neighbours in the
 layer before, which reduces the crossings of the wires. [doi:10.1109/TSMC.1981.4308636](https://doi.org/10.1109/TSMC.1981.4308636)
 
-**Hypha:** the map puts a task one layer below the last task that blocks it and orders each layer by the mean place of
-the tasks that block it, so that fewer wires cross.
+**Hypha:** the map is a layered drawing of the tasks and the notes between them: a node stands below all it follows
+from, long wires pass a dummy point in each row between, each row is ordered to cross fewer wires.
 
 ### Optimal scheduling for two-processor systems (Coffman and Graham, 1972)
 
 Its layering of a partial order bounds the width of each layer, so that no level holds more tasks than there are
 processors. [doi:10.1007/BF00288685](https://doi.org/10.1007/BF00288685)
 
-**Hypha:** the map bounds the width of a layer by what fits across the view and wraps a wider layer into staggered rows,
+**Hypha:** the map bounds the width of a layer by what fits across the view and wraps a wider layer into balanced rows,
 so that a plan with many parallel tasks stays compact.
+
+### A technique for drawing directed graphs (Gansner, Koutsofios, North and Vo, 1993)
+
+Draws a directed graph in four passes: layers that keep edges short (network simplex), an order by weighted medians
+with transpositions, coordinates that straighten edges, and splines. [doi:10.1109/32.221135](https://doi.org/10.1109/32.221135)
+
+**Hypha:** the layers keep the wires short by moving a node and the nodes tight to it one layer at a time (a promotion
+pass, not network simplex); the order is by weighted medians, 12 sweeps at most; the places weigh edges 1, 2 and 8.
+
+### Horizontal coordinate assignment (Brandes and Köpf, 2001, with the erratum of Brandes, Walter and Zink, 2020)
+
+Aligns each node with a median neighbour in four directions and balances the four layouts; the erratum shows two flaws.
+[doi:10.48550/arXiv.2008.01252](https://doi.org/10.48550/arXiv.2008.01252)
+
+**Hypha:** keeps its aim, parents over their children and long wires straight, with a fit that holds the order of each
+row by construction, so the flaws cannot occur.
+
+### A note on the median heuristic for drawing bipartite graphs (Mäkinen, 1989)
+
+Sharpens the bound of Eades and Wormald: the median of its neighbours as the place of a node gives at most three times
+the crossings of the best order. [doi:10.3233/fi-1989-12408](https://doi.org/10.3233/fi-1989-12408)
+
+**Hypha:** each row is sorted by the median of its neighbours' places, ties to the place held, so the same snapshot
+gives the same picture and a small change moves few nodes.
 
 ## Releases
 

@@ -1,12 +1,15 @@
 import { element, empty, icon, shape, unchanged } from './draw.js';
-import { chart, marked, room, TASK } from './graph.js';
-import { aims, holders } from './runs.js';
+import { chart, room } from './graph.js';
+import { aimsOf, homes } from './homes.js';
+import { route } from './route.js';
+import { holders } from './runs.js';
+import { AWAY, GROUP, marked, TASK } from './shapes.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
 /** @typedef {import('./types.js').Frame} Frame */
 /** @typedef {import('./types.js').Place} Place */
-/** @typedef {import('./graph.js').Spot} Spot */
+/** @typedef {import('./shapes.js').Spot} Spot */
 /** @typedef {import('./graph.js').Wire} Wire */
 
 const PLACES = 'hypha.places:';
@@ -111,10 +114,16 @@ async function drop(view) {
   if (drag === null || drag.id === '') {
     return;
   }
+  const id = drag.id.slice(drag.id.indexOf(':') + 1);
   if (drag.moved) {
     keep(view);
-  } else {
-    await view.acts.show(drag.id.slice(drag.id.indexOf(':') + 1));
+  } else if (drag.id.startsWith(`${GROUP}:`)) {
+    view.acts.aim(id);
+  } else if (drag.id.startsWith(`${AWAY}:`)) {
+    view.acts.aim(String(homes(/** @type {Snapshot} */ (view.state.snapshot)).get(id)));
+    focusOn(view, id);
+  } else if (view.state.snapshot?.nodes.some((node) => node.id === id)) {
+    await view.acts.show(id);
   }
 }
 
@@ -140,19 +149,34 @@ function zoom(view, event, frame) {
  * @param {View} view
  * @param {Spot} spot
  */
+function outlined(view, spot) {
+  const { document } = view;
+  if (spot.shape === AWAY) {
+    return [
+      shape(document, 'rect', { x: '-60', y: '-20', width: '120', height: '40', rx: '7' }),
+      shape(document, 'text', { y: '-4', class: 'key' }, spot.id),
+      shape(document, 'text', { y: '12', class: 'state' }, spot.caption),
+    ];
+  }
+  if (spot.shape === TASK || spot.shape === GROUP) {
+    return [
+      ...(spot.hue < 0 ? [] : [shape(document, 'rect', RING)]),
+      shape(document, 'rect', { x: '-84', y: '-30', width: '168', height: '60', rx: '9' }),
+      shape(document, 'text', { y: '-14', class: 'key' }, spot.id),
+      shape(document, 'text', { y: '19', class: 'state' }, spot.caption),
+      ...(spot.badge === '' ? [] : [icon(document, spot.badge, BADGE, BADGE_AT)]),
+    ];
+  }
+  return [shape(document, 'circle', { r: String(spot.r) })];
+}
+
+/**
+ * @param {View} view
+ * @param {Spot} spot
+ */
 function spotted(view, spot) {
   const { document } = view;
-  const outline =
-    spot.shape === TASK
-      ? [
-          ...(spot.hue < 0 ? [] : [shape(document, 'rect', RING)]),
-          shape(document, 'rect', { x: '-84', y: '-30', width: '168', height: '60', rx: '9' }),
-          shape(document, 'text', { y: '-14', class: 'key' }, spot.id),
-          shape(document, 'text', { y: '19', class: 'state' }, spot.caption),
-          ...(spot.badge === '' ? [] : [icon(document, spot.badge, BADGE, BADGE_AT)]),
-        ]
-      : [shape(document, 'circle', { r: String(spot.r) })];
-  const drawn = [...outline, shape(document, 'text', { y: String(spot.drop) }, spot.label)];
+  const drawn = [...outlined(view, spot), shape(document, 'text', { y: String(spot.drop) }, spot.label)];
   return shape(
     document,
     'g',
@@ -172,12 +196,34 @@ function spotted(view, spot) {
  * @param {Wire} wire
  */
 function wired(view, wire) {
-  const { from, to } = wire;
-  const middle = `${(from.x + to.x) / HALF} ${(from.y + to.y) / HALF}`;
-  return shape(view.document, 'path', {
-    class: `wire ${wire.tone}`,
-    d: `M${from.x} ${from.y} L${middle} L${to.x} ${to.y}`,
-  });
+  return shape(view.document, 'path', { class: `wire ${wire.tone}`, d: route(wire) });
+}
+
+/**
+ * @param {View} view
+ * @param {Snapshot} seen
+ * @param {import('./types.js').GraphNode} chosen
+ */
+function framing(view, seen, chosen) {
+  const body = element(view.document, 'map-body');
+  const [least, tall] = [body.clientWidth || LEAST_WIDTH, body.clientHeight || LEAST_HEIGHT];
+  const made = chart(seen, chosen, view.state.places, room(least));
+  const [width, height] = [Math.max(made.width, least), Math.max(made.height, tall)];
+  return { made, usual: { x: (made.width - width) / HALF, y: (made.height - height) / HALF, width, height } };
+}
+
+/**
+ * @param {View} view
+ * @param {string} id
+ */
+function focusOn(view, id) {
+  const { state } = view;
+  const seen = /** @type {Snapshot} */ (state.snapshot);
+  const chosen = /** @type {import('./types.js').GraphNode} */ (aimsOf(seen, state.goal).chosen);
+  const { made, usual } = framing(view, seen, chosen);
+  const spot = /** @type {Spot} */ (made.spots.find((each) => each.id === id && each.shape === TASK));
+  state.frame = { ...usual, x: spot.x - usual.width / HALF, y: spot.y - usual.height / HALF };
+  drawMap(view, seen);
 }
 
 /**
@@ -186,7 +232,7 @@ function wired(view, wire) {
  */
 function drawMap(view, seen) {
   const { document, state } = view;
-  const { chosen } = aims(seen, state.goal);
+  const { chosen } = aimsOf(seen, state.goal);
   const body = element(document, 'map-body');
   if (chosen === null) {
     if (!unchanged(body, '')) {
@@ -194,11 +240,8 @@ function drawMap(view, seen) {
     }
     return;
   }
-  const [least, tall] = [body.clientWidth || LEAST_WIDTH, body.clientHeight || LEAST_HEIGHT];
-  const made = chart(seen, chosen, state.places, room(least));
+  const { made, usual } = framing(view, seen, chosen);
   const spots = marked(made.spots, holders(seen, state.hues, state.panes));
-  const [width, height] = [Math.max(made.width, least), Math.max(made.height, tall)];
-  const usual = { x: (made.width - width) / HALF, y: (made.height - height) / HALF, width, height };
   const frame = state.frame ?? usual;
   if (unchanged(body, JSON.stringify([made, spots, frame]))) {
     return;
@@ -232,4 +275,4 @@ function drawMap(view, seen) {
   body.replaceChildren(drawn);
 }
 
-export { drawMap, PLACES, placed, tidy, unplace };
+export { drawMap, focusOn, PLACES, placed, tidy, unplace };

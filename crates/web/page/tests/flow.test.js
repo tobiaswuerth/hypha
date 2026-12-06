@@ -4,14 +4,14 @@ import { chart, room } from '../graph.js';
 import { like, sample } from './fake.js';
 
 /** @typedef {import('../graph.js').Chart} Chart */
-/** @typedef {import('../graph.js').Spot} Spot */
-/** @typedef {import('../types.js').GraphNode} GraphNode */
+/** @typedef {import('../shapes.js').Spot} Spot */
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 
 const ACROSS = 5;
 const GOAL = 'g-z88t';
-const HALF_BOX = { task: [84, 23], note: [13, 13], target: [30, 30], start: [24, 24] };
+const HALF_BOX = { task: [84, 30], note: [17, 17], target: [30, 30], start: [24, 24] };
 const LABEL = { wide: 85, high: 8, below: 46 };
+const COUNT = /×(?<count>\d+)$/u;
 
 /** @param {string} id */
 function found(id) {
@@ -95,29 +95,24 @@ test('a plan flows from the start at the top, over its layers as rows, to the ta
       [0, 3],
     ]),
   );
-  const at = new Map(made.spots.map((spot) => [spot.key, [spot.x, spot.y]]));
-  assert.deepEqual(at.get('start:g-z88t'), [185, 50]);
-  assert.deepEqual(at.get('t-0000'), [185, 154]);
-  assert.deepEqual(at.get('t-0001'), [90, 258]);
-  assert.deepEqual(at.get('t-0003'), [280, 258]);
-  assert.deepEqual(at.get('t-0002'), [185, 362]);
-  assert.deepEqual(at.get('g-z88t'), [185, 466]);
-  assert.deepEqual([made.width, made.height], [370, 536]);
+  const at = new Map(made.spots.map((spot) => [spot.key, spot]));
+  const y = (/** @type {string} */ key) => Number(at.get(key)?.y);
+  const x = (/** @type {string} */ key) => Number(at.get(key)?.x);
+  assert.equal(y('start:g-z88t'), 50);
+  assert.deepEqual([y('t-0000'), y('t-0001'), y('t-0002'), y('g-z88t')], [148, 252, 356, 460]);
+  assert.equal(y('t-0003'), y('t-0001'));
+  assert.ok(x('t-0000') > Math.min(x('t-0001'), x('t-0003')) && x('t-0000') < Math.max(x('t-0001'), x('t-0003')));
+  assert.equal(x('t-0001'), x('t-0002'));
 });
 
-test('a layer wider than the room wraps into rows, each further row staggered by half a column', () => {
+test('a layer wider than the room wraps into balanced rows that each fit it', () => {
   const made = drawn(plan(5, []), 2);
+  const rows = Map.groupBy(tasksOf(made), (spot) => spot.y);
   assert.deepEqual(
-    tasksOf(made).map((spot) => [spot.x, spot.y]),
-    [
-      [90, 154],
-      [280, 154],
-      [185, 258],
-      [375, 258],
-      [185, 362],
-    ],
+    [...rows.values()].map((row) => row.length),
+    [2, 1, 2],
   );
-  assert.equal(made.width, 465);
+  assert.ok(made.width <= 2 * 190 + 12);
 });
 
 test('a room for fewer than two tasks still holds two, and the width of a body says how many fit', () => {
@@ -135,13 +130,12 @@ test('tasks are ordered by the middle of the tasks that block them, so that fewe
   ];
   const made = drawn(plan(6, blocks));
   const xs = new Map(tasksOf(made).map((spot) => [spot.key, spot.x]));
-  const slots = ['t-0003', 't-0004', 't-0005'].map((key) => xs.get(key) ?? 0).sort((one, other) => one - other);
-  const creation = new Map([...xs, ['t-0003', slots[0] ?? 0], ['t-0004', slots[1] ?? 0], ['t-0005', slots[2] ?? 0]]);
-  assert.equal(crossings(creation, blocks), 3);
   assert.equal(crossings(xs, blocks), 0);
+  const creation = new Map([...xs, ['t-0003', 1], ['t-0004', 2], ['t-0005', 3]]);
+  assert.equal(crossings(creation, blocks), 3);
 });
 
-test('tasks that block each other in a loop are all placed', () => {
+test('tasks that block each other in a loop are all placed, and both waits are drawn', () => {
   const made = drawn(
     plan(3, [
       [0, 1],
@@ -149,9 +143,13 @@ test('tasks that block each other in a loop are all placed', () => {
     ]),
   );
   assert.equal(tasksOf(made).length, 3);
+  assert.deepEqual(
+    made.wires.filter((wire) => wire.tone !== 'flow').map((wire) => `${wire.from.key} > ${wire.to.key}`),
+    ['t-0000 > t-0001', 't-0001 > t-0000'],
+  );
 });
 
-test('no two spots of a plan of twelve tasks, with blocks and notes, overlap', () => {
+test('no two spots of a plan of twelve tasks, with blocks and thirty notes, overlap, and every note is counted', () => {
   const snapshot = plan(
     12,
     [
@@ -180,6 +178,12 @@ test('no two spots of a plan of twelve tasks, with blocks and notes, overlap', (
       ),
   );
   assert.deepEqual(touching, []);
-  assert.equal(made.spots.length, 1 + 12 + 1 + 30);
+  const piles = made.spots.filter((spot) => spot.shape === 'note');
+  assert.equal(made.spots.length, 1 + 12 + 1 + piles.length);
+  const counted = piles.map((spot) => Number(COUNT.exec(spot.label)?.groups?.['count'] ?? 1));
+  assert.equal(
+    counted.reduce((sum, each) => sum + each, 0),
+    30,
+  );
   assert.ok(made.height > Math.max(...made.spots.map((spot) => spot.y)));
 });

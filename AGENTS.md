@@ -71,13 +71,16 @@ The view's page lives in `crates/web/page`: JavaScript modules and CSS, built in
 and no build step.
 
 - `model.js`, `runs.js`, `graph.js` and `digest.js` decide from values and know no DOM: what the sections show, what
-  needs you, what the agents and runs are doing, where the nodes of the map stand, and what a trace says in short.
-  `draw.js` builds the elements, `shelves.js` the lists of Needs you, knowledge and activity, `map.js` the map,
-  `panels.js` the scheduler, the goals, the runs and the roles, `frame.js` the tabs and the fold of the side panel and
-  the form to open a project, `dock.js` the dock of traces with `rows.js` their rows and `pinning.js` how a pane
-  follows its end. `api.js` calls the server, `traces.js` opens and reads traces, `acts.js` holds the actions that
-  change a project, `projects.js` the choice of a project, `app.js` the state and the start, and `main.js` starts the
-  page on its window.
+  needs you, what the agents and runs are doing, where the nodes of the map stand, and what a trace says in short. The
+  map's layout lives in `cells.js`, `rank.js`, `order.js`, `place.js` and `layered.js` (layers, order within a layer,
+  places across, and the three joined), `homes.js`, `notes.js` and `shapes.js` say which goal's map holds a task,
+  which notes become nodes and how each is drawn, `away.js` the stand-ins of waits on tasks of other maps, and
+  `route.js` makes the curve of a wire. `draw.js` builds the elements, `shelves.js` the lists of Needs you, knowledge
+  and activity, `map.js` the map, `panels.js` the scheduler, the goals, the runs and the roles, `frame.js` the tabs
+  and the fold of the side panel and the form to open a project, `dock.js` the dock of traces with `rows.js` their rows
+  and `pinning.js` how a pane follows its end. `api.js` calls the server, `traces.js` opens and reads traces, `acts.js`
+  holds the actions that change a project, `projects.js` the choice of a project, `app.js` the state and the start,
+  and `main.js` starts the page on its window.
 - A module imports only modules named before it in that list, which `tests/order.test.js` holds; what it needs of
   `app.js` it calls through `view.acts`.
 - Every element is built from text with `el(...)`, never from markup, so that nothing an agent writes runs in the
