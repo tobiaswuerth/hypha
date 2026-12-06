@@ -4,6 +4,11 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-06
+
+- Hypha 1.0: within version 1 a store written by an earlier release migrates itself on its first use, and the command
+  line, the tools agents call and the JSON the view answers change only by additions.
+
 ## 0.9.8 - 2026-12-06
 
 - A goal's check that a signal ends, as when it crashes or the system kills it, says that it ended by a signal; it used
