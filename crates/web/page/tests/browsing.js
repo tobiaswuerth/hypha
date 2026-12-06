@@ -18,6 +18,7 @@ const PATIENCE_MS = 15_000;
 const FAILED = 400;
 const ONE_LINE = 1.5;
 const POLL_MS = 50;
+const WITHIN_PX = 1;
 
 /**
  * @param {string} home
@@ -147,6 +148,16 @@ function spilled(page) {
   );
 }
 
+/** @param {Page} page */
+function fills(page) {
+  return page.evaluate((within) => {
+    const [tiles, root] = ['#tiles', '#tiles > *'].map((one) => document.querySelector(one)?.getBoundingClientRect());
+    const right = Math.abs(Number(tiles?.right) - Number(root?.right));
+    const bottom = Math.abs(Number(tiles?.bottom) - Number(root?.bottom));
+    return right <= within && bottom <= within;
+  }, WITHIN_PX);
+}
+
 /**
  * @param {Page} page
  * @param {string} selector
@@ -171,4 +182,18 @@ async function until(check) {
   return check();
 }
 
-export { broken, CHANNELS, HALF, hypha, launch, middle, PATIENCE_MS, project, serve, spilled, until, watched };
+export {
+  broken,
+  CHANNELS,
+  fills,
+  HALF,
+  hypha,
+  launch,
+  middle,
+  PATIENCE_MS,
+  project,
+  serve,
+  spilled,
+  until,
+  watched,
+};

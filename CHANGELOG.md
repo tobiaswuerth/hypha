@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The panels of the view always fill the whole window: on a wide window, or with little in its panels, the areas
+  no longer stop short of the right edge, after a resize of the window and after a saved layout loads.
+
 ## 0.9.3 - 2026-12-06
 
 - Tasks can no longer wait on each other in a circle. A task waits on what blocks it (`--after`, `--blocks`, a

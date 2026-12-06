@@ -10,6 +10,7 @@ import { activate, groupOf, groups, isSplit, NAMES, reveal, titleOf, toggled } f
 const DETAIL = 'detail';
 const TRACES = 'traces';
 export const GROW = 1000;
+const WHOLE = '1 1 0px';
 const PERCENT = 100;
 
 /**
@@ -208,7 +209,9 @@ function arrange(view) {
   if (kept !== state.arranged) {
     state.arranged = kept;
     const held = new Map(NAMES.map((name) => [name, element(view.document, name)]));
-    mount(element(view.document, 'tiles'), [drawArea(view, state.layout.root, held)]);
+    const root = drawArea(view, state.layout.root, held);
+    root.style.flex = WHOLE;
+    mount(element(view.document, 'tiles'), [root]);
   }
 }
 

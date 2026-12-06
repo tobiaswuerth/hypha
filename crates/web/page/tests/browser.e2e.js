@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import {
   broken,
   CHANNELS,
+  fills,
   HALF,
   hypha,
   launch,
@@ -40,6 +41,7 @@ const SPAWNED = /^.+ \d+ · \d+ (s|min)$/u;
 const SPOTS = 4;
 const WHOLE_MS = 120_000;
 const COCKPIT = { width: 1280, height: 800 };
+const WIDE = { width: 2400, height: 900 };
 const LEAST_PANE = 360;
 const DRAGGED_PX = 60;
 const WITHIN_PX = 6;
@@ -254,6 +256,17 @@ async function arranged(page, place) {
 }
 
 /** @param {Page} page */
+async function filled(page) {
+  await page.setViewportSize(WIDE);
+  const wide = await fills(page);
+  await page.reload();
+  await page.locator('#view').waitFor(VISIBLE);
+  const loaded = await fills(page);
+  await page.setViewportSize(COCKPIT);
+  return { wide, loaded, back: await fills(page) };
+}
+
+/** @param {Page} page */
 async function stopped(page) {
   await page.locator('#stop').click();
   await page.locator('#live', { hasText: 'stopped' }).waitFor(VISIBLE);
@@ -291,6 +304,7 @@ test('the view follows a project live in a real browser, creates another, drives
       stepped: STEP_PERCENT,
       default: true,
     });
+    assert.deepEqual(await filled(page), { wide: true, loaded: true, back: true });
     assert.equal(await created(page, String(other)), 2);
     assert.equal((await geometry(page)).tall, true);
     const drove = await driven(page, agent);
