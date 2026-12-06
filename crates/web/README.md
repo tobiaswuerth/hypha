@@ -88,8 +88,9 @@ projects through `app`.
 - `index.html` loads `main.js`, which starts `app.js` on the window; `app.js` holds the state and the actions,
   `api.js` the calls, `draw.js` the elements, `frame.js` the areas with their tabs and folds and the menu of panels, `drag.js` the moving of panels and the resizing, `arrange.js` the
   layout kept on the server, `nodetab.js` the Node tab, `traces.js` the opening, reading and following of traces, `pinning.js` how a trace pane follows its end, `dock.js` the traces, and `model.js` decides from a snapshot what each section shows (`runs.js` what the agents and runs are doing, `detail.js` what the Node tab shows of a node, `rows.js` builds the rows of a trace), and
-  `tiles.js` the tree of the layout, `zones.js` where a drop lands, what it covers and how a border moves, and `stored.js`
-  how a stored layout is read and mended, without the DOM; `events.js` turns the lines of a trace into events and
+  `tiles.js` the tree of the layout, `zones.js` where a drop lands, what it covers and how a border moves, `hiding.js`
+  which panels hide and where a panel comes back, and `stored.js` how a stored layout is read and mended, without the
+  DOM; `events.js` turns the lines of a trace into events and
   `digest.js` the events into milestones, also without it.
   `style.css` holds the colors and the basic elements, `shell.css` the layout of the window, `lists.css` the lists,
   `agents.css` the agents and their colours, `node.css` the Node tab, `board.css` the map, `dock.css` the dock,
@@ -113,8 +114,8 @@ projects through `app`.
   into the middle of a group (as a tab), or at an edge of a group or of the window, drops the group it left if that is
   empty, and keeps every split at two areas or more and none inside a split of its own axis; `resize` (in `zones.js`)
   moves the border between two areas only and keeps both at their least; `activate`, `reveal` and `toggled` select a
-  tab (`reveal` also unfolds its group, and shows a hidden panel again) and fold a group; `hide` takes a panel out of
-  its group into `hidden`, but never the last that shows. A panel that comes back, shown again or missing from a stored
+  tab (`reveal`, in `hiding.js`, also unfolds its group, and shows a hidden panel again) and fold a group; `hide` takes
+  a panel out of its group into `hidden`, but never the last that shows. A panel that comes back, shown again or missing from a stored
   layout, joins the group of the nearest of its neighbours in `usual` (its group mates first, then those of the split
   around it, and so on), except Drive, which comes back as a strip across the top of the window, and Traces, across
   the bottom, once none of their group mates is left. `parse` reads a stored layout, drops panels it does not know and

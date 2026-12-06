@@ -2,8 +2,9 @@ import { call } from './api.js';
 import { dossier } from './detail.js';
 import { el, element, idButton, linked, say } from './draw.js';
 import { arrange, showPanel } from './frame.js';
+import { unhidden } from './hiding.js';
 import { clock, pieces } from './model.js';
-import { activate, groupOf, unhidden } from './tiles.js';
+import { activate, groupOf } from './tiles.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Group} Group */

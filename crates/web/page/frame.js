@@ -1,5 +1,6 @@
 import { el, element, field } from './draw.js';
-import { groupOf, groups, hide, isSplit, NAMES, reveal, titleOf, toggled } from './tiles.js';
+import { hide, reveal } from './hiding.js';
+import { groupOf, groups, isSplit, NAMES, titleOf, toggled } from './tiles.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Area} Area */

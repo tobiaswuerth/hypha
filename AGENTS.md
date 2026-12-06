@@ -70,11 +70,11 @@ A verb that changes what the scheduler does is not for agents (`agents: false`),
 The view's page lives in `crates/web/page`: JavaScript modules and CSS, built into the binary, with no framework
 and no build step.
 
-- `model.js`, `runs.js`, `detail.js`, `graph.js`, `events.js`, `digest.js`, `tiles.js`, `zones.js` and `stored.js`
-  decide from values and know no DOM: what the sections show, what the agents and runs are doing and what the Node tab
-  shows of a node, where the nodes of the map stand, what a trace says in short (`events.js` its lines as events,
-  `digest.js` those as milestones), and the layout of the panels (`zones.js` where a drop lands and how a border moves,
-  `stored.js` how a stored layout is read). `draw.js` builds the elements and the lists, `map.js` the
+- `model.js`, `runs.js`, `detail.js`, `graph.js`, `events.js`, `digest.js`, `tiles.js`, `zones.js`, `hiding.js` and
+  `stored.js` decide from values and know no DOM: what the sections show, what the agents and runs are doing and what
+  the Node tab shows of a node, where the nodes of the map stand, what a trace says in short (`events.js` its lines as
+  events, `digest.js` those as milestones), and the layout of the panels (`zones.js` where a drop lands and how a border
+  moves, `hiding.js` which panels hide and where one comes back, `stored.js` how a stored layout is read). `draw.js` builds the elements and the lists, `map.js` the
   map, `panels.js` the scheduler, the goals, the runs and the roles, `frame.js` the tabs, the folds, the menu of panels and
   the form to open a project, `dock.js` the dock of traces with `rows.js` their rows and `pinning.js` how a pane follows its end. `api.js` calls the server, `traces.js` opens and reads traces, `nodetab.js` draws the Node tab, `acts.js` holds the
   actions that change a project, `app.js` the state and the start, and `main.js` starts the page on its window.

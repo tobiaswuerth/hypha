@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parse } from '../stored.js';
-import { activate, groupOf, groups, hide, isSplit, move, NAMES, ROOT, reveal, toggled, usual } from '../tiles.js';
+import { hide, reveal } from '../hiding.js';
+import { activate, groupOf, groups, isSplit, move, NAMES, ROOT, toggled, usual } from '../tiles.js';
 import { resize } from '../zones.js';
 import { faultsOf, group, idsOf, random, shape, split, THREE, TWO, TWO_NAMES } from './tilekit.js';
 

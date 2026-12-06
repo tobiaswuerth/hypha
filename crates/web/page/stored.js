@@ -1,4 +1,5 @@
-import { areas, COLUMN, fresh, isSplit, layoutOf, NAMES, normal, placed, ROW, split, tidy, VERSION } from './tiles.js';
+import { placed } from './hiding.js';
+import { areas, COLUMN, fresh, isSplit, layoutOf, NAMES, normal, ROW, split, tidy, VERSION } from './tiles.js';
 
 /** @typedef {import('./types.js').Area} Area */
 /** @typedef {import('./types.js').Layout} Layout */

@@ -16,6 +16,7 @@ const ORDER = [
   'lanes.js',
   'tiles.js',
   'zones.js',
+  'hiding.js',
   'stored.js',
   'draw.js',
   'map.js',
