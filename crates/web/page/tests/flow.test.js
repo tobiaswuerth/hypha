@@ -135,7 +135,7 @@ test('tasks are ordered by the middle of the tasks that block them, so that fewe
   assert.equal(crossings(creation, blocks), 3);
 });
 
-test('tasks that block each other in a loop are all placed, the arc that closes the loop dropped', () => {
+test('tasks that block each other in a loop are all placed, and both waits are drawn', () => {
   const made = drawn(
     plan(3, [
       [0, 1],
@@ -145,7 +145,7 @@ test('tasks that block each other in a loop are all placed, the arc that closes 
   assert.equal(tasksOf(made).length, 3);
   assert.deepEqual(
     made.wires.filter((wire) => wire.tone !== 'flow').map((wire) => `${wire.from.key} > ${wire.to.key}`),
-    ['t-0000 > t-0001'],
+    ['t-0000 > t-0001', 't-0001 > t-0000'],
   );
 });
 

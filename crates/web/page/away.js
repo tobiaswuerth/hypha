@@ -1,4 +1,5 @@
 import { under } from './homes.js';
+import { CLOSED } from './model.js';
 
 /** @typedef {import('./types.js').Snapshot} Snapshot */
 /** @typedef {import('./types.js').GraphNode} GraphNode */
@@ -34,7 +35,12 @@ export function strangers(snapshot, stations) {
       [link.target, link.source],
     ]) {
       const stranger = nodes.get(String(far));
-      if (known(String(near)) && !known(String(far)) && stranger?.kind === 'task') {
+      if (
+        known(String(near)) &&
+        !known(String(far)) &&
+        stranger?.kind === 'task' &&
+        !CLOSED.includes(stranger.status)
+      ) {
         aways.set(stranger.id, stranger);
       }
     }

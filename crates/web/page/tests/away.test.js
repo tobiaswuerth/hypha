@@ -83,10 +83,9 @@ test('a task of no goal that waits on a task of a goal, or is waited on by one, 
   const loose = mapOf(snapshot, 'no-goal');
   assert.deepEqual(
     loose.keys.filter((key) => key.startsWith('away:')).sort((one, other) => one.localeCompare(other)),
-    ['away:t-cvzs', 'away:t-wy7d'],
+    ['away:t-wy7d'],
   );
   assert.ok(loose.wires.includes('away:t-wy7d > t-tdsh waiting'));
-  assert.ok(loose.wires.includes('t-tdsh > away:t-cvzs waiting'));
 });
 
 test('a wait between two tasks that this map draws neither of adds no stand-in', () => {

@@ -15,7 +15,7 @@ import { awayDrawn, begin, DERIVED, end, FLOW, groupDrawn, NOTE, noteDrawn, TARG
 /** @typedef {import('./notes.js').Item} Item */
 /** @typedef {import('./cells.js').Arc} Arc */
 /** @typedef {import('./layered.js').Laid} Laid */
-/** @typedef {{ drawn: Drawn[], wired: Arc[], tones: Map<Arc, string>, laid: Laid, hung: Item[] }} Plan */
+/** @typedef {{ drawn: Drawn[], wired: Arc[], back: Arc[], tones: Map<Arc, string>, laid: Laid, hung: Item[] }} Plan */
 /** @typedef {{ from: Spot, to: Spot, tone: string, via: [number, number][] }} Wire */
 /** @typedef {{ spots: Spot[], wires: Wire[], width: number, height: number }} Chart */
 
@@ -128,12 +128,13 @@ function linked(snapshot, stations, mine, away) {
 }
 
 /**
- * @param {{ body: Arc[], count: number, tasks: GraphNode[], stations: number, reached: boolean }} held
+ * @param {{ body: Arc[], arcs: Arc[], count: number, tasks: GraphNode[], stations: number, loose: number, reached: boolean }} held
  * @returns {Arc[]}
  */
-function bounds({ body, count, tasks, stations, reached }) {
+function bounds({ body, arcs, count, tasks, stations, loose, reached }) {
   const foot = count - 1;
   const fed = new Set(body.map((arc) => arc.to));
+  const waiting = new Set(arcs.map((arc) => arc.to));
   const first = [...new Array(foot).keys()].filter((at) => at > 0 && !fed.has(at));
   const { out } = around(count, body);
   const finished = (/** @type {number} */ at) => at >= 1 && at <= tasks.length && tasks[at - 1]?.status === 'done';
@@ -159,7 +160,7 @@ function bounds({ body, count, tasks, stations, reached }) {
         .filter((at) => finished(at) && !followers(at).some(finished))
     : [];
   return [
-    ...first.map((to) => ({ from: 0, to, weight: WEAK, short: true })),
+    ...first.map((to) => ({ from: 0, to, weight: WEAK, short: true, quiet: waiting.has(to) || to >= loose })),
     ...last.map((from) => ({ from, to: foot, weight: WEAK })),
     ...(reached && stations === 0 ? [{ from: 0, to: foot, weight: WEAK }] : []),
   ];
@@ -223,14 +224,25 @@ function planned(snapshot, goal, across) {
   const away = strangers(snapshot, [...tasks, ...subs]);
   const { arcs, tones, count } = linked(snapshot, [...tasks, ...subs], mine, away);
   const body = acyclic(count, arcs);
-  const entering = bounds({ body, count, tasks, stations: tasks.length + subs.length, reached: goal.status === 'met' });
+  const kept = new Set(body);
+  const stations = tasks.length + subs.length;
+  const entering = bounds({
+    body,
+    arcs,
+    count,
+    tasks,
+    stations,
+    loose: stations + mine.length + 1,
+    reached: goal.status === 'met',
+  });
   for (const arc of entering) {
     tones.set(arc, FLOW);
   }
   const wired = [...body, ...entering];
   const drawn = drawing(snapshot, goal, { tasks, subs, mine, aways: away.aways });
   const laid = laidOut(drawn, wired, Math.max(HALF, across) * COLUMN, count - 1);
-  return { drawn, wired, tones, laid, hung: items.filter((item) => item.owner === goal.id) };
+  const back = arcs.filter((arc) => !kept.has(arc));
+  return { drawn, wired, back, tones, laid, hung: items.filter((item) => item.owner === goal.id) };
 }
 
 /**
@@ -256,7 +268,7 @@ function remembered(snapshot, goal, across) {
  * @returns {Chart}
  */
 export function chart(snapshot, goal, places, across) {
-  const { drawn, wired, tones, laid, hung: hanging } = remembered(snapshot, goal, across);
+  const { drawn, wired, back, tones, laid, hung: hanging } = remembered(snapshot, goal, across);
   const lift = HEAD - Number(laid.y[0]);
   const spots = drawn.map((each, at) => {
     const [x, y] = places[each.key] ?? [Number(laid.x[at]), Number(laid.y[at]) + lift];
@@ -266,7 +278,7 @@ export function chart(snapshot, goal, places, across) {
   const below = beneath(hanging, target, places);
   const routed = wired.flatMap((arc, at) => {
     const route = laid.routes[at];
-    return route === null || route === undefined
+    return route === null || route === undefined || arc.quiet === true
       ? []
       : [
           {
@@ -277,10 +289,20 @@ export function chart(snapshot, goal, places, across) {
           },
         ];
   });
+  const waits = back.map((arc) => ({
+    from: /** @type {Spot} */ (spots[arc.from]),
+    to: /** @type {Spot} */ (spots[arc.to]),
+    tone: String(tones.get(arc)),
+    via: /** @type {[number, number][]} */ ([]),
+  }));
   const all = [...spots, ...below];
   return {
     spots: all,
-    wires: [...routed, ...below.map((to) => ({ from: target, to, tone: NOTE, via: [] }))],
+    wires: [
+      ...routed,
+      ...waits.filter((wire) => wire.tone !== DERIVED && wire.tone !== NOTE),
+      ...below.map((to) => ({ from: target, to, tone: NOTE, via: [] })),
+    ],
     width: Math.max(laid.width, ...below.map((each) => each.x + each.r + MARGIN)),
     height: Math.max(...all.map((each) => each.y)) + FOOT,
   };
