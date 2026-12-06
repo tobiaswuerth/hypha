@@ -92,7 +92,7 @@ main[hidden] {
   flex: 1;
   min-width: 0;
   display: flex;
-  overflow-x: auto;
+  flex-wrap: wrap;
 }
 
 .group-tabs [role="tab"] {

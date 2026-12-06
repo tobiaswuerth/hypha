@@ -144,9 +144,9 @@ function broken(page) {
 /** @param {Page} page */
 function spilled(page) {
   return page.evaluate(() =>
-    [...document.querySelectorAll('section, section .body')]
+    [...document.querySelectorAll('section, section .body, .group-tabs')]
       .filter((one) => one.scrollWidth > one.clientWidth)
-      .map((one) => one.id),
+      .map((one) => one.id || one.closest('.group')?.id || one.className),
   );
 }
 

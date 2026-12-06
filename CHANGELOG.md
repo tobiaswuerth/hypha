@@ -15,7 +15,9 @@ What changed for users, newest first.
   Reset layout and Stop are a panel of their own, Drive, that moves, docks, folds and hides like the others. The
   built-in layout puts it beside the Scheduler across the top. The bar above the panels keeps the projects, the live
   status and Panels, a menu that hides any panel and shows a hidden one again beside its neighbours. A layout saved by
-  an earlier version gets the Drive panel as a strip across the top.
+  an earlier version gets the Drive panel as a strip across the top. The state of the scheduler, its agents at once
+  and its runs spent show once, in Drive; the Scheduler keeps its form and what the scheduler said last. The tabs of
+  an area wrap onto a second row when they do not fit, so every tab stays in reach.
 
 - The panels of the view always fill the whole window: on a wide window, or with little in its panels, the areas
   no longer stop short of the right edge, after a resize of the window and after a saved layout loads.

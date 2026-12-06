@@ -102,7 +102,7 @@ projects through `app`.
   again (the last panel that shows cannot be hidden), which says how many are hidden. The panels are Drive (the
   scheduler's state, its agents at once, its runs spent, Start and Pause, Save as default, Reset layout and Stop), Needs
   you, Goals, Agents, Map (with its legend and Tidy on one line over its
-  foot), Flow (a tab of the Map's area), Knowledge, Runs, Activity, Scheduler (the form for the command, the model and the runs, in one row when its area is at least 600 px wide), Roles, Node (the
+  foot), Flow (a tab of the Map's area), Knowledge, Runs, Activity, Scheduler (what the scheduler said last, and the form for the command, the model and the runs, in one row when its area is at least 600 px wide), Roles, Node (the
   node or id you opened, empty until then, with its close button) and Traces (the dock, folded until the first trace
   opens). Each is an element with the id of its panel (`controls`, `needs`, `goals`, `workers`, `map`, `flow`,
   `knowledge`, `shifts`, `activity`, `drive`, `roles`, `detail`, `traces`) that is moved and never rebuilt; a hidden one
@@ -125,7 +125,8 @@ projects through `app`.
   invariants over runs of random moves, folds, hidings and resizes under a fixed seed.
 - `frame.js` draws that tree: a split is a flex container, its areas take `flex: size 1 0` (a folded group, its
   heading only), the outermost area `flex: 1 1 0` so that it fills the window whatever its panels hold, and a splitter
-  stands between them; a group has a tab list, a fold button and a body. An area is
+  stands between them; a group has a tab list (which wraps onto more rows rather than scroll), a fold button and a
+  body. An area is
   found by its id and kept, and a panel is put in place only where it is not, so that a move of a panel moves its
   element and a redraw changes only what changed. `drag.js` moves a tab that the pointer carried 5 px: an outline
   shows what the drop covers (half of a group at its edge, a quarter of the window at its edge, a group's whole for a
