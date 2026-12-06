@@ -1,0 +1,155 @@
+verb add
+summary: Record a goal, task, question, hypothesis, finding, decision, hint or summary
+agents: true
+tail: Appended
+opening: Find
+parameter kind (one of goal, task, question, hypothesis, finding, decision, hint, summary positional required): what the node is
+parameter title (text positional required): one line of at most 120 characters that says what it holds
+parameter body (text): the details, at most 1200 characters; name a file with --refs for the rest
+parameter area (text): where it belongs, a path like topic/subtopic; the area of its parent, or of your one claimed task, unless given
+parameter criterion (text): how to tell: when a goal is met, a task is done, a hypothesis holds; goals and tasks need one
+parameter check (text): for a goal, set by the human: a command whose exit code 0 shows it is reached; Hypha runs it and marks the goal met once it passes
+parameter to (text): who a question or hint is for: an agent's name, human or all
+parameter parent (text): the goal or task it is part of, like g-1a2b
+parameter supersedes (text): the finding, decision or summary it replaces, like f-31cq
+parameter tags (list): one-word labels
+parameter refs (list): pointers to the evidence, like src/a.rs#L10-20
+parameter from (list): nodes it derives from, like f-31cq; your one claimed task unless given
+parameter after (list): nodes that block this task until they are settled, like t-4b1q
+parameter blocks (list): open tasks this node blocks, like t-4b1q
+parameter link (list): more links: "answers:q-4p1q" answers a question, "supersedes:f-31cq" or "relates:t-9k2q:<label>"
+parameter priority (number): 1 (high) to 3 (low); 2 unless given
+parameter distinct (flag): add it even though a similar node exists
+tool schema:
+{
+  "properties": {
+    "after": {
+      "description": "nodes that block this task until they are settled, like t-4b1q",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "area": {
+      "description": "where it belongs, a path like topic/subtopic; the area of its parent, or of your one claimed task, unless given",
+      "type": "string"
+    },
+    "blocks": {
+      "description": "open tasks this node blocks, like t-4b1q",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "body": {
+      "description": "the details, at most 1200 characters; name a file with --refs for the rest",
+      "type": "string"
+    },
+    "check": {
+      "description": "for a goal, set by the human: a command whose exit code 0 shows it is reached; Hypha runs it and marks the goal met once it passes",
+      "type": "string"
+    },
+    "criterion": {
+      "description": "how to tell: when a goal is met, a task is done, a hypothesis holds; goals and tasks need one",
+      "type": "string"
+    },
+    "distinct": {
+      "description": "add it even though a similar node exists",
+      "type": "boolean"
+    },
+    "from": {
+      "description": "nodes it derives from, like f-31cq; your one claimed task unless given",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "kind": {
+      "description": "what the node is",
+      "enum": [
+        "goal",
+        "task",
+        "question",
+        "hypothesis",
+        "finding",
+        "decision",
+        "hint",
+        "summary"
+      ],
+      "type": "string"
+    },
+    "link": {
+      "description": "more links: \"answers:q-4p1q\" answers a question, \"supersedes:f-31cq\" or \"relates:t-9k2q:<label>\"",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "parent": {
+      "description": "the goal or task it is part of, like g-1a2b",
+      "type": "string"
+    },
+    "priority": {
+      "description": "1 (high) to 3 (low); 2 unless given",
+      "type": "integer"
+    },
+    "refs": {
+      "description": "pointers to the evidence, like src/a.rs#L10-20",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "supersedes": {
+      "description": "the finding, decision or summary it replaces, like f-31cq",
+      "type": "string"
+    },
+    "tags": {
+      "description": "one-word labels",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "title": {
+      "description": "one line of at most 120 characters that says what it holds",
+      "type": "string"
+    },
+    "to": {
+      "description": "who a question or hint is for: an agent's name, human or all",
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "title"
+  ],
+  "type": "object"
+}
+
+call as agent a: add --criterion "lookups take under 1 ms" --kind "task" --parent "g-z88t" --tags a list of 1 --title "Index the lookups"
+answer:
+added t-adqk task open v1 p2 "Index the lookups"
+from your claim t-wy7d: area import
+linked     part_of g-z88t
+SINCE YOUR LAST CALL  ! h-z88t hint from human: "Look at the parser first"
+
+call as agent a: add --kind "finding" --refs a list of 1 --title "Lookups scan the table"
+answer:
+added f-cvzs finding stated v1 p2 "Lookups scan the table"
+from your claim t-wy7d: derived_from t-wy7d, area import
+linked     derived_from t-wy7d
+SINCE YOUR LAST CALL  nothing new
+
+call as agent a: add --kind "task"
+refused:
+add needs title, a text: one line of at most 120 characters that says what it holds [argument]
+
+call as agent a: add --kind "idea" --title "Unknown kind"
+refused:
+kind takes one of goal, task, question, hypothesis, finding, decision, hint, summary, not "idea": what the node is [argument]
+
+call as agent a: add --criterion "it exists" --kind "task" --parent "g-zzzz" --title "Orphan"
+refused:
+no node g-zzzz: find its id with hypha find [missing]
+SINCE YOUR LAST CALL  nothing new

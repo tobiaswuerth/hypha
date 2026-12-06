@@ -1,0 +1,107 @@
+verb find
+summary: Which nodes match these words or filters?
+agents: true
+tail: Appended
+opening: Find
+parameter text (text positional): words to look for in titles and bodies, each also as the start of a longer word
+parameter kind (one of goal, task, question, hypothesis, finding, decision, hint, summary): only nodes of this kind
+parameter status (text): only nodes in this status, like open or stated
+parameter area (text): only nodes in this area or below it, like topic/subtopic
+parameter owner (text): only tasks this agent holds
+parameter author (text): only nodes this agent added
+parameter to (text): only questions and hints to this agent, human or all
+parameter linked (text): only nodes linked to this node, either way, like t-9k2q
+parameter relation (one of blocks, part_of, derived_from, supports, opposes, supersedes, answers, tests, relates): only nodes linked by this relation
+parameter since (number): only nodes changed after this change number, the one a cut delta names
+parameter limit (number): how many to list: 20 unless given, at most 100
+tool schema:
+{
+  "properties": {
+    "area": {
+      "description": "only nodes in this area or below it, like topic/subtopic",
+      "type": "string"
+    },
+    "author": {
+      "description": "only nodes this agent added",
+      "type": "string"
+    },
+    "kind": {
+      "description": "only nodes of this kind",
+      "enum": [
+        "goal",
+        "task",
+        "question",
+        "hypothesis",
+        "finding",
+        "decision",
+        "hint",
+        "summary"
+      ],
+      "type": "string"
+    },
+    "limit": {
+      "description": "how many to list: 20 unless given, at most 100",
+      "type": "integer"
+    },
+    "linked": {
+      "description": "only nodes linked to this node, either way, like t-9k2q",
+      "type": "string"
+    },
+    "owner": {
+      "description": "only tasks this agent holds",
+      "type": "string"
+    },
+    "relation": {
+      "description": "only nodes linked by this relation",
+      "enum": [
+        "blocks",
+        "part_of",
+        "derived_from",
+        "supports",
+        "opposes",
+        "supersedes",
+        "answers",
+        "tests",
+        "relates"
+      ],
+      "type": "string"
+    },
+    "since": {
+      "description": "only nodes changed after this change number, the one a cut delta names",
+      "type": "integer"
+    },
+    "status": {
+      "description": "only nodes in this status, like open or stated",
+      "type": "string"
+    },
+    "text": {
+      "description": "words to look for in titles and bodies, each also as the start of a longer word",
+      "type": "string"
+    },
+    "to": {
+      "description": "only questions and hints to this agent, human or all",
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
+
+call as the human: find --query "import"
+refused:
+find has no parameter query: use one of text, kind, status, area, owner, author, to, linked, relation, since, limit [argument]
+
+call as the human: find --kind "task" --status "open"
+answer:
+found 2 nodes
+t-tdsh task open ops "Tidy the logs"
+t-z88t task open import "Batch the inserts"
+
+call as the human: find --kind "task" --limit 1
+answer:
+found 4 nodes
+t-tdsh task open ops "Tidy the logs"
+3 more: find again with --limit up to 100, or with more filters
+
+call as the human: find --kind "nothing"
+refused:
+kind takes one of goal, task, question, hypothesis, finding, decision, hint, summary, not "nothing": only nodes of this kind [argument]

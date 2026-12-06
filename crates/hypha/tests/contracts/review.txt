@@ -1,0 +1,31 @@
+verb review
+summary: What in the graph needs checking or fixing?
+agents: true
+tail: Appended
+opening: Find
+tool schema:
+{
+  "properties": {},
+  "type": "object"
+}
+
+call as agent a: review
+answer:
+review: 3 things to look at, most urgent first
+EVIDENCE   1 finding without evidence
+           f-wy7d finding stated "The parser allocates per cell": hypha update f-wy7d --refs <file#L10-20>
+VERIFY     1 finding of a done task not verified
+           f-z88t finding stated import "Row-by-row inserts take 80% of the import time" · from t-cvzs: hypha update f-z88t --status verified
+UNTESTED   1 hypothesis nothing tests
+           hy-z88t hypothesis open "Batching halves the import time": hypha add task "<how to test it>" --criterion "<what result settles it>" --link tests:hy-z88t
+SINCE YOUR LAST CALL  ! h-z88t hint from human: "Look at the parser first"
+
+call as the human: review
+answer:
+review: 3 things to look at, most urgent first
+EVIDENCE   1 finding without evidence
+           f-wy7d finding stated "The parser allocates per cell": hypha update f-wy7d --refs <file#L10-20>
+VERIFY     1 finding of a done task not verified
+           f-z88t finding stated import "Row-by-row inserts take 80% of the import time" · from t-cvzs: hypha update f-z88t --status verified
+UNTESTED   1 hypothesis nothing tests
+           hy-z88t hypothesis open "Batching halves the import time": hypha add task "<how to test it>" --criterion "<what result settles it>" --link tests:hy-z88t

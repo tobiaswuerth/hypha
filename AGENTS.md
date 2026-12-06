@@ -42,6 +42,8 @@ once and passes them down in `Setting`, and the time and an entropy value in eac
    `VERBS`. The command line has it from then on, and so does the MCP server when agents get it, with a schema built
    from the parameters.
 2. `README.md`: add its row to the table of commands.
+3. `crates/hypha/tests/steps/mod.rs`: add the calls that show the verb, each with a refusal, then write its contract
+   snapshot with `HYPHA_ACCEPT=1 cargo test -p hypha --test contracts` and read the diff.
 
 The verb reads the time and an entropy value from its `Call`, never from a clock: the binary passes both in for each
 command, and `hypha mcp` receives the binary's `now` and `entropy` functions and calls them for each tool call.
@@ -173,10 +175,6 @@ What a release is made of:
   both together.
 - A released step of `LAYOUT` is never edited: a test holds each step to its copy in `crates/store/tests/layouts`,
   byte for byte. What the store needs next is a new step, with its copy as the next file there.
-
-## Before the first release
-
-- With the sessions that need them: a contract snapshot of every verb, and property tests with a fixed seed.
 
 ## Setup
 

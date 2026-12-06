@@ -1,0 +1,30 @@
+verb status
+summary: What are the agents doing, and what needs me?
+agents: false
+tail: Inline
+opening: Find
+
+call as the human: status
+answer:
+AGENTS     a on t-wy7d "Profile the importer" · checkpoint just now · 1 h left · last call just now
+           b · no claim · last call just now
+PLANNING   nobody
+READY      1 task, best first
+           t-tdsh p2 "Tidy the logs"
+BLOCKED    t-z88t "Batch the inserts" waits on t-wy7d
+NEEDS YOU  q-z88t "Which database do we target first?" asked by a: hypha add decision "<answer>" --link answers:q-z88t
+           f-z88t finding stated import "Row-by-row inserts take 80% of the import time" · from t-cvzs: hypha update f-z88t --status verified
+HINTS      h-z88t to a: not yet
+SINCE YOUR LAST CALL  first call of human: what others change from now on shows here
+
+call as agent a: status
+answer:
+AGENTS     a on t-wy7d "Profile the importer" · checkpoint just now · 1 h left · last call just now
+           b · no claim · last call just now
+           human · no claim · last call just now
+PLANNING   nobody
+READY      1 task, best first
+           t-tdsh p2 "Tidy the logs"
+BLOCKED    t-z88t "Batch the inserts" waits on t-wy7d
+NEEDS YOU  f-z88t finding stated import "Row-by-row inserts take 80% of the import time" · from t-cvzs: hypha update f-z88t --status verified
+SINCE YOUR LAST CALL  ! h-z88t hint from human: "Look at the parser first"

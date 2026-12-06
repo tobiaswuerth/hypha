@@ -1,0 +1,30 @@
+verb hint
+summary: Tell one agent or all of them what to look at
+agents: false
+tail: Without
+opening: Find
+parameter text (text positional required): the hint: its first line is the title, the rest the body
+parameter to (text): who gets it: an agent's name, human or all, the default
+parameter on (text): the node it is about, like t-9k2q; a hint on a claimed task goes to its owner unless --to says otherwise
+
+call as the human: hint --text "Mind the cache
+It is cold on the first run" --to "all"
+answer:
+sent h-wy7d hint active v1 p2 "Mind the cache"
+to all
+
+call as the human: hint --on "t-wy7d" --text "Check the plan"
+answer:
+sent h-cvzs hint active v1 p2 "Check the plan"
+to a
+linked     relates t-wy7d (on)
+
+call as the human: hint --text "Nobody there" --to "nobody"
+answer:
+sent h-tdsh hint active v1 p2 "Nobody there"
+to nobody
+! nobody has not called yet: it gets h-tdsh when it first calls, or hypha update h-tdsh --to <name> sends it to one of a, all, b, human
+
+call as the human: hint --on "t-zzzz" --text "About nothing"
+refused:
+no node t-zzzz: find its id with hypha find [missing]
