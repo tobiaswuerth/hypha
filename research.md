@@ -131,6 +131,16 @@ with what could have caused what. [doi:10.1145/359545.359563](https://doi.org/10
 **Hypha:** whether a part or a planning round came after a run is read from counters, not from seconds: a job's end
 records the newest change and the newest job, and whatever came later has a higher seq or number.
 
+### Deadlock detection is really cheap (Jiang, 1988)
+
+Detects every deadlock of a wait-for graph in time linear in its edges and lists all participants of each cycle.
+[doi:10.1145/51708.51709](https://doi.org/10.1145/51708.51709)
+
+**Hypha:** a task waits on what blocks it, and a task or a goal on the tasks that are its parts, and these waits form
+one graph: a link that would close a cycle in it is refused with the cycle named, and a cycle an older store holds is
+found by pruning nodes without a way in or out until none is left, shown as a state and a trouble, and broken by
+unlinking its newest link.
+
 ## Knowledge that stays correct
 
 ### The truth, the whole truth, and nothing but the truth (Martins, 1990)
@@ -857,6 +867,30 @@ the crossings of the best order. [doi:10.3233/fi-1989-12408](https://doi.org/10.
 **Hypha:** each row is sorted by the median of its neighbours' places, ties to the place held, so the same snapshot
 gives the same picture and a small change moves few nodes.
 
+### A comparison of tiled and overlapping windows (Bly and Rosenberg, 1986)
+
+Shows in an experiment that for some tasks and users tiled windows give faster work than overlapping ones, because
+nothing hides what the reader needs. [doi:10.1145/22339.22356](https://doi.org/10.1145/22339.22356)
+
+**Hypha:** the view's panels tile and never overlap; a dragged panel docks beside, above or below another area or joins
+it as a tab, and no panel floats over another.
+
+### Docking window framework (Shibata and Omura, 2012)
+
+Builds workspaces from windows by docking them into a tile layout, saves and restores the workspaces, and measures
+that arranging windows this way is faster than with a floating window system. [doi:10.1145/2350046.2350092](https://doi.org/10.1145/2350046.2350092)
+
+**Hypha:** a panel docks to an edge of an area or joins its tabs by dragging its heading, a layout is saved and
+restored, and Save as default makes one layout the start of every project that has none of its own.
+
+### Constraint-based tiled windows (Cohen, Smith and Iverson, 1986)
+
+Finds that tiling guarantees every window is seen but leaves the user poor control of layout, and adds constraints
+on the size of windows and their relations so that the user keeps control. [doi:10.1109/mcg.1986.276790](https://doi.org/10.1109/mcg.1986.276790)
+
+**Hypha:** an area keeps a least size while it is resized, a splitter changes only the two areas beside it, and a
+keyboard moves it too, so that the user controls the tiling without a pointer.
+
 ## Releases
 
 ### Why software signing (still) matters: trust boundaries in the software supply chain (Kalu and Davis, 2025)
@@ -886,37 +920,3 @@ whatever libraries the system holds, and measures what that costs against dynami
 **Hypha:** every released binary holds its C library, on Windows through the one entry of `.cargo/config.toml` that
 passes flags to the compiler, so that `hypha.exe` starts without the Visual C++ runtime and the gate tests the
 linking a release ships.
-
-### A comparison of tiled and overlapping windows (Bly and Rosenberg, 1986)
-
-Shows in an experiment that for some tasks and users tiled windows give faster work than overlapping ones, because
-nothing hides what the reader needs. [doi:10.1145/22339.22356](https://doi.org/10.1145/22339.22356)
-
-**Hypha:** the view's panels tile and never overlap; a dragged panel docks beside, above or below another area or joins
-it as a tab, and no panel floats over another.
-
-### Docking window framework (Shibata and Omura, 2012)
-
-Builds workspaces from windows by docking them into a tile layout, saves and restores the workspaces, and measures
-that arranging windows this way is faster than with a floating window system. [doi:10.1145/2350046.2350092](https://doi.org/10.1145/2350046.2350092)
-
-**Hypha:** a panel docks to an edge of an area or joins its tabs by dragging its heading, a layout is saved and
-restored, and Save as default makes one layout the start of every project that has none of its own.
-
-### Constraint-based tiled windows (Cohen, Smith and Iverson, 1986)
-
-Finds that tiling guarantees every window is seen but leaves the user poor control of layout, and adds constraints
-on the size of windows and their relations so that the user keeps control. [doi:10.1109/mcg.1986.276790](https://doi.org/10.1109/mcg.1986.276790)
-
-**Hypha:** an area keeps a least size while it is resized, a splitter changes only the two areas beside it, and a
-keyboard moves it too, so that the user controls the tiling without a pointer.
-
-### Deadlock detection is really cheap (Jiang, 1988)
-
-Detects every deadlock of a wait-for graph in time linear in its edges and lists all participants of each cycle.
-[doi:10.1145/51708.51709](https://doi.org/10.1145/51708.51709)
-
-**Hypha:** a task, a goal or a question waits on what blocks it and a whole on its parts, and these waits form one
-graph: a link that would close a cycle in it is refused with the cycle named, and a cycle an older store holds is
-found in linear time by pruning nodes without a way in or out, shown as a state and a trouble, and broken by unlinking
-its newest link.
