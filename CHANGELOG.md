@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A task handed back while a planning round runs makes the next round due, so the project no longer stands still with
+  nothing under Needs you when a worker hands a task back to the planner during its round.
+
 - The policy keeps five keys: `reviews`, `attempts`, `tasks`, `silent` and `tidy_at`. The other limits are fixed
   values that the Flow shows with what they mean: `tidied` (20), `summary_after` (10), `idle_seconds` (a day),
   `long_seconds` (two hours), `plan_seconds` (ten minutes) and `proof_seconds` (a minute). A stored value of a key that

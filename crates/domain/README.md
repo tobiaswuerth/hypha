@@ -69,7 +69,7 @@ store's health, and how answers and failures read.
   (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
   last round (`Idle`); `fresh` says whether goals, questions, findings, decisions or hints were added since; `abandoned` says
   that a round's planner recorded nothing since it took the lease; `closed` ends a round at the latest change of its
-  planner, and `extended` holds a round for another `seconds`. `room` refuses a task beyond `most` (the policy's `tasks`, 3) that a role may add
+  planner that came before any change of another actor, so a task handed back while the round ran counts as new, and `extended` holds a round for another `seconds`. `room` refuses a task beyond `most` (the policy's `tasks`, 3) that a role may add
   in one run, and `sourced` a task of a role that plans which names neither what it follows from (`--from`: findings,
   tasks or the goal) nor a task as its parent.
 - `audit`: the concerns `review`, `status` and `ATTENTION` show, from a `Survey` of nodes, links, review causes,

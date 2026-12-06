@@ -108,6 +108,20 @@ fn a_round_closes_at_the_latest_change_of_its_planner() {
 }
 
 #[test]
+fn a_round_has_seen_no_change_of_another_actor_made_while_it_ran_nor_its_own_changes_after_one() {
+    let made = |seq: i64, actor: &str| Change {
+        seq,
+        actor: actor.to_owned(),
+        ..change("t-0001", Operation::Release)
+    };
+    assert_eq!(
+        closed("a", NOW, 5, &[made(9, "a"), made(7, "b"), made(6, "a")]),
+        lease("a", NOW, 6)
+    );
+    assert_eq!(closed("a", NOW, 5, &[made(9, "a"), made(6, "b")]), lease("a", NOW, 5));
+}
+
+#[test]
 fn a_round_that_goes_on_is_held_for_another_stretch() {
     let held = lease("a", NOW - 5, 5);
     assert_eq!(extended(&held, NOW, PLAN_SECONDS), lease("a", NOW + PLAN_SECONDS, 5));

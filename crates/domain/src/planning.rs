@@ -47,12 +47,18 @@ pub fn fresh(changes: &[Change]) -> bool {
 
 #[must_use]
 pub fn closed(owner: &str, now: i64, begun: i64, since: &[Change]) -> Lease {
-    let own = since.iter().filter(|change| change.actor == owner);
+    let mut ordered: Vec<&Change> = since.iter().collect();
+    ordered.sort_by_key(|change| change.seq);
+    let seen = ordered
+        .into_iter()
+        .take_while(|change| change.actor == owner)
+        .map(|change| change.seq)
+        .fold(begun, i64::max);
     Lease {
         name: PLAN.to_owned(),
         owner: owner.to_owned(),
         until: now,
-        seq: own.map(|change| change.seq).fold(begun, i64::max),
+        seq: seen,
     }
 }
 
