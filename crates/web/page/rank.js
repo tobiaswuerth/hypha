@@ -1,4 +1,4 @@
-import { around, cell } from './cells.js';
+import { around, cell, meter } from './cells.js';
 
 /** @typedef {import('./cells.js').Arc} Arc */
 
@@ -13,25 +13,35 @@ export function acyclic(count, arcs) {
   const { out } = around(count, arcs);
   const state = new Array(count).fill(0);
   const closing = new Set();
-  const visit = (/** @type {number} */ node) => {
-    state[node] = 1;
-    for (const arc of cell(out, node)) {
-      if (state[arc.to] === 1) {
-        closing.add(arc);
-      } else if (state[arc.to] === 0) {
-        visit(arc.to);
+  const walk = (/** @type {number} */ first) => {
+    /** @type {[number, number][]} */
+    const path = [[first, 0]];
+    state[first] = 1;
+    while (path.length > 0) {
+      const top = cell(path, path.length - 1);
+      const arc = cell(out, top[0])[top[1]];
+      meter.units += 1;
+      if (arc === undefined) {
+        state[top[0]] = 2;
+        path.pop();
+      } else {
+        top[1] += 1;
+        if (state[arc.to] === 1) {
+          closing.add(arc);
+        } else if (state[arc.to] === 0) {
+          state[arc.to] = 1;
+          path.push([arc.to, 0]);
+        }
       }
     }
-    state[node] = 2;
   };
-  for (let node = 0; node < count; node += 1) {
-    if (state[node] === 0) {
-      visit(node);
+  for (let first = 0; first < count; first += 1) {
+    if (state[first] === 0) {
+      walk(first);
     }
   }
   return arcs.filter((arc) => !closing.has(arc));
 }
-
 /**
  * @param {number} count
  * @param {Arc[]} arcs

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { meter } from '../cells.js';
 import { acyclic, MOST_MOVED, ranks } from '../rank.js';
 
 /**
@@ -129,4 +130,14 @@ test('a group larger than the most that is moved stays where it is', () => {
   const lead = arcs([...chain, [size + 1, size]]);
   const layer = ranks(size + 2, lead);
   assert.equal(layer[size + 1], size - 1);
+});
+
+test('a chain of ten thousand arcs is checked for loops without recursion, in steps that grow with its length', () => {
+  const chain = Array.from({ length: 10_000 }, (_, at) => ({ from: at, to: at + 1, weight: 1 }));
+  const before = meter.units;
+  assert.equal(acyclic(10_001, chain).length, 10_000);
+  const once = meter.units - before;
+  assert.ok(once > 0 && once <= 4 * 10_001);
+  const loop = [...chain.slice(0, 5000), { from: 5000, to: 0, weight: 1 }];
+  assert.equal(acyclic(5001, loop).length, 5000);
 });

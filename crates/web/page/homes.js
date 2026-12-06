@@ -100,7 +100,9 @@ function holding(snapshot) {
   const members = new Map();
   for (const [task, home] of where) {
     for (const goal of above(nodes, parents, home)) {
-      members.set(goal, [...(members.get(goal) ?? []), /** @type {GraphNode} */ (nodes.get(task))]);
+      const list = members.get(goal) ?? [];
+      list.push(/** @type {GraphNode} */ (nodes.get(task)));
+      members.set(goal, list);
     }
   }
   const made = { nodes, parents, homes: where, members };

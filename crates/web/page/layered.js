@@ -28,12 +28,13 @@ function stacked(layer, into) {
     () => /** @type {number[]} */ ([]),
   );
   const slot = /** @type {number[]} */ ([]);
+  const buckets = Map.groupBy(layer.keys(), (node) => cell(layer, node));
   for (const [depth, group] of groups.entries()) {
     const key = (/** @type {number} */ node) => {
       const sources = cell(into, node).map((arc) => cell(slot, arc.from));
       return sources.length === 0 ? 0 : sources.reduce((sum, at) => sum + at, 0) / sources.length;
     };
-    const members = [...layer.keys()].filter((node) => cell(layer, node) === depth);
+    const members = buckets.get(depth) ?? [];
     const keys = new Map(members.map((node) => [node, key(node)]));
     group.push(...members.sort((one, other) => Number(keys.get(one)) - Number(keys.get(other)) || one - other));
     for (const [at, node] of group.entries()) {
