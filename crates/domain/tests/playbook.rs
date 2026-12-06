@@ -180,6 +180,14 @@ fn a_broken_playbook_is_refused_with_its_line_and_the_fix() {
 }
 
 #[test]
+fn a_role_named_twice_is_refused_however_its_headings_space_the_name() {
+    assert_eq!(
+        refusal("[role work]\n  x\n[role   work]\n  y\n"),
+        "playbook mine line 3: [role work] is there twice: merge the two sections"
+    );
+}
+
+#[test]
 fn a_refusal_is_an_argument_failure() {
     let failure = parse("mine", "reviews = 2\n").err().map(|failure| failure.code);
     assert_eq!(failure, Some(Code::Argument));

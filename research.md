@@ -131,6 +131,16 @@ with what could have caused what. [doi:10.1145/359545.359563](https://doi.org/10
 **Hypha:** whether a part or a planning round came after a run is read from counters, not from seconds: a job's end
 records the newest change and the newest job, and whatever came later has a higher seq or number.
 
+### Deadlock detection is really cheap (Jiang, 1988)
+
+Detects every deadlock of a wait-for graph in time linear in its edges and lists all participants of each cycle.
+[doi:10.1145/51708.51709](https://doi.org/10.1145/51708.51709)
+
+**Hypha:** a task waits on what blocks it, and a task or a goal on the tasks that are its parts, and these waits form
+one graph: a link that would close a cycle in it is refused with the cycle named, and a cycle an older store holds is
+found by pruning nodes without a way in or out until none is left, shown as a state and a trouble, and broken by
+unlinking its newest link.
+
 ## Knowledge that stays correct
 
 ### The truth, the whole truth, and nothing but the truth (Martins, 1990)
@@ -865,36 +875,6 @@ the crossings of the best order. [doi:10.3233/fi-1989-12408](https://doi.org/10.
 **Hypha:** each row is sorted by the median of its neighbours' places, ties to the place held, so the same snapshot
 gives the same picture and a small change moves few nodes.
 
-## Releases
-
-### Why software signing (still) matters: trust boundaries in the software supply chain (Kalu and Davis, 2025)
-
-Argues that what a signature guarantees, where a file comes from, that it is unchanged and who answers for it, is lost
-when the file leaves its registry for a mirror, a proxy, another host or an offline transfer, unless the signature
-travels with it. [doi:10.48550/arXiv.2510.04964](https://doi.org/10.48550/arXiv.2510.04964)
-
-**Hypha:** a release carries `SHA256SUMS`, and a signed record of the workflow run that built each file, so that a
-copy from anywhere can be checked against the repository with `gh attestation verify`.
-
-### Do AI coding assistants check before they install? A pre-registered demand-side audit of trust signals in the research software supply chain (Shan, 2026)
-
-In 1,920 trials, coding assistants that installed research software opened a published trust signal in 9 and ran a
-command that verifies one in none, whichever signal was there and whatever the model cost; the check has to be built
-into the program that installs. [doi:10.48550/arXiv.2609.07754](https://doi.org/10.48550/arXiv.2609.07754)
-
-**Hypha:** the install scripts check the download against the checksums of its release themselves and refuse a file
-that differs, since neither a person nor an agent that runs them can be counted on to.
-
-### Slinky: static linking reloaded (Collberg et al., 2005)
-
-Argues that a statically linked executable is self-contained, so that its user runs the image its developer tested
-whatever libraries the system holds, and measures what that costs against dynamic linking: a fifth more storage.
-(no DOI) [USENIX ATC 2005](https://www.usenix.org/conference/2005-usenix-annual-technical-conference/slinky-static-linking-reloaded)
-
-**Hypha:** every released binary holds its C library, on Windows through the one entry of `.cargo/config.toml` that
-passes flags to the compiler, so that `hypha.exe` starts without the Visual C++ runtime and the gate tests the
-linking a release ships.
-
 ### A comparison of tiled and overlapping windows (Bly and Rosenberg, 1986)
 
 Shows in an experiment that for some tasks and users tiled windows give faster work than overlapping ones, because
@@ -927,12 +907,32 @@ and task time against overlapping windows. [doi:10.1002/(sici)1097-024x(199803)2
 **Hypha:** the areas of the view fill the window at every size and after a layout loads, and every panel, the drive
 controls too, moves, docks and hides as a tile.
 
-### Deadlock detection is really cheap (Jiang, 1988)
+## Releases
 
-Detects every deadlock of a wait-for graph in time linear in its edges and lists all participants of each cycle.
-[doi:10.1145/51708.51709](https://doi.org/10.1145/51708.51709)
+### Why software signing (still) matters: trust boundaries in the software supply chain (Kalu and Davis, 2025)
 
-**Hypha:** a task, a goal or a question waits on what blocks it and a whole on its parts, and these waits form one
-graph: a link that would close a cycle in it is refused with the cycle named, and a cycle an older store holds is
-found in linear time by pruning nodes without a way in or out, shown as a state and a trouble, and broken by unlinking
-its newest link.
+Argues that what a signature guarantees, where a file comes from, that it is unchanged and who answers for it, is lost
+when the file leaves its registry for a mirror, a proxy, another host or an offline transfer, unless the signature
+travels with it. [doi:10.48550/arXiv.2510.04964](https://doi.org/10.48550/arXiv.2510.04964)
+
+**Hypha:** a release carries `SHA256SUMS`, and a signed record of the workflow run that built each file, so that a
+copy from anywhere can be checked against the repository with `gh attestation verify`.
+
+### Do AI coding assistants check before they install? A pre-registered demand-side audit of trust signals in the research software supply chain (Shan, 2026)
+
+In 1,920 trials, coding assistants that installed research software opened a published trust signal in 9 and ran a
+command that verifies one in none, whichever signal was there and whatever the model cost; the check has to be built
+into the program that installs. [doi:10.48550/arXiv.2609.07754](https://doi.org/10.48550/arXiv.2609.07754)
+
+**Hypha:** the install scripts check the download against the checksums of its release themselves and refuse a file
+that differs, since neither a person nor an agent that runs them can be counted on to.
+
+### Slinky: static linking reloaded (Collberg et al., 2005)
+
+Argues that a statically linked executable is self-contained, so that its user runs the image its developer tested
+whatever libraries the system holds, and measures what that costs against dynamic linking: a fifth more storage.
+(no DOI) [USENIX ATC 2005](https://www.usenix.org/conference/2005-usenix-annual-technical-conference/slinky-static-linking-reloaded)
+
+**Hypha:** every released binary holds its C library, on Windows through the one entry of `.cargo/config.toml` that
+passes flags to the compiler, so that `hypha.exe` starts without the Visual C++ runtime and the gate tests the
+linking a release ships.
