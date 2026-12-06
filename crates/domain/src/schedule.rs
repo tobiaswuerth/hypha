@@ -1,8 +1,9 @@
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
-use crate::ago::lease;
+use crate::kinds::Kind;
 use crate::planning::Turn;
 use crate::policy::Policy;
+use crate::render::runs::{LOST_AFTER_SECONDS, RUN_SECONDS};
 use crate::states::TaskState;
 use crate::tidy::{crowded, messy};
 
@@ -114,72 +115,93 @@ pub fn unstarted(name: &str, error: &str) -> String {
     format!("{name} did not start: {error}")
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hold {
+    pub said: String,
+    pub passing: bool,
+}
+
 #[must_use]
-pub fn still(open: usize, holding: &[String]) -> String {
+pub fn still(open: usize, holding: &[Hold]) -> String {
     if open == 0 {
         return "no goal is open: add the next one in the view, or with hypha add goal".to_owned();
     }
     if holding.is_empty() {
-        return "waits, though nothing holds the open goals: that is a fault of Hypha, not of your project. Report it \
-                with the output of hypha status"
+        return "waits, though nothing holds the open goals: that is a fault of Hypha, not of your project. Report it                 with the output of hypha status"
             .to_owned();
+    }
+    let said: Vec<&str> = holding.iter().map(|hold| hold.said.as_str()).collect();
+    if holding.iter().all(|hold| hold.passing) {
+        return format!(
+            "waits on work in progress, with nothing for you to do: {}",
+            said.join(", ")
+        );
     }
     format!(
         "waits for you: {}. Answer what the view lists under Needs you, give a hint, or press Start to plan anew",
-        holding.join(", ")
+        said.join(", ")
     )
 }
 
-pub type QuietRuns = BTreeMap<String, i64>;
+pub type QuietRuns = BTreeSet<String>;
 
 fn held_by(name: &str, quiet: &QuietRuns) -> String {
-    quiet.get(name).map_or_else(
-        || format!("held by {name}"),
-        |seconds| format!("held by {name}, whose run went quiet: free again in about {seconds} s"),
-    )
+    if quiet.contains(name) {
+        let back = RUN_SECONDS + LOST_AFTER_SECONDS;
+        format!("held by {name}, whose run went quiet: Hypha takes it back about {back} s after its last beat")
+    } else {
+        format!("held by {name}")
+    }
+}
+
+fn passing(said: String) -> Hold {
+    Hold { said, passing: true }
+}
+
+fn yours(said: String) -> Hold {
+    Hold { said, passing: false }
 }
 
 #[must_use]
-pub fn holds(id: &str, state: &TaskState, quiet: &QuietRuns) -> Option<String> {
+pub fn holds(id: &str, state: &TaskState, quiet: &QuietRuns) -> Option<Hold> {
     match state {
-        TaskState::Running(name) => Some(format!("{id} is {}", held_by(name, quiet))),
-        TaskState::Waits(ids) => Some(format!("{id} waits on {}", ids.join(" and "))),
-        TaskState::Deadlocked(ids) => Some(format!("{id} is deadlocked with {}", ids.join(" and "))),
-        TaskState::Stuck(runs) => Some(format!(
+        TaskState::Running(name) => Some(passing(format!("{id} is {}", held_by(name, quiet)))),
+        TaskState::Waits(ids) => {
+            let said = format!("{id} waits on {}", ids.join(" and "));
+            let asked = ids.iter().any(|waited| Kind::of_id(waited) == Some(Kind::Question));
+            Some(if asked { yours(said) } else { passing(said) })
+        }
+        TaskState::Deadlocked(ids) => Some(yours(format!("{id} is deadlocked with {}", ids.join(" and ")))),
+        TaskState::Stuck(runs) => Some(yours(format!(
             "{id} is stuck after {runs} runs without a result: a planner splits, changes or drops it, or you do"
-        )),
-        TaskState::Planning => Some(format!("{id} waits for a planner to split it")),
-        TaskState::Moot => Some(format!("{id} is moot")),
-        TaskState::Later => Some(format!("{id} is later")),
+        ))),
+        TaskState::Planning => Some(yours(format!("{id} waits for a planner to split it"))),
+        TaskState::Moot => Some(yours(format!("{id} is moot"))),
+        TaskState::Later => Some(yours(format!("{id} is later"))),
         TaskState::Ready | TaskState::Review(_) | TaskState::Done | TaskState::Dropped => None,
     }
 }
 
 #[must_use]
-pub fn planning_hold(turn: &Turn, now: i64, quiet: &QuietRuns) -> Option<String> {
+pub fn planning_hold(turn: &Turn, quiet: &QuietRuns) -> Option<Hold> {
     match turn {
-        Turn::Busy(held) if quiet.contains_key(&held.owner) => {
-            Some(format!("planning is {}", held_by(&held.owner, quiet)))
-        }
-        Turn::Busy(held) => Some(format!(
-            "planning is held by {} ({})",
-            held.owner,
-            lease(held.until, now)
-        )),
-        Turn::Idle(_) => Some("planning has nothing new since its last round".to_owned()),
+        Turn::Busy(held) => Some(passing(format!("planning is {}", held_by(&held.owner, quiet)))),
+        Turn::Idle(_) => Some(yours("planning has nothing new since its last round".to_owned())),
         Turn::Plan(_) => None,
     }
 }
 
 #[must_use]
-pub fn holding(tasks: Vec<String>, planning: Option<String>) -> Vec<String> {
-    let more = tasks.len().saturating_sub(MOST_HELD);
-    let mut lines: Vec<String> = tasks.into_iter().take(MOST_HELD).collect();
-    if more > 0 {
-        lines.push(format!("and {more} more"));
+pub fn holding(mut tasks: Vec<Hold>, planning: Option<Hold>) -> Vec<Hold> {
+    let hidden = tasks.split_off(MOST_HELD.min(tasks.len()));
+    if !hidden.is_empty() {
+        tasks.push(Hold {
+            said: format!("and {} more", hidden.len()),
+            passing: hidden.iter().all(|hold| hold.passing),
+        });
     }
-    lines.extend(planning);
-    lines
+    tasks.extend(planning);
+    tasks
 }
 
 #[must_use]

@@ -299,10 +299,14 @@ store's health, and how answers and failures read.
   that the work can fill and the runs left allow, `Paused` when work is left and the runs are spent, `Still` with the
   open goals when nothing is due and nothing runs, else `Rest`. `worker` builds the words of `hypha work <name>`, and
   `started`, `unstarted`, `paused`, `silenced`, `still` and `failed` (a step of the cycle that failed) are what the server
-  says. `still` names what holds the open goals: `holds` says what holds a task from its `TaskState` (held by a run,
-  waits on others or on a question to the human, waits for a planner, moot, later), `planning_hold` the planning turn
-  (held by another, or nothing new since its last round), and `holding` keeps the first `MOST_HELD` (3) tasks, then the
-  turn; with nothing to name it says that is a fault of Hypha.
+  says. `still` names what holds the open goals, each a `Hold` that says whether it passes by itself: `holds` says what
+  holds a task from its `TaskState` (held by a run, which passes, and by a run that went quiet, which Hypha takes back
+  about 90 s after its last beat; waits on others, which passes, or on a question to the human, which does not; waits
+  for a planner, moot, later), `planning_hold` the planning turn (held by another, which passes, or nothing new since
+  its last round), and `holding` keeps the first `MOST_HELD` (3) tasks, then the turn. When every hold passes it says
+  that it waits on work in progress, with nothing for the human to do, else that it waits for the human; no text holds
+  a countdown, so the server, which says a project's notice only when it changes, says it once. With nothing to name it
+  says that is a fault of Hypha.
 - `render::jobs`: what `hypha work` says: `assigned`, `idle`, `settled` (concluded, dropped, handed back, left
   without a result, or silent), `silent` (a planning, review or tidy run that never called Hypha), `planned` (nodes added,
   statuses changed), `reviewed`, `tidied` (nodes retired), `traced` (where the command's output is
