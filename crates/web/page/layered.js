@@ -213,7 +213,10 @@ export function layout(boxes, arcs, budget, foot) {
   meter.layouts += 1;
   const count = boxes.length;
   const body = arcs.filter((arc) => arc.to !== foot);
-  const layer = ranks(count, body);
+  const deep = ranks(count, body);
+  const used = [...new Set(deep)].sort((one, other) => one - other);
+  const dense = new Map(used.map((each, at) => [each, at]));
+  const layer = deep.map((each) => Number(dense.get(each)));
   layer[foot] = Math.max(0, ...layer.filter((_, node) => node !== foot)) + 1;
   const wrap = wrapped(stacked(layer, around(count, body).into), boxes, {
     budget,
