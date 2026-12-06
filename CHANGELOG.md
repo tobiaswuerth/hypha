@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A trace pane stops following the moment you turn the wheel up or press Page Up, also in browsers that scroll smoothly
+  over several frames, where it could pull you back to the end before.
+
 ## 0.9.3 - 2026-12-06
 
 - Tasks can no longer wait on each other in a circle. A task waits on what blocks it (`--after`, `--blocks`, a

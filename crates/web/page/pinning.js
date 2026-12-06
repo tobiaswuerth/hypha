@@ -4,6 +4,7 @@ import { element } from './draw.js';
 /** @typedef {import('./types.js').Pane} Pane */
 
 export const NEAR_BOTTOM = 24;
+const UPWARD = new Set(['ArrowUp', 'PageUp', 'Home']);
 
 /** @param {Element} list */
 function near(list) {
@@ -48,11 +49,23 @@ function lift(view, pane) {
  * @param {View} view
  * @param {Pane} pane
  */
+function away(view, pane) {
+  if (pane.top > 0) {
+    pane.follows = false;
+    news(view, pane);
+  }
+}
+
+/**
+ * @param {View} view
+ * @param {Pane} pane
+ */
 export function pin(view, pane) {
   const list = element(view.document, `events-${pane.run}`);
   if (pane.follows) {
     pane.reading = false;
     list.scrollTop = list.scrollHeight;
+    pane.top = list.scrollTop;
   }
 }
 
@@ -104,7 +117,10 @@ export function watch(view, pane) {
  * @param {Pane} pane
  */
 function seen(view, pane) {
-  if (near(element(view.document, `events-${pane.run}`))) {
+  const list = element(view.document, `events-${pane.run}`);
+  const down = list.scrollTop >= pane.top;
+  pane.top = list.scrollTop;
+  if (near(list) && down) {
     pane.follows = true;
     pane.unseen = 0;
     pane.held = false;
@@ -123,9 +139,15 @@ function seen(view, pane) {
  */
 export function wire(view, pane, list) {
   list.addEventListener('scroll', () => seen(view, pane));
-  for (const kind of ['wheel', 'touchmove', 'keydown']) {
-    list.addEventListener(kind, () => lift(view, pane), { passive: true });
-  }
+  list.addEventListener(
+    'wheel',
+    (event) => (/** @type {WheelEvent} */ (event).deltaY < 0 ? away(view, pane) : lift(view, pane)),
+    { passive: true },
+  );
+  list.addEventListener('keydown', (event) =>
+    UPWARD.has(/** @type {KeyboardEvent} */ (event).key) ? away(view, pane) : lift(view, pane),
+  );
+  list.addEventListener('touchmove', () => lift(view, pane), { passive: true });
   list.addEventListener('pointerdown', () => {
     pane.held = true;
   });

@@ -198,8 +198,10 @@ projects through `app`.
   line was given, is left out); then "as written" shows every line as it is. A pane holds at most 200 rows, appends
   what comes without drawing the rows before it again, and scrolls once per animation frame for all the lines of a
   read. It follows the end by default and stops only when the reader scrolls up (a wheel, touch, key or scrollbar move that
-  leaves the end, told apart from the pane's own scrolls); then it keeps its place, counts what came as "↓ N new" (or
-  offers "↓ follow"), and follows again when the reader is back within 24 px of the end or presses it. While it follows,
+  leaves the end, told apart from the pane's own scrolls; a wheel turned up, or Arrow Up, Page Up or Home, stops it at
+  once, however many frames a smooth scroll then takes, unless the pane is at its top already); then it keeps its place,
+  counts what came as "↓ N new" (or offers "↓ follow"), and follows again when the reader scrolls down to within 24 px
+  of the end or presses it. While it follows,
   it pins to the end once per frame after every change of its rows or of their size, so trimming at the cap and late row
   heights never end the following. When `/api/trace` also answers `processes` (`pid`, `parent`, `name`,
   `seconds`), the pane lists them as a tree under its head. Close all, in the Traces panel, closes every pane. The toggle Follow live runs in the Agents panel
