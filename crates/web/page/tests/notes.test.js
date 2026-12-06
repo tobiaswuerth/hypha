@@ -56,7 +56,7 @@ test('what a task left hangs from it, one item for each note', () => {
       ['q-0001', 'derived_from', 't-cvzs'],
     ],
   );
-  assert.deepEqual(shown(hung(snapshot, tasks, goal)), [
+  assert.deepEqual(shown(hung(snapshot, tasks, [goal])), [
     ['f-0001', 't-wy7d', 't-wy7d', false, 1],
     ['q-0001', 't-cvzs', 't-cvzs', false, 1],
   ]);
@@ -74,7 +74,7 @@ test('notes of one kind that hang from one node pile into a stack once there are
       ['f-0004', 'derived_from', 't-cvzs'],
     ],
   );
-  const items = hung(snapshot, tasks, goal);
+  const items = hung(snapshot, tasks, [goal]);
   assert.deepEqual(shown(items), [
     ['f-0001', 't-wy7d', 't-wy7d', false, 3],
     ['q-0001', 't-wy7d', 't-wy7d', false, 1],
@@ -96,7 +96,7 @@ test('a finding that a task follows from stands alone in the chain, and a note t
       ['f-0003', 'derived_from', 't-wy7d'],
     ],
   );
-  assert.deepEqual(shown(hung(snapshot, tasks, goal)), [
+  assert.deepEqual(shown(hung(snapshot, tasks, [goal])), [
     ['f-0001', 't-wy7d', 't-wy7d', true, 1],
     ['f-0002', 'f-0001', 't-wy7d', false, 1],
     ['f-0003', 't-wy7d', 't-wy7d', false, 1],
@@ -113,7 +113,7 @@ test('a note of the goal hangs from the goal, also when a task follows from it, 
       ['f-0002', 'derived_from', 'f-0001'],
     ],
   );
-  assert.deepEqual(shown(hung(snapshot, tasks, goal)), [
+  assert.deepEqual(shown(hung(snapshot, tasks, [goal])), [
     ['f-0001', GOAL, GOAL, false, 2],
     ['d-0001', 't-cvzs', 't-cvzs', false, 1],
   ]);
@@ -130,5 +130,5 @@ test('a note that follows from notes in a loop, or from nothing of the goal, is 
       ['f-0004', 'derived_from', 'f-0003'],
     ],
   );
-  assert.deepEqual(shown(hung(snapshot, tasks, goal)), [['f-0001', 't-cvzs', 't-cvzs', false, 1]]);
+  assert.deepEqual(shown(hung(snapshot, tasks, [goal])), [['f-0001', 't-cvzs', 't-cvzs', false, 1]]);
 });

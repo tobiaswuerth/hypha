@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { meter } from '../cells.js';
-import { DUMMIES_PER_NODE, GAP, layout, MOST_FAN, ROW_GAP, SUB_GAP } from '../layered.js';
+import { DUMMIES_PER_NODE, MOST_FAN } from '../dummies.js';
+import { GAP, layout, ROW_GAP, SUB_GAP } from '../layered.js';
+import { NO_NEST } from '../nest.js';
 import { MOST_SWEEPS, SWEEP_WORK } from '../order.js';
 import { PLACE_WORK, SOLVE_WORK } from '../place.js';
 
 const TASK = { wide: 168, up: 30, down: 30 };
 const NOTE = { wide: 26, up: 13, down: 13 };
-const FOOT = { wide: 60, up: 30, down: 60 };
 const BUDGET = 950;
 const WINDOW = 10;
 
@@ -37,13 +38,13 @@ function plan(count, degree) {
       }
     }
   }
-  return { boxes: [...boxes, FOOT], arcs, foot: count };
+  return { boxes, arcs };
 }
 
-/** @param {{ boxes: { wide: number, up: number, down: number }[], arcs: { from: number, to: number, weight: number }[], foot: number }} made */
-function measured({ boxes, arcs, foot }) {
+/** @param {{ boxes: { wide: number, up: number, down: number }[], arcs: { from: number, to: number, weight: number }[] }} made */
+function measured({ boxes, arcs }) {
   const before = meter.units;
-  const laid = layout(boxes, arcs, BUDGET, foot);
+  const laid = layout(boxes, arcs, BUDGET, NO_NEST);
   return { laid, spent: meter.units - before };
 }
 
@@ -66,12 +67,12 @@ test('the sweeps of the dense plan stop once the work they may use is spent, and
   const dense = measured(plan(500, 8));
   assert.ok(dense.laid.sweeps >= 1);
   assert.ok(dense.laid.sweeps <= MOST_SWEEPS);
-  assert.deepEqual(layout(plan(500, 8).boxes, plan(500, 8).arcs, BUDGET, 500), dense.laid);
+  assert.deepEqual(layout(plan(500, 8).boxes, plan(500, 8).arcs, BUDGET, NO_NEST), dense.laid);
 });
 
 test('a dense plan of 300 nodes is laid out without overlap, with every arc pointing down', () => {
-  const { boxes, arcs, foot } = plan(300, 4);
-  const laid = layout(boxes, arcs, BUDGET, foot);
+  const { boxes, arcs } = plan(300, 4);
+  const laid = layout(boxes, arcs, BUDGET, NO_NEST);
   assert.ok(laid.rows.flat().length > 400);
   assert.ok(arcs.every((arc) => Number(laid.y[arc.to]) > Number(laid.y[arc.from])));
   const touching = laid.y.flatMap((y, one) =>
@@ -90,13 +91,13 @@ test('a dense plan of 300 nodes is laid out without overlap, with every arc poin
 
 test('arcs get dummy points shortest first until a few for each node are spent, and the longer ones are routed straight', () => {
   const rows = 40;
-  const boxes = [...Array(rows).fill(TASK), FOOT];
+  const boxes = Array(rows).fill(TASK);
   const chain = [...Array(rows - 1).keys()].map((at) => ({ from: at, to: at + 1, weight: 4 }));
   const long = [...Array(rows - 3).keys()].map((at) => ({ from: 0, to: at + 3, weight: 4 }));
-  const laid = layout(boxes, [...chain, ...long], BUDGET, rows);
+  const laid = layout(boxes, [...chain, ...long], BUDGET, NO_NEST);
   const points = laid.routes.map((route) => route?.length ?? 0);
   const total = points.reduce((sum, count) => sum + count, 0);
-  assert.ok(total <= DUMMIES_PER_NODE * (rows + 1));
+  assert.ok(total <= DUMMIES_PER_NODE * rows);
   assert.equal(laid.routes.slice(rows - 1).filter((route) => (route?.length ?? 0) > 0).length, MOST_FAN);
   assert.equal(laid.routes[rows - 1]?.length, 2);
   assert.equal(laid.routes[rows + 4]?.length, 7);
@@ -104,30 +105,30 @@ test('arcs get dummy points shortest first until a few for each node are spent, 
 });
 
 test('a plan of the usual shape routes every arc through one dummy point for each row it passes', () => {
-  const { boxes, arcs, foot } = plan(150, 2);
-  const laid = layout(boxes, arcs, BUDGET, foot);
+  const { boxes, arcs } = plan(150, 2);
+  const laid = layout(boxes, arcs, BUDGET, NO_NEST);
   const rows = [...new Set(laid.y)].sort((one, other) => one - other);
   const at = (/** @type {number} */ node) => rows.indexOf(Number(laid.y[node]));
   const lacking = arcs.filter((arc, index) => laid.routes[index]?.length !== at(arc.to) - at(arc.from) - 1);
   assert.deepEqual(lacking, []);
 });
 test('a wide layer is wrapped into rows that leave room for the dummy points that pass through, and stays near the budget', () => {
-  const boxes = [...Array(60).fill(TASK), ...Array(20).fill(TASK), FOOT];
+  const boxes = Array(80).fill(TASK);
   const above = [...Array(20).keys()].map((at) => ({ from: at, to: 20 + at, weight: 4 }));
   const across = [...Array(60).keys()].map((at) => ({ from: at % 20, to: 20 + (at % 40), weight: 1 }));
   const laid = layout(
     boxes,
     [...above, ...across].filter((arc) => arc.from !== arc.to),
     BUDGET,
-    80,
+    NO_NEST,
   );
   assert.ok(laid.rows.length > 10);
   assert.ok(laid.width < 2.5 * BUDGET);
 });
 
 test('the rows of one wrapped layer stand closer together than the layers do', () => {
-  const boxes = [...Array(11).fill(TASK), FOOT];
-  const laid = layout(boxes, [{ from: 0, to: 10, weight: 4 }], 2 * 190, 11);
+  const boxes = Array(11).fill(TASK);
+  const laid = layout(boxes, [{ from: 0, to: 10, weight: 4 }], 2 * 190, NO_NEST);
   const ys = [...new Set(laid.y.slice(0, 10))].sort((one, other) => one - other);
   const gaps = ys.slice(1).map((y, at) => y - Number(ys[at]));
   assert.ok(gaps.length >= 3);

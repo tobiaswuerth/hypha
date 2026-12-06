@@ -43,11 +43,7 @@ async function adding(told) {
 
 test('the goals are tabs, the first open one is chosen, and it says its target, its check and its start', async () => {
   const page = await opened();
-  assert.deepEqual(all(page.window, '#goals-body .tabs button'), [
-    'g-z88t open · 1 running',
-    'g-wy7d open',
-    'no-goal open',
-  ]);
+  assert.deepEqual(all(page.window, '#goals-body .tabs button'), ['g-z88t open · 1 running', 'g-wy7d open']);
   assert.deepEqual(all(page.window, '#goals-body .tabs .on'), ['g-z88t open · 1 running']);
   assert.deepEqual(all(page.window, '#goals-body p'), [
     'Target g-z88t Cut the import time below 2 s',
@@ -57,15 +53,24 @@ test('the goals are tabs, the first open one is chosen, and it says its target, 
   assert.equal(needed(page.window, '#goals-body .tabs button').getAttribute('title'), 'Cut the import time below 2 s');
 });
 
-test('a tab shows its goal and the map of it', async () => {
+test('a tab chooses its goal, marks its frame and centres the map on it, and a closed goal off the map moves nothing', async () => {
   const page = await opened();
   await click(page.window, '#goals-body .tabs button:nth-child(2)');
   assert.deepEqual(all(page.window, '#goals-body .tabs .on'), ['g-wy7d open']);
   assert.equal(text(page.window, '#goals-body p'), 'Target g-wy7d Document the importer');
-  assert.deepEqual(
-    [...page.window.document.querySelectorAll('#map-body .spot')].map((spot) => spot.getAttribute('data-key')),
-    ['start:g-wy7d', 'g-wy7d'],
-  );
+  assert.deepEqual(all(page.window, '#map-body .frame.chosen .key'), ['g-wy7d · open']);
+  assert.equal(needed(page.window, '#map-body svg').getAttribute('viewBox'), '194 -147 1100 440');
+  const met = like({});
+  const done = met.nodes.find((node) => node.id === 'g-z88t');
+  if (done !== undefined) {
+    done.status = 'met';
+  }
+  const closed = await opened({ '/api/look': () => ({ body: met }) });
+  const before = needed(closed.window, '#map-body svg').getAttribute('viewBox');
+  await click(closed.window, '#goals-body .tabs button:nth-child(2)');
+  assert.deepEqual(all(closed.window, '#goals-body .tabs .on'), ['g-z88t met · 1 running']);
+  assert.deepEqual(all(closed.window, '#map-body .frame.chosen'), []);
+  assert.equal(needed(closed.window, '#map-body svg').getAttribute('viewBox'), before);
 });
 
 test('a goal typed in is added with its check and its start, and becomes the one shown', async () => {

@@ -77,10 +77,10 @@ and no build step.
   the Node tab shows of a node, where the nodes of the map stand, what a trace says in short (`events.js` its lines as
   events, `digest.js` those as milestones), and the layout of the panels (`zones.js` where a drop lands and how a border
   moves, `hiding.js` which panels hide and where one comes back, `stored.js` how a stored layout is read). The map's
-  layout lives in `cells.js`, `rank.js`, `order.js`, `place.js` and `layered.js` (layers, order within a layer, places
-  across, and the three joined), `homes.js`, `notes.js` and `shapes.js` say which goal's map holds a task, which notes
-  become nodes and how each is drawn, `away.js` the stand-ins of waits on tasks of other maps, and `route.js` makes
-  the curve of a wire. `draw.js` builds the elements, `lists.js` the projects and the lists of needs, knowledge and
+  layout lives in `cells.js`, `rank.js`, `nest.js`, `order.js`, `place.js`, `dummies.js` and `layered.js` (layers, the
+  frames of the goals in the rows, order within a row, places across, the dummy points of long wires, and all of them
+  joined), `homes.js`, `notes.js` and `shapes.js` say which goals the map draws and which goal holds a task, which
+  notes become nodes and how each is drawn, and `route.js` makes the curve of a wire. `draw.js` builds the elements, `lists.js` the projects and the lists of needs, knowledge and
   activity, `map.js` the
   map, `panels.js` the scheduler, the goals, the runs and the roles, `frame.js` the tabs, the folds, the menu of panels and
   the form to open a project, `dock.js` the dock of traces with `rows.js` their rows and `pinning.js` how a pane follows its end. `api.js` calls the server, `traces.js` opens and reads traces, `nodetab.js` draws the Node tab, `acts.js` holds the

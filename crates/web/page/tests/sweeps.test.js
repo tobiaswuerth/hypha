@@ -10,6 +10,13 @@ function arcs(pairs) {
   return pairs.map(([from, to]) => ({ from, to, weight: 1 }));
 }
 
+/** @param {number} count */
+function flat(count) {
+  return { of: Array(count).fill(-1), parent: [], side: Array(count).fill(0) };
+}
+
+const FREE = () => true;
+
 /**
  * @param {number} count
  * @param {[number, number][]} pairs
@@ -44,7 +51,7 @@ test('two neighbours that stand the wrong way round are swapped by a transpositi
         ],
         above,
         lower,
-        Number.POSITIVE_INFINITY,
+        { limit: Number.POSITIVE_INFINITY, free: FREE },
       ),
       lower,
     ),
@@ -58,7 +65,7 @@ test('two neighbours that stand the wrong way round are swapped by a transpositi
       ],
       above,
       lower,
-      Number.POSITIVE_INFINITY,
+      { limit: Number.POSITIVE_INFINITY, free: FREE },
     ),
     [
       [0, 1],
@@ -110,6 +117,7 @@ test('the sweeps untangle a reversed pair of rows, within the most sweeps', () =
     ],
     arcs(pairs),
     6,
+    flat(6),
   );
   assert.equal(done.crossings, 0);
   assert.deepEqual(done.rows, [
@@ -131,6 +139,7 @@ test('rows without a crossing are left alone and no sweep is spent', () => {
       [1, 3],
     ]),
     4,
+    flat(4),
   );
   assert.deepEqual([done.rows, done.crossings, done.sweeps], [rows, 0, 0]);
 });
@@ -147,6 +156,7 @@ test('a node without neighbours keeps its place while the others are ordered aro
     ],
     arcs(pairs),
     6,
+    flat(6),
   );
   assert.deepEqual(done.rows[1], [4, 5, 3]);
 });
@@ -162,6 +172,7 @@ test('the sweeps stop after the most sweeps on a graph that cannot be untangled'
     ],
     arcs(pairs),
     8,
+    flat(8),
   );
   assert.ok(done.sweeps <= MOST_SWEEPS);
   assert.equal(done.crossings, 36);
@@ -182,6 +193,7 @@ test('three rows are swept down and then up, so that the middle row follows both
     ],
     arcs(pairs),
     8,
+    flat(8),
   );
   assert.equal(done.crossings, 0);
 });

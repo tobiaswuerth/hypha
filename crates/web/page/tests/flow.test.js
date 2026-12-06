@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chart, room } from '../graph.js';
+import { chart, room, TOP } from '../graph.js';
+import { HEADER, PAD } from '../layered.js';
 import { like, sample } from './fake.js';
 
 /** @typedef {import('../graph.js').Chart} Chart */
@@ -9,8 +10,7 @@ import { like, sample } from './fake.js';
 
 const ACROSS = 5;
 const GOAL = 'g-z88t';
-const HALF_BOX = { task: [84, 30], note: [17, 17], target: [30, 30], start: [24, 24] };
-const LABEL = { wide: 85, high: 8, below: 46 };
+const HALF_BOX = { task: [84, 30], note: [17, 17] };
 const COUNT = /×(?<count>\d+)$/u;
 
 /** @param {string} id */
@@ -56,7 +56,7 @@ function plan(count, blocks, notes = 0) {
  * @returns {Chart}
  */
 function drawn(snapshot, across = ACROSS) {
-  return chart(snapshot, found(GOAL), {}, across);
+  return chart(snapshot, {}, across);
 }
 
 /** @param {Chart} made */
@@ -87,7 +87,7 @@ function reach(spot) {
   return { x: spot.x, y: spot.y, wide, high };
 }
 
-test('a plan flows from the start at the top, over its layers as rows, to the target at the bottom', () => {
+test('a plan flows top down over its layers as rows, inside the frame of its goal', () => {
   const made = drawn(
     plan(4, [
       [0, 1],
@@ -98,8 +98,12 @@ test('a plan flows from the start at the top, over its layers as rows, to the ta
   const at = new Map(made.spots.map((spot) => [spot.key, spot]));
   const y = (/** @type {string} */ key) => Number(at.get(key)?.y);
   const x = (/** @type {string} */ key) => Number(at.get(key)?.x);
-  assert.equal(y('start:g-z88t'), 50);
-  assert.deepEqual([y('t-0000'), y('t-0001'), y('t-0002'), y('g-z88t')], [148, 252, 356, 460]);
+  const first = TOP + HEADER + 30;
+  assert.deepEqual([y('t-0000'), y('t-0001'), y('t-0002')], [first, first + 104, first + 208]);
+  assert.deepEqual(
+    made.groups.map((group) => [group.key, group.y, group.y + group.height]),
+    [['group:g-z88t', TOP, first + 208 + 30 + PAD]],
+  );
   assert.equal(y('t-0003'), y('t-0001'));
   assert.ok(x('t-0000') > Math.min(x('t-0001'), x('t-0003')) && x('t-0000') < Math.max(x('t-0001'), x('t-0003')));
   assert.equal(x('t-0001'), x('t-0002'));
@@ -112,7 +116,7 @@ test('a layer wider than the room wraps into balanced rows that each fit it', ()
     [...rows.values()].map((row) => row.length),
     [2, 1, 2],
   );
-  assert.ok(made.width <= 2 * 190 + 12);
+  assert.ok(made.width <= 2 * 190 + 12 + 2 * PAD);
 });
 
 test('a room for fewer than two tasks still holds two, and the width of a body says how many fit', () => {
@@ -144,7 +148,7 @@ test('tasks that block each other in a loop are all placed, and both waits are d
   );
   assert.equal(tasksOf(made).length, 3);
   assert.deepEqual(
-    made.wires.filter((wire) => wire.tone !== 'flow').map((wire) => `${wire.from.key} > ${wire.to.key}`),
+    made.wires.map((wire) => `${wire.from.key} > ${wire.to.key}`),
     ['t-0000 > t-0001', 't-0001 > t-0000'],
   );
 });
@@ -166,9 +170,7 @@ test('no two spots of a plan of twelve tasks, with blocks and thirty notes, over
     30,
   );
   const made = drawn(snapshot, 3);
-  const target = made.spots.filter((spot) => spot.shape === 'target');
-  const labels = target.map((spot) => ({ x: spot.x, y: spot.y + LABEL.below, wide: LABEL.wide, high: LABEL.high }));
-  const boxes = [...made.spots.map(reach), ...labels];
+  const boxes = made.spots.map(reach);
   const touching = boxes.flatMap((one, at) =>
     boxes
       .slice(at + 1)
@@ -179,7 +181,7 @@ test('no two spots of a plan of twelve tasks, with blocks and thirty notes, over
   );
   assert.deepEqual(touching, []);
   const piles = made.spots.filter((spot) => spot.shape === 'note');
-  assert.equal(made.spots.length, 1 + 12 + 1 + piles.length);
+  assert.equal(made.spots.length, 12 + piles.length);
   const counted = piles.map((spot) => Number(COUNT.exec(spot.label)?.groups?.['count'] ?? 1));
   assert.equal(
     counted.reduce((sum, each) => sum + each, 0),

@@ -1,9 +1,8 @@
 import { element, empty, icon, shape, unchanged } from './draw.js';
-import { chart, room } from './graph.js';
-import { aimsOf, homes } from './homes.js';
+import { chart, INSET, room } from './graph.js';
 import { route } from './route.js';
-import { holders } from './runs.js';
-import { AWAY, GROUP, marked, TASK } from './shapes.js';
+import { aims, holders } from './runs.js';
+import { EMPTY, GROUP, marked, TASK } from './shapes.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
@@ -11,6 +10,7 @@ import { AWAY, GROUP, marked, TASK } from './shapes.js';
 /** @typedef {import('./types.js').Place} Place */
 /** @typedef {import('./shapes.js').Spot} Spot */
 /** @typedef {import('./graph.js').Wire} Wire */
+/** @typedef {import('./graph.js').Group} Group */
 
 const PLACES = 'hypha.places:';
 const ZOOM_IN = 0.85;
@@ -20,10 +20,15 @@ const PAIR = 2;
 const LEAST_WIDTH = 1100;
 const LEAST_HEIGHT = 440;
 const BADGE = 18;
+const TITLE_DROP = 17;
+const CAPTION_DROP = 32;
+const AROUND = 40;
 const RING = { class: 'ring', x: '-90', y: '-36', width: '180', height: '72', rx: '14' };
 const BADGE_AT = { x: '62', y: '-29' };
 const NO_GOAL =
   'No goal yet: add one under Goals, saying what to reach, how to tell that it is reached and where the project stands, then press Start.';
+const ALL_CLOSED =
+  'Every goal is met or dropped: add the next one under Goals, saying what to reach, how to tell that it is reached and where the project stands.';
 
 /**
  * @param {Storage} storage
@@ -59,6 +64,12 @@ function unplace(view, project) {
 function tidy(view) {
   Object.assign(view.state, { places: {}, frame: null, drag: null });
   unplace(view, String(view.state.current));
+}
+
+/** @param {View} view */
+function bodySize(view) {
+  const body = element(view.document, 'map-body');
+  return { width: body.clientWidth || LEAST_WIDTH, height: body.clientHeight || LEAST_HEIGHT };
 }
 
 /**
@@ -98,7 +109,7 @@ function move(view, event, frame) {
   const by = scale(view, frame);
   const [dx, dy] = [(pointer.clientX - drag.x) * by, (pointer.clientY - drag.y) * by];
   Object.assign(drag, { x: pointer.clientX, y: pointer.clientY, moved: true });
-  if (drag.id === '') {
+  if (drag.id === '' || drag.id.startsWith(`${GROUP}:`)) {
     state.frame = { ...frame, x: frame.x - dx, y: frame.y - dy };
   } else {
     drag.at = [drag.at[0] + dx, drag.at[1] + dy];
@@ -115,13 +126,13 @@ async function drop(view) {
     return;
   }
   const id = drag.id.slice(drag.id.indexOf(':') + 1);
-  if (drag.moved) {
+  if (drag.id.startsWith(`${GROUP}:`)) {
+    if (!drag.moved) {
+      view.acts.aim(id);
+      await view.acts.show(id);
+    }
+  } else if (drag.moved) {
     keep(view);
-  } else if (drag.id.startsWith(`${GROUP}:`)) {
-    view.acts.aim(id);
-  } else if (drag.id.startsWith(`${AWAY}:`)) {
-    view.acts.aim(String(homes(/** @type {Snapshot} */ (view.state.snapshot)).get(id)));
-    focusOn(view, id);
   } else if (view.state.snapshot?.nodes.some((node) => node.id === id)) {
     await view.acts.show(id);
   }
@@ -151,14 +162,7 @@ function zoom(view, event, frame) {
  */
 function outlined(view, spot) {
   const { document } = view;
-  if (spot.shape === AWAY) {
-    return [
-      shape(document, 'rect', { x: '-60', y: '-20', width: '120', height: '40', rx: '7' }),
-      shape(document, 'text', { y: '-4', class: 'key' }, spot.id),
-      shape(document, 'text', { y: '12', class: 'state' }, spot.caption),
-    ];
-  }
-  if (spot.shape === TASK || spot.shape === GROUP) {
+  if (spot.shape === TASK) {
     return [
       ...(spot.hue < 0 ? [] : [shape(document, 'rect', RING)]),
       shape(document, 'rect', { x: '-84', y: '-30', width: '168', height: '60', rx: '9' }),
@@ -167,7 +171,7 @@ function outlined(view, spot) {
       ...(spot.badge === '' ? [] : [icon(document, spot.badge, BADGE, BADGE_AT)]),
     ];
   }
-  return [shape(document, 'circle', { r: String(spot.r) })];
+  return spot.shape === EMPTY ? [] : [shape(document, 'circle', { r: String(spot.r) })];
 }
 
 /**
@@ -193,6 +197,36 @@ function spotted(view, spot) {
 
 /**
  * @param {View} view
+ * @param {Group} group
+ * @param {string} chosen
+ */
+function framed(view, group, chosen) {
+  const { document } = view;
+  const [left, top] = [group.x + INSET, group.y];
+  return shape(
+    document,
+    'g',
+    {
+      class: `frame ${group.tone}${group.id === chosen ? ' chosen' : ''}`,
+      'data-key': group.key,
+      onmousedown: (event) => grab(view, event, group.key, [group.x, group.y]),
+    },
+    shape(document, 'title', {}, group.hint),
+    shape(document, 'rect', {
+      class: 'border',
+      x: String(group.x),
+      y: String(group.y),
+      width: String(group.width),
+      height: String(group.height),
+      rx: String(INSET),
+    }),
+    shape(document, 'text', { x: String(left), y: String(top + TITLE_DROP), class: 'title' }, group.label),
+    shape(document, 'text', { x: String(left), y: String(top + CAPTION_DROP), class: 'key' }, group.caption),
+  );
+}
+
+/**
+ * @param {View} view
  * @param {Wire} wire
  */
 function wired(view, wire) {
@@ -202,14 +236,23 @@ function wired(view, wire) {
 /**
  * @param {View} view
  * @param {Snapshot} seen
- * @param {import('./types.js').GraphNode} chosen
  */
-function framing(view, seen, chosen) {
-  const body = element(view.document, 'map-body');
-  const [least, tall] = [body.clientWidth || LEAST_WIDTH, body.clientHeight || LEAST_HEIGHT];
-  const made = chart(seen, chosen, view.state.places, room(least));
+function framing(view, seen) {
+  const { width: least, height: tall } = bodySize(view);
+  const made = chart(seen, view.state.places, room(least));
   const [width, height] = [Math.max(made.width, least), Math.max(made.height, tall)];
   return { made, usual: { x: (made.width - width) / HALF, y: (made.height - height) / HALF, width, height } };
+}
+
+/**
+ * @param {View} view
+ * @param {{ x: number, y: number, width: number, height: number }} box
+ */
+function around(view, box) {
+  const body = bodySize(view);
+  const by = Math.max(1, (box.width + AROUND * PAIR) / body.width, (box.height + AROUND * PAIR) / body.height);
+  const [width, height] = [body.width * by, body.height * by];
+  view.state.frame = { x: box.x + (box.width - width) / HALF, y: box.y + (box.height - height) / HALF, width, height };
 }
 
 /**
@@ -217,13 +260,24 @@ function framing(view, seen, chosen) {
  * @param {string} id
  */
 function focusOn(view, id) {
-  const { state } = view;
-  const seen = /** @type {Snapshot} */ (state.snapshot);
-  const chosen = /** @type {import('./types.js').GraphNode} */ (aimsOf(seen, state.goal).chosen);
-  const { made, usual } = framing(view, seen, chosen);
-  const spot = /** @type {Spot} */ (made.spots.find((each) => each.id === id && each.shape === TASK));
-  state.frame = { ...usual, x: spot.x - usual.width / HALF, y: spot.y - usual.height / HALF };
-  drawMap(view, seen);
+  const seen = /** @type {Snapshot} */ (view.state.snapshot);
+  const spot = framing(view, seen).made.spots.find((each) => each.id === id && each.shape === TASK);
+  if (spot !== undefined) {
+    around(view, { x: spot.x, y: spot.y, width: 0, height: 0 });
+    drawMap(view, seen);
+  }
+}
+
+/**
+ * @param {View} view
+ * @param {string} id
+ */
+function centre(view, id) {
+  const seen = /** @type {Snapshot} */ (view.state.snapshot);
+  const group = framing(view, seen).made.groups.find((each) => each.id === id);
+  if (group !== undefined) {
+    around(view, group);
+  }
 }
 
 /**
@@ -232,18 +286,19 @@ function focusOn(view, id) {
  */
 function drawMap(view, seen) {
   const { document, state } = view;
-  const { chosen } = aimsOf(seen, state.goal);
   const body = element(document, 'map-body');
-  if (chosen === null) {
-    if (!unchanged(body, '')) {
-      body.replaceChildren(empty(view, NO_GOAL));
+  const { made, usual } = framing(view, seen);
+  if (made.spots.length === 0) {
+    const told = seen.nodes.some((node) => node.kind === 'goal') ? ALL_CLOSED : NO_GOAL;
+    if (!unchanged(body, told)) {
+      body.replaceChildren(empty(view, told));
     }
     return;
   }
-  const { made, usual } = framing(view, seen, chosen);
+  const chosen = aims(seen, state.goal).chosen?.id ?? '';
   const spots = marked(made.spots, holders(seen, state.hues, state.panes));
   const frame = state.frame ?? usual;
-  if (unchanged(body, JSON.stringify([made, spots, frame]))) {
+  if (unchanged(body, JSON.stringify([made, spots, frame, chosen]))) {
     return;
   }
   const again = () => drawMap(view, seen);
@@ -269,10 +324,11 @@ function drawMap(view, seen) {
       },
     },
     shape(document, 'defs', {}, arrow),
+    made.groups.map((group) => framed(view, group, chosen)),
     made.wires.map((wire) => wired(view, wire)),
     spots.map((spot) => spotted(view, spot)),
   );
   body.replaceChildren(drawn);
 }
 
-export { drawMap, focusOn, PLACES, placed, tidy, unplace };
+export { centre, drawMap, focusOn, PLACES, placed, tidy, unplace };

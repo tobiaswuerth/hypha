@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { meter } from '../cells.js';
-import { aimsOf, homes, LOOSE, NOGOAL, running, subgoals, under } from '../homes.js';
+import { nesting, running, under } from '../homes.js';
 import { like, sample } from './fake.js';
 
 /** @typedef {import('../types.js').GraphNode} GraphNode */
@@ -20,10 +20,11 @@ function found(id) {
  * @param {string} template
  * @param {string} id
  * @param {number} seq
+ * @param {string} status
  * @returns {GraphNode}
  */
-function made(template, id, seq) {
-  return { ...found(template), id, createdSeq: 500 + seq, claim: null };
+function made(template, id, seq, status = found(template).status) {
+  return { ...found(template), id, createdSeq: 500 + seq, claim: null, status };
 }
 
 /**
@@ -41,95 +42,91 @@ function with_(nodes, links) {
   });
 }
 
-test('a task is at home in the goal it is part of, and one that is part of none stands in no goal', () => {
-  const home = homes(sample);
-  assert.deepEqual(
-    ['t-wy7d', 't-cvzs', 't-z88t', 't-tdsh'].map((id) => home.get(id)),
-    ['g-z88t', 'g-z88t', 'g-z88t', NOGOAL],
-  );
-});
+/** @param {Snapshot} snapshot */
+function drawn(snapshot) {
+  const { goals, parent } = nesting(snapshot);
+  return goals.map((goal) => `${goal.id} in ${parent.get(goal.id) || 'none'}`);
+}
 
-test('a task of no goal is at home where it follows from, through a finding, another such task or the goal itself', () => {
+test('a task is at home in the goal it is part of, through the tasks it is part of, and one that is part of none in no goal', () => {
   const snapshot = with_(
+    [made('t-tdsh', 't-part', 1), made('t-tdsh', 't-free', 2)],
     [
-      made('t-tdsh', 't-aaaa', 1),
-      made('t-tdsh', 't-bbbb', 2),
-      made('t-tdsh', 't-cccc', 3),
-      made('t-tdsh', 't-dddd', 4),
-      made('t-tdsh', 't-ffff', 5),
-    ],
-    [
-      ['t-aaaa', 'derived_from', 'f-z88t'],
-      ['t-bbbb', 'derived_from', 't-aaaa'],
-      ['t-cccc', 'derived_from', 'g-wy7d'],
-      ['t-dddd', 'derived_from', 't-eeee'],
-      ['t-eeee', 'derived_from', 't-dddd'],
-      ['t-ffff', 'derived_from', 'd-z88t'],
+      ['t-part', 'part_of', 't-z88t'],
+      ['t-free', 'derived_from', 't-wy7d'],
     ],
   );
-  const home = homes(snapshot);
+  const { home } = nesting(snapshot);
   assert.deepEqual(
-    ['t-aaaa', 't-bbbb', 't-cccc', 't-dddd', 't-ffff'].map((id) => home.get(id)),
-    ['g-z88t', 'g-z88t', 'g-wy7d', NOGOAL, NOGOAL],
+    ['t-wy7d', 't-cvzs', 't-z88t', 't-part', 't-tdsh', 't-free'].map((id) => home.get(id)),
+    ['g-z88t', 'g-z88t', 'g-z88t', 'g-z88t', '', ''],
   );
 });
 
-test('a goal that is part of another is its sub-goal, and the tasks under it count for both', () => {
+test('the open goals are drawn, oldest first, each sub-goal inside its parent whatever its state, and a closed goal on its own is not', () => {
   const snapshot = with_(
     [
       made('g-z88t', 'g-sub1', 1),
-      made('g-z88t', 'g-sub2', 2),
-      made('g-z88t', 'g-sub0', 0),
-      made('t-tdsh', 't-deep', 3),
-      made('t-tdsh', 't-near', 4),
+      made('g-z88t', 'g-sub2', 2, 'met'),
+      made('g-z88t', 'g-done', 3, 'met'),
+      made('g-z88t', 'g-late', 4),
+      made('t-tdsh', 't-gone', 5, 'done'),
     ],
     [
-      ['g-sub0', 'part_of', 'g-z88t'],
       ['g-sub1', 'part_of', 'g-z88t'],
       ['g-sub2', 'part_of', 'g-sub1'],
-      ['t-deep', 'part_of', 'g-sub2'],
-      ['t-near', 'part_of', 'g-sub1'],
+      ['g-late', 'part_of', 'g-done'],
+      ['t-gone', 'part_of', 'g-done'],
     ],
   );
-  const top = found('g-z88t');
-  assert.deepEqual(
-    subgoals(snapshot, top).map((goal) => goal.id),
-    ['g-sub0', 'g-sub1'],
-  );
-  assert.deepEqual(
-    subgoals(snapshot, snapshot.nodes.find((one) => one.id === 'g-sub1') ?? top).map((goal) => goal.id),
-    ['g-sub2'],
-  );
-  assert.deepEqual(
-    under(snapshot, top)
-      .map((task) => task.id)
-      .sort((one, other) => one.localeCompare(other)),
-    ['t-cvzs', 't-deep', 't-near', 't-wy7d', 't-z88t'],
-  );
-  assert.deepEqual(
-    under(snapshot, snapshot.nodes.find((one) => one.id === 'g-sub2') ?? top).map((task) => task.id),
-    ['t-deep'],
-  );
+  assert.deepEqual(drawn(snapshot), [
+    'g-z88t in none',
+    'g-wy7d in none',
+    'g-sub1 in g-z88t',
+    'g-sub2 in g-sub1',
+    'g-late in none',
+  ]);
+  assert.equal(nesting(snapshot).home.has('t-gone'), false);
 });
 
-test('a goal with no task under it has none', () => {
-  assert.deepEqual(under(sample, found('g-wy7d')), []);
-});
-
-test('goals that are part of each other in a loop do not hang the walk up', () => {
+test('goals that are part of each other in a loop each stand on their own, and do not hang the walk up', () => {
   const snapshot = with_(
-    [made('g-z88t', 'g-loop1', 1), made('g-z88t', 'g-loop2', 2), made('t-tdsh', 't-loop', 3)],
+    [
+      made('g-z88t', 'g-loop1', 1),
+      made('g-z88t', 'g-loop2', 2),
+      made('g-z88t', 'g-self', 3),
+      made('t-tdsh', 't-loop', 4),
+    ],
     [
       ['g-loop1', 'part_of', 'g-loop2'],
       ['g-loop2', 'part_of', 'g-loop1'],
+      ['g-self', 'part_of', 'g-self'],
       ['t-loop', 'part_of', 'g-loop1'],
     ],
   );
+  assert.deepEqual(drawn(snapshot).slice(2), ['g-loop1 in none', 'g-loop2 in none', 'g-self in none']);
   const first = snapshot.nodes.find((one) => one.id === 'g-loop1') ?? found('g-z88t');
   assert.deepEqual(
     under(snapshot, first).map((task) => task.id),
     ['t-loop'],
   );
+});
+
+test('the tasks under a goal are those of its sub-goals too, and a goal with no task under it has none', () => {
+  const snapshot = with_(
+    [made('g-z88t', 'g-sub1', 1), made('t-tdsh', 't-deep', 2)],
+    [
+      ['g-sub1', 'part_of', 'g-z88t'],
+      ['t-deep', 'part_of', 'g-sub1'],
+    ],
+  );
+  assert.deepEqual(
+    under(snapshot, found('g-z88t'))
+      .map((task) => task.id)
+      .sort((one, other) => one.localeCompare(other)),
+    ['t-cvzs', 't-deep', 't-wy7d', 't-z88t'],
+  );
+  assert.deepEqual(under(sample, found('g-wy7d')), []);
 });
 
 test('the running tasks are counted for their goal and for every goal above it', () => {
@@ -152,52 +149,7 @@ test('the running tasks are counted for their goal and for every goal above it',
   assert.deepEqual([...running(like({ states: {} }))], []);
 });
 
-test('the goals are the real ones first and a goal for what has none last, and only when something has none', () => {
-  const all = aimsOf(sample, '');
-  assert.deepEqual(
-    all.goals.map((goal) => goal.id),
-    ['g-z88t', 'g-wy7d', NOGOAL],
-  );
-  assert.equal(all.chosen?.id, 'g-z88t');
-  assert.equal(aimsOf(sample, NOGOAL).chosen, LOOSE);
-  assert.equal(aimsOf(sample, 'g-z88t').chosen?.id, 'g-z88t');
-  assert.equal(aimsOf(sample, 'g-none').chosen?.id, 'g-z88t');
-  const tidy = with_([], [['t-tdsh', 'part_of', 'g-z88t']]);
-  assert.deepEqual(
-    aimsOf(tidy, '').goals.map((goal) => goal.id),
-    ['g-z88t', 'g-wy7d'],
-  );
-  const bare = like({ nodes: sample.nodes.filter((one) => one.kind !== 'goal'), links: [] });
-  assert.equal(aimsOf(bare, '').chosen, LOOSE);
-  assert.equal(aimsOf(like({ nodes: [], links: [] }), '').chosen, null);
-});
-
-/** @param {number} count */
-function derivedChain(count) {
-  const tasks = Array.from({ length: count }, (_, at) => made('t-tdsh', `t-${String(at).padStart(4, '0')}`, at));
-  const links = tasks.slice(1).map((one, at) => ['t-' + String(at).padStart(4, '0'), 'derived_from', one.id]);
-  return with_(tasks, [...links, [tasks.at(-1)?.id ?? '', 'part_of', 'g-z88t']]);
-}
-
-/**
- * @param {Snapshot} snapshot
- * @returns {number}
- */
-function steps(snapshot) {
-  const before = meter.homes;
-  homes(snapshot);
-  return meter.homes - before;
-}
-
-test('the homes of a long chain of tasks that follow each other grow in work with the chain, not with its square', () => {
-  const small = steps(derivedChain(250));
-  const large = steps(derivedChain(1000));
-  assert.ok(small > 0);
-  assert.ok(large <= 5 * small);
-  assert.equal(homes(derivedChain(40)).get('t-0000'), 'g-z88t');
-});
-
-test('the homes of a plan are found once, however many goals, sub-goals and tasks ask for them', () => {
+test('the nesting of a plan is found once, however many goals, sub-goals and tasks ask for it', () => {
   const nodes = Array.from({ length: 60 }, (_, at) => made('g-z88t', `g-${String(at).padStart(4, '0')}`, at));
   const tasks = nodes.map((_, at) => made('t-tdsh', `t-${String(at).padStart(4, '0')}`, 100 + at));
   const links = [
@@ -205,15 +157,12 @@ test('the homes of a plan are found once, however many goals, sub-goals and task
     ...tasks.map((one, at) => [one.id, 'part_of', nodes[at]?.id ?? '']),
   ];
   const snapshot = with_([...nodes, ...tasks], links);
-  const top = found('g-z88t');
   const before = meter.homes;
-  homes(snapshot);
-  const once = meter.homes - before;
-  for (const sub of subgoals(snapshot, top)) {
-    under(snapshot, sub);
+  for (const goal of nodes) {
+    under(snapshot, goal);
   }
   running(snapshot);
-  aimsOf(snapshot, '');
-  assert.equal(meter.homes - before, once);
-  assert.equal(homes(snapshot), homes(snapshot));
+  nesting(snapshot);
+  assert.equal(meter.homes - before, 1);
+  assert.equal(nesting(snapshot), nesting(snapshot));
 });

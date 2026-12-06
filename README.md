@@ -148,9 +148,9 @@ tile the window:
 - Drive: the scheduler's state, agents at once, runs spent, Start and Pause, Save as default, Reset layout, and Stop for
   the server.
 - Needs you, Goals, Agents (each live run with its time, Stop and Trace), Knowledge, Runs and Activity.
-- Map: each goal from its start at the top to its target at the bottom, every task under what it follows from, in the
-  colour of its state. Click a node to open it in the Node tab. Flow, beside it, draws the scheduler as a chart whose
-  limits you click to change.
+- Map: one graph of the whole project, top down, every task under what it follows from, in the colour of its state;
+  each open goal is a frame around its tasks, and a sub-goal a frame inside its parent's. Click a node or a frame to
+  open it in the Node tab. Flow, beside it, draws the scheduler as a chart whose limits you click to change.
 - Scheduler (the command, the model and the runs per start), Roles (view and edit each role), Node, and Traces (what an
   agent said, called and got back, line by line).
 

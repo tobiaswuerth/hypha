@@ -21,7 +21,8 @@ pub const FLOWACTS: &str = include_str!("../page/flowacts.js");
 pub const FLOWCHART: &str = include_str!("../page/flowchart.js");
 pub const FRAME: &str = include_str!("../page/frame.js");
 pub const GRAPH: &str = include_str!("../page/graph.js");
-pub const AWAY: &str = include_str!("../page/away.js");
+pub const NEST: &str = include_str!("../page/nest.js");
+pub const DUMMIES: &str = include_str!("../page/dummies.js");
 pub const CELLS: &str = include_str!("../page/cells.js");
 pub const HOMES: &str = include_str!("../page/homes.js");
 pub const LAYERED: &str = include_str!("../page/layered.js");
@@ -52,8 +53,8 @@ pub const DOCK_STYLE: &str = include_str!("../page/dock.css");
 pub const FLOW_STYLE: &str = include_str!("../page/flow.css");
 pub const WIRE_STYLE: &str = include_str!("../page/wires.css");
 pub const ICON: &str = include_str!("../page/icon.svg");
-pub const SCRIPTS: [&str; 43] = [
-    MAIN, APP, PROJECTS, ACTS, API, ARRANGE, AWAY, BOXES, CELLS, DETAIL, NODETAB, DIGEST, EVENTS, DOCK, DRAG, DRAW,
-    LISTS, FIGURES, FLOWVIEW, FLOWACTS, FLOWCHART, FRAME, GRAPH, HOMES, LANES, LAYERED, MAP, NOTES, ORDER, PANELS,
-    PLACE, RANK, ROUTE, SHAPES, MODEL, TILES, STORED, ZONES, HIDING, PINNING, ROWS, RUNS, TRACES,
+pub const SCRIPTS: [&str; 44] = [
+    MAIN, APP, PROJECTS, ACTS, API, ARRANGE, NEST, DUMMIES, BOXES, CELLS, DETAIL, NODETAB, DIGEST, EVENTS, DOCK, DRAG,
+    DRAW, LISTS, FIGURES, FLOWVIEW, FLOWACTS, FLOWCHART, FRAME, GRAPH, HOMES, LANES, LAYERED, MAP, NOTES, ORDER,
+    PANELS, PLACE, RANK, ROUTE, SHAPES, MODEL, TILES, STORED, ZONES, HIDING, PINNING, ROWS, RUNS, TRACES,
 ];

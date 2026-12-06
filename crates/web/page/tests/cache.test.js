@@ -2,17 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { meter } from '../cells.js';
 import { chart } from '../graph.js';
-import { like, opened, sample } from './fake.js';
+import { like, opened } from './fake.js';
 import { mouse, needed } from './dom.js';
 
-/** @typedef {import('../types.js').Snapshot} Snapshot */
-
 const ACROSS = 5;
-
-/** @param {Snapshot} snapshot */
-function goalOf(snapshot) {
-  return /** @type {import('../types.js').GraphNode} */ (snapshot.nodes.find((one) => one.id === 'g-z88t'));
-}
 
 /**
  * @param {() => unknown} work
@@ -26,54 +19,51 @@ function layouts(work) {
 
 test('the same plan is laid out once, whatever places the nodes were dragged to and however often it is drawn', () => {
   const snapshot = like({});
-  const goal = goalOf(snapshot);
-  const first = layouts(() => chart(snapshot, goal, {}, ACROSS));
+  const first = layouts(() => chart(snapshot, {}, ACROSS));
   assert.equal(first, 1);
   assert.equal(
     layouts(() => {
-      chart(snapshot, goal, { 't-wy7d': [10, 20] }, ACROSS);
-      chart(snapshot, goal, { 't-wy7d': [30, 40], 'q-z88t': [1, 2] }, ACROSS);
-      chart(snapshot, goal, {}, ACROSS);
+      chart(snapshot, { 't-wy7d': [10, 20] }, ACROSS);
+      chart(snapshot, { 't-wy7d': [30, 40], 'q-z88t': [1, 2] }, ACROSS);
+      chart(snapshot, {}, ACROSS);
     }),
     0,
   );
 });
 
 test('a look that changed nothing the layout depends on is not laid out again, and one that did is', () => {
-  const goal = goalOf(sample);
-  chart(like({}), goal, {}, ACROSS);
+  chart(like({}), {}, ACROSS);
   const renamed = like({});
   const task = renamed.nodes.find((one) => one.id === 't-wy7d');
   if (task !== undefined) {
     task.title = 'Another title';
   }
   assert.equal(
-    layouts(() => chart(renamed, goal, {}, ACROSS)),
+    layouts(() => chart(renamed, {}, ACROSS)),
     0,
   );
   const linked = like({});
   linked.links.push({ source: 't-cvzs', relation: 'blocks', target: 't-z88t', label: '' });
   assert.equal(
-    layouts(() => chart(linked, goal, {}, ACROSS)),
+    layouts(() => chart(linked, {}, ACROSS)),
     1,
   );
   assert.equal(
-    layouts(() => chart(linked, goal, {}, ACROSS - 2)),
+    layouts(() => chart(linked, {}, ACROSS - 2)),
     1,
   );
 });
 
 test('the layouts of many plans are kept only up to a few, the oldest first out', () => {
-  const goal = goalOf(sample);
   for (let across = 2; across < 14; across += 1) {
-    chart(like({}), goal, {}, across);
+    chart(like({}), {}, across);
   }
   assert.equal(
-    layouts(() => chart(like({}), goal, {}, 13)),
+    layouts(() => chart(like({}), {}, 13)),
     0,
   );
   assert.equal(
-    layouts(() => chart(like({}), goal, {}, 2)),
+    layouts(() => chart(like({}), {}, 2)),
     1,
   );
 });

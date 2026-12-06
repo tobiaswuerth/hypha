@@ -895,6 +895,61 @@ the crossings of the best order. [doi:10.3233/fi-1989-12408](https://doi.org/10.
 **Hypha:** each row is sorted by the median of its neighbours' places, ties to the place held, so the same snapshot
 gives the same picture and a small change moves few nodes.
 
+### Visualization of structural information: automatic drawing of compound digraphs (Sugiyama and Misue, 1991)
+
+Draws a graph whose nodes nest in other nodes in layers: inclusion as nested rectangles, adjacency as arrows between
+the nodes and the rectangles. [doi:10.1109/21.108304](https://doi.org/10.1109/21.108304)
+
+**Hypha:** the map draws a task that is part of a goal as inclusion, not as a wire: each open goal is a frame around
+its tasks, a sub-goal a frame inside its parent's, and a wait an arrow, also from the foot or into the head of a frame.
+Its local levels, where each frame takes rows of its own, are not used (see Sander).
+
+### Layout of compound directed graphs (Sander, 1996)
+
+Lays all frames out at once on one set of global levels, a frame spanning the levels of what it holds, and gives the
+dummy nodes of a long edge a frame by the frames of its ends. (no DOI)
+[hdl:20.500.11880/25862](https://hdl.handle.net/20.500.11880/25862)
+
+**Hypha:** the map is one layering of every task, a frame spanning the rows of its members, so frames side by side
+share rows and a wait across goals is one routed wire; a dummy point stays in the goal of the wire's tail while that
+goal has rows left, then in the goal of its head once that has begun, else in the goal around both.
+
+### Applying crossing reduction strategies to layered compound graphs (Forster, 2002)
+
+Orders each level of a layered compound graph cluster by cluster, so that the nodes of a cluster stand together, and
+holds sibling clusters that span two adjacent levels to one order on both, which lets disjoint rectangles enclose them.
+[doi:10.1007/3-540-36151-0_26](https://doi.org/10.1007/3-540-36151-0_26)
+
+**Hypha:** `order.js` sorts each row goal by goal between two border nodes, keeps two sub-goals of one parent in their
+order of the row swept before, and transposes only within one goal; `place.js` pins each side of a goal to one line, so
+frames never overlap, which a test holds over 60 seeded plans.
+
+### Common region: a new principle of perceptual grouping (Palmer, 1992)
+
+Elements inside one enclosed region are seen as a group, an effect that holds against proximity and reduces neither to
+it nor to closure. [doi:10.1016/0010-0285(92)90014-S](https://doi.org/10.1016/0010-0285(92)90014-S)
+
+**Hypha:** a goal's frame alone says which tasks belong to it, so the map drops the start and the target that each goal
+had on its own map; where a goal starts and when it is met move into the header and the hint of its frame.
+
+### How to display group information on node-link diagrams: an evaluation (Jianu, Rusu, Hu and Taggart, 2014)
+
+A study with about 800 people found that groups drawn over a node-link diagram help the tasks about groups but cost
+about a quarter of the accuracy on tasks about the network, and that prominent group labels help people remember the
+groups. [doi:10.1109/TVCG.2014.2315995](https://doi.org/10.1109/TVCG.2014.2315995)
+
+**Hypha:** a frame is a thin outline with a faint fill that adds a shade for each level of nesting, and adds no node and
+no wire; the title and the id of the goal stand in the header of its frame.
+
+### Which aesthetic has the greatest effect on human understanding? (Purchase, 1997)
+
+In experiments on five aesthetics, crossing edges hurt the understanding of a graph by far the most, bends and symmetry
+less, and angles and orthogonality not at all. [doi:10.1007/3-540-63938-1_67](https://doi.org/10.1007/3-540-63938-1_67)
+
+**Hypha:** on one plane a start for each goal, with a wire to each of its first tasks, would add wires that cross frames
+and each other, so the map has none; the crossings that decide which order of the rows is kept count the borders of the
+frames too, so an order whose wires cross more frames loses.
+
 ### A comparison of tiled and overlapping windows (Bly and Rosenberg, 1986)
 
 Shows in an experiment that for some tasks and users tiled windows give faster work than overlapping ones, because

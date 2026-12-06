@@ -257,7 +257,7 @@ function start(host) {
         arrange(view);
       },
       aim: (goal) => {
-        Object.assign(view.state, { goal, frame: null });
+        view.state.goal = goal;
         paint(view);
       },
       ask: (question) => ask(view, question),

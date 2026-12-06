@@ -1,6 +1,5 @@
 import { cell } from './cells.js';
-import { LABEL_BELOW } from './graph.js';
-import { NOTE, TARGET } from './shapes.js';
+import { NOTE } from './shapes.js';
 
 /** @typedef {import('./graph.js').Wire} Wire */
 
@@ -22,10 +21,9 @@ function bend([x1, y1], [x2, y2]) {
  */
 export function route(wire) {
   const { from, to } = wire;
-  const drop = from.shape === TARGET ? LABEL_BELOW : from.tall;
   const gap = wire.tone === NOTE ? 0 : ARROW;
   /** @type {[number, number][]} */
-  const points = [[from.x, from.y + drop], ...wire.via, [to.x, to.y - to.tall - gap]];
+  const points = [[from.x, from.y + from.tall], ...wire.via, [to.x, to.y - to.tall - gap]];
   const [x, y] = cell(points, 0);
   return points.slice(1).reduce((text, point, at) => `${text}${bend(cell(points, at), point)}`, `M${x} ${y}`);
 }
