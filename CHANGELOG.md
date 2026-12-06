@@ -4,6 +4,10 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A goal's check that a signal ends, as when it crashes or the system kills it, says that it ended by a signal; it used
+  to say that it ran out of time, which sent the planner after a timeout that never happened. Only Linux and macOS end
+  a process this way.
+
 ## 0.9.6 - 2026-12-06
 
 - A trace pane whose read fails on the way, as when the connection drops, says so once and reads again at the next

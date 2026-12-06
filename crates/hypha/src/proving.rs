@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use hypha_app::{Check, Checked};
+use hypha_app::{Check, Checked, Exit};
 use process_wrap::std::{ChildWrapper, CommandWrap, KillOnDrop};
 
 use crate::launch::{told, windowless};
@@ -67,7 +67,7 @@ pub fn ended(checks: &mut Vec<Proving>, folder: &Path) -> Vec<Checked> {
         finished.push(Checked {
             goal: check.goal,
             command: check.command,
-            ending: state.map(State::code),
+            ending: state.map(State::exit),
         });
     }
     *checks = kept;
@@ -81,10 +81,10 @@ enum State {
 }
 
 impl State {
-    fn code(self) -> Option<i32> {
+    fn exit(self) -> Exit {
         match self {
-            Self::Exited(code) => code,
-            Self::Running | Self::Late => None,
+            Self::Exited(code) => code.map_or(Exit::Signal, Exit::Code),
+            Self::Running | Self::Late => Exit::Late,
         }
     }
 }
