@@ -42,8 +42,12 @@ async function adding(told) {
 
 test('the goals are tabs, the first open one is chosen, and it says its target, its check and its start', async () => {
   const page = await opened();
-  assert.deepEqual(all(page.window, '#goals-body .tabs button'), ['g-z88t open', 'g-wy7d open']);
-  assert.deepEqual(all(page.window, '#goals-body .tabs .on'), ['g-z88t open']);
+  assert.deepEqual(all(page.window, '#goals-body .tabs button'), [
+    'g-z88t open · 1 running',
+    'g-wy7d open',
+    'no-goal open',
+  ]);
+  assert.deepEqual(all(page.window, '#goals-body .tabs .on'), ['g-z88t open · 1 running']);
   assert.deepEqual(all(page.window, '#goals-body p'), [
     'Target g-z88t Cut the import time below 2 s',
     'Reached when: a 10k-row import takes under 2 s',
@@ -54,7 +58,7 @@ test('the goals are tabs, the first open one is chosen, and it says its target, 
 
 test('a tab shows its goal and the map of it', async () => {
   const page = await opened();
-  await click(page.window, '#goals-body .tabs button:last-child');
+  await click(page.window, '#goals-body .tabs button:nth-child(2)');
   assert.deepEqual(all(page.window, '#goals-body .tabs .on'), ['g-wy7d open']);
   assert.equal(text(page.window, '#goals-body p'), 'Target g-wy7d Document the importer');
   assert.deepEqual(
@@ -94,7 +98,7 @@ test('a goal without a start is added without one, and an answer that names no g
     title: 'Ship the importer',
     criterion: 'the release notes name it',
   });
-  assert.deepEqual(all(page.window, '#goals-body .tabs .on'), ['g-z88t open']);
+  assert.deepEqual(all(page.window, '#goals-body .tabs .on'), ['g-z88t open · 1 running']);
 });
 
 test('a goal that is refused stays typed in, and the page says why', async () => {
@@ -104,5 +108,5 @@ test('a goal that is refused stays typed in, and the page says why', async () =>
   await send(page.window, '#goaling');
   assert.equal(text(page.window, '#notice'), 'a goal needs a criterion: add --criterion');
   assert.equal(field(page.window, '#target').value, 'Ship the importer');
-  assert.deepEqual(all(page.window, '#goals-body .tabs .on'), ['g-z88t open']);
+  assert.deepEqual(all(page.window, '#goals-body .tabs .on'), ['g-z88t open · 1 running']);
 });

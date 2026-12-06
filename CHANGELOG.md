@@ -4,6 +4,26 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.9.4 - 2026-12-06
+
+- The map shows every wait: one that makes a loop once a sub-goal is a box, or that is a real deadlock, is drawn as a
+  wire that runs back up, a task that waits is never drawn as a start, a task of another goal that is already settled
+  gets no stand-in, and arcs across several rows are routed through the rows between them for the usual plans.
+
+- The map of a goal is a layered drawing: every task, and every finding a task left or follows from, stands in a row
+  below what it follows from, with wires that bend through the rows between and an arrow at the head, so that
+  blockers, parts and the chain task, finding, task read top down; findings of one task pile up into a stack with a
+  count, a row wider than the map wraps into balanced rows, and the same snapshot is always drawn the same. A sub-goal
+  is a box on its parent goal's map, with the wire to the task it blocks and a click that opens its own map; a task
+  that belongs to no goal is drawn on the map of the goal it follows from, or under a No goal tab; the link of a task
+  an agent holds opens its goal and centres the map on it, and the goal tabs count the running tasks with those of
+  sub-goals. A wait on a task that another map draws shows as a small dashed stand-in with its id and state, which
+  opens that map; dragging and zooming the map no longer lay it out again, and large or dense plans lay out in a few
+  tens of milliseconds.
+
+- A trace pane stops following the moment you turn the wheel up or press Page Up, also in browsers that scroll smoothly
+  over several frames, where it could pull you back to the end before.
+
 ## 0.9.3 - 2026-12-06
 
 - Tasks can no longer wait on each other in a circle. A task waits on what blocks it (`--after`, `--blocks`, a

@@ -145,11 +145,39 @@ projects through `app`.
   role (runs, times, endings, live runs) are drawn again only when they changed, each in its own group, and the
   follows arcs only when their data or the toggle changed. The live runs come from every look of the project, not from
   the flow. Its only animation is the pulse of a live run by opacity, off for a reader who prefers reduced motion.
-- The map of a goal flows top down: the start at the top, the target at the bottom, a task one row below the last task
-  that blocks it, the tasks of a row side by side and ordered by the mean place of the tasks that block them. A step
-  with more tasks than fit across the map body wraps into rows, each further row staggered by half a column, and the
-  notes of a task hang below it. The least frame of the map is the size of its body, so a small plan is drawn at full
-  size and a large one scales down; Tidy clears the places kept for the nodes so that this layout applies again. Each
+- The map of a goal is a layered drawing, top down, of the tasks and of what hangs between them: the start at the top,
+  the target at the bottom (it floats until a done path reaches it), and every node in a row below all that it follows
+  from. A wire runs from the foot of what comes first to the head of what follows, with an arrow at the head, so a
+  blocker, a part (the part above its whole), a task that follows a task or a finding, and the finding a task left read
+  top down as the dependency they are: task, finding, task is three rows. A finding, decision or other note is a node of
+  the layers when a task follows from it or another note does (it stands alone, on a dashed wire); the notes that only
+  hang from a node (a finding nobody follows, a question, a tied decision) are the dotted leaves below it, and once
+  two of one kind hang from one node they are one stack, `F×3`, that names its notes in its hint (ten at most). A
+  sub-goal is one dashed box of its parent goal's map, with the count and states of the tasks under it (those of its
+  own sub-goals too) and the wire to the task it blocks; a click on it opens its map. A task that belongs to no goal
+  is drawn on the map of the goal it follows from, else on the map of the last tab, No goal. A wait (`blocks`, or a
+  part of a task) on a task this map does not draw is a small dashed stand-in box with its id and state (none for a settled task, and never a Start wire), which opens
+  its map when clicked (`away.js`); a wait on a task inside a sub-goal runs to the sub-goal's box. A wait that closes a
+  loop (through a sub-goal box, or a real deadlock) is left out of the layering only and is still drawn, as a wire
+  that runs back up; a task that waits on anything gets no Start wire. The rows of one
+  wrapped layer stand closer together than the layers do. The work of a layout is counted in units of `meter` in
+  `cells.js` (crossing evaluations, rounds of the fit): the sweeps, the transpositions, the rounds and the pull steps
+  stop when their units are spent, so a dense plan does fewer of them. Arcs get dummy points, shortest first, until 4 for each node are spent, and at most
+  8 arcs at either end of a node get them; the others are drawn straight. The layout of a plan is kept (by plan, and by the nodes and arcs it was made from), so a drag,
+  a zoom and a look that changed nothing lay nothing out again; `homes.js` finds the home of every task once for a
+  snapshot. The rows come from a
+  promotion pass over longest-path layers (`rank.js`; a wire that would close a loop is dropped), the order in a row
+  from sweeps of the weighted median with transpositions (`order.js`, at most 12 sweeps, fewer for a dense plan, as are the rounds and pull steps of
+  `place.js`, so that 500 tasks with 8 edges each take about 20 ms), the places across from a
+  fit of each row to its neighbours that holds the order and straightens long wires through their dummy points, with a
+  pull to the middle that grows (four steps) while the plan is wider than the map body allows (`place.js`), and `layered.js` joins these (it also wraps a row wider than the map body into balanced rows and puts
+  the target alone in the last row). `graph.js` builds the nodes and the wires from a snapshot, `homes.js` says which
+  goal's map holds a task, `notes.js` which notes become nodes and which pile up, `shapes.js` how each is drawn and
+  `route.js` the curve of a wire. Nothing random enters, so the same snapshot is drawn the same, and a task more moves
+  few of the others. The least frame of the map is the size of its body, so a small plan is drawn at full
+  size and a large one scales down; Tidy clears the places kept for the nodes so that this layout applies again. The
+  link of the task an agent holds (Agents) opens its goal, centres the map on it and shows it, and the goals tabs count
+  the running tasks of each goal with those of its sub-goals. Each
   task shows its state under its id as a short label (`waits on t-1a2b`, `deadlocked with t-3c4d`, `waits for planning`, `in review: 2
   findings`), in the colour of its state, and the Node tab opens with the same label, whose ids lead on to those nodes.
 - Each live run has one colour, from a palette of eight that `model.js` hands out in the order the runs start (a run
@@ -198,8 +226,10 @@ projects through `app`.
   line was given, is left out); then "as written" shows every line as it is. A pane holds at most 200 rows, appends
   what comes without drawing the rows before it again, and scrolls once per animation frame for all the lines of a
   read. It follows the end by default and stops only when the reader scrolls up (a wheel, touch, key or scrollbar move that
-  leaves the end, told apart from the pane's own scrolls); then it keeps its place, counts what came as "↓ N new" (or
-  offers "↓ follow"), and follows again when the reader is back within 24 px of the end or presses it. While it follows,
+  leaves the end, told apart from the pane's own scrolls; a wheel turned up, or Arrow Up, Page Up or Home, stops it at
+  once, however many frames a smooth scroll then takes, unless the pane is at its top already); then it keeps its place,
+  counts what came as "↓ N new" (or offers "↓ follow"), and follows again when the reader scrolls down to within 24 px
+  of the end or presses it. While it follows,
   it pins to the end once per frame after every change of its rows or of their size, so trimming at the cap and late row
   heights never end the following. When `/api/trace` also answers `processes` (`pid`, `parent`, `name`,
   `seconds`), the pane lists them as a tree under its head. Close all, in the Traces panel, closes every pane. The toggle Follow live runs in the Agents panel
