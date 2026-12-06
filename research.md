@@ -771,6 +771,14 @@ Sets out the mantra for interfaces to large collections: overview first, zoom an
 agent; a trace opens on demand as a pane of the dock, first as a summary of milestones, with All for every line, and
 its long results open on click; a node opens as a tab of the side panel.
 
+### Progressive disclosure: empirically motivated approaches to designing effective transparency (Springer and Whittaker, 2019)
+
+Finds that users of an intelligent system build working heuristics from simplified feedback first and detail on
+demand, while full detail up front confuses them. [doi:10.1145/3301275.3302322](https://doi.org/10.1145/3301275.3302322)
+
+**Hypha:** the Node tab shows a node's kind, id, state and title first, then a few key facts, its body and its links
+grouped with counts, and folds long text, its history and the full record until the reader asks for them.
+
 ### Enhancing situation awareness in multi-robot supervision: the role of adaptive interfaces for multiple displays (Park et al., 2026)
 
 Operators supervising robots across 3 to 9 displays kept their situation awareness only up to five, and lost it beyond; an interface that brought unattended but relevant robots forward restored it. [doi:10.1080/10447318.2026.2706905](https://doi.org/10.1080/10447318.2026.2706905)
@@ -886,6 +894,14 @@ on the size of windows and their relations so that the user keeps control. [doi:
 
 **Hypha:** an area keeps a least size while it is resized, a splitter changes only the two areas beside it, and a
 keyboard moves it too, so that the user controls the tiling without a pointer.
+
+### Elastic windows: design, implementation, and evaluation of multi-window operations (Kandogan and Shneiderman, 1998)
+
+Tiles windows in a space-filling hierarchy that moves and resizes as groups, and finds that it cuts window operations
+and task time against overlapping windows. [doi:10.1002/(sici)1097-024x(199803)28:3<225::aid-spe151>3.0.co;2-d](https://doi.org/10.1002/%28sici%291097-024x%28199803%2928%3A3%3C225%3A%3Aaid-spe151%3E3.0.co%3B2-d)
+
+**Hypha:** the areas of the view fill the window at every size and after a layout loads, and every panel, the drive
+controls too, moves, docks and hides as a tile.
 
 ### Deadlock detection is really cheap (Jiang, 1988)
 
