@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::drive::words;
 use hypha_domain::kinds::Kind;
-use hypha_domain::proofs::{PROVER, Proof, command, due, outcome};
+use hypha_domain::proofs::{Halt, PROVER, Proof, command, due, outcome};
 use hypha_domain::render::proofs::{failed, held_back, met, not_a_goal, only_human};
 use hypha_domain::rules::moved_for;
 use hypha_domain::statuses::Status;
@@ -51,7 +51,7 @@ pub struct Check {
 pub struct Checked {
     pub goal: String,
     pub command: String,
-    pub ending: Result<Option<i32>, String>,
+    pub ending: Result<Halt, String>,
 }
 
 pub fn proven<S: Starter>(
@@ -65,7 +65,7 @@ pub fn proven<S: Starter>(
     let mut said = Vec::new();
     for checked in starter.proved(&setting.directory) {
         let (passed, told) = match &checked.ending {
-            Ok(code) => outcome(*code, &read_proof_log(&site, &checked.goal)?),
+            Ok(halt) => outcome(*halt, &read_proof_log(&site, &checked.goal)?),
             Err(reason) => (false, format!("could not be watched: {reason}")),
         };
         said.extend(write(&site, |ledger| {

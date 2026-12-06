@@ -131,6 +131,16 @@ with what could have caused what. [doi:10.1145/359545.359563](https://doi.org/10
 **Hypha:** whether a part or a planning round came after a run is read from counters, not from seconds: a job's end
 records the newest change and the newest job, and whatever came later has a higher seq or number.
 
+### Deadlock detection is really cheap (Jiang, 1988)
+
+Detects every deadlock of a wait-for graph in time linear in its edges and lists all participants of each cycle.
+[doi:10.1145/51708.51709](https://doi.org/10.1145/51708.51709)
+
+**Hypha:** a task waits on what blocks it, and a task or a goal on the tasks that are its parts, and these waits form
+one graph: a link that would close a cycle in it is refused with the cycle named, and a cycle an older store holds is
+found by pruning nodes without a way in or out until none is left, shown as a state and a trouble, and broken by
+unlinking its newest link.
+
 ## Knowledge that stays correct
 
 ### The truth, the whole truth, and nothing but the truth (Martins, 1990)
@@ -215,15 +225,15 @@ rather than a longer one.
 Treats what keeps a goal from being reached as an obstacle and resolves it at the level of goals, by new goals that
 prevent or mitigate it. [doi:10.1109/32.879820](https://doi.org/10.1109/32.879820)
 
-**Hypha:** what blocks a task becomes a goal that the task waits on, from a worker's `--blocked` or, in a driven
-project, after two runs without a result; a planner plans it and the block lifts once it is met or dropped.
+**Hypha:** what blocks a task becomes a goal that the task waits on, from a worker's `--blocked`; a planner plans it
+and the block lifts once it is met or dropped. A task whose runs left no result is stuck and goes to the planner.
 
 ### IDEAgent: agentic quality-diversity search for research idea generation (Gumma et al., 2026)
 
 Searching for ideas that are good and also differ from those already tried or rejected yielded almost four times as
 many usable ones as the best baseline. [doi:10.48550/arXiv.2607.22375](https://doi.org/10.48550/arXiv.2607.22375)
 
-**Hypha:** when every task of a goal is settled and the goal is still open, the rethink role checks the goal, names
+**Hypha:** when every task of a goal is settled and the goal is still open, the plan role checks the goal, names
 at least three ways that the settled tasks did not try, and adds the most promising as tasks.
 
 ### ADaPT: as-needed decomposition and planning with language models (Prasad et al., 2024)
@@ -330,7 +340,8 @@ From 1,600 annotated traces of seven frameworks: fourteen failure modes in three
 between agents, and task verification. [doi:10.48550/arXiv.2503.13657](https://doi.org/10.48550/arXiv.2503.13657)
 
 **Hypha:** a finding counts as verified only when another agent or a named test checks it, and `status` lists those
-waiting.
+waiting. A step that only hands a conclusion from one agent to another is a place to fail, so a stuck task goes straight
+to a planner and a question straight to the human.
 
 ### Large language models cannot self-correct reasoning yet (Huang et al., 2024)
 
@@ -338,6 +349,8 @@ Without outside feedback, LLMs asked to review their own reasoning rarely improv
 [doi:10.48550/arXiv.2310.01798](https://doi.org/10.48550/arXiv.2310.01798)
 
 **Hypha:** an author verifies its own finding only with a named test, and `review` flags findings verified that way.
+A second model that re-judges without new information is not asked: a task that left no result goes to a planner with
+what its runs left, and a review checks a finding against its evidence.
 
 ### LLM evaluators recognize and favor their own generations (Panickssery et al., 2024)
 
@@ -445,7 +458,7 @@ agent's own memory stays in its harness.
 Agents keep a stream of memories, retrieve them by recency, importance and relevance, and reflect them into
 higher-level summaries. [doi:10.48550/arXiv.2304.03442](https://doi.org/10.48550/arXiv.2304.03442)
 
-**Hypha:** a summary per area stands in for its many nodes, and `review` asks for a new one once 10 nodes pass it.
+**Hypha:** a summary per area stands in for its many nodes, and the tidy role writes a new one once 10 nodes pass it.
 
 ### Recursively summarizing books with human feedback (Wu et al., 2021)
 
@@ -620,6 +633,14 @@ from 0.5% to 45%. [doi:10.48550/arXiv.2610.37738](https://doi.org/10.48550/arXiv
 **Hypha:** no verb that agents get writes a role file: you change one in the view, behind its token, or on disk, and
 the view marks the roles a project changed.
 
+### Rethinking the bounds of LLM reasoning: are multi-agent discussions the key? (Wang et al., 2024)
+
+Finds that a single agent with a strong prompt matches the multi-agent discussion methods it was compared with.
+[doi:10.48550/arXiv.2402.18272](https://doi.org/10.48550/arXiv.2402.18272)
+
+**Hypha:** the roles that only passed a conclusion on are folded into one: the plan role plans, checks a goal whose tasks
+are all settled and turns your answers into work, with one strong brief. Review stays, since it checks evidence.
+
 ## Runs that Hypha drives
 
 ### LLMs get lost in multi-turn conversation (Laban et al., 2025)
@@ -704,19 +725,18 @@ result the task stops being ready.
 Models a human reviewer who tires as escalations grow: past a point, more escalation makes a system less safe.
 [doi:10.48550/arXiv.2606.08919](https://doi.org/10.48550/arXiv.2606.08919)
 
-**Hypha:** a stuck task asks the human once for every two runs without a result, in one question that says what
-happened and what the choices are. A driven project adds its summary tasks itself, and Needs you leaves out what a
-role or a rule settles. These counts are defaults of a
-per-project policy (`hypha policy`): the attention to spare differs between projects.
+**Hypha:** a stuck task reaches the human once, and only after a planning round left it as it was, as a task they
+can open, split or drop. A driven project writes its summaries itself, and Needs you leaves out what a role or a
+rule settles. The counts are defaults of a per-project policy (`hypha policy`): the attention to spare differs.
 
 ### Careful judge: safe and efficient human-AI collaborative decision making (Zhang et al., 2026)
 
 Routes a case to a human reviewer only after the model abstains, and so keeps decisions safe with 25 to 81% fewer
 human queries. [doi:10.48550/arXiv.2610.09043](https://doi.org/10.48550/arXiv.2610.09043)
 
-**Hypha:** while the project is driven, reviewers check each finding of a settled task, and the human is asked to
-verify one only after two review runs given it left it open. A question to the human is asked the same way: two
-decide runs take it up first, and Needs you lists it only if both left it open.
+**Hypha:** while the project is driven, reviewers check each finding of a settled task, and one that two review runs
+left open stays unverified and is not asked of the human, since nothing waits for it. A question to the human needs no such
+check: no model can answer it better, so it goes straight to Needs you.
 
 ### ReDAct: uncertainty-aware deferral for LLM agents (Piatrashyn et al., 2026)
 
@@ -724,8 +744,8 @@ An agent with a cheap model defers a decision to a stronger one only when its pr
 calibrated threshold, and deferring about 15% of decisions matched the quality of using the large model alone.
 [doi:10.48550/arXiv.2604.07036](https://doi.org/10.48550/arXiv.2604.07036)
 
-**Hypha:** a decide run chooses among at least three options it lays out with their costs and risks, and leaves a
-question open only when the answer needs what only the human has; each question gets two such runs before it defers.
+**Hypha:** a planner defers to the human only for what only they have, an account, money, a secret or a preference, and
+asks it as a question that blocks the task; anything else it decides itself from what the project knows.
 
 ### When should AI agents ask? Clarification requests under limited human attention (Wang, Liu and Wang, 2026)
 
@@ -733,8 +753,8 @@ Several agents share one person with limited attention, so whether an agent shou
 questions, and a policy that coordinates them cut the cost by 18 to 31% against three standard rules for when to ask.
 [doi:10.48550/arXiv.2610.41129](https://doi.org/10.48550/arXiv.2610.41129)
 
-**Hypha:** a question waits for the human only after the decide runs gave up on it, and the human answers in a few
-words, or presses Decide yourself, which gives the runs one more try that must choose.
+**Hypha:** a question to the human is listed in Needs you at once, and the human answers in a few words; the planner
+turns the answer into tasks or a decision in its next round.
 
 ## People in the loop
 
@@ -770,6 +790,14 @@ Sets out the mantra for interfaces to large collections: overview first, zoom an
 **Hypha:** the page is an overview that never scrolls as a whole, with the map, what needs you and a card for each
 agent; a trace opens on demand as a pane of the dock, first as a summary of milestones, with All for every line, and
 its long results open on click; a node opens as a tab of the side panel.
+
+### Progressive disclosure: empirically motivated approaches to designing effective transparency (Springer and Whittaker, 2019)
+
+Finds that users of an intelligent system build working heuristics from simplified feedback first and detail on
+demand, while full detail up front confuses them. [doi:10.1145/3301275.3302322](https://doi.org/10.1145/3301275.3302322)
+
+**Hypha:** the Node tab shows a node's kind, id, state and title first, then a few key facts, its body and its links
+grouped with counts, and folds long text, its history and the full record until the reader asks for them.
 
 ### Enhancing situation awareness in multi-robot supervision: the role of adaptive interfaces for multiple displays (Park et al., 2026)
 
@@ -857,6 +885,38 @@ the crossings of the best order. [doi:10.3233/fi-1989-12408](https://doi.org/10.
 **Hypha:** each row is sorted by the median of its neighbours' places, ties to the place held, so the same snapshot
 gives the same picture and a small change moves few nodes.
 
+### A comparison of tiled and overlapping windows (Bly and Rosenberg, 1986)
+
+Shows in an experiment that for some tasks and users tiled windows give faster work than overlapping ones, because
+nothing hides what the reader needs. [doi:10.1145/22339.22356](https://doi.org/10.1145/22339.22356)
+
+**Hypha:** the view's panels tile and never overlap; a dragged panel docks beside, above or below another area or joins
+it as a tab, and no panel floats over another.
+
+### Docking window framework (Shibata and Omura, 2012)
+
+Builds workspaces from windows by docking them into a tile layout, saves and restores the workspaces, and measures
+that arranging windows this way is faster than with a floating window system. [doi:10.1145/2350046.2350092](https://doi.org/10.1145/2350046.2350092)
+
+**Hypha:** a panel docks to an edge of an area or joins its tabs by dragging its heading, a layout is saved and
+restored, and Save as default makes one layout the start of every project that has none of its own.
+
+### Constraint-based tiled windows (Cohen, Smith and Iverson, 1986)
+
+Finds that tiling guarantees every window is seen but leaves the user poor control of layout, and adds constraints
+on the size of windows and their relations so that the user keeps control. [doi:10.1109/mcg.1986.276790](https://doi.org/10.1109/mcg.1986.276790)
+
+**Hypha:** an area keeps a least size while it is resized, a splitter changes only the two areas beside it, and a
+keyboard moves it too, so that the user controls the tiling without a pointer.
+
+### Elastic windows: design, implementation, and evaluation of multi-window operations (Kandogan and Shneiderman, 1998)
+
+Tiles windows in a space-filling hierarchy that moves and resizes as groups, and finds that it cuts window operations
+and task time against overlapping windows. [doi:10.1002/(sici)1097-024x(199803)28:3<225::aid-spe151>3.0.co;2-d](https://doi.org/10.1002/%28sici%291097-024x%28199803%2928%3A3%3C225%3A%3Aaid-spe151%3E3.0.co%3B2-d)
+
+**Hypha:** the areas of the view fill the window at every size and after a layout loads, and every panel, the drive
+controls too, moves, docks and hides as a tile.
+
 ## Releases
 
 ### Why software signing (still) matters: trust boundaries in the software supply chain (Kalu and Davis, 2025)
@@ -886,37 +946,3 @@ whatever libraries the system holds, and measures what that costs against dynami
 **Hypha:** every released binary holds its C library, on Windows through the one entry of `.cargo/config.toml` that
 passes flags to the compiler, so that `hypha.exe` starts without the Visual C++ runtime and the gate tests the
 linking a release ships.
-
-### A comparison of tiled and overlapping windows (Bly and Rosenberg, 1986)
-
-Shows in an experiment that for some tasks and users tiled windows give faster work than overlapping ones, because
-nothing hides what the reader needs. [doi:10.1145/22339.22356](https://doi.org/10.1145/22339.22356)
-
-**Hypha:** the view's panels tile and never overlap; a dragged panel docks beside, above or below another area or joins
-it as a tab, and no panel floats over another.
-
-### Docking window framework (Shibata and Omura, 2012)
-
-Builds workspaces from windows by docking them into a tile layout, saves and restores the workspaces, and measures
-that arranging windows this way is faster than with a floating window system. [doi:10.1145/2350046.2350092](https://doi.org/10.1145/2350046.2350092)
-
-**Hypha:** a panel docks to an edge of an area or joins its tabs by dragging its heading, a layout is saved and
-restored, and Save as default makes one layout the start of every project that has none of its own.
-
-### Constraint-based tiled windows (Cohen, Smith and Iverson, 1986)
-
-Finds that tiling guarantees every window is seen but leaves the user poor control of layout, and adds constraints
-on the size of windows and their relations so that the user keeps control. [doi:10.1109/mcg.1986.276790](https://doi.org/10.1109/mcg.1986.276790)
-
-**Hypha:** an area keeps a least size while it is resized, a splitter changes only the two areas beside it, and a
-keyboard moves it too, so that the user controls the tiling without a pointer.
-
-### Deadlock detection is really cheap (Jiang, 1988)
-
-Detects every deadlock of a wait-for graph in time linear in its edges and lists all participants of each cycle.
-[doi:10.1145/51708.51709](https://doi.org/10.1145/51708.51709)
-
-**Hypha:** a task, a goal or a question waits on what blocks it and a whole on its parts, and these waits form one
-graph: a link that would close a cycle in it is refused with the cycle named, and a cycle an older store holds is
-found in linear time by pruning nodes without a way in or out, shown as a state and a trouble, and broken by unlinking
-its newest link.

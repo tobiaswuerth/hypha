@@ -1,11 +1,15 @@
+use std::collections::BTreeMap;
+
 use hypha_domain::audit::contradictions;
 use hypha_domain::kinds::Kind;
+use hypha_domain::policy::USUAL;
 use hypha_domain::profiles::TIDY;
 use hypha_domain::relations::Relation;
-use hypha_domain::render::tidy::{MOST_LISTED, matter};
 use hypha_domain::statuses::Status;
-use hypha_domain::tidy::{Mess, changed, duplicates, mess, messy, moot, parked, tidies};
-use hypha_domain::values::{Job, Link, Node, Operation};
+use hypha_domain::tidy::{
+    Behind, Marked, Mess, REVIEW_CLEARED, changed, crowded, duplicates, marked, mess, messy, moot, parked, tidies,
+};
+use hypha_domain::values::{Change, Job, Link, Node, Operation};
 
 fn finding(id: &str, status: Status, area: &str) -> Node {
     Node {
@@ -15,10 +19,10 @@ fn finding(id: &str, status: Status, area: &str) -> Node {
     }
 }
 
-fn cited(id: &str, status: Status, refs: &str) -> Node {
+fn flagged(id: &str, status: Status) -> Node {
     Node {
-        refs: vec![refs.to_owned()],
-        ..finding(id, status, "parser")
+        review: true,
+        ..finding(id, status, "")
     }
 }
 
@@ -173,12 +177,13 @@ fn a_current_node_that_current_nodes_both_support_and_oppose_is_contradicted() {
         .map(|node| node.id.as_str())
         .collect();
     assert_eq!(audited, ["f-0001", "f-0004"]);
-    let found = mess(&nodes, &links, &[]);
+    let found = mess(&nodes, &links, &[], &BTreeMap::new(), 10);
     assert_eq!(names(&found.contradicted), ["f-0001"]);
 }
 
 #[test]
-fn the_mess_counts_each_set_each_moot_task_and_each_contradicted_node_once() {
+fn the_mess_counts_each_set_each_moot_task_each_contradicted_node_each_marked_node_and_each_area_behind_its_summary_once()
+ {
     let found = Mess {
         duplicates: vec![vec![
             finding("f-0001", Status::Stated, ""),
@@ -186,8 +191,17 @@ fn the_mess_counts_each_set_each_moot_task_and_each_contradicted_node_once() {
         ]],
         moot: vec![step("t-0001", Kind::Task, Status::Open)],
         contradicted: vec![finding("f-0003", Status::Stated, "")],
+        marked: vec![Marked {
+            node: flagged("f-0004", Status::Stated),
+            cause: String::new(),
+        }],
+        behind: vec![Behind {
+            area: "parser".to_owned(),
+            summary: None,
+            newer: 12,
+        }],
     };
-    assert_eq!(found.items(), 3);
+    assert_eq!((found.items(), found.lag()), (5, 12));
     assert_eq!(Mess::default().items(), 0);
 }
 
@@ -221,10 +235,19 @@ fn only_a_tidy_run_that_has_ended_counts_for_the_last_tidy() {
 }
 
 #[test]
-fn a_tidy_run_is_counted_by_the_nodes_it_retired() {
+fn a_tidy_run_is_counted_by_the_nodes_it_retired_and_the_marks_it_cleared() {
+    let change = |operation: Operation, detail: &str| Change {
+        seq: 1,
+        at: 1,
+        actor: "a".to_owned(),
+        entity: "f-0001".to_owned(),
+        operation,
+        detail: detail.to_owned(),
+    };
     for operation in [Operation::Status, Operation::Retract, Operation::Supersede] {
-        assert!(tidies(operation), "{operation:?}");
+        assert!(tidies(&change(operation, "")), "{operation:?}");
     }
+    assert!(tidies(&change(Operation::Edit, REVIEW_CLEARED)));
     for operation in [
         Operation::Add,
         Operation::Edit,
@@ -232,69 +255,77 @@ fn a_tidy_run_is_counted_by_the_nodes_it_retired() {
         Operation::Verify,
         Operation::Claim,
     ] {
-        assert!(!tidies(operation), "{operation:?}");
+        assert!(!tidies(&change(operation, "title")), "{operation:?}");
     }
 }
 
 #[test]
-fn a_tidy_brief_lists_each_set_each_moot_task_and_each_contradiction_by_id_and_title() {
-    let found = Mess {
-        duplicates: vec![vec![
-            cited("f-0001", Status::Stated, "src/a.rs#L1"),
-            cited("f-0002", Status::Verified, "src/b.rs#L2"),
-        ]],
-        moot: vec![step("t-0001", Kind::Task, Status::Open)],
-        contradicted: vec![finding("f-0003", Status::Stated, "")],
-    };
-    assert_eq!(
-        matter(&found),
-        "3 items to tidy\n\
-         \n\
-         DUPLICATES  findings of one area that say the same: merge each set into one finding\n\
-         set 1\n\
-         - f-0001 finding stated parser \"Tables parse\" · refs src/a.rs#L1\n\
-         - f-0002 finding verified parser \"Tables parse\" · refs src/b.rs#L2\n\
-         \n\
-         MOOT TASKS  open tasks of a goal that is met or dropped\n\
-         - t-0001 task open \"Step\"\n\
-         \n\
-         CONTRADICTED  current nodes that current nodes both support and oppose\n\
-         - f-0003 finding stated \"Tables parse\"\n"
-    );
+fn a_node_marked_for_review_is_a_mess_item_until_it_is_cleared_or_gone() {
+    let flag = |id: &str, status: Status| flagged(id, status);
+    let nodes = [
+        flag("f-0001", Status::Stated),
+        flag("f-0002", Status::Retracted),
+        Node {
+            review: false,
+            ..flag("f-0003", Status::Stated)
+        },
+        flag("t-0004", Status::Open),
+        flag("f-0005", Status::Superseded),
+    ];
+    let causes = BTreeMap::from([("f-0001".to_owned(), "f-0009 was retracted".to_owned())]);
+    let found = marked(&nodes, &causes);
+    let told: Vec<(&str, &str)> = found
+        .iter()
+        .map(|each| (each.node.id.as_str(), each.cause.as_str()))
+        .collect();
+    assert_eq!(told, [("f-0001", "f-0009 was retracted"), ("t-0004", "")]);
+    assert_eq!(mess(&nodes, &[], &[], &causes, 10).marked, found);
 }
 
 #[test]
-fn a_tidy_brief_leaves_out_what_is_missing_and_cuts_each_list() {
-    let moot: Vec<Node> = (0..=MOST_LISTED)
-        .map(|place| step(&format!("t-{place:04}"), Kind::Task, Status::Open))
-        .collect();
-    let text = matter(&Mess {
-        moot,
-        ..Mess::default()
-    });
-    assert!(text.starts_with("11 items to tidy\n\nMOOT TASKS  "), "{text}");
-    assert!(!text.contains("DUPLICATES"), "{text}");
-    assert!(!text.contains("CONTRADICTED"), "{text}");
-    assert!(text.contains("- t-0009 task open"), "{text}");
-    assert!(!text.contains("t-0010"), "{text}");
-    assert!(text.ends_with("- 1 more: the next tidy run lists them\n"), "{text}");
-    let sets: Vec<Vec<Node>> = (0..=MOST_LISTED)
-        .map(|place| {
-            vec![
-                cited(&format!("f-{place:04}"), Status::Stated, "a"),
-                finding("f-9999", Status::Stated, "parser"),
-            ]
+fn a_mess_is_crowded_from_twice_the_items_or_an_area_twice_the_summary_threshold_behind() {
+    assert!(!crowded(9, 19, &USUAL));
+    assert!(crowded(10, 0, &USUAL));
+    assert!(crowded(0, 20, &USUAL));
+    assert!(!crowded(0, 0, &USUAL));
+}
+
+#[test]
+fn an_area_that_gained_ten_nodes_since_its_summary_is_behind_it_and_a_new_summary_counts_for_the_run() {
+    let task = |id: &str, seq: i64| Node {
+        area: "parser/rows".to_owned(),
+        created_seq: seq,
+        ..step(id, Kind::Task, Status::Done)
+    };
+    let summary = Node {
+        area: "parser/rows".to_owned(),
+        created_seq: 1,
+        ..step("s-0001", Kind::Summary, Status::Current)
+    };
+    let mut nodes: Vec<Node> = (0..10).map(|at| task(&format!("t-{at:04}"), at + 2)).collect();
+    nodes.push(summary.clone());
+    let found = mess(&nodes, &[], &[], &BTreeMap::new(), 10);
+    let told: Vec<(&str, usize, Option<&str>)> = found
+        .behind
+        .iter()
+        .map(|each| {
+            (
+                each.area.as_str(),
+                each.newer,
+                each.summary.as_ref().map(|node| node.id.as_str()),
+            )
         })
         .collect();
-    let many = matter(&Mess {
-        duplicates: sets,
-        ..Mess::default()
-    });
-    assert!(many.contains("set 10\n"), "{many}");
-    assert!(!many.contains("set 11\n"), "{many}");
-    assert!(
-        many.contains("- f-9999 finding stated parser \"Tables parse\"\n"),
-        "{many}"
-    );
-    assert!(many.ends_with("- 1 more: the next tidy run lists them\n"), "{many}");
+    assert_eq!(told, [("parser/rows", 10, Some("s-0001"))]);
+    assert_eq!(mess(&nodes, &[], &[], &BTreeMap::new(), 11).behind, Vec::new());
+    let written = |entity: &str, operation: Operation| Change {
+        seq: 1,
+        at: 1,
+        actor: "a".to_owned(),
+        entity: entity.to_owned(),
+        operation,
+        detail: String::new(),
+    };
+    assert!(tidies(&written("s-0002", Operation::Add)));
+    assert!(!tidies(&written("f-0002", Operation::Add)));
 }

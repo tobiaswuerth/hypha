@@ -1,6 +1,7 @@
 use crate::ago::lease;
 use crate::planning::Turn;
 use crate::proofs::Proof;
+use crate::render::jobs::leftover;
 use crate::render::lists::{DOT, brief, cut, more, number, section};
 use crate::render::orient::Progress;
 use crate::render::proofs::told;
@@ -17,6 +18,19 @@ pub const NEW_GOAL: &str = "hypha add goal \"<what success means>\" --criterion 
 pub struct Left {
     pub task: Node,
     pub note: Option<Checkpoint>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Stuck {
+    pub task: Node,
+    pub runs: usize,
+    pub left: Vec<Checkpoint>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Answered {
+    pub question: Node,
+    pub answer: Node,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,6 +64,8 @@ pub struct Agenda {
     pub claims: Vec<Node>,
     pub deadlocks: Vec<Deadlock>,
     pub unfinished: Vec<Left>,
+    pub stuck: Vec<Stuck>,
+    pub answered: Vec<Answered>,
     pub later: Vec<Later>,
     pub proofs: Vec<Proof>,
     pub ready: usize,
@@ -183,6 +199,8 @@ fn plan(agenda: &Agenda) -> String {
         .map(|progress| aim(progress, &agenda.proofs, agenda.now))
         .collect();
     let unfinished: Vec<Vec<String>> = agenda.unfinished.iter().map(|each| vec![left(each)]).collect();
+    let answered: Vec<Vec<String>> = agenda.answered.iter().map(|each| vec![replied(each)]).collect();
+    let stuck: Vec<Vec<String>> = agenda.stuck.iter().map(|each| vec![stalled(each)]).collect();
     let questions: Vec<Vec<String>> = agenda.questions.iter().map(|node| vec![titled(node)]).collect();
     let hypotheses: Vec<Vec<String>> = agenda.hypotheses.iter().map(|node| vec![titled(node)]).collect();
     let blocked: Vec<Vec<String>> = agenda.blocked.iter().map(|each| vec![waits(each)]).collect();
@@ -209,7 +227,9 @@ fn plan(agenda: &Agenda) -> String {
             "break these first, and the next round lists the rest",
         ),
         ("GOALS", goals, "hypha find --kind goal --status open"),
+        ("ANSWERED", answered, "hypha find --kind question --status answered"),
         ("UNFINISHED", unfinished, "hypha find --kind task --status open"),
+        ("STUCK", stuck, "hypha find --kind task --status open"),
         ("QUESTIONS", questions, "hypha find --kind question --status open"),
         ("UNTESTED", hypotheses, "hypha find --kind hypothesis --status open"),
         ("BLOCKED", blocked, "hypha find --kind task --status open"),
@@ -267,6 +287,28 @@ fn left(left: &Left) -> String {
                 .filter(|said| !said.is_empty()),
         );
     }
+    parts.join(DOT)
+}
+
+fn replied(answered: &Answered) -> String {
+    let (question, answer) = (&answered.question, &answered.answer);
+    let mut parts = vec![
+        titled(question),
+        format!("answered by {}", answer.author),
+        format!("{} \"{}\"", answer.id, answer.title),
+    ];
+    let said = one_line(&answer.body, MOST_LEFT_CHARS);
+    parts.extend((!said.is_empty()).then_some(said));
+    parts.join(DOT)
+}
+
+fn stalled(stuck: &Stuck) -> String {
+    let task = &stuck.task;
+    let mut parts = vec![
+        format!("{} \"{}\"", task.id, task.title),
+        format!("{} runs without a result", stuck.runs),
+    ];
+    parts.extend(stuck.left.iter().map(leftover));
     parts.join(DOT)
 }
 

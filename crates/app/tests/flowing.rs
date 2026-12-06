@@ -63,7 +63,7 @@ fn a_fresh_project_flows_with_the_usual_limits_no_history_and_no_playbooks() -> 
     assert_eq!(flowing.spent, 0);
     assert_eq!(flowing.playbooks, []);
     assert_eq!(flowing.stats.jobs, 0);
-    assert_eq!(flowing.stats.roles.len(), 6);
+    assert_eq!(flowing.stats.roles.len(), 4);
     assert!(flowing.flow.nodes.iter().any(|node| node.id == "role:work"));
     let beat = flowing
         .flow
@@ -85,10 +85,16 @@ fn a_fresh_project_flows_with_the_usual_limits_no_history_and_no_playbooks() -> 
         run_beat,
         [
             ("beat", 3),
+            ("proof_seconds", 60),
             ("run_beat", 1_000),
             ("run_lapse", 30),
             ("run_lost", 90),
-            ("claim", 900)
+            ("claim", 900),
+            ("summary_after", 10),
+            ("plan_seconds", 600),
+            ("plan_seconds", 600),
+            ("idle_seconds", 86_400),
+            ("long_seconds", 7_200)
         ]
     );
     Ok(())

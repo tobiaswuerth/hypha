@@ -1,7 +1,7 @@
-import { call } from './api.js';
-import { split } from './digest.js';
+import { call, Refused } from './api.js';
 import { drawStrip, MOST_ROWS, take } from './dock.js';
 import { element, say } from './draw.js';
+import { split } from './events.js';
 import { timing } from './model.js';
 
 /** @typedef {import('./types.js').View} View */
@@ -85,10 +85,17 @@ async function pullOne(view, pane) {
       more = read.more;
       pane.done = over && !more;
     }
+    if (pane.failed !== '') {
+      pane.failed = '';
+      drawStrip(view, pane);
+    }
   } catch (failure) {
-    Object.assign(pane, { done: true, failed: String(failure) });
+    const told = String(failure);
+    if (pane.failed !== told) {
+      say(view, told, true);
+    }
+    Object.assign(pane, { done: failure instanceof Refused, failed: told });
     drawStrip(view, pane);
-    say(view, String(failure), true);
   } finally {
     pane.busy = false;
   }

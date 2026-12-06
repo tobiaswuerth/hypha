@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { click, field, opened, SHOP, send, shown, tap, text, type } from './fake.js';
+import { opened, SHOP } from './fake.js';
+import { click, field, send, shown, tap, text, type } from './dom.js';
 
 const ADDED = { body: { text: 'added d-wy7d "SQLite first"\n' } };
 

@@ -51,14 +51,10 @@ impl Process for Vanishing<'_> {
     fn say(&self, _: &str) {}
 }
 
-fn tried_twice(setting: &hypha_app::Setting) -> Result<(), Box<dyn Error>> {
+fn tried_once(setting: &hypha_app::Setting) -> Result<(), Box<dyn Error>> {
     let site = find(&setting.directory)?;
     write(&site, |ledger| {
-        for (name, profile, node, result) in [
-            ("a1", "work", "t-0001", "returned"),
-            ("a2", "work", "t-0001", "returned"),
-            ("a3", "plan", "", "planned"),
-        ] {
+        for (name, profile, node, result) in [("a1", "work", "t-0001", "returned"), ("a2", "plan", "", "planned")] {
             let started = Job::new(name, profile, node, NOW - 100);
             let job = Job {
                 n: ledger.start_job(&started)?,
@@ -77,7 +73,7 @@ fn tried_twice(setting: &hypha_app::Setting) -> Result<(), Box<dyn Error>> {
 fn a_run_reclaimed_while_its_command_lived_settles_nothing_a_second_time() -> Result<(), Box<dyn Error>> {
     let setting = project("lost-settles-once")?;
     tables(&setting)?;
-    tried_twice(&setting)?;
+    tried_once(&setting)?;
     let vanishing = Vanishing {
         setting: &setting,
         clock: Cell::new(NOW),

@@ -1,19 +1,18 @@
 mod cycles;
-mod deciding;
 mod lost;
 mod policy;
 mod proofs;
 mod rounds;
 mod standing;
-mod tending;
 mod ticks;
+mod tidying;
 mod waiting;
 
 use std::error::Error;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use hypha_app::{Arguments, Call, Check, Checked, DRIVE, Setting, Starter, UPDATE, perform};
+use hypha_app::{Arguments, Call, Check, Checked, DRIVE, Halt, Setting, Starter, UPDATE, perform};
 use hypha_domain::kinds::Kind;
 use hypha_domain::policy::USUAL;
 use hypha_domain::schedule::{Limits, Tick};
@@ -102,7 +101,7 @@ impl Starter for Fleet {
         let ending = if self.unwatchable {
             Err("the handle broke".to_owned())
         } else {
-            Ok(self.exit)
+            Ok(self.exit.map_or(Halt::Late, Halt::Code))
         };
         self.ended.push(Checked {
             goal: check.goal,

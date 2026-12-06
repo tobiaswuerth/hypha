@@ -2,7 +2,9 @@ use std::collections::BTreeSet;
 use std::error::Error;
 
 use hypha_domain::answers::Code;
-use hypha_domain::policy::{KEYS, Key, PREFIX, Policy, USUAL, Unit, assignment, named, numbered, policy, seconds};
+use hypha_domain::policy::{
+    KEYS, Key, PREFIX, Policy, RETIRED, USUAL, Unit, assignment, named, numbered, policy, retired, seconds, stale,
+};
 use hypha_domain::render::policy::listed;
 
 fn settings(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -15,28 +17,11 @@ fn settings(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
 #[test]
 fn the_defaults_are_the_limits_the_scheduler_always_had() {
     assert_eq!(Policy::default(), USUAL);
+    assert_eq!((USUAL.reviews, USUAL.attempts, USUAL.silent), (2, 2, 3));
+    assert_eq!((USUAL.tidy_at, USUAL.tasks), (5, 3));
     assert_eq!(
-        (
-            USUAL.reviews,
-            USUAL.decisions,
-            USUAL.obstacles,
-            USUAL.attempts,
-            USUAL.silent
-        ),
-        (2, 2, 2, 2, 3)
-    );
-    assert_eq!(
-        (USUAL.tidy_at, USUAL.tidied, USUAL.tasks, USUAL.summary_after),
-        (5, 20, 3, 10)
-    );
-    assert_eq!(
-        (
-            USUAL.idle_seconds,
-            USUAL.long_seconds,
-            USUAL.plan_seconds,
-            USUAL.proof_seconds
-        ),
-        (86_400, 7_200, 600, 60)
+        KEYS.map(|key| key.limit().name),
+        ["reviews", "attempts", "silent", "tidy_at", "tasks"]
     );
 }
 
@@ -55,7 +40,7 @@ fn each_key_has_one_name_a_meaning_a_unit_and_bounds_that_hold_its_default() {
         assert_eq!(named(limit.name), Ok(limit));
     }
     let seconds = KEYS.iter().filter(|key| key.limit().unit == Unit::Seconds).count();
-    assert_eq!((seconds, KEYS.len() - seconds), (4, 9));
+    assert_eq!((seconds, KEYS.len() - seconds), (0, 5));
     assert_eq!((Unit::Count.name(), Unit::Seconds.name()), ("count", "seconds"));
 }
 
@@ -87,24 +72,24 @@ fn a_stored_value_that_is_no_number_or_out_of_bounds_reads_as_the_default() {
         ("policy.reviews", "many"),
         ("policy.attempts", "0"),
         ("policy.tasks", "11"),
-        ("policy.decisions", "0"),
+        ("policy.silent", "0"),
         ("policy.nothing", "4"),
     ]));
-    assert_eq!(made, USUAL.with(Key::Decisions, 0));
+    assert_eq!(made, USUAL);
 }
 
 #[test]
 fn a_key_and_value_make_an_assignment_that_holds_the_bounds() {
     assert_eq!(assignment("reviews=3"), Ok((Key::Reviews, 3)));
-    assert_eq!(assignment(" idle_seconds = 120 "), Ok((Key::IdleSeconds, 120)));
+    assert_eq!(assignment(" tidy_at = 12 "), Ok((Key::TidyAt, 12)));
     assert_eq!(assignment("reviews=0"), Ok((Key::Reviews, 0)));
     assert_eq!(assignment("reviews=10"), Ok((Key::Reviews, 10)));
 }
 
 #[test]
 fn a_bad_assignment_names_the_fix() {
-    let unknown = "no policy key \"reviewz\": use one of reviews, decisions, obstacles, attempts, silent, tidy_at, \
-                   tidied, tasks, summary_after, idle_seconds, long_seconds, plan_seconds, proof_seconds";
+    let unknown = "no policy key \"reviewz\": use one of reviews, attempts, silent, tidy_at, tasks";
+    let fixed = "plan_seconds is no policy key any more: use one of reviews, attempts, silent, tidy_at, tasks";
     let cases = [
         ("reviews", "\"reviews\" sets no key: write key=value, like reviews=3"),
         ("reviewz=3", unknown),
@@ -116,9 +101,10 @@ fn a_bad_assignment_names_the_fix() {
             "attempts=0",
             "attempts=0 is not allowed: write a whole number from 1 to 10 (count)",
         ),
+        ("plan_seconds=-1", fixed),
         (
-            "plan_seconds=-1",
-            "plan_seconds=-1 is not allowed: write a whole number from 30 to 86400 (seconds)",
+            "tidied=7",
+            "tidied is no policy key any more: use one of reviews, attempts, silent, tidy_at, tasks",
         ),
         (
             "tasks=two",
@@ -148,13 +134,13 @@ fn a_count_of_seconds_becomes_a_span_that_saturates() {
 
 #[test]
 fn a_text_has_each_key_in_braces_filled_with_its_value() {
-    let wanted = USUAL.with(Key::Tasks, 5).with(Key::Tidied, 8);
+    let wanted = USUAL.with(Key::Tasks, 5).with(Key::TidyAt, 8);
     assert_eq!(
         numbered(
-            "add at most {tasks}, change {tidied}, {tasks} again, {unknown}",
+            "add at most {tasks}, tidy from {tidy_at}, change {tidied}, {tasks} again, {unknown}",
             &wanted
         ),
-        "add at most 5, change 8, 5 again, {unknown}"
+        "add at most 5, tidy from 8, change 20, 5 again, {unknown}"
     );
     assert_eq!(numbered("plain", &wanted), "plain");
 }
@@ -166,12 +152,14 @@ fn the_list_shows_each_key_with_its_value_default_unit_bounds_and_meaning() -> R
     assert_eq!(lines.len(), KEYS.len() + 1);
     assert_eq!(
         lines.first().copied(),
-        Some("POLICY     reviews 3 count · default 2 · 0 to 10 · review runs a finding gets before it is left to you")
+        Some(
+            "POLICY     reviews 3 count · default 2 · 0 to 10 · review runs a finding gets before it stays unverified"
+        )
     );
     let last = lines.get(KEYS.len() - 1).ok_or("no last key")?;
     assert_eq!(
         *last,
-        "           proof_seconds 60 seconds · default 60 · 1 to 3600 · time between two runs of a goal's check"
+        "           tasks 3 count · default 3 · 1 to 10 · tasks one plan run may add"
     );
     assert_eq!(
         lines.last().copied(),
@@ -181,4 +169,24 @@ fn the_list_shows_each_key_with_its_value_default_unit_bounds_and_meaning() -> R
         )
     );
     Ok(())
+}
+
+#[test]
+fn a_key_that_was_taken_out_is_ignored_when_read_and_found_stale_so_that_a_write_can_drop_it() {
+    for name in RETIRED {
+        assert!(retired(name));
+        assert!(
+            !KEYS.iter().any(|key| key.limit().name == name),
+            "{name} is a key again"
+        );
+        let stored = format!("{PREFIX}{name}");
+        let found = settings(&[(stored.as_str(), "7"), ("policy.reviews", "3"), ("drive.agents", "2")]);
+        assert_eq!(policy(&found), Policy { reviews: 3, ..USUAL });
+        assert_eq!(stale(&found), [stored]);
+    }
+    assert!(!retired("reviews"));
+    assert_eq!(
+        stale(&settings(&[("policy.reviews", "3"), ("model", "x")])),
+        Vec::<String>::new()
+    );
 }

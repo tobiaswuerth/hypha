@@ -1,5 +1,5 @@
 use hypha_domain::ago::{DAY, MINUTE};
-use hypha_domain::audit::{Concern, Trouble};
+use hypha_domain::audit::{Concern, TROUBLES, Trouble};
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::PLAN;
 use hypha_domain::ranking::Candidate;
@@ -160,7 +160,7 @@ fn agents_show_each_claim_with_checkpoint_lease_and_last_call_and_the_quiet_ones
 }
 
 #[test]
-fn ready_blocked_needs_and_hints_are_listed_and_cut() {
+fn ready_blocked_hints_and_everything_the_view_lists_under_needs_you_are_listed_and_cut() {
     let ready = (0..=MOST_STATUS)
         .map(|place| Candidate {
             task: Node {
@@ -184,16 +184,19 @@ fn ready_blocked_needs_and_hints_are_listed_and_cut() {
             trouble: Trouble::Stale,
             subject: "b on t-3, no checkpoint for 2 h".to_owned(),
             command: "hypha next --task t-3".to_owned(),
+            asking: true,
         },
         Concern {
             trouble: Trouble::Marked,
             subject: "f-1 finding stated \"Spans\"".to_owned(),
             command: "hypha update f-1 --reviewed".to_owned(),
+            asking: false,
         },
         Concern {
             trouble: Trouble::Settled,
             subject: "g-1 goal open \"Parse\" · 2 of 2 tasks settled; check its criterion".to_owned(),
             command: "hypha update g-1 --status met".to_owned(),
+            asking: true,
         },
     ];
     let hints = vec![
@@ -240,5 +243,35 @@ fn ready_blocked_needs_and_hints_are_listed_and_cut() {
     for part in expected {
         assert!(text.contains(part), "{part} in {text}");
     }
-    assert!(!text.contains("f-1"), "{text}");
+    assert!(!text.contains("f-1 finding"), "{text}");
+}
+
+#[test]
+fn every_kind_of_concern_the_view_asks_the_human_reaches_needs_you_and_no_other() {
+    for trouble in TROUBLES {
+        let concern = Concern {
+            trouble,
+            subject: format!("subject of {}", trouble.label()),
+            command: "hypha review".to_owned(),
+            asking: true,
+        };
+        let unasked = overview(&Overview {
+            concerns: vec![Concern {
+                asking: false,
+                ..concern.clone()
+            }],
+            ..empty()
+        });
+        assert!(!unasked.contains("subject of"), "{unasked}");
+        let text = overview(&Overview {
+            concerns: vec![concern],
+            ..empty()
+        });
+        let wanted = format!(
+            "NEEDS YOU  subject of {}: hypha review
+",
+            trouble.label()
+        );
+        assert!(text.contains(&wanted), "{wanted} in {text}");
+    }
 }

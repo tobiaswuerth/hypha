@@ -2,11 +2,11 @@ use std::error::Error;
 use std::path::PathBuf;
 
 use hypha_app::{
-    ADD, Arguments, CLI_LEASE_SECONDS, Call, Edit, INIT, ORIENT, SHOW, STATUS, Setting, admitted, keep, outside,
-    perform, reset, roles,
+    ADD, Arguments, CLI_LEASE_SECONDS, Call, Edit, INIT, ORIENT, SHOW, STATUS, Setting, admitted, ignored, keep,
+    outside, perform, reset, roles,
 };
 use hypha_domain::answers::Code;
-use hypha_store::{find, read};
+use hypha_store::{drop_role, find, keep_role, read};
 use hypha_testkit::fresh;
 
 const NOW: i64 = 100_000;
@@ -107,14 +107,7 @@ fn a_planner_names_what_each_task_it_adds_follows_from() -> Result<(), Box<dyn E
 #[test]
 fn the_roles_of_a_project_are_the_four_built_in_profiles_until_a_file_changes_one() -> Result<(), Box<dyn Error>> {
     let setting = project("roles-usual")?;
-    let usual = [
-        ("plan", false),
-        ("work", false),
-        ("review", false),
-        ("rethink", false),
-        ("tidy", false),
-        ("decide", false),
-    ];
+    let usual = [("plan", false), ("work", false), ("review", false), ("tidy", false)];
     assert_eq!(names(&setting)?, usual.map(|(name, edited)| (name.to_owned(), edited)));
     let work = roles(&setting.directory)?.into_iter().nth(1).ok_or("no work role")?;
     assert_eq!(work.actions, ["show", "find", "add", "conclude"]);
@@ -145,15 +138,8 @@ fn a_kept_role_is_trimmed_stored_and_shown_as_edited_until_it_is_reset() -> Resu
     assert_eq!(listed.get(1), Some(&kept));
     assert_eq!(
         names(&setting)?,
-        [
-            ("plan", false),
-            ("work", true),
-            ("review", false),
-            ("rethink", false),
-            ("tidy", false),
-            ("decide", false)
-        ]
-        .map(|(name, edited)| (name.to_owned(), edited))
+        [("plan", false), ("work", true), ("review", false), ("tidy", false)]
+            .map(|(name, edited)| (name.to_owned(), edited))
     );
     let back = reset(&setting.directory, "work")?;
     assert!(!back.edited && back.model.is_empty());
@@ -180,10 +166,7 @@ fn a_role_is_refused_that_names_a_verb_no_agent_has_or_a_role_nobody_has() -> Re
     let failure = keep(&setting.directory, &nobody)
         .err()
         .ok_or("kept a role nobody has")?;
-    assert_eq!(
-        failure.message,
-        "no role ghost: use one of plan, work, review, rethink, tidy, decide"
-    );
+    assert_eq!(failure.message, "no role ghost: use one of plan, work, review, tidy");
     let failure = reset(&setting.directory, "ghost")
         .err()
         .ok_or("reset a role nobody has")?;
@@ -276,5 +259,32 @@ fn a_run_with_a_role_may_not_serve_or_work_and_a_person_may() -> Result<(), Box<
         failure.message,
         "this is a run of the work role, which cannot call hypha serve: do what your brief says, and end as it says"
     );
+    Ok(())
+}
+
+#[test]
+fn a_role_file_of_a_role_that_was_taken_out_is_ignored_and_named_with_the_fix_until_it_is_deleted()
+-> Result<(), Box<dyn Error>> {
+    let setting = project("roles-retired")?;
+    assert_eq!(ignored(&setting.directory)?, Vec::<String>::new());
+    let site = find(&setting.directory)?;
+    for name in ["decide", "rethink"] {
+        keep_role(&site, name, "model: big\n---\nDecide.\n")?;
+    }
+    let before = names(&setting)?;
+    assert_eq!(before.len(), 4);
+    assert!(before.iter().all(|(_, edited)| !edited), "{before:?}");
+    assert_eq!(
+        ignored(&setting.directory)?,
+        [
+            "the file .hypha/roles/rethink.md is ignored: Hypha has no rethink role any more, and the plan role does \
+             its work: delete the file",
+            "the file .hypha/roles/decide.md is ignored: Hypha has no decide role any more, and the plan role does \
+             its work: delete the file"
+        ]
+    );
+    drop_role(&site, "rethink")?;
+    drop_role(&site, "decide")?;
+    assert_eq!(ignored(&setting.directory)?, Vec::<String>::new());
     Ok(())
 }

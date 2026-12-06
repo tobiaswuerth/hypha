@@ -96,9 +96,9 @@ fn a_round_that_added_nothing_is_not_repeated_until_there_is_news() -> Result<()
 }
 
 #[test]
-fn a_goal_whose_tasks_are_all_settled_is_rethought_and_a_goal_marked_met_counts_as_a_change()
+fn a_goal_whose_tasks_are_all_settled_is_planned_and_checked_and_a_goal_marked_met_counts_as_a_change()
 -> Result<(), Box<dyn Error>> {
-    let setting = project("job-rethinks")?;
+    let setting = project("job-checks-a-goal")?;
     goal(&setting)?;
     settled(&setting)?;
     let hand = worker(&setting, Act::Meets);
@@ -106,21 +106,25 @@ fn a_goal_whose_tasks_are_all_settled_is_rethought_and_a_goal_marked_met_counts_
         work(&setting, &order("a"), &hand)?,
         "a ended with exit code 0\na planned: 0 nodes added, 1 status changed\n"
     );
-    assert_eq!(hand.role.borrow().as_str(), "rethink");
+    assert_eq!(hand.role.borrow().as_str(), "plan");
     let said = hand.said.borrow().concat();
-    assert!(
-        said.contains("\na checks the goals and thinks of other ways\n"),
-        "{said}"
-    );
+    assert!(said.contains("\na plans what comes next\n"), "{said}");
     let brief = hand.brief.borrow().clone();
-    assert!(brief.contains("\n\nWHERE THE GOALS STAND\n"), "{brief}");
+    assert!(brief.contains("\n\nWHAT TO PLAN\n"), "{brief}");
     assert!(
-        brief.contains("Reached? Mark it: hypha update <goal> --status met."),
+        brief.contains(
+            "g-0001 \"Cut the import time\" has all its tasks settled: check its criterion, then hypha update g-0001 \
+             --status met"
+        ),
+        "{brief}"
+    );
+    assert!(
+        brief.contains("A goal whose tasks are all SETTLED: check it against its criterion"),
         "{brief}"
     );
     assert_eq!(
         kept(&setting, "")?,
-        [["a", "rethink", "a ended with exit code 0", "planned"].map(str::to_owned)]
+        [["a", "plan", "a ended with exit code 0", "planned"].map(str::to_owned)]
     );
     free(&setting, &hand)
 }

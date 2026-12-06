@@ -70,16 +70,16 @@ function drawDrive(view, seen) {
   element(document, 'start').hidden = told.on;
   element(document, 'pause').hidden = !told.on;
   const said = told.said === '' ? null : el(document, 'p', { class: 'small muted said' }, told.said);
-  const tag = el(document, 'span', { class: told.on ? 'tag working' : 'tag settled' }, told.state);
-  section(view, 'drive', told, () => [el(document, 'p', {}, tag, ` ${told.line}`), said]);
+  section(view, 'drive', told.said, () => [said]);
   const pill = element(document, 'drive-state');
   pill.textContent = told.state;
   pill.className = told.on ? 'tag working' : 'tag settled';
   pill.title = told.line;
   element(document, 'spent').textContent = told.spent;
+  element(document, 'setup').hidden = seen.drive.command !== '';
   if (!state.folded) {
     state.folded = true;
-    if (seen.drive.command === '') {
+    if (seen.drive.command === '' && !state.layout.hidden?.includes('drive')) {
       view.acts.panel('drive');
     }
   }
@@ -172,7 +172,7 @@ function ran(view, found) {
 
 /** @param {View} view */
 function drawRoles(view) {
-  section(view, 'roles', view.state.roles, () => roled(view));
+  section(view, 'roles', [view.state.roles, view.state.ignored], () => roled(view));
 }
 
 /** @param {View} view */
@@ -190,7 +190,10 @@ function roled(view) {
       button(view, 'Edit', () => view.acts.edit(role)),
     ),
   );
-  return [el(document, 'ul', { class: 'rows' }, rows)];
+  const ignored = view.state.ignored.map((said) =>
+    el(document, 'li', {}, el(document, 'span', { class: 'tag trouble' }, 'IGNORED'), el(document, 'span', {}, said)),
+  );
+  return [el(document, 'ul', { class: 'rows' }, [...rows, ...ignored])];
 }
 
 /**

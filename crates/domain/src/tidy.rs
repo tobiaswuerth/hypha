@@ -2,22 +2,48 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::audit::contradictions;
 use crate::kinds::Kind;
+use crate::limits::SUMMARY_AFTER;
+use crate::marks::gone;
+use crate::policy::Policy;
 use crate::profiles::TIDY;
 use crate::relations::Relation;
 use crate::statuses::Status;
-use crate::values::{Job, Link, Node, Operation};
+use crate::summaries::{areas, overdue};
+use crate::values::{Change, Job, Link, Node, Operation};
+
+pub const REVIEW_CLEARED: &str = "review cleared";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Marked {
+    pub node: Node,
+    pub cause: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Behind {
+    pub area: String,
+    pub summary: Option<Node>,
+    pub newer: usize,
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Mess {
     pub duplicates: Vec<Vec<Node>>,
     pub moot: Vec<Node>,
     pub contradicted: Vec<Node>,
+    pub marked: Vec<Marked>,
+    pub behind: Vec<Behind>,
 }
 
 impl Mess {
     #[must_use]
     pub const fn items(&self) -> usize {
-        self.duplicates.len() + self.moot.len() + self.contradicted.len()
+        self.duplicates.len() + self.moot.len() + self.contradicted.len() + self.marked.len() + self.behind.len()
+    }
+
+    #[must_use]
+    pub fn lag(&self) -> usize {
+        self.behind.iter().map(|behind| behind.newer).max().unwrap_or_default()
     }
 }
 
@@ -27,7 +53,18 @@ pub const fn messy(items: usize, at: usize) -> bool {
 }
 
 #[must_use]
-pub fn mess(nodes: &[Node], links: &[Link], similar: &[(String, String)]) -> Mess {
+pub const fn crowded(items: usize, lag: usize, policy: &Policy) -> bool {
+    items >= policy.tidy_at.saturating_mul(2) || lag >= SUMMARY_AFTER.value.saturating_mul(2)
+}
+
+#[must_use]
+pub fn mess(
+    nodes: &[Node],
+    links: &[Link],
+    similar: &[(String, String)],
+    causes: &BTreeMap<String, String>,
+    after: usize,
+) -> Mess {
     Mess {
         duplicates: duplicates(nodes, similar),
         moot: moot(nodes, links),
@@ -36,7 +73,36 @@ pub fn mess(nodes: &[Node], links: &[Link], similar: &[(String, String)]) -> Mes
             .filter(|node| node.status.current())
             .cloned()
             .collect(),
+        marked: marked(nodes, causes),
+        behind: behind(nodes, after),
     }
+}
+
+#[must_use]
+pub fn behind(nodes: &[Node], after: usize) -> Vec<Behind> {
+    areas(nodes)
+        .into_iter()
+        .filter_map(|area| {
+            let (summary, newer) = overdue(nodes, area, after)?;
+            Some(Behind {
+                area: area.to_owned(),
+                summary: summary.cloned(),
+                newer,
+            })
+        })
+        .collect()
+}
+
+#[must_use]
+pub fn marked(nodes: &[Node], causes: &BTreeMap<String, String>) -> Vec<Marked> {
+    nodes
+        .iter()
+        .filter(|node| node.review && !gone(node.status))
+        .map(|node| Marked {
+            node: node.clone(),
+            cause: causes.get(&node.id).cloned().unwrap_or_default(),
+        })
+        .collect()
 }
 
 #[must_use]
@@ -131,6 +197,11 @@ pub fn changed(jobs: &[Job], newest: i64) -> bool {
 }
 
 #[must_use]
-pub const fn tidies(operation: Operation) -> bool {
-    matches!(operation, Operation::Status | Operation::Retract | Operation::Supersede)
+pub fn tidies(change: &Change) -> bool {
+    match change.operation {
+        Operation::Status | Operation::Retract | Operation::Supersede => true,
+        Operation::Edit => change.detail == REVIEW_CLEARED,
+        Operation::Add => Kind::of_id(&change.entity) == Some(Kind::Summary),
+        _ => false,
+    }
 }

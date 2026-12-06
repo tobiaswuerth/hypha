@@ -180,14 +180,14 @@ fn the_list_shows_the_playbooks_and_which_is_the_default() -> Result<(), Box<dyn
     );
     let listed = run(&target, Arguments::default())?;
     assert!(
-        listed.starts_with("PLAYBOOKS  fast · 13 limits, drive agents = 1"),
+        listed.starts_with("PLAYBOOKS  fast · 5 limits, drive agents = 1"),
         "{listed}"
     );
     assert!(
         listed.contains("\n           odd · broken: playbook odd line 2: reviews=99 is not allowed"),
         "{listed}"
     );
-    assert!(listed.contains("\n           slow (default) · 13 limits"), "{listed}");
+    assert!(listed.contains("\n           slow (default) · 5 limits"), "{listed}");
     assert!(
         listed.contains("\nCHANGE     hypha playbook --export <name>"),
         "{listed}"
@@ -355,5 +355,26 @@ fn a_role_of_a_run_cannot_call_the_verb() -> Result<(), Box<dyn Error>> {
         .err()
         .ok_or("a run called playbook")?;
     assert_eq!(failure.code, Code::Refused);
+    Ok(())
+}
+
+#[test]
+fn a_playbook_that_lists_a_limit_taken_out_applies_the_rest_says_what_it_ignored_and_drops_the_stored_value()
+-> Result<(), Box<dyn Error>> {
+    let home = homes("book-retired-home")?;
+    let target = project("book-retired", &home)?;
+    let site = find(&target.directory)?;
+    hypha_store::write(&site, |ledger| ledger.set("policy.obstacles", "5"))?;
+    let playbooks = home.join("playbooks");
+    fs::create_dir_all(&playbooks)?;
+    fs::write(playbooks.join("old.txt"), "[policy]\nobstacles = 3\nreviews = 1\n")?;
+    let said = run(&target, named("apply", "old"))?;
+    assert!(
+        said.contains("ignored obstacles, which Hypha does not have any more"),
+        "{said}"
+    );
+    assert_eq!(stored(&target)?, [("policy.reviews".to_owned(), "1".to_owned())]);
+    let listed = run(&target, Arguments::default())?;
+    assert!(listed.contains("old \u{b7} 1 limits, ignored obstacles"), "{listed}");
     Ok(())
 }

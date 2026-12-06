@@ -1,16 +1,16 @@
+mod answers;
 mod commands;
-mod deciding;
 mod fillings;
 mod leases;
 mod leash;
 mod lost;
 mod marks;
-mod obstacles;
 mod occasions;
 mod planning;
 mod policy;
 mod reviews;
 mod silent;
+mod stuck;
 mod tasks;
 mod tidying;
 
@@ -54,10 +54,9 @@ pub enum Act {
     Mute,
     HandsBack,
     Tidies,
-    Decides,
-    Defers,
-    Follows,
     Clears,
+    Splits,
+    Summarises,
 }
 
 pub const ADDED: [&str; 4] = [
@@ -228,10 +227,18 @@ impl Process for Worker {
                     .with("refs", vec!["src/tables.rs".to_owned()]),
             ),
             Act::Tidies => self.tidies(name, role),
-            Act::Decides => self.decides(name, role),
-            Act::Defers => self.defers(name, role),
-            Act::Follows => self.follows(name, role),
+            Act::Summarises => self.summarises(name, role),
             Act::Clears => self.clears(name, role),
+            Act::Splits => self.does(
+                name,
+                role,
+                &ADD,
+                given
+                    .with("kind", "task")
+                    .with("title", "Read the header row")
+                    .with("parent", "t-0001")
+                    .with("criterion", "a note says what the header holds"),
+            ),
             Act::Plans => self.does(
                 name,
                 role,

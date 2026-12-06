@@ -35,10 +35,7 @@ pub fn held(setting: &Setting, now: i64, policy: &Policy) -> Result<Vec<String>,
             .filter_map(|id| states.get(id).and_then(|state| holds(id, state, &quiet)))
             .collect();
         let call = Call::new(setting.clone(), now, 0, Arguments::default());
-        Ok(holding(
-            tasks,
-            planning_hold(&round(ledger, &call, policy)?, now, &quiet),
-        ))
+        Ok(holding(tasks, planning_hold(&round(ledger, &call)?, now, &quiet)))
     })
 }
 

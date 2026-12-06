@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MOST_ROWS } from '../dock.js';
-import { all, click, like, needed, opened, SHOP, sample, settle, shown, tap, text } from './fake.js';
+import { like, opened, SHOP, sample } from './fake.js';
+import { all, click, needed, settle, shown, tap, text } from './dom.js';
 
 /** @typedef {import('./fake.js').Route} Route */
 /** @typedef {import('./fake.js').Reply} Reply */
@@ -137,6 +138,29 @@ test('a trace that cannot be read says why in its pane and as a notice, and is n
   assert.ok(shown(page.window, '#strip-3'));
   await page.timers[0]?.();
   assert.equal(page.sent('/api/trace').length, 1);
+});
+
+test('a trace whose read fails on the way says so once, is read again at each look, and drops the note once read', async () => {
+  const failing = ['Failed to fetch', 'Failed to fetch'];
+  /** @type {Route} */
+  const flaky = (body) => {
+    const failure = failing.shift();
+    if (failure !== undefined) {
+      throw new TypeError(failure);
+    }
+    return traced(body);
+  };
+  const page = await running({ '/api/trace': flaky });
+  await tap(page.window, '#runs-body li:first-child', 'Trace');
+  assert.equal(text(page.window, '#strip-3'), 'TypeError: Failed to fetch');
+  assert.equal(text(page.window, '#notice'), 'TypeError: Failed to fetch');
+  await click(page.window, '#notice');
+  await page.timers[0]?.();
+  assert.equal(page.sent('/api/trace').length, 2);
+  assert.ok(!shown(page.window, '#notice'));
+  await page.timers[1]?.();
+  assert.equal(page.sent('/api/trace').length, 4);
+  assert.notEqual(text(page.window, '#strip-3'), 'TypeError: Failed to fetch');
 });
 
 test('a part that arrives after the pane was closed is dropped', async () => {

@@ -1,7 +1,8 @@
 use crate::answers::{Code, Failure};
+use crate::jobs::Yield;
 use crate::kinds::Kind;
-use crate::profiles::Profile;
-use crate::values::{Change, Lease, Operation};
+use crate::profiles::{PLAN as PLANNER, Profile};
+use crate::values::{Change, Job, Lease, Node, Operation};
 
 pub const PLAN: &str = "plan";
 pub const PROMPTING: [Kind; 5] = [Kind::Goal, Kind::Question, Kind::Finding, Kind::Decision, Kind::Hint];
@@ -46,13 +47,34 @@ pub fn fresh(changes: &[Change]) -> bool {
 
 #[must_use]
 pub fn closed(owner: &str, now: i64, begun: i64, since: &[Change]) -> Lease {
-    let own = since.iter().filter(|change| change.actor == owner);
+    let mut ordered: Vec<&Change> = since.iter().collect();
+    ordered.sort_by_key(|change| change.seq);
+    let seen = ordered
+        .into_iter()
+        .take_while(|change| change.actor == owner)
+        .map(|change| change.seq)
+        .fold(begun, i64::max);
     Lease {
         name: PLAN.to_owned(),
         owner: owner.to_owned(),
         until: now,
-        seq: own.map(|change| change.seq).fold(begun, i64::max),
+        seq: seen,
     }
+}
+
+#[must_use]
+pub fn heard(answer: &Node, rounds: &[Job], lease: Option<&Lease>) -> bool {
+    let mut planned = rounds.iter().filter(|round| {
+        round.profile == PLANNER.name
+            && round.ended_at > 0
+            && [Yield::Planned, Yield::Unplanned]
+                .iter()
+                .any(|yielded| round.result == yielded.name())
+    });
+    if rounds.iter().any(|round| round.profile == PLANNER.name) {
+        return planned.any(|round| round.started_seq >= answer.created_seq);
+    }
+    lease.is_some_and(|held| held.seq >= answer.created_seq)
 }
 
 #[must_use]

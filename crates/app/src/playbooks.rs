@@ -9,7 +9,7 @@ use hypha_domain::render::playbooks::initial;
 use hypha_store::{Ledger, Site, default_playbook, keep_role, playbook_file, playbook_names, role_file};
 
 use crate::roles::{known_actions, role_of};
-use crate::verbs::policy::store_limit;
+use crate::verbs::policy::{drop_stale, store_limit};
 
 pub fn absent(name: &str) -> Failure {
     Failure::new(
@@ -35,6 +35,7 @@ pub fn captured(site: &Site, ledger: &Ledger<'_>) -> Result<Playbook, Failure> {
         check_seconds: Some(driving.check_seconds),
         model: Some(driving.model),
         roles: edited,
+        ignored: Vec::new(),
     })
 }
 
@@ -45,6 +46,7 @@ pub fn applied(site: &Site, ledger: &mut Ledger<'_>, book: &Playbook) -> Result<
     for (key, value) in &book.policy {
         store_limit(ledger, *key, *value)?;
     }
+    drop_stale(ledger)?;
     let numbers = [
         (AGENTS, book.agents),
         (RUNS, book.runs),

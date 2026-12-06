@@ -7,7 +7,7 @@ use hypha_domain::render::playbooks::{CHANGE, NONE, applied, defaulted, exported
 
 fn book() -> Playbook {
     Playbook {
-        policy: vec![(Key::Reviews, 3), (Key::Tasks, 5), (Key::ProofSeconds, 90)],
+        policy: vec![(Key::Reviews, 3), (Key::Tasks, 5), (Key::Silent, 5)],
         agents: Some(2),
         runs: Some(40),
         check_seconds: Some(300),
@@ -23,6 +23,7 @@ fn book() -> Playbook {
                 "Tidy up, then stop.\n  keep this indent\n".to_owned(),
             ),
         ],
+        ignored: Vec::new(),
     }
 }
 
@@ -38,7 +39,7 @@ fn a_written_playbook_reads_back_as_the_playbook_it_was() -> Result<(), Box<dyn 
     let text = written(&book());
     assert_eq!(parse("mine", &text)?, book());
     assert!(
-        text.contains("[policy]\nreviews = 3\ntasks = 5\nproof_seconds = 90\n"),
+        text.contains("[policy]\nreviews = 3\ntasks = 5\nsilent = 5\n"),
         "{text}"
     );
     assert!(
@@ -110,8 +111,7 @@ fn a_broken_playbook_is_refused_with_its_line_and_the_fix() {
         ),
         (
             "[policy]\nlimit = 3\n",
-            "playbook mine line 2: no policy key \"limit\": use one of reviews, decisions, obstacles, attempts, silent, \
-             tidy_at, tidied, tasks, summary_after, idle_seconds, long_seconds, plan_seconds, proof_seconds",
+            "playbook mine line 2: no policy key \"limit\": use one of reviews, attempts, silent, tidy_at, tasks",
         ),
         (
             "[policy]\nreviews = 99\n",
@@ -151,7 +151,7 @@ fn a_broken_playbook_is_refused_with_its_line_and_the_fix() {
         ),
         (
             "[role chef]\n  x\n",
-            "playbook mine line 1: no role chef: use one of plan, work, review, rethink, tidy, decide",
+            "playbook mine line 1: no role chef: use one of plan, work, review, tidy",
         ),
         (
             "[role work]\n",
@@ -177,6 +177,14 @@ fn a_broken_playbook_is_refused_with_its_line_and_the_fix() {
     for (text, message) in cases {
         assert_eq!(refusal(text), message, "{text:?}");
     }
+}
+
+#[test]
+fn a_role_named_twice_is_refused_however_its_headings_space_the_name() {
+    assert_eq!(
+        refusal("[role work]\n  x\n[role   work]\n  y\n"),
+        "playbook mine line 3: [role work] is there twice: merge the two sections"
+    );
 }
 
 #[test]
@@ -251,4 +259,32 @@ fn the_answers_say_what_was_saved_applied_and_made_the_default() {
         defaulted("fast"),
         "playbook fast is now the default: hypha init applies it to a new project\n"
     );
+}
+
+#[test]
+fn a_key_taken_out_of_the_policy_is_ignored_with_the_rest_applied_and_said_once() -> Result<(), Box<dyn Error>> {
+    let book = parse("old", "[policy]\nobstacles = 3\nreviews = 3\nobstacles = 1\n")?;
+    assert_eq!(book.policy, [(Key::Reviews, 3)]);
+    assert_eq!(book.ignored, ["obstacles"]);
+    assert!(describe(&book).contains("ignored obstacles, which Hypha does not have any more"));
+    assert!(!written(&book).contains("obstacles"));
+    Ok(())
+}
+
+#[test]
+fn a_role_taken_out_is_ignored_with_its_lines_and_the_rest_of_the_playbook_applies() -> Result<(), Box<dyn Error>> {
+    let text = "[policy]\nreviews = 3\n\n[role decide]\n  model: big\n  ---\n  Decide.\n\n[role rethink]\n  Think.\n\n[role tidy]\n  Tidy up.\n";
+    let book = parse("old", text)?;
+    assert_eq!(book.policy, [(Key::Reviews, 3)]);
+    assert_eq!(book.roles, [("tidy".to_owned(), "Tidy up.\n".to_owned())]);
+    assert_eq!(book.ignored, ["role decide", "role rethink"]);
+    assert!(describe(&book).contains("ignored role decide, role rethink, which Hypha does not have any more"));
+    let twice = refusal("[role decide]\n  x\n[role decide]\n  y\n");
+    assert_eq!(
+        twice,
+        "playbook mine line 3: [role decide] is there twice: merge the two sections"
+    );
+    let loose = refusal("[role rethink]\n  x\nstray\n");
+    assert!(loose.contains("a line of a role is not indented"), "{loose}");
+    Ok(())
 }

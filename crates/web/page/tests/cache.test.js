@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { meter } from '../cells.js';
 import { chart } from '../graph.js';
-import { like, mouse, needed, opened, sample } from './fake.js';
+import { like, opened, sample } from './fake.js';
+import { mouse, needed } from './dom.js';
 
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 

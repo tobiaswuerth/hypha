@@ -8,6 +8,7 @@ use hypha_domain::render::outcomes::{Outcome, freed_from, linked, outcome, was_r
 use hypha_domain::render::proofs::set;
 use hypha_domain::rules::{companions, moved_for, retraction, seize, verification, versioned};
 use hypha_domain::statuses::{Status, Transition, moved, status_of, transition};
+use hypha_domain::tidy::REVIEW_CLEARED;
 use hypha_domain::values::{Node, Operation};
 use hypha_store::Ledger;
 
@@ -220,6 +221,6 @@ fn clear(ledger: &mut Ledger<'_>, call: &Call, id: &str) -> Result<(), Failure> 
         let message = format!("{id} is not marked for review: nothing to clear");
         return Err(Failure::new(Code::Refused, message));
     }
-    log(ledger, call, id, Operation::Edit, "review cleared".to_owned())?;
+    log(ledger, call, id, Operation::Edit, REVIEW_CLEARED.to_owned())?;
     Ok(())
 }

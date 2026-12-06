@@ -1,3 +1,4 @@
+use hypha_domain::limits::SUMMARY_AFTER;
 use hypha_domain::planning::{PLAN, Turn};
 use hypha_domain::policy::{Key, USUAL};
 use hypha_domain::schedule::{
@@ -17,12 +18,13 @@ fn picture(live: &[&str], ready: usize, plannable: bool, spent: usize) -> Pictur
         ready,
         plannable,
         reviewable: false,
-        decidable: false,
         spent,
         jobs: 0,
         open: 1,
         silent: 0,
         messy: 0,
+        lag: 0,
+        tidying: false,
     }
 }
 
@@ -57,6 +59,12 @@ fn the_scheduler_stops_starting_after_runs_that_never_called_hypha() {
          press Start"
     );
 }
+
+const THREE: Limits = Limits {
+    workers: 3,
+    runs: 10,
+    policy: USUAL,
+};
 
 const TWO: Limits = Limits {
     workers: 2,
@@ -100,18 +108,6 @@ fn a_review_that_is_due_counts_as_demand() {
 }
 
 #[test]
-fn a_question_to_decide_counts_as_demand_and_keeps_the_scheduler_from_tidying() {
-    let mut seen = picture(&[], 0, false, 0);
-    seen.decidable = true;
-    assert!(!seen.quiet());
-    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
-    seen.messy = USUAL.tidy_at;
-    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
-    seen.spent = 10;
-    assert_eq!(schedule(&seen, &TWO), Tick::Paused);
-}
-
-#[test]
 fn a_mess_calls_one_tidy_run_only_when_nothing_else_is_due_and_nobody_runs() {
     let mut seen = picture(&[], 0, false, 0);
     seen.messy = USUAL.tidy_at;
@@ -146,6 +142,62 @@ fn a_mess_calls_one_tidy_run_only_when_nothing_else_is_due_and_nobody_runs() {
     seen.live = list(&["a1"]);
     assert!(!seen.quiet());
     assert_eq!(schedule(&seen, &TWO), Tick::Rest);
+}
+
+#[test]
+fn a_busy_project_does_not_tidy_a_small_mess_but_starts_one_tidy_run_beside_the_others_for_a_large_one() {
+    let mut seen = picture(&["a1"], 1, false, 0);
+    seen.messy = USUAL.tidy_at;
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Start(list(&["a2"])),
+        "the ready task takes the slot"
+    );
+    seen.ready = 0;
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Rest,
+        "a small mess waits until nothing else runs"
+    );
+    seen.messy = USUAL.tidy_at * 2 - 1;
+    assert_eq!(schedule(&seen, &THREE), Tick::Rest);
+    seen.messy = USUAL.tidy_at * 2;
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Start(list(&["a2"])),
+        "a large mess takes a free slot"
+    );
+    seen.ready = 1;
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Start(list(&["a2", "a3"])),
+        "beside the ready task, which keeps its own slot"
+    );
+    seen.tidying = true;
+    seen.live = list(&["a1", "a2"]);
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Start(list(&["a3"])),
+        "no second tidy run: only the task starts"
+    );
+    seen.ready = 0;
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Rest,
+        "no second tidy run beside the first"
+    );
+}
+
+#[test]
+fn an_area_far_behind_its_summary_makes_a_large_mess_too() {
+    let mut seen = picture(&["a1"], 0, false, 0);
+    seen.messy = 1;
+    seen.lag = SUMMARY_AFTER.value * 2 - 1;
+    assert_eq!(schedule(&seen, &THREE), Tick::Rest);
+    seen.lag = SUMMARY_AFTER.value * 2;
+    assert_eq!(schedule(&seen, &THREE), Tick::Start(list(&["a2"])));
+    let paused = Picture { spent: 10, ..seen };
+    assert_eq!(schedule(&paused, &THREE), Tick::Paused);
 }
 
 #[test]
@@ -226,8 +278,8 @@ fn a_task_that_is_not_ready_says_what_holds_it() {
         Some("t-0001 is deadlocked with t-0002 and g-0003")
     );
     assert_eq!(
-        said(&TaskState::Stuck("q-0002".to_owned())).as_deref(),
-        Some("t-0001 waits on q-0002 (a question to you)")
+        said(&TaskState::Stuck(2)).as_deref(),
+        Some("t-0001 is stuck after 2 runs without a result: a planner splits, changes or drops it, or you do")
     );
     assert_eq!(
         said(&TaskState::Planning).as_deref(),

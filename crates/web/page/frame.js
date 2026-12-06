@@ -1,5 +1,6 @@
 import { el, element, field } from './draw.js';
-import { activate, groupOf, groups, isSplit, NAMES, reveal, titleOf, toggled } from './tiles.js';
+import { hide, reveal } from './hiding.js';
+import { activate, groupOf, groups, isSplit, NAMES, titleOf, toggled } from './tiles.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Area} Area */
@@ -9,7 +10,9 @@ import { activate, groupOf, groups, isSplit, NAMES, reveal, titleOf, toggled } f
 
 const DETAIL = 'detail';
 const TRACES = 'traces';
+const SCHEDULER = 'drive';
 export const GROW = 1000;
+const WHOLE = '1 1 0px';
 const PERCENT = 100;
 
 /**
@@ -208,8 +211,63 @@ function arrange(view) {
   if (kept !== state.arranged) {
     state.arranged = kept;
     const held = new Map(NAMES.map((name) => [name, element(view.document, name)]));
-    mount(element(view.document, 'tiles'), [drawArea(view, state.layout.root, held)]);
+    const root = drawArea(view, state.layout.root, held);
+    root.style.flex = WHOLE;
+    mount(element(view.document, 'tiles'), [root]);
+    const hidden = state.layout.hidden ?? [];
+    mount(
+      element(view.document, 'shelf'),
+      hidden.map((name) => /** @type {HTMLElement} */ (held.get(name))),
+    );
+    drawMenu(view, hidden);
   }
+}
+
+/**
+ * @param {View} view
+ * @param {string} name
+ */
+function flip(view, name) {
+  const { state } = view;
+  const { layout } = state;
+  const front = groupOf(layout, name);
+  const next = layout.hidden?.includes(name) ? reveal(layout, name) : hide(layout, name);
+  const lost = state.node && front?.active === name && front.panels.includes(DETAIL);
+  state.layout = lost ? activate(next, DETAIL) : next;
+  return changed(view);
+}
+
+/**
+ * @param {View} view
+ * @param {string[]} hidden
+ */
+function drawMenu(view, hidden) {
+  const { document } = view;
+  const list = element(document, 'panel-list');
+  if (list.children.length !== NAMES.length) {
+    const made = NAMES.map((name) =>
+      el(document, 'button', { type: 'button', 'data-panel': name, onclick: () => flip(view, name) }, titleOf(name)),
+    );
+    list.replaceChildren(...made);
+  }
+  const lone = NAMES.length - hidden.length === 1;
+  for (const choice of list.children) {
+    const name = String(choice.getAttribute('data-panel'));
+    const shown = !hidden.includes(name);
+    choice.setAttribute('aria-pressed', String(shown));
+    choice.setAttribute('title', shown ? `Hide ${titleOf(name)}` : `Show ${titleOf(name)} again`);
+    choice.toggleAttribute('disabled', lone && shown);
+  }
+  element(document, 'panels').textContent = hidden.length > 0 ? `Panels · ${hidden.length} hidden` : 'Panels';
+}
+
+/**
+ * @param {View} view
+ * @param {boolean} open
+ */
+function showMenu(view, open) {
+  element(view.document, 'panel-list').hidden = !open;
+  element(view.document, 'panels').setAttribute('aria-expanded', String(open));
 }
 
 /**
@@ -219,33 +277,6 @@ function arrange(view) {
 function showPanel(view, name) {
   view.state.layout = reveal(view.state.layout, name);
   arrange(view);
-}
-
-/** @param {View} view */
-function openNode(view) {
-  const { state } = view;
-  if (!state.node) {
-    state.before = /** @type {Group} */ (groupOf(state.layout, DETAIL)).active;
-  }
-  state.node = true;
-  showPanel(view, DETAIL);
-  view.acts.remap();
-}
-
-/** @param {View} view */
-function closeNode(view) {
-  const { state } = view;
-  if (!state.node) {
-    return;
-  }
-  state.node = false;
-  element(view.document, 'detail-title').textContent = '';
-  element(view.document, 'detail-text').replaceChildren();
-  if (groupOf(state.layout, DETAIL)?.active === DETAIL && state.before !== '') {
-    state.layout = activate(state.layout, state.before);
-  }
-  arrange(view);
-  view.acts.remap();
 }
 
 /**
@@ -294,7 +325,34 @@ function listenFrame(view) {
   element(document, 'plus').addEventListener('click', () =>
     showForm(view, element(document, 'adding').hasAttribute('hidden')),
   );
+  listenMenu(view);
+  element(document, 'setup-show').addEventListener('click', () => showPanel(view, SCHEDULER));
   arrange(view);
 }
 
-export { arrange, closeNode, listenFrame, openNode, showForm, showPanel };
+/** @param {View} view */
+function listenMenu(view) {
+  const { document } = view;
+  const menu = element(document, 'panel-menu');
+  const open = () => !element(document, 'panel-list').hasAttribute('hidden');
+  element(document, 'panels').addEventListener('click', () => showMenu(view, !open()));
+  document.addEventListener('pointerdown', (event) => {
+    if (!menu.contains(/** @type {Node} */ (event.target))) {
+      showMenu(view, false);
+    }
+  });
+  menu.addEventListener('focusout', (event) => {
+    if (!menu.contains(/** @type {Node | null} */ (/** @type {FocusEvent} */ (event).relatedTarget))) {
+      showMenu(view, false);
+    }
+  });
+  menu.addEventListener('keydown', (event) => {
+    if (/** @type {KeyboardEvent} */ (event).key === 'Escape' && open()) {
+      event.stopPropagation();
+      showMenu(view, false);
+      element(document, 'panels').focus();
+    }
+  });
+}
+
+export { arrange, listenFrame, showForm, showPanel };

@@ -1,13 +1,12 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::kinds::Kind;
-use hypha_domain::obstacles::{exhausted, obstructed};
-use hypha_domain::policy::Policy;
+use hypha_domain::obstacles::obstructed;
 use hypha_domain::relations::{Item, Relation};
 use hypha_domain::values::{Node, Operation};
 use hypha_store::Ledger;
 
 use crate::Call;
-use crate::graph::{create, inward, outward};
+use crate::graph::{create, outward};
 use crate::links::connect;
 
 pub fn obstruct(ledger: &mut Ledger<'_>, call: &Call, task: &Node, draft: &Node) -> Result<String, Failure> {
@@ -25,41 +24,6 @@ pub fn obstruct(ledger: &mut Ledger<'_>, call: &Call, task: &Node, draft: &Node)
         connect(ledger, call, &goal, item)?;
     }
     Ok(obstructed(&task.id, &goal))
-}
-
-pub fn spent(ledger: &Ledger<'_>, task: &str, policy: &Policy) -> Result<bool, Failure> {
-    let made = inward(ledger, task, Relation::Blocks)?
-        .iter()
-        .filter(|blocker| blocker.kind == Kind::Goal)
-        .count();
-    Ok(exhausted(
-        depth(ledger, task, policy.obstacles)?,
-        made,
-        policy.obstacles,
-    ))
-}
-
-fn depth(ledger: &Ledger<'_>, task: &str, most: usize) -> Result<usize, Failure> {
-    let mut depth = 0;
-    let mut current = vec![task.to_owned()];
-    while depth < most {
-        let mut above = Vec::new();
-        for id in &current {
-            for aim in aims(ledger, id)? {
-                above.extend(
-                    outward(ledger, &aim.id, Relation::Blocks)?
-                        .into_iter()
-                        .map(|held| held.id),
-                );
-            }
-        }
-        if above.is_empty() {
-            break;
-        }
-        depth += 1;
-        current = above;
-    }
-    Ok(depth)
 }
 
 fn aims(ledger: &Ledger<'_>, task: &str) -> Result<Vec<Node>, Failure> {

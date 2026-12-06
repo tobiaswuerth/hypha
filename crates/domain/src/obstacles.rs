@@ -1,34 +1,8 @@
 use crate::answers::{Code, Failure};
 use crate::fields::{MOST_TITLE_CHARS, title};
 use crate::kinds::Kind;
-use crate::render::jobs::leftovers;
-use crate::values::{Checkpoint, Node};
+use crate::values::Node;
 use crate::work::Ending;
-
-#[must_use]
-pub const fn exhausted(depth: usize, made: usize, most: usize) -> bool {
-    depth + made >= most
-}
-
-#[must_use]
-pub fn clearing(task: &Node, told: &[&Checkpoint]) -> Node {
-    let id = task.id.as_str();
-    let title: String = format!("Clear the way for {id}: {}", task.title)
-        .chars()
-        .take(MOST_TITLE_CHARS)
-        .collect();
-    Node {
-        criterion: format!("{id} can go on: what kept its last runs from a result is resolved or worked around"),
-        body: format!(
-            "No run finished {id}. What the last runs left:\n{}Plan what clears the way for {id}, or tasks that reach \
-             its goal another way and then drop {id}; {id} is ready again once this goal is met or dropped.",
-            leftovers(told)
-        ),
-        area: task.area.clone(),
-        priority: task.priority,
-        ..Node::new("", Kind::Goal, &title)
-    }
-}
 
 pub fn blockable(ending: Ending, blocked: bool) -> Result<(), Failure> {
     if !blocked || ending == Ending::Released {

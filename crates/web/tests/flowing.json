@@ -46,24 +46,6 @@
       },
       {
         "from": "state:beat",
-        "label": "an area gained nodes behind its summary: adds a summary task",
-        "limits": [
-          {
-            "editable": true,
-            "key": "summary_after",
-            "least": 1,
-            "meaning": "nodes an area gains after its summary before a summary task is added",
-            "most": 1000,
-            "source": "policy",
-            "unit": "count",
-            "value": 10
-          }
-        ],
-        "order": 0,
-        "to": "effect:task"
-      },
-      {
-        "from": "state:beat",
         "label": "work is due and the runs of this start are spent",
         "limits": [
           {
@@ -128,12 +110,12 @@
         "label": "the check passed: the goal is met",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "proof_seconds",
-            "least": 1,
+            "least": 60,
             "meaning": "time between two runs of a goal's check",
-            "most": 3600,
-            "source": "policy",
+            "most": 60,
+            "source": "fixed",
             "unit": "seconds",
             "value": 60
           },
@@ -170,10 +152,10 @@
         "label": "otherwise",
         "limits": [],
         "order": 2,
-        "to": "state:asked"
+        "to": "state:heavy"
       },
       {
-        "from": "state:asked",
+        "from": "state:heavy",
         "label": "otherwise",
         "limits": [],
         "order": 3,
@@ -183,28 +165,28 @@
         "from": "state:unplanned",
         "label": "otherwise",
         "limits": [],
-        "order": 5,
+        "order": 4,
         "to": "state:ready"
       },
       {
         "from": "state:ready",
         "label": "otherwise",
         "limits": [],
-        "order": 6,
+        "order": 5,
         "to": "state:news"
       },
       {
         "from": "state:news",
         "label": "otherwise",
         "limits": [],
-        "order": 8,
+        "order": 6,
         "to": "state:messy"
       },
       {
         "from": "state:messy",
         "label": "otherwise: nothing is due",
         "limits": [],
-        "order": 10,
+        "order": 8,
         "to": "rest:rest"
       },
       {
@@ -216,13 +198,13 @@
       },
       {
         "from": "state:unreviewed",
-        "label": "checks the findings of the settled task, or a node marked for review",
+        "label": "checks the findings of the settled task",
         "limits": [
           {
             "editable": true,
             "key": "reviews",
             "least": 0,
-            "meaning": "review runs a finding gets before it is left to you",
+            "meaning": "review runs a finding gets before it stays unverified",
             "most": 10,
             "source": "policy",
             "unit": "count",
@@ -233,100 +215,74 @@
         "to": "role:review"
       },
       {
-        "from": "state:asked",
-        "label": "answers the question, or turns your answer into work",
+        "from": "state:heavy",
+        "label": "tidies the items it lists, beside the runs that are live or the tasks that are ready",
         "limits": [
           {
             "editable": true,
-            "key": "decisions",
-            "least": 0,
-            "meaning": "decide runs a question to you gets before it reaches you",
-            "most": 10,
+            "key": "tidy_at",
+            "least": 1,
+            "meaning": "items to tidy that make a tidy run due",
+            "most": 100,
             "source": "policy",
             "unit": "count",
-            "value": 2
+            "value": 5
+          },
+          {
+            "editable": false,
+            "key": "summary_after",
+            "least": 10,
+            "meaning": "nodes an area gains after its summary before the tidy role writes a new one",
+            "most": 10,
+            "source": "fixed",
+            "unit": "count",
+            "value": 10
           }
         ],
         "order": 3,
-        "to": "role:decide"
+        "to": "role:tidy"
       },
       {
         "from": "state:unplanned",
-        "label": "every task of a goal is settled: checks the goal",
+        "label": "a goal has no open task or all its tasks are settled: plans the next steps, or checks the goal",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "plan_seconds",
-            "least": 30,
+            "least": 600,
             "meaning": "time a planning round holds the planner's lease",
-            "most": 86400,
-            "source": "policy",
+            "most": 600,
+            "source": "fixed",
             "unit": "seconds",
             "value": 600
           }
         ],
         "order": 4,
-        "to": "role:rethink"
-      },
-      {
-        "from": "state:unplanned",
-        "label": "a goal has no open task: plans the next steps",
-        "limits": [
-          {
-            "editable": true,
-            "key": "plan_seconds",
-            "least": 30,
-            "meaning": "time a planning round holds the planner's lease",
-            "most": 86400,
-            "source": "policy",
-            "unit": "seconds",
-            "value": 600
-          }
-        ],
-        "order": 5,
         "to": "role:plan"
       },
       {
         "from": "state:ready",
         "label": "claims the best ready task",
         "limits": [],
-        "order": 6,
+        "order": 5,
         "to": "role:work"
-      },
-      {
-        "from": "state:news",
-        "label": "every task of a goal is settled: checks the goal",
-        "limits": [
-          {
-            "editable": true,
-            "key": "plan_seconds",
-            "least": 30,
-            "meaning": "time a planning round holds the planner's lease",
-            "most": 86400,
-            "source": "policy",
-            "unit": "seconds",
-            "value": 600
-          }
-        ],
-        "order": 7,
-        "to": "role:rethink"
       },
       {
         "from": "state:news",
         "label": "takes the planning lease and plans on from the news",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "plan_seconds",
-            "least": 30,
+            "least": 600,
             "meaning": "time a planning round holds the planner's lease",
-            "most": 86400,
-            "source": "policy",
+            "most": 600,
+            "source": "fixed",
             "unit": "seconds",
             "value": 600
           }
         ],
-        "order": 8,
+        "order": 6,
         "to": "role:plan"
       },
       {
@@ -344,7 +300,7 @@
             "value": 5
           }
         ],
-        "order": 9,
+        "order": 7,
         "to": "role:tidy"
       },
       {
@@ -363,51 +319,20 @@
       },
       {
         "from": "role:work",
-        "label": "blocked, or no result after several runs: a goal that clears the way",
-        "limits": [
-          {
-            "editable": true,
-            "key": "attempts",
-            "least": 1,
-            "meaning": "runs of a task that end without a result before it asks for help",
-            "most": 10,
-            "source": "policy",
-            "unit": "count",
-            "value": 2
-          },
-          {
-            "editable": true,
-            "key": "obstacles",
-            "least": 0,
-            "meaning": "goals that clear the way for a stuck task, one above the other, before you are asked",
-            "most": 10,
-            "source": "policy",
-            "unit": "count",
-            "value": 2
-          }
-        ],
+        "label": "blocked: a goal that the task waits on",
+        "limits": [],
         "order": 0,
         "to": "effect:goal"
       },
       {
         "from": "role:work",
-        "label": "no way left to clear the task: asks you",
+        "label": "the runs that left no result add up to the attempts",
         "limits": [
           {
             "editable": true,
             "key": "attempts",
             "least": 1,
-            "meaning": "runs of a task that end without a result before it asks for help",
-            "most": 10,
-            "source": "policy",
-            "unit": "count",
-            "value": 2
-          },
-          {
-            "editable": true,
-            "key": "obstacles",
-            "least": 0,
-            "meaning": "goals that clear the way for a stuck task, one above the other, before you are asked",
+            "meaning": "runs of a task that end without a result before it is stuck",
             "most": 10,
             "source": "policy",
             "unit": "count",
@@ -415,7 +340,21 @@
           }
         ],
         "order": 0,
-        "to": "effect:question"
+        "to": "state:stuck"
+      },
+      {
+        "from": "state:stuck",
+        "label": "the planner reads it in its agenda: splits it, takes another approach, parks it or drops it",
+        "limits": [],
+        "order": 0,
+        "to": "state:news"
+      },
+      {
+        "from": "state:stuck",
+        "label": "a planning round left it as it was: asks you",
+        "limits": [],
+        "order": 0,
+        "to": "rest:human"
       },
       {
         "from": "role:plan",
@@ -425,7 +364,7 @@
             "editable": true,
             "key": "tasks",
             "least": 1,
-            "meaning": "tasks one plan, rethink or decide run may add",
+            "meaning": "tasks one plan run may add",
             "most": 10,
             "source": "policy",
             "unit": "count",
@@ -444,42 +383,24 @@
       },
       {
         "from": "role:plan",
-        "label": "parks a task as later, or takes one up",
+        "label": "parks a task as later, takes one up or drops it, marks a reached goal met",
         "limits": [],
         "order": 0,
         "to": "effect:status"
       },
       {
-        "from": "role:rethink",
-        "label": "marks a reached goal met",
+        "from": "role:plan",
+        "label": "records the choice that follows from your answer",
         "limits": [],
         "order": 0,
-        "to": "effect:status"
+        "to": "effect:decision"
       },
       {
-        "from": "role:rethink",
-        "label": "other ways to reach a goal that is not",
-        "limits": [
-          {
-            "editable": true,
-            "key": "tasks",
-            "least": 1,
-            "meaning": "tasks one plan, rethink or decide run may add",
-            "most": 10,
-            "source": "policy",
-            "unit": "count",
-            "value": 3
-          }
-        ],
-        "order": 0,
-        "to": "effect:task"
-      },
-      {
-        "from": "role:rethink",
-        "label": "cannot tell: asks you",
+        "from": "role:plan",
+        "label": "what must hold before a waiting task can go on",
         "limits": [],
         "order": 0,
-        "to": "effect:question"
+        "to": "effect:goal"
       },
       {
         "from": "role:review",
@@ -489,55 +410,16 @@
         "to": "effect:status"
       },
       {
-        "from": "role:decide",
-        "label": "records the choice",
-        "limits": [],
-        "order": 0,
-        "to": "effect:decision"
-      },
-      {
-        "from": "role:decide",
-        "label": "the work that follows from the decision",
-        "limits": [
-          {
-            "editable": true,
-            "key": "tasks",
-            "least": 1,
-            "meaning": "tasks one plan, rethink or decide run may add",
-            "most": 10,
-            "source": "policy",
-            "unit": "count",
-            "value": 3
-          }
-        ],
-        "order": 0,
-        "to": "effect:task"
-      },
-      {
-        "from": "role:decide",
-        "label": "what must hold before a waiting task can go on",
-        "limits": [],
-        "order": 0,
-        "to": "effect:goal"
-      },
-      {
-        "from": "role:decide",
-        "label": "leaves it to you when only you can answer",
-        "limits": [],
-        "order": 0,
-        "to": "effect:question"
-      },
-      {
         "from": "role:tidy",
         "label": "merges duplicates into one finding",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "tidied",
-            "least": 1,
+            "least": 20,
             "meaning": "nodes one tidy run may change",
-            "most": 200,
-            "source": "policy",
+            "most": 20,
+            "source": "fixed",
             "unit": "count",
             "value": 20
           }
@@ -547,15 +429,33 @@
       },
       {
         "from": "role:tidy",
-        "label": "drops moot tasks, retracts what the evidence does not hold",
+        "label": "writes the summary of an area that is behind it",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
+            "key": "summary_after",
+            "least": 10,
+            "meaning": "nodes an area gains after its summary before the tidy role writes a new one",
+            "most": 10,
+            "source": "fixed",
+            "unit": "count",
+            "value": 10
+          }
+        ],
+        "order": 0,
+        "to": "effect:summary"
+      },
+      {
+        "from": "role:tidy",
+        "label": "drops moot tasks, retracts what the evidence does not hold, clears or settles the mark of a node",
+        "limits": [
+          {
+            "editable": false,
             "key": "tidied",
-            "least": 1,
+            "least": 20,
             "meaning": "nodes one tidy run may change",
-            "most": 200,
-            "source": "policy",
+            "most": 20,
+            "source": "fixed",
             "unit": "count",
             "value": 20
           }
@@ -571,7 +471,7 @@
             "editable": true,
             "key": "reviews",
             "least": 0,
-            "meaning": "review runs a finding gets before it is left to you",
+            "meaning": "review runs a finding gets before it stays unverified",
             "most": 10,
             "source": "policy",
             "unit": "count",
@@ -596,24 +496,6 @@
         "to": "state:news"
       },
       {
-        "from": "effect:finding",
-        "label": "no review verified it: asks you",
-        "limits": [
-          {
-            "editable": true,
-            "key": "reviews",
-            "least": 0,
-            "meaning": "review runs a finding gets before it is left to you",
-            "most": 10,
-            "source": "policy",
-            "unit": "count",
-            "value": 2
-          }
-        ],
-        "order": 0,
-        "to": "rest:human"
-      },
-      {
         "from": "effect:task",
         "label": "an open task that nothing blocks",
         "limits": [],
@@ -636,37 +518,8 @@
       },
       {
         "from": "effect:question",
-        "label": "a question to you or to all",
-        "limits": [
-          {
-            "editable": true,
-            "key": "decisions",
-            "least": 0,
-            "meaning": "decide runs a question to you gets before it reaches you",
-            "most": 10,
-            "source": "policy",
-            "unit": "count",
-            "value": 2
-          }
-        ],
-        "order": 0,
-        "to": "state:asked"
-      },
-      {
-        "from": "effect:question",
-        "label": "the decide runs left it open: asks you",
-        "limits": [
-          {
-            "editable": true,
-            "key": "decisions",
-            "least": 0,
-            "meaning": "decide runs a question to you gets before it reaches you",
-            "most": 10,
-            "source": "policy",
-            "unit": "count",
-            "value": 2
-          }
-        ],
+        "label": "a question to you, or to all: Needs you lists it at once",
+        "limits": [],
         "order": 0,
         "to": "rest:human"
       },
@@ -679,14 +532,14 @@
       },
       {
         "from": "effect:decision",
-        "label": "frees the tasks that waited on the question",
+        "label": "your answer frees the tasks that waited on the question",
         "limits": [],
         "order": 0,
         "to": "state:ready"
       },
       {
         "from": "effect:decision",
-        "label": "a new decision",
+        "label": "a new decision, or your answer to a question: the planner turns it into work",
         "limits": [],
         "order": 0,
         "to": "state:news"
@@ -790,34 +643,6 @@
         "to": "action:update"
       },
       {
-        "from": "role:rethink",
-        "label": "may call",
-        "limits": [],
-        "order": 0,
-        "to": "action:show"
-      },
-      {
-        "from": "role:rethink",
-        "label": "may call",
-        "limits": [],
-        "order": 0,
-        "to": "action:find"
-      },
-      {
-        "from": "role:rethink",
-        "label": "may call",
-        "limits": [],
-        "order": 0,
-        "to": "action:add"
-      },
-      {
-        "from": "role:rethink",
-        "label": "may call",
-        "limits": [],
-        "order": 0,
-        "to": "action:update"
-      },
-      {
         "from": "role:tidy",
         "label": "may call",
         "limits": [],
@@ -840,34 +665,6 @@
       },
       {
         "from": "role:tidy",
-        "label": "may call",
-        "limits": [],
-        "order": 0,
-        "to": "action:update"
-      },
-      {
-        "from": "role:decide",
-        "label": "may call",
-        "limits": [],
-        "order": 0,
-        "to": "action:show"
-      },
-      {
-        "from": "role:decide",
-        "label": "may call",
-        "limits": [],
-        "order": 0,
-        "to": "action:find"
-      },
-      {
-        "from": "role:decide",
-        "label": "may call",
-        "limits": [],
-        "order": 0,
-        "to": "action:add"
-      },
-      {
-        "from": "role:decide",
         "label": "may call",
         "limits": [],
         "order": 0,
@@ -878,8 +675,7 @@
       {
         "detail": [
           "hypha serve looks at every project it lists, each beat",
-          "it starts agents only for a project that is driven",
-          "it adds a task that summarises an area that outgrew its summary"
+          "it starts agents only for a project that is driven"
         ],
         "id": "state:beat",
         "kind": "state",
@@ -894,16 +690,6 @@
             "source": "fixed",
             "unit": "seconds",
             "value": 3
-          },
-          {
-            "editable": true,
-            "key": "summary_after",
-            "least": 1,
-            "meaning": "nodes an area gains after its summary before a summary task is added",
-            "most": 1000,
-            "source": "policy",
-            "unit": "count",
-            "value": 10
           }
         ]
       },
@@ -917,12 +703,12 @@
         "label": "Goal check",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "proof_seconds",
-            "least": 1,
+            "least": 60,
             "meaning": "time between two runs of a goal's check",
-            "most": 3600,
-            "source": "policy",
+            "most": 60,
+            "source": "fixed",
             "unit": "seconds",
             "value": 60
           },
@@ -1002,8 +788,7 @@
       {
         "detail": [
           "a finding of a settled task is not verified yet",
-          "no review run is live and fewer finished runs than the policy allows left it open",
-          "while the project is driven, a node marked for review waits here too, until that many finished runs left it marked"
+          "no review run is live and fewer finished runs than the policy allows left it open: it stays unverified then, and Needs you does not list it while the project is driven"
         ],
         "id": "state:unreviewed",
         "kind": "state",
@@ -1013,7 +798,7 @@
             "editable": true,
             "key": "reviews",
             "least": 0,
-            "meaning": "review runs a finding gets before it is left to you",
+            "meaning": "review runs a finding gets before it stays unverified",
             "most": 10,
             "source": "policy",
             "unit": "count",
@@ -1023,28 +808,38 @@
       },
       {
         "detail": [
-          "a question to you or to all is open, or you answered one that no decide run took up",
-          "no decide run is live and fewer runs than the policy allows left it open"
+          "at least twice the policy's count of items to tidy, or an area at least twice the summary threshold behind its summary",
+          "the graph changed since the last tidy run and no tidy run is live: a tidy run may start beside the other runs, and takes one free agent"
         ],
-        "id": "state:asked",
+        "id": "state:heavy",
         "kind": "state",
-        "label": "A question awaits a decision",
+        "label": "The graph is a heavy mess",
         "limits": [
           {
             "editable": true,
-            "key": "decisions",
-            "least": 0,
-            "meaning": "decide runs a question to you gets before it reaches you",
-            "most": 10,
+            "key": "tidy_at",
+            "least": 1,
+            "meaning": "items to tidy that make a tidy run due",
+            "most": 100,
             "source": "policy",
             "unit": "count",
-            "value": 2
+            "value": 5
+          },
+          {
+            "editable": false,
+            "key": "summary_after",
+            "least": 10,
+            "meaning": "nodes an area gains after its summary before the tidy role writes a new one",
+            "most": 10,
+            "source": "fixed",
+            "unit": "count",
+            "value": 10
           }
         ]
       },
       {
         "detail": [
-          "an open goal has no open task, or all its tasks are settled",
+          "an open goal has no open task, or all its tasks are settled: the planner plans it, or checks it against its criterion",
           "the planning turn is free: the planner's lease is free, its own or expired with news",
           "tried before a ready task, so a goal is planned while tasks are ready"
         ],
@@ -1053,12 +848,12 @@
         "label": "A goal has no open task",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "plan_seconds",
-            "least": 30,
+            "least": 600,
             "meaning": "time a planning round holds the planner's lease",
-            "most": 86400,
-            "source": "policy",
+            "most": 600,
+            "source": "fixed",
             "unit": "seconds",
             "value": 600
           }
@@ -1071,12 +866,22 @@
         "id": "state:ready",
         "kind": "state",
         "label": "A task is ready",
+        "limits": []
+      },
+      {
+        "detail": [
+          "runs of the task ended without a result as often as the policy's attempts, since the task last changed",
+          "no worker gets it until a planning round changes it: splits it, edits it, changes its status or links a new blocker"
+        ],
+        "id": "state:stuck",
+        "kind": "state",
+        "label": "A task is stuck",
         "limits": [
           {
             "editable": true,
             "key": "attempts",
             "least": 1,
-            "meaning": "runs of a task that end without a result before it asks for help",
+            "meaning": "runs of a task that end without a result before it is stuck",
             "most": 10,
             "source": "policy",
             "unit": "count",
@@ -1087,19 +892,19 @@
       {
         "detail": [
           "nothing is ready and a goal is open",
-          "a goal, question, finding, decision or hint was added since the last round, or a check failed"
+          "a goal, question, finding, decision (also your answer to a question) or hint was added since the last round, or a check failed"
         ],
         "id": "state:news",
         "kind": "state",
         "label": "News since the last planning round",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "plan_seconds",
-            "least": 30,
+            "least": 600,
             "meaning": "time a planning round holds the planner's lease",
-            "most": 86400,
-            "source": "policy",
+            "most": 600,
+            "source": "fixed",
             "unit": "seconds",
             "value": 600
           }
@@ -1108,7 +913,7 @@
       {
         "detail": [
           "nothing else is due, the agent is the only live run and the graph changed since the last tidy run",
-          "duplicate findings, moot tasks and contradictions add up to the policy's count"
+          "duplicate findings, moot tasks, contradictions, nodes marked for review and areas behind their summary add up to the policy's count"
         ],
         "id": "state:messy",
         "kind": "state",
@@ -1205,22 +1010,22 @@
         "label": "Waits for you",
         "limits": [
           {
-            "editable": true,
+            "editable": false,
             "key": "idle_seconds",
-            "least": 60,
+            "least": 86400,
             "meaning": "time an open task or an agent may lie untouched before it is called idle",
-            "most": 2592000,
-            "source": "policy",
+            "most": 86400,
+            "source": "fixed",
             "unit": "seconds",
             "value": 86400
           },
           {
-            "editable": true,
+            "editable": false,
             "key": "long_seconds",
-            "least": 60,
+            "least": 7200,
             "meaning": "time a claim may be held before it is called long",
-            "most": 604800,
-            "source": "policy",
+            "most": 7200,
+            "source": "fixed",
             "unit": "seconds",
             "value": 7200
           }
@@ -1228,12 +1033,13 @@
       },
       {
         "detail": [
-          "Adds the next steps of the goals as tasks and works on none of them",
-          "runs when a goal has no open task, or nothing is ready and there is news",
+          "Adds the next steps of the goals as tasks, checks the goals whose tasks are all settled and works on none of them",
+          "runs when a goal has no open task or all its tasks are settled, or nothing is ready and there is news",
           "model: none named",
           "a job yields: planned, unplanned, silent, lost",
           "ends: planned: stop once the steps are added",
-          "ends: cannot plan: hypha add question \"<what only the human can tell>\" --to human"
+          "ends: reached: stop once the goal is marked met",
+          "ends: cannot plan: hypha add question \"<what only the human can tell>\" --to human --blocks <the task that waits for it, if one does>"
         ],
         "id": "role:plan",
         "kind": "role",
@@ -1279,12 +1085,11 @@
       },
       {
         "detail": [
-          "Checks the findings of other runs against their evidence, and the nodes marked for review",
-          "runs when a finding of a settled task is not verified yet, or, in a driven project, a node is marked for review, and fewer review runs than the policy allows (reviews) left it open or marked",
+          "Checks the findings of other runs against their evidence",
+          "runs when a finding of a settled task is not verified yet, and fewer review runs than the policy allows (reviews) left it open",
           "model: none named",
           "a job yields: reviewed, unreviewed, silent, lost",
-          "ends: reviewed: stop once every finding above is verified or retracted",
-          "ends: marked node: stop once its mark is cleared, or it is retracted, dropped or superseded"
+          "ends: reviewed: stop once every finding above is verified or retracted"
         ],
         "id": "role:review",
         "kind": "role",
@@ -1304,67 +1109,16 @@
       },
       {
         "detail": [
-          "Checks a goal whose tasks are all settled, and finds other ways when it is not reached",
-          "runs when every task of a goal is settled and the goal is still open",
-          "model: none named",
-          "a job yields: planned, unplanned, silent, lost",
-          "ends: reached: stop once the goal is marked met",
-          "ends: not reached: stop once the new tasks are added",
-          "ends: cannot tell: hypha add question \"<what only the human can tell>\" --to human"
-        ],
-        "id": "role:rethink",
-        "kind": "role",
-        "label": "rethink",
-        "limits": [
-          {
-            "editable": true,
-            "key": "minutes",
-            "least": 1,
-            "meaning": "minutes a run of this role has before Hypha ends its command",
-            "most": 120,
-            "source": "role",
-            "unit": "minutes",
-            "value": 5
-          }
-        ]
-      },
-      {
-        "detail": [
-          "Merges duplicate findings, drops moot tasks and settles contradictions when the graph gets messy",
-          "runs when the graph holds as many items to tidy as the policy asks (tidy_at), nothing else is due and the graph changed since the last tidy run",
+          "Merges duplicate findings, drops moot tasks, settles contradictions, re-checks marked nodes and writes the summaries that areas are behind with when the graph gets messy",
+          "runs when the graph holds as many items to tidy as the policy asks (tidy_at), nothing else is due and the graph changed since the last tidy run; with twice that many items, or an area twice the summary threshold behind its summary, also while other runs live or tasks are ready, but never beside another tidy run",
           "model: none named",
           "a job yields: tidied, untidied, silent, lost",
-          "ends: tidied: stop once each set is merged, each moot task dropped and each contradiction settled or left",
+          "ends: tidied: stop once each set is merged, each moot task dropped, each contradiction settled or left, each marked node settled and each area behind its summary has a new one",
           "ends: nothing to tidy: stop when none of the items listed holds up when you read it"
         ],
         "id": "role:tidy",
         "kind": "role",
         "label": "tidy",
-        "limits": [
-          {
-            "editable": true,
-            "key": "minutes",
-            "least": 1,
-            "meaning": "minutes a run of this role has before Hypha ends its command",
-            "most": 120,
-            "source": "role",
-            "unit": "minutes",
-            "value": 5
-          }
-        ]
-      },
-      {
-        "detail": [
-          "Answers a question to the human itself, and turns an answer of the human into work",
-          "runs when a question to the human or to all is open and fewer decide runs than the policy allows (decisions) left it open, or the human answered one and no decide run has taken it up since",
-          "model: none named",
-          "a job yields: decided, left, silent, lost",
-          "ends: decided: stop once the decision is recorded and the work that follows from it is added",
-          "ends: left to the human: hypha update <question> --version <the version> --body \"<what only the human can give, and the options you see>\""
-        ],
-        "id": "role:decide",
-        "kind": "role",
-        "label": "decide",
         "limits": [
           {
             "editable": true,
@@ -1443,7 +1197,16 @@
       },
       {
         "detail": [
-          "a target, or what a stuck task waits on"
+          "a digest of an area, which replaces the one before it"
+        ],
+        "id": "effect:summary",
+        "kind": "effect",
+        "label": "Summary",
+        "limits": []
+      },
+      {
+        "detail": [
+          "a target, or what a blocked task waits on"
         ],
         "id": "effect:goal",
         "kind": "effect",
@@ -1452,7 +1215,7 @@
       },
       {
         "detail": [
-          "a question to you"
+          "a question to you, listed in Needs you at once"
         ],
         "id": "effect:question",
         "kind": "effect",
@@ -1461,7 +1224,7 @@
       },
       {
         "detail": [
-          "a choice that answers a question"
+          "a choice that answers a question: yours, or one a planner records from your answer"
         ],
         "id": "effect:decision",
         "kind": "effect",
@@ -1485,25 +1248,7 @@
       "default": 2,
       "key": "reviews",
       "least": 0,
-      "meaning": "review runs a finding gets before it is left to you",
-      "most": 10,
-      "unit": "count",
-      "value": 2
-    },
-    {
-      "default": 2,
-      "key": "decisions",
-      "least": 0,
-      "meaning": "decide runs a question to you gets before it reaches you",
-      "most": 10,
-      "unit": "count",
-      "value": 2
-    },
-    {
-      "default": 2,
-      "key": "obstacles",
-      "least": 0,
-      "meaning": "goals that clear the way for a stuck task, one above the other, before you are asked",
+      "meaning": "review runs a finding gets before it stays unverified",
       "most": 10,
       "unit": "count",
       "value": 2
@@ -1512,7 +1257,7 @@
       "default": 2,
       "key": "attempts",
       "least": 1,
-      "meaning": "runs of a task that end without a result before it asks for help",
+      "meaning": "runs of a task that end without a result before it is stuck",
       "most": 10,
       "unit": "count",
       "value": 2
@@ -1536,67 +1281,13 @@
       "value": 5
     },
     {
-      "default": 20,
-      "key": "tidied",
-      "least": 1,
-      "meaning": "nodes one tidy run may change",
-      "most": 200,
-      "unit": "count",
-      "value": 20
-    },
-    {
       "default": 3,
       "key": "tasks",
       "least": 1,
-      "meaning": "tasks one plan, rethink or decide run may add",
+      "meaning": "tasks one plan run may add",
       "most": 10,
       "unit": "count",
       "value": 3
-    },
-    {
-      "default": 10,
-      "key": "summary_after",
-      "least": 1,
-      "meaning": "nodes an area gains after its summary before a summary task is added",
-      "most": 1000,
-      "unit": "count",
-      "value": 10
-    },
-    {
-      "default": 86400,
-      "key": "idle_seconds",
-      "least": 60,
-      "meaning": "time an open task or an agent may lie untouched before it is called idle",
-      "most": 2592000,
-      "unit": "seconds",
-      "value": 86400
-    },
-    {
-      "default": 7200,
-      "key": "long_seconds",
-      "least": 60,
-      "meaning": "time a claim may be held before it is called long",
-      "most": 604800,
-      "unit": "seconds",
-      "value": 7200
-    },
-    {
-      "default": 600,
-      "key": "plan_seconds",
-      "least": 30,
-      "meaning": "time a planning round holds the planner's lease",
-      "most": 86400,
-      "unit": "seconds",
-      "value": 600
-    },
-    {
-      "default": 60,
-      "key": "proof_seconds",
-      "least": 1,
-      "meaning": "time between two runs of a goal's check",
-      "most": 3600,
-      "unit": "seconds",
-      "value": 60
     }
   ],
   "stats": {
@@ -1631,23 +1322,7 @@
         "live": 0,
         "meanSeconds": 0,
         "medianSeconds": 0,
-        "role": "rethink",
-        "runs": 0
-      },
-      {
-        "endings": [],
-        "live": 0,
-        "meanSeconds": 0,
-        "medianSeconds": 0,
         "role": "tidy",
-        "runs": 0
-      },
-      {
-        "endings": [],
-        "live": 0,
-        "meanSeconds": 0,
-        "medianSeconds": 0,
-        "role": "decide",
         "runs": 0
       }
     ],

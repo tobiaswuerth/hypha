@@ -1,4 +1,5 @@
-import { like, needed, opened, sample, tap } from './fake.js';
+import { like, opened, sample } from './fake.js';
+import { needed, tap } from './dom.js';
 
 /** @typedef {import('./fake.js').Route} Route */
 /** @typedef {import('happy-dom').Window} Window */

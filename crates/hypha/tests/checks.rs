@@ -101,6 +101,18 @@ fn a_check_counts_by_its_own_exit_and_ends_what_it_left_behind() -> Result<(), B
     Ok(())
 }
 
+#[cfg(not(windows))]
+#[test]
+fn a_check_that_a_signal_ends_says_so_and_not_that_it_ran_out_of_time() -> Result<(), Box<dyn Error>> {
+    let (folder, goal) = checked("checks-signal", "sh -c \"kill -9 $$\"", "60")?;
+    let mut view = serve(&folder)?;
+    let heard = heard_all(&mut view, &[&format!("the check of {goal} "), "a1 concluded "])?;
+    let told = told_of(&heard, &goal)?;
+    assert!(told.contains("failed: ended by a signal"), "{told}");
+    quit(view)?;
+    Ok(())
+}
+
 #[test]
 fn serve_runs_the_checks_of_each_project_it_drives_and_tells_them_apart() -> Result<(), Box<dyn Error>> {
     let (first, one) = checked("checks-first", &format!("\"{HYPHA}\" --version"), "60")?;
