@@ -1,5 +1,5 @@
 import { element, empty, icon, shape, unchanged } from './draw.js';
-import { chart, room } from './graph.js';
+import { chart, INSET, room } from './graph.js';
 import { route } from './route.js';
 import { aims, holders } from './runs.js';
 import { EMPTY, GROUP, marked, TASK } from './shapes.js';
@@ -20,7 +20,6 @@ const PAIR = 2;
 const LEAST_WIDTH = 1100;
 const LEAST_HEIGHT = 440;
 const BADGE = 18;
-const INSET = 12;
 const TITLE_DROP = 17;
 const CAPTION_DROP = 32;
 const AROUND = 40;

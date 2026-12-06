@@ -157,6 +157,9 @@ export function firsts(row, { of, parent }) {
 export function grouped(row, value, tree, before) {
   const { of, parent, side } = tree;
   meter.units += row.length;
+  if (row.every((node) => cell(of, node) === ROOT)) {
+    return arranged(row, value, new Map(row.map((node, slot) => [node, slot])), before);
+  }
   /** @type {Map<number, number[]>} */
   const members = new Map();
   /** @type {Map<number, number[]>} */

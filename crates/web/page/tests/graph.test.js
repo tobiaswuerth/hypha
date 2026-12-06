@@ -8,6 +8,7 @@ import { like, sample } from './fake.js';
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 /** @typedef {import('../graph.js').Group} Group */
 
+const NIGHT = /for every operator who runs it at night/u;
 const STARTED = /no tasks yet\nmet when: .*\nstart: Nothing is written down yet$/u;
 const ACROSS = 5;
 
@@ -69,7 +70,7 @@ test('the project is one chart: each open goal a frame around its tasks and note
       one.caption,
     ]),
     [
-      ['group:g-z88t', 'working', 6, 12, 426, 248, 1, 'Cut the import time bel…', 'g-z88t · open'],
+      ['group:g-z88t', 'working', 6, 12, 426, 248, 1, 'Cut the import time below 2 s', 'g-z88t · open'],
       ['group:g-wy7d', 'ready', 644, 12, 200, 122, 1, 'Document the importer', 'g-wy7d · open'],
     ],
   );
@@ -100,14 +101,20 @@ test('the project is one chart: each open goal a frame around its tasks and note
   );
 });
 
-test('a goal without tasks is a frame that says so, and says where its project starts', () => {
+test('a goal without tasks is a frame that says so, and says where its project starts, with a title cut to its width', () => {
   const told = like({});
   node(told, 'g-wy7d').body = 'Nothing is written down yet';
+  node(told, 'g-wy7d').title = 'Document the importer for every operator who runs it at night';
   const made = chart(told, {}, ACROSS);
   const empty = made.spots.find((spot) => spot.key === 'empty:g-wy7d');
   assert.equal(empty?.id, 'g-wy7d');
-  assert.equal(empty?.hint, 'g-wy7d · open\nDocument the importer\nno tasks yet: a planner adds them');
+  assert.equal(
+    empty?.hint,
+    'g-wy7d · open\nDocument the importer for every operator who runs it at night\nno tasks yet: a planner adds them',
+  );
   assert.match(group(made, 'group:g-wy7d').hint, STARTED);
+  assert.equal(group(made, 'group:g-wy7d').label, 'Document the importer f…');
+  assert.match(group(made, 'group:g-wy7d').hint, NIGHT);
 });
 
 test('a node that was moved stays where it was put, its frame grows to hold it, and a settled task frees the one after it', () => {

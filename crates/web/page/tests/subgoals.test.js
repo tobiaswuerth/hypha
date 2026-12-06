@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chart } from '../graph.js';
+import { PAD } from '../layered.js';
 import { like, opened, sample } from './fake.js';
 import { all, click, mouse, needed, text } from './dom.js';
 
@@ -114,9 +115,10 @@ test('a sub-goal is a frame inside the frame of its parent, around its own tasks
   assert.ok(!holds(inner, boxOf(spotOf(drawn, 't-z88t'))));
   assert.ok(holds(parent, boxOf(spotOf(drawn, 't-z88t'))));
   const wire = drawn.wires.find((each) => each.from.key === 'group:g-sub1');
+  const toward = Math.min(Math.max(spotOf(drawn, 't-z88t').x, inner.x + PAD), inner.x + inner.width - PAD);
   assert.deepEqual(
     [wire?.to.key, wire?.tone, wire?.via, wire?.from.x, wire?.from.y],
-    ['t-z88t', 'waiting', [], inner.x + inner.width / 2, inner.y + inner.height],
+    ['t-z88t', 'waiting', [], toward, inner.y + inner.height],
   );
   assert.ok(spotOf(drawn, 't-z88t').y - 30 > inner.y + inner.height);
   assert.equal(inner.caption, 'g-sub1 · open');
@@ -150,7 +152,9 @@ test('a wait on a goal runs into the top of its frame, and a wait between a goal
   const drawn = chart(snapshot, {}, 5);
   const target = frameOf(drawn, 'group:g-wy7d');
   const into = drawn.wires.find((wire) => wire.to.key === 'group:g-wy7d');
-  assert.deepEqual([into?.from.key, into?.to.x, into?.to.y], ['t-tdsh', target.x + target.width / 2, target.y]);
+  const toward = Math.min(Math.max(spotOf(drawn, 't-tdsh').x, target.x + PAD), target.x + target.width - PAD);
+  assert.deepEqual([into?.from.key, into?.to.x, into?.to.y], ['t-tdsh', toward, target.y]);
+  assert.ok(toward > target.x && toward < target.x + target.width);
   assert.ok(drawn.wires.some((wire) => wire.from.key === 'group:g-wy7d' && wire.to.key === 'group:g-sub1'));
   assert.ok(!drawn.wires.some((wire) => wire.from.key === 't-s1' && wire.to.key === 'group:g-sub1'));
 });

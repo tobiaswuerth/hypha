@@ -4,6 +4,13 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The Map draws one graph of the whole project on one plane instead of a map for each goal: each open goal is a framed
+  group around its tasks and notes, with its title, id and state in its header, and a sub-goal is a frame inside its
+  parent's frame, with a wire to the task it blocks. Waits between tasks of different goals are ordinary wires, and a
+  task of no goal stands outside every frame. Frames never overlap. A goal's start and target are gone: its frame says
+  which tasks it holds, and its header and hint say where it starts and when it is met. A tab of Goals now marks its
+  goal's frame and centres the map on it, and a click on a frame chooses and opens its goal.
+
 ## 1.0.0 - 2026-12-06
 
 - Hypha 1.0: within version 1 a store written by an earlier release migrates itself on its first use, and the command

@@ -62,7 +62,7 @@ test('the map draws each goal as a frame around its tasks and notes, and a task 
     ],
   );
   assert.deepEqual(all(page.window, '#map-body .frame text'), [
-    'Cut the import time bel…',
+    'Cut the import time below 2 s',
     'g-z88t · open',
     'Document the importer',
     'g-wy7d · open',

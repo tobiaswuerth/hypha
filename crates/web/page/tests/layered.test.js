@@ -140,6 +140,26 @@ test('an arc marked short is dropped when it would span rows, and kept when it d
   assert.deepEqual(laid.routes, [[], [], null, []]);
 });
 
+test('an arc marked short that spans rows draws nothing but still pulls its head towards its tail', () => {
+  const chain = [
+    { from: 0, to: 2, weight: 4 },
+    { from: 1, to: 2, weight: 4 },
+    { from: 2, to: 3, weight: 4 },
+  ];
+  const plain = layout([TASK, TASK, TASK, TASK], chain, BUDGET, NO_NEST);
+  const pulled = layout(
+    [TASK, TASK, TASK, TASK],
+    [...chain, { from: 0, to: 3, weight: 4, short: true }],
+    BUDGET,
+    NO_NEST,
+  );
+  const toward = Math.sign(Number(pulled.x[0]) - Number(pulled.x[2]));
+  assert.equal(plain.x[3], plain.x[2]);
+  assert.equal(Math.sign(Number(pulled.x[3]) - Number(pulled.x[2])), toward);
+  assert.notEqual(toward, 0);
+  assert.equal(pulled.routes[3], null);
+});
+
 test('a row wider than the budget wraps into rows, balanced, and stays inside the budget', () => {
   const boxes = Array(12).fill(TASK);
   const laid = layout(boxes, [], BUDGET, NO_NEST);

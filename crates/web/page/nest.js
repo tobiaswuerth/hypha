@@ -11,6 +11,8 @@ export const LEFT = -1;
 export const RIGHT = 1;
 /** @type {Nest} */
 export const NO_NEST = { parent: [], of: [] };
+/** @type {WeakMap<number[], Map<number, number[]>>} */
+const known = new WeakMap();
 
 /**
  * @param {number[]} parent
@@ -18,10 +20,17 @@ export const NO_NEST = { parent: [], of: [] };
  * @returns {number[]}
  */
 export function ancestry(parent, group) {
+  const kept = known.get(parent) ?? new Map();
+  known.set(parent, kept);
+  const found = kept.get(group);
+  if (found !== undefined) {
+    return found;
+  }
   const chain = /** @type {number[]} */ ([]);
   for (let at = group; at !== ROOT && !chain.includes(at); at = cell(parent, at)) {
     chain.push(at);
   }
+  kept.set(group, chain);
   return chain;
 }
 
@@ -31,7 +40,7 @@ export function ancestry(parent, group) {
  */
 function before(list, item) {
   const at = list.indexOf(item);
-  return at === -1 ? list : list.slice(0, at);
+  return list.slice(0, at === -1 ? list.length : at);
 }
 
 /**

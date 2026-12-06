@@ -5,7 +5,7 @@ import { CLOSED } from './model.js';
 import { ancestry, ROOT } from './nest.js';
 import { hung } from './notes.js';
 import { acyclic } from './rank.js';
-import { DERIVED, emptyDrawn, goalDrawn, NOTE, noteDrawn, taskDrawn } from './shapes.js';
+import { DERIVED, emptyDrawn, fitted, goalDrawn, NOTE, noteDrawn, taskDrawn } from './shapes.js';
 
 /** @typedef {import('./types.js').Snapshot} Snapshot */
 /** @typedef {import('./types.js').GraphNode} GraphNode */
@@ -26,6 +26,7 @@ import { DERIVED, emptyDrawn, goalDrawn, NOTE, noteDrawn, taskDrawn } from './sh
 /** @typedef {{ drawn: Drawn[], heads: Header[], nest: Nest, wired: Arc[], back: Arc[], ties: Tie[], tones: Map<Arc, string>, laid: Laid | null }} Plan */
 
 export const COLUMN = 190;
+export const INSET = 12;
 export const EDGE = 90;
 export const TOP = 12;
 export const FOOT = 24;
@@ -33,6 +34,7 @@ export const SOLID = 4;
 export const WEAK = 1;
 const HALF = 2;
 const MOST_KEPT = 8;
+const BOLD = 1.2;
 const WIDE = { task: 168, empty: 140 };
 /** @type {WeakMap<Snapshot, Map<number, Plan>>} */
 const plans = new WeakMap();
@@ -273,7 +275,8 @@ function framed({ heads, nest }, spots, laid) {
     .map((head, group) => {
       const box = cell(boxes, group);
       const sizes = { width: box.right - box.left, height: box.bottom - box.top };
-      return { ...head, x: box.left, y: box.top, ...sizes, depth: cell(depth, group) };
+      const label = fitted(head.label, (sizes.width - INSET * HALF) / BOLD);
+      return { ...head, label, x: box.left, y: box.top, ...sizes, depth: cell(depth, group) };
     })
     .sort((one, other) => one.depth - other.depth);
 }
@@ -296,12 +299,21 @@ export function chart(snapshot, places, across) {
   });
   const groups = framed(plan, spots, laid);
   const byKey = new Map(groups.map((each) => [each.key, each]));
-  const edge = (/** @type {number} */ end, /** @type {boolean} */ tail) => {
+  const frameOf = (/** @type {number} */ end) => /** @type {Group} */ (byKey.get(cell(plan.heads, groupEnd(end)).key));
+  const middle = (/** @type {number} */ end) => {
+    if (end >= 0) {
+      return cell(spots, end).x;
+    }
+    const box = frameOf(end);
+    return box.x + box.width / HALF;
+  };
+  const edge = (/** @type {number} */ end, /** @type {boolean} */ tail, /** @type {number} */ toward) => {
     if (end >= 0) {
       return cell(spots, end);
     }
-    const box = /** @type {Group} */ (byKey.get(cell(plan.heads, groupEnd(end)).key));
-    return { key: box.key, x: box.x + box.width / HALF, y: tail ? box.y + box.height : box.y, tall: 0 };
+    const box = frameOf(end);
+    const x = Math.min(Math.max(toward, box.x + PAD), box.x + box.width - PAD);
+    return { key: box.key, x, y: tail ? box.y + box.height : box.y, tall: 0 };
   };
   const routed = wired.flatMap((arc, at) => {
     const route = laid.routes[at];
@@ -325,7 +337,9 @@ export function chart(snapshot, places, across) {
   const waits = back
     .filter((arc) => tones.get(arc) !== DERIVED && tones.get(arc) !== NOTE)
     .map((arc) => straight(cell(spots, arc.from), cell(spots, arc.to), String(tones.get(arc))));
-  const tied = ties.map((tie) => straight(edge(tie.from, true), edge(tie.to, false), tie.tone));
+  const tied = ties.map((tie) =>
+    straight(edge(tie.from, true, middle(tie.to)), edge(tie.to, false, middle(tie.from)), tie.tone),
+  );
   const right = [
     ...spots.map((spot) => spot.x + boxOf(spot).wide / HALF),
     ...groups.map((each) => each.x + each.width),

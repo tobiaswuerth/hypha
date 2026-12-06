@@ -240,6 +240,9 @@ export function layout(boxes, arcs, budget, nest) {
   });
   const edges = [...links, ...fenced(bound)];
   const order = ordered(start, edges, cells.length, tree);
+  const pulls = arcs
+    .filter((arc) => arc.short === true && cell(rowOf, arc.to) - cell(rowOf, arc.from) > 1)
+    .map((arc) => ({ from: arc.from, to: arc.to, weight: arc.weight }));
   const lines = bound.flatMap((chain) => chain.nodes);
   const least = bound
     .filter((chain) => chain.side < 0)
@@ -257,7 +260,7 @@ export function layout(boxes, arcs, budget, nest) {
   ];
   const extent = (/** @type {number[]} */ at) => Math.max(...edge(at, 1)) + Math.max(...edge(at, -1));
   const x = narrowest(budget, extent, (centre) =>
-    placed({ rows: order.rows, arcs: edges, cells, chains, fence: { bound, least } }, centre),
+    placed({ rows: order.rows, arcs: [...edges, ...pulls], cells, chains, fence: { bound, least } }, centre),
   );
   const { above, below, tops, bottoms } = bands(reach, tree.parent, rows.length);
   const { y, height, reach: tall } = heights(rows, boxes, { joined: wrap.map((each) => each.joined), above, below });

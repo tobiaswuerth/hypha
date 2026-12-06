@@ -46,17 +46,32 @@ export function widthOf(text) {
   return [...text].reduce((sum, char) => sum + LABEL_PX * em(char), 0);
 }
 
+/**
+ * @param {string[]} kept
+ * @param {number} most
+ */
+function cut(kept, most) {
+  let left = kept;
+  while (left.length > 0 && widthOf(`${left.join('')}${CUT}`) > most) {
+    left = left.slice(0, -1);
+  }
+  return `${left.join('')}${CUT}`;
+}
+
+/**
+ * @param {string} title
+ * @param {number} most
+ */
+export function fitted(title, most) {
+  return widthOf(title) <= most ? title : cut([...title], most);
+}
+
 /** @param {string} title */
 export function brief(title) {
   const chars = [...title];
-  if (chars.length <= MOST_LABEL_CHARS && widthOf(title) <= MOST_LABEL_PX) {
-    return title;
-  }
-  let kept = chars.slice(0, MOST_LABEL_CHARS - 1);
-  while (widthOf(`${kept.join('')}${CUT}`) > MOST_LABEL_PX) {
-    kept = kept.slice(0, -1);
-  }
-  return `${kept.join('')}${CUT}`;
+  return chars.length <= MOST_LABEL_CHARS && widthOf(title) <= MOST_LABEL_PX
+    ? title
+    : cut(chars.slice(0, MOST_LABEL_CHARS - 1), MOST_LABEL_PX);
 }
 
 /** @param {string[]} lines */
@@ -118,7 +133,7 @@ export function goalDrawn(snapshot, goal, tasks) {
     key: `${GROUP}:${goal.id}`,
     id: goal.id,
     tone: groupTone(goal, names.includes('running')),
-    label: brief(goal.title),
+    label: goal.title,
     caption: `${goal.id} · ${goal.status}`,
     hint: hinted([
       `${goal.id} · ${goal.status}`,
