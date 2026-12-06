@@ -4,6 +4,11 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 0.9.7 - 2026-12-06
+
+- A playbook that names one role twice is refused also when its two headings space the name apart differently, like
+  `[role work]` and `[role  work]`, where the second used to replace the first without a word.
+
 ## 0.9.6 - 2026-12-06
 
 - A trace pane whose read fails on the way, as when the connection drops, says so once and reads again at the next
