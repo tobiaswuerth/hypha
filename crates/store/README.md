@@ -96,7 +96,8 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   records itself whatever it is given. A node made after the start has a higher `created_seq`. The step fills it for
   jobs that started before it by the clock, counting what shares the second of the start as after it.
 - `write` runs its closure in `BEGIN IMMEDIATE` and commits on `Ok`; an `Err` rolls everything back. `read` runs a
-  deferred transaction on a connection that cannot write.
+  deferred transaction on a connection that cannot write. `Ledger::begun` is the newest change when the transaction
+  began: what has a higher seq was written by this call and vanishes with a rollback.
 - `Ledger` reads: a node, nodes by `Filter` (kind, status, area and the areas below it, owner, author, recipient, a
   linked node and relation, changed after a seq; newest first), the areas in use, links of a node both ways with the
   node at the other end, links by relation, blockers of a task, every `blocks` link with its blocker, claims of an

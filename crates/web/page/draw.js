@@ -1,5 +1,4 @@
-import { basename, lane, pieces, stateLabel } from './model.js';
-import { timing } from './cards.js';
+import { basename, lane, pieces, stateLabel, timing } from './model.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */

@@ -38,6 +38,7 @@ fn empty(turn: Turn) -> Agenda {
         hypotheses: Vec::new(),
         blocked: Vec::new(),
         claims: Vec::new(),
+        deadlocks: Vec::new(),
         unfinished: Vec::new(),
         stuck: Vec::new(),
         answered: Vec::new(),

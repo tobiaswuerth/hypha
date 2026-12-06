@@ -149,6 +149,27 @@ fn a_task_whose_runs_left_no_result_as_often_as_the_attempts_is_stuck() {
 }
 
 #[test]
+fn a_task_in_a_cycle_of_waiting_is_deadlocked_with_the_others_and_not_merely_waiting() {
+    let blockers = [blocker("t-2", Kind::Task, Status::Open)];
+    let circle = ["t-2".to_owned(), "t-4".to_owned()];
+    let facts = Facts {
+        blockers: &blockers,
+        circle: &circle,
+        ..Facts::default()
+    };
+    let state = of(&at(Status::Open), &facts);
+    assert_eq!(state, TaskState::Deadlocked(circle.to_vec()));
+    assert_eq!(state.name(), "deadlocked");
+    let running = Facts {
+        run: Some("a3"),
+        ..facts
+    };
+    assert_eq!(of(&at(Status::Open), &running), TaskState::Running("a3".to_owned()));
+    let parked = Facts { parked: true, ..facts };
+    assert_eq!(of(&at(Status::Open), &parked), TaskState::Later);
+}
+
+#[test]
 fn a_task_a_run_left_unfinished_waits_for_planning() {
     let facts = Facts {
         unfinished: true,
@@ -184,10 +205,12 @@ fn a_done_task_is_in_review_while_findings_of_it_are_not_verified() {
 }
 
 #[test]
-fn one_state_wins_by_this_precedence_running_later_moot_waits_stuck_planning_ready() {
+fn one_state_wins_by_this_precedence_running_later_moot_deadlocked_waits_stuck_planning_ready() {
     let blockers = [blocker("t-2", Kind::Task, Status::Open)];
+    let circle = ["t-2".to_owned()];
     let mut facts = Facts {
         blockers: &blockers,
+        circle: &circle,
         run: Some("a1"),
         moot: true,
         parked: true,
@@ -203,6 +226,8 @@ fn one_state_wins_by_this_precedence_running_later_moot_waits_stuck_planning_rea
     facts.parked = false;
     assert_eq!(of(&at(Status::Open), &facts), TaskState::Moot);
     facts.moot = false;
+    assert_eq!(of(&at(Status::Open), &facts), TaskState::Deadlocked(circle.to_vec()));
+    facts.circle = &[];
     assert_eq!(of(&at(Status::Open), &facts), TaskState::Waits(vec!["t-2".to_owned()]));
     facts.blockers = &[];
     assert_eq!(of(&at(Status::Open), &facts), TaskState::Stuck(2));

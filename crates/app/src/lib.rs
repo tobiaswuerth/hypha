@@ -28,6 +28,7 @@ mod texts;
 mod tidy;
 pub mod verbs;
 mod view;
+mod waits;
 mod work;
 
 use std::path::PathBuf;

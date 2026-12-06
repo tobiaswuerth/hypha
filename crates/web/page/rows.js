@@ -6,13 +6,11 @@ import { el } from './draw.js';
 /** @typedef {import('./digest.js').Entry} Entry */
 /** @typedef {import('./digest.js').Mark} Mark */
 
-export const MOST_ROWS = 200;
-
 /**
  * @param {View} view
  * @param {Entry} entry
  */
-export function row(view, entry) {
+function row(view, entry) {
   const { document } = view;
   const kind = `event ${entry.kind}${entry.error ? ' error' : ''}`;
   if (entry.body === '') {
@@ -53,13 +51,4 @@ export function rows(view, pane, lines) {
     .flatMap((line) => events(line, pane.raw))
     .filter((entry) => pane.thinking || entry.kind !== 'thinking')
     .map((entry) => row(view, entry));
-}
-
-/**
- * @param {View} view
- * @param {Pane} pane
- */
-export function shownRows(view, pane) {
-  const found = pane.all ? rows(view, pane, pane.lines) : pane.marks.map((one) => rowOfMark(view, one));
-  return found.slice(-MOST_ROWS);
 }

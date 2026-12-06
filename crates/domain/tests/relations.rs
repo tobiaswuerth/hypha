@@ -1,6 +1,6 @@
 use hypha_domain::answers::Code;
 use hypha_domain::kinds::{KINDS, Kind};
-use hypha_domain::relations::{Item, RELATION_NAMES, RELATIONS, Relation, acyclic, admit, detach, item, relation_of};
+use hypha_domain::relations::{Item, RELATION_NAMES, RELATIONS, Relation, admit, detach, item, relation_of};
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Link, Node};
 
@@ -174,40 +174,7 @@ fn a_superseded_target_names_its_successor() {
 }
 
 #[test]
-fn a_blocks_link_that_closes_a_cycle_is_refused_with_the_shortest_cycle() {
-    let links = [
-        Link::new("t-a", Relation::Blocks, "t-b"),
-        Link::new("t-b", Relation::Blocks, "t-c"),
-        Link::new("t-a", Relation::Blocks, "t-c"),
-        Link::new("t-c", Relation::PartOf, "t-a"),
-    ];
-    let failure = acyclic(&links, "t-c", "t-a").err();
-    let failure = failure.map(|failure| (failure.code, failure.message));
-    let message = "t-c blocks t-a would close a cycle, since t-a blocks t-c: unlink one of these first";
-    assert_eq!(failure, Some((Code::Refused, message.to_owned())));
-    let failure = acyclic(&links[..2], "t-c", "t-a").err().map(|failure| failure.message);
-    assert_eq!(
-        failure.as_deref(),
-        Some("t-c blocks t-a would close a cycle, since t-a blocks t-b blocks t-c: unlink one of these first")
-    );
-}
-
-#[test]
-fn a_blocks_link_without_a_way_back_is_acyclic() {
-    let links = [
-        Link::new("t-a", Relation::Blocks, "t-b"),
-        Link::new("t-b", Relation::Blocks, "t-c"),
-        Link::new("t-a", Relation::Blocks, "t-c"),
-        Link::new("t-c", Relation::PartOf, "t-a"),
-    ];
-    assert_eq!(acyclic(&links, "t-a", "t-c"), Ok(()));
-    assert_eq!(acyclic(&links, "t-d", "t-a"), Ok(()));
-    assert_eq!(acyclic(&[], "t-a", "t-b"), Ok(()));
-}
-
-#[test]
-fn a_task_that_would_block_itself_is_refused_as_admit_refuses_it() {
-    let alone = acyclic(&[], "t-a", "t-a").err();
+fn a_task_that_would_block_itself_is_refused() {
     let linked = admit(
         &node("t-a", Kind::Task),
         &node("t-a", Kind::Task),
@@ -216,8 +183,7 @@ fn a_task_that_would_block_itself_is_refused_as_admit_refuses_it() {
     )
     .err();
     let message = "t-a cannot link to itself with blocks: name two different nodes";
-    assert_eq!(alone.as_ref().map(|failure| failure.message.as_str()), Some(message));
-    assert_eq!(alone, linked);
+    assert_eq!(linked.as_ref().map(|failure| failure.message.as_str()), Some(message));
 }
 
 #[test]

@@ -39,6 +39,8 @@ export interface Pane {
   marks: Mark[];
   unseen: number;
   follows: boolean;
+  reading: boolean;
+  held: boolean;
   busy: boolean;
   over: boolean;
   done: boolean;

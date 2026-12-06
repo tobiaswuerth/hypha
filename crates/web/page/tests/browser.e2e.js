@@ -45,6 +45,7 @@ const DRAGGED_PX = 60;
 const WITHIN_PX = 6;
 const STEP_PERCENT = 2;
 const POLL_MS = 50;
+const WHEEL_UP = 1_000_000;
 const NEAR = 24;
 /** @type {{ state: 'visible', timeout: number }} */
 const VISIBLE = { state: 'visible', timeout: PATIENCE_MS };
@@ -232,9 +233,8 @@ async function traced(page) {
   await page.locator('#panes .events .event', { hasText: WROTE }).first().waitFor(VISIBLE);
   await atEnd(page);
   const events = page.locator('#panes .events').first();
-  await events.evaluate((list) => {
-    list.scrollTop = 0;
-  });
+  await events.hover();
+  await page.mouse.wheel(0, -WHEEL_UP);
   await page.locator('#panes .news').waitFor(VISIBLE);
   const kept = await events.evaluate((list) => list.scrollTop);
   await page.locator('#panes .news').click();

@@ -5,7 +5,7 @@ use hypha_domain::audit::{Survey, TROUBLES, Trouble, audit};
 use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
-use hypha_domain::values::{Link, Node};
+use hypha_domain::values::{Lease, Link, Node};
 
 const NOW: i64 = 200_000;
 
@@ -31,6 +31,7 @@ fn every_trouble_has_a_label_and_counts_one_and_many() {
     assert_eq!(
         labels,
         [
+            "DEADLOCK",
             "MARKED",
             "STUCK",
             "EVIDENCE",
@@ -49,6 +50,7 @@ fn every_trouble_has_a_label_and_counts_one_and_many() {
     assert_eq!(
         counted,
         [
+            "1 deadlock of tasks that wait on each other",
             "1 node marked for review",
             "1 task stuck after its runs and a planning round",
             "1 finding without evidence",
@@ -67,6 +69,7 @@ fn every_trouble_has_a_label_and_counts_one_and_many() {
     assert_eq!(
         many,
         [
+            "2 deadlocks of tasks that wait on each other",
             "2 nodes marked for review",
             "2 tasks stuck after their runs and a planning round",
             "2 findings without evidence",
@@ -90,6 +93,7 @@ fn a_driven_project_asks_the_human_only_what_no_role_or_rule_settles() {
     assert_eq!(
         kept,
         [
+            Trouble::Deadlock,
             Trouble::Marked,
             Trouble::Stuck,
             Trouble::Unproven,
@@ -124,6 +128,109 @@ fn a_driven_project_asks_the_human_only_what_no_role_or_rule_settles() {
     assert_eq!(settled(&driven), 0, "the rethink role checks it");
     let driven_agent = Survey { driven: true, ..agent };
     assert_eq!(settled(&driven_agent), 1, "an agent still sees it");
+}
+
+fn cycle() -> Survey {
+    let links = vec![
+        Link {
+            seq: 3,
+            ..Link::new("t-1", Relation::Blocks, "t-2")
+        },
+        Link {
+            seq: 7,
+            ..Link::new("t-2", Relation::PartOf, "g-1")
+        },
+        Link {
+            seq: 8,
+            ..Link::new("g-1", Relation::Blocks, "t-1")
+        },
+    ];
+    Survey {
+        nodes: vec![
+            node("t-1", Kind::Task, Status::Open),
+            node("t-2", Kind::Task, Status::Open),
+            node("g-1", Kind::Goal, Status::Open),
+        ],
+        links,
+        actor: "human".to_owned(),
+        human: true,
+        now: NOW,
+        ..Survey::default()
+    }
+}
+
+fn deadlocks(survey: &Survey) -> Vec<(String, String)> {
+    audit(survey)
+        .into_iter()
+        .filter(|concern| concern.trouble == Trouble::Deadlock)
+        .map(|concern| (concern.subject, concern.command))
+        .collect()
+}
+
+fn round(until: i64, seq: i64) -> Lease {
+    Lease {
+        name: "plan".to_owned(),
+        owner: "a".to_owned(),
+        until,
+        seq,
+    }
+}
+
+#[test]
+fn a_cycle_of_waiting_is_a_concern_with_the_command_that_unlinks_its_newest_link() {
+    let wanted = vec![(
+        "g-1 \"Step\", t-1 \"Step\", t-2 \"Step\" wait on each other".to_owned(),
+        "hypha update g-1 --unlink blocks:t-1".to_owned(),
+    )];
+    assert_eq!(
+        deadlocks(&cycle()),
+        wanted,
+        "nobody drives it: the human unlinks at once"
+    );
+    let agent = Survey {
+        actor: "a".to_owned(),
+        human: false,
+        driven: true,
+        ..cycle()
+    };
+    assert_eq!(deadlocks(&agent), wanted, "an agent always sees it");
+}
+
+#[test]
+fn a_driven_project_shows_the_human_a_cycle_only_once_a_planning_round_left_it_in_place() {
+    let driven = Survey {
+        driven: true,
+        ..cycle()
+    };
+    assert_eq!(deadlocks(&driven), Vec::new(), "no round has seen it");
+    let running = Survey {
+        round: Some(round(NOW + 60, 9)),
+        ..driven.clone()
+    };
+    assert_eq!(deadlocks(&running), Vec::new(), "a round is still planning");
+    let older = Survey {
+        round: Some(round(NOW, 7)),
+        ..driven.clone()
+    };
+    assert_eq!(deadlocks(&older), Vec::new(), "the round began before the newest link");
+    let ended = Survey {
+        round: Some(round(NOW, 8)),
+        ..driven
+    };
+    assert_eq!(deadlocks(&ended).len(), 1);
+}
+
+#[test]
+fn a_cycle_of_settled_nodes_is_no_concern() {
+    let survey = Survey {
+        nodes: vec![
+            node("t-1", Kind::Task, Status::Done),
+            node("t-2", Kind::Task, Status::Open),
+            node("g-1", Kind::Goal, Status::Open),
+        ],
+        ..cycle()
+    };
+    assert_eq!(deadlocks(&survey), Vec::new());
 }
 
 #[test]

@@ -12,9 +12,9 @@ use crate::http::{Asked, JSON, Reply};
 use crate::json::{arguments, pictured, role, stamped, template, traced};
 use crate::layouts::{checked, chosen};
 use crate::page::{
-    ACTS, API, APP, ARRANGE, BOARD, BOXES, CARDS, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, FIGURES, FLOW_STYLE, FLOWACTS,
-    FLOWCHART, FLOWVIEW, FRAME, GRAPH, ICON, INDEX, LANES, MAIN, MAP, MODEL, NEEDS, PANELS, PROJECTS, ROWS, SHELL,
-    SHELVES, STYLE, TILES,
+    ACTS, API, APP, ARRANGE, BOARD, BOXES, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, FIGURES, FLOW_STYLE, FLOWACTS,
+    FLOWCHART, FLOWVIEW, FRAME, GRAPH, ICON, INDEX, LANES, MAIN, MAP, MODEL, PANELS, PINNING, PROJECTS, ROWS, RUNS,
+    SHELL, SHELVES, STYLE, TILES, TRACES,
 };
 
 pub const LOOPBACK: &str = "127.0.0.1";
@@ -56,7 +56,7 @@ pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
 pub const SVG: &str = "image/svg+xml";
-pub const PAGES: [(&str, &str, &str); 33] = [
+pub const PAGES: [(&str, &str, &str); 34] = [
     ("/", HTML, INDEX),
     ("/main.js", SCRIPT, MAIN),
     ("/app.js", SCRIPT, APP),
@@ -78,11 +78,12 @@ pub const PAGES: [(&str, &str, &str); 33] = [
     ("/panels.js", SCRIPT, PANELS),
     ("/digest.js", SCRIPT, DIGEST),
     ("/dock.js", SCRIPT, DOCK),
+    ("/pinning.js", SCRIPT, PINNING),
+    ("/traces.js", SCRIPT, TRACES),
     ("/model.js", SCRIPT, MODEL),
-    ("/needs.js", SCRIPT, NEEDS),
-    ("/cards.js", SCRIPT, CARDS),
-    ("/shelves.js", SCRIPT, SHELVES),
     ("/rows.js", SCRIPT, ROWS),
+    ("/runs.js", SCRIPT, RUNS),
+    ("/shelves.js", SCRIPT, SHELVES),
     ("/projects.js", SCRIPT, PROJECTS),
     ("/style.css", CSS, STYLE),
     ("/shell.css", CSS, SHELL),

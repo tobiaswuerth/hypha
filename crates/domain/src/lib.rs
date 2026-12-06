@@ -32,5 +32,6 @@ pub mod templates;
 pub mod tidy;
 pub mod troubles;
 pub mod values;
+pub mod waiting;
 pub mod work;
 pub mod worktrees;

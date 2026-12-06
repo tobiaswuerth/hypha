@@ -15,6 +15,7 @@ use crate::BUSY_MILLISECONDS;
 pub struct Ledger<'a> {
     transaction: Transaction<'a>,
     store: &'a Path,
+    begun: i64,
 }
 
 pub fn storage<E: Display>(path: &Path) -> impl Fn(E) -> Failure + '_ {
@@ -72,10 +73,21 @@ pub fn begin<'a>(
     behavior: TransactionBehavior,
 ) -> Result<Ledger<'a>, Failure> {
     let transaction = connection.transaction_with_behavior(behavior).map_err(failed(store))?;
-    Ok(Ledger { transaction, store })
+    let mut ledger = Ledger {
+        transaction,
+        store,
+        begun: 0,
+    };
+    ledger.begun = ledger.newest()?;
+    Ok(ledger)
 }
 
 impl Ledger<'_> {
+    #[must_use]
+    pub const fn begun(&self) -> i64 {
+        self.begun
+    }
+
     pub(crate) fn commit(self) -> Result<(), Failure> {
         self.transaction.commit().map_err(failed(self.store))
     }

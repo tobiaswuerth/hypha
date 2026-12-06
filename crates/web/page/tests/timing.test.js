@@ -1,14 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { span, timer } from '../model.js';
-import { ended, outline, timing, titled } from '../cards.js';
+import { span, timer, timing } from '../model.js';
+import { ended, titled } from '../runs.js';
 import fixture from './fixture.json' with { type: 'json' };
 
 /** @typedef {import('../types.js').Snapshot} Snapshot */
+/** @typedef {import('../types.js').GraphNode} GraphNode */
 
 /** @type {Snapshot} */
 const sample = fixture;
 const NOW = sample.now;
+
+/** @returns {Snapshot} */
+function copy() {
+  return structuredClone(sample);
+}
+
 const SPENT = { endedAt: 0, ending: '', result: '', node: 't-tdsh', role: 'work' };
 
 /**
@@ -17,7 +24,7 @@ const SPENT = { endedAt: 0, ending: '', result: '', node: 't-tdsh', role: 'work'
  * @returns {Snapshot}
  */
 function leashed(now, minutes) {
-  const seen = structuredClone(sample);
+  const seen = copy();
   seen.now = now;
   seen.runs = [{ name: 'a', command: 'agent', startedAt: NOW, stop: false, minutes }];
   seen.jobs = [
@@ -90,28 +97,4 @@ test('a run is told by who runs it, in which role and on what, and by its number
     [4, 3, 99].map((n) => ended(seen, n)),
     [false, true, false],
   );
-});
-
-test('processes are indented by how many of the others they descend from, and a cycle ends the climb', () => {
-  const at = (/** @type {number} */ pid, /** @type {number} */ parent) => ({
-    pid,
-    parent,
-    name: `p${pid}`,
-    seconds: pid,
-  });
-  assert.deepEqual(
-    outline([at(10, 1), at(11, 10), at(12, 11), at(13, 10)]).map((one) => [one.pid, one.depth]),
-    [
-      [10, 0],
-      [11, 1],
-      [12, 2],
-      [13, 1],
-    ],
-  );
-  assert.deepEqual(
-    outline([at(20, 21), at(21, 20)]).map((one) => one.depth),
-    [1, 1],
-  );
-  assert.deepEqual(outline([at(30, 30)]), [{ pid: 30, name: 'p30', seconds: 30, depth: 0 }]);
-  assert.deepEqual(outline([]), []);
 });

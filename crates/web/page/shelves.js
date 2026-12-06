@@ -1,6 +1,5 @@
 import { button, command, el, element, empty, idButton, linked, section } from './draw.js';
-import { activity, basename, clock, pieces, shelf, tone } from './model.js';
-import { needs } from './needs.js';
+import { activity, basename, clock, needs, pieces, shelf, tone } from './model.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */

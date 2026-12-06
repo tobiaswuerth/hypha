@@ -1,17 +1,87 @@
-/** @typedef {import('./model.js').Snapshot} Snapshot */
-/** @typedef {import('./model.js').GraphNode} GraphNode */
-/** @typedef {import('./model.js').Job} Job */
-/** @typedef {import('./model.js').Run} Run */
-/** @typedef {import('./model.js').Spawned} Spawned */
+import { ago, BLOCKED_BY, clock, CLOSED, DAY, finished, FRUITLESS, held, HUES, HUMAN, lease } from './model.js';
+
+/** @typedef {import('./types.js').Snapshot} Snapshot */
+/** @typedef {import('./types.js').GraphNode} GraphNode */
+/** @typedef {import('./types.js').Checkpoint} Checkpoint */
+/** @typedef {import('./types.js').Job} Job */
+/** @typedef {import('./types.js').Run} Run */
+/** @typedef {import('./types.js').Spawned} Spawned */
+/** @typedef {import('./model.js').Worker} Worker */
 /** @typedef {import('./model.js').Shift} Shift */
-/** @typedef {import('./model.js').Timing} Timing */
 /** @typedef {import('./model.js').Branch} Branch */
 /** @typedef {import('./model.js').Titled} Titled */
 /** @typedef {import('./model.js').Card} Card */
 /** @typedef {import('./model.js').Holder} Holder */
 /** @typedef {import('./model.js').Opened} Opened */
 
-import { BLOCKED_BY, CLOSED, FRUITLESS, HUES, LAST_SHARE, MINUTE, ago, clock, timer } from './model.js';
+/**
+ * @param {Checkpoint | undefined} checkpoint
+ * @param {number} at
+ */
+export function noted(checkpoint, at) {
+  if (checkpoint === undefined) {
+    return 'no checkpoint yet';
+  }
+  const said = [
+    ['done', checkpoint.done],
+    ['remaining', checkpoint.remaining],
+    ['decided', checkpoint.decisions],
+    ['unsure', checkpoint.uncertain],
+  ]
+    .filter(([, text]) => text !== '')
+    .map(([label, text]) => `${label}: ${text}`);
+  return [`checkpoint ${ago(at - checkpoint.at)} ago`, ...said].join('\n');
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @returns {Worker[]}
+ */
+export function workers(snapshot) {
+  const { now } = snapshot;
+  const claimed = snapshot.nodes.filter(held);
+  const notes = new Map(snapshot.checkpoints.map((checkpoint) => [checkpoint.task, checkpoint]));
+  const last = new Map(snapshot.agents.map((agent) => [agent.name, agent.lastAt]));
+  for (const task of claimed) {
+    if (!last.has(task.claim.owner)) {
+      last.set(task.claim.owner, task.claim.takenAt);
+    }
+  }
+  const running = new Set(snapshot.runs.map((run) => run.name));
+  const past = new Set(snapshot.jobs.filter((job) => job.endedAt > 0).map((job) => job.name));
+  for (const run of snapshot.runs) {
+    if (!last.has(run.name)) {
+      last.set(run.name, run.startedAt);
+    }
+  }
+  return [...last]
+    .sort(([, one], [, other]) => other - one)
+    .map(([name, when]) => {
+      const work = claimed
+        .filter((task) => task.claim.owner === name)
+        .map((task) => ({
+          task,
+          lease: lease(task.claim.leaseUntil - now),
+          lapsed: task.claim.leaseUntil <= now,
+          note: noted(notes.get(task.id), now),
+        }));
+      const quiet = now - when > DAY && work.length === 0 && !running.has(name);
+      return { name, seen: `last call ${ago(now - when)} ago`, quiet, work };
+    })
+    .filter(
+      (worker) =>
+        worker.work.length > 0 || running.has(worker.name) || !(worker.name === HUMAN || past.has(worker.name)),
+    );
+}
+
+/** @param {Snapshot} snapshot */
+export function planning(snapshot) {
+  const { planner, now } = snapshot;
+  if (planner === null || planner.until <= now) {
+    return '';
+  }
+  return `${planner.owner} plans what comes next, ${ago(planner.until - now)} left`;
+}
 
 /** @param {Snapshot} snapshot */
 export function driving(snapshot) {
@@ -19,17 +89,6 @@ export function driving(snapshot) {
   const line = `${drive.agents} at once · ${drive.spent} of ${drive.runs} runs spent`;
   const said = drive.said === '' ? '' : `${clock(drive.saidAt)} ${drive.said}`;
   return { on: drive.on, state: drive.on ? 'on' : 'paused', line, spent: `${drive.spent} of ${drive.runs}`, said };
-}
-
-/**
- * @param {Job} job
- * @param {boolean} running
- */
-function finished(job, running) {
-  if (job.endedAt > 0) {
-    return `${job.result} after ${ago(job.endedAt - job.startedAt)}`;
-  }
-  return running ? '' : 'ended without a word';
 }
 
 /**
@@ -45,32 +104,6 @@ export function shifts(snapshot) {
     const failed = job.endedAt === 0 ? !running.has(job.name) : FRUITLESS.includes(job.result);
     return { n: job.n, label, node: job.node, state, hint: job.ending, failed };
   });
-}
-
-/**
- * @param {Snapshot} snapshot
- * @param {number} n
- * @returns {Timing}
- */
-export function timing(snapshot, n) {
-  const none = { text: '', value: 0, max: 0, late: false, live: false };
-  const job = snapshot.jobs.find((one) => one.n === n);
-  if (job === undefined) {
-    return none;
-  }
-  const run = snapshot.runs.find((one) => one.name === job.name);
-  if (run === undefined || job.endedAt > 0) {
-    return { ...none, text: finished(job, run !== undefined) };
-  }
-  const elapsed = Math.max(0, snapshot.now - job.startedAt);
-  const total = run.minutes * MINUTE;
-  if (total === 0) {
-    return { ...none, text: `running for ${ago(elapsed)}`, live: true };
-  }
-  const left = total > elapsed ? `${Math.ceil((total - elapsed) / MINUTE)} min left` : 'out of time';
-  const text = `${timer(elapsed)} of ${run.minutes} min · ${left}`;
-  const late = (total - elapsed) * LAST_SHARE <= total;
-  return { text, value: Math.min(elapsed, total), max: total, late, live: true };
 }
 
 /**

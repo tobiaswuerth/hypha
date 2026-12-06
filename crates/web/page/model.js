@@ -67,6 +67,7 @@ export const LANES = {
   ready: 'ready',
   running: 'working',
   waits: 'waiting',
+  deadlocked: 'stuck',
   stuck: 'stuck',
   planning: 'ready',
   moot: 'dropped',
@@ -168,6 +169,47 @@ export function pieces(text) {
 }
 
 /**
+ * @param {Snapshot} snapshot
+ * @returns {Need[]}
+ */
+export function needs(snapshot) {
+  const driven = snapshot.drive.on;
+  const asked = snapshot.nodes
+    .filter((node) => node.kind === 'question' && node.status === 'open' && toHuman(node, driven))
+    .map((node) => ({
+      label: 'QUESTION',
+      subject: pieces(`${node.id} "${node.title}" asked by ${node.author}`),
+      command: `hypha add decision "<answer>" --link answers:${node.id}`,
+      question: node.id,
+    }));
+  const concerns = snapshot.concerns
+    .filter((concern) => concern.asking)
+    .map((concern) => ({
+      label: concern.trouble,
+      subject: pieces(concern.subject),
+      command: concern.command,
+      question: '',
+    }));
+  return [...asked, ...concerns];
+}
+
+/**
+ * @param {GraphNode} node
+ * @param {boolean} driven
+ */
+function toHuman(node, driven) {
+  return node.recipient === HUMAN || (driven && node.recipient === EVERYONE);
+}
+
+/**
+ * @param {GraphNode} node
+ * @returns {node is Held}
+ */
+export function held(node) {
+  return node.status === 'claimed' && node.claim !== null;
+}
+
+/**
  * @param {string} id
  * @param {Map<string, string>} parents
  * @param {Map<string, GraphNode>} nodes
@@ -210,6 +252,8 @@ export function stateLabel(state, most = state.ids.length) {
       return `running: ${state.by}`;
     case 'waits':
       return `waits on ${ids}`;
+    case 'deadlocked':
+      return `deadlocked with ${ids}`;
     case 'planning':
       return 'waits for planning';
     case 'stuck':
@@ -286,9 +330,38 @@ export function signature(snapshot) {
 }
 
 /**
- * @param {GraphNode} node
- * @returns {node is Held}
+ * @param {Job} job
+ * @param {boolean} running
  */
-export function held(node) {
-  return node.status === 'claimed' && node.claim !== null;
+export function finished(job, running) {
+  if (job.endedAt > 0) {
+    return `${job.result} after ${ago(job.endedAt - job.startedAt)}`;
+  }
+  return running ? '' : 'ended without a word';
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @param {number} n
+ * @returns {Timing}
+ */
+export function timing(snapshot, n) {
+  const none = { text: '', value: 0, max: 0, late: false, live: false };
+  const job = snapshot.jobs.find((one) => one.n === n);
+  if (job === undefined) {
+    return none;
+  }
+  const run = snapshot.runs.find((one) => one.name === job.name);
+  if (run === undefined || job.endedAt > 0) {
+    return { ...none, text: finished(job, run !== undefined) };
+  }
+  const elapsed = Math.max(0, snapshot.now - job.startedAt);
+  const total = run.minutes * MINUTE;
+  if (total === 0) {
+    return { ...none, text: `running for ${ago(elapsed)}`, live: true };
+  }
+  const left = total > elapsed ? `${Math.ceil((total - elapsed) / MINUTE)} min left` : 'out of time';
+  const text = `${timer(elapsed)} of ${run.minutes} min · ${left}`;
+  const late = (total - elapsed) * LAST_SHARE <= total;
+  return { text, value: Math.min(elapsed, total), max: total, late, live: true };
 }

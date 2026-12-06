@@ -14,8 +14,7 @@ import {
   traceButton,
 } from './draw.js';
 import { pieces } from './model.js';
-import { planning, workers } from './needs.js';
-import { aims, cards, driving, hued, shifts } from './cards.js';
+import { aims, cards, driving, hued, planning, shifts, workers } from './runs.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */

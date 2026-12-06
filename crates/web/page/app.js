@@ -1,22 +1,4 @@
-import {
-  answer,
-  ask,
-  drive,
-  edit,
-  enrol,
-  follow,
-  followKept,
-  perform,
-  plan,
-  pull,
-  save,
-  showFollow,
-  step,
-  toggleFollow,
-  trace,
-  unask,
-  unedit,
-} from './acts.js';
+import { answer, ask, drive, edit, enrol, perform, plan, save, step, unask, unedit } from './acts.js';
 import { call, look } from './api.js';
 import { keep, resetLayout, saveDefault } from './arrange.js';
 import { drawDock, listenDock } from './dock.js';
@@ -27,6 +9,7 @@ import { flow, limit, restore, shelve } from './flowacts.js';
 import { arrange, closeNode, listenFrame, openNode, showPanel } from './frame.js';
 import { drawMap, tidy } from './map.js';
 import { clock, pieces, signature } from './model.js';
+import { follow, followKept, pull, showFollow, toggleFollow, trace } from './traces.js';
 import { chooseTemplate, drawPanels } from './panels.js';
 import { choose, create, forget, greet, open } from './projects.js';
 import { draw } from './shelves.js';

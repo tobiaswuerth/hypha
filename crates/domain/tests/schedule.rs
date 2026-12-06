@@ -274,6 +274,10 @@ fn a_task_that_is_not_ready_says_what_holds_it() {
         Some("t-0001 waits on t-0002 and g-0003")
     );
     assert_eq!(
+        said(&TaskState::Deadlocked(list(&["t-0002", "g-0003"]))).as_deref(),
+        Some("t-0001 is deadlocked with t-0002 and g-0003")
+    );
+    assert_eq!(
         said(&TaskState::Stuck(2)).as_deref(),
         Some("t-0001 is stuck after 2 runs without a result: a planner splits, changes or drops it, or you do")
     );

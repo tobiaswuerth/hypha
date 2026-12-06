@@ -133,9 +133,12 @@ from or held to.
   moot one, domain ``tidy::moot``: open, and part only of goals that are met or dropped, and a parked one, domain
   ``tidy::parked``: part of a later goal; a later task is no candidate either), whether a review is pending, whether
   planning is due (``plannable``: a goal without an open task, or, with nothing ready, no review pending and no run
-  live, news since the last round: a change that prompts planning, or a goal's check that failed after the round
-  ended, domain ``failed_since``), the items to tidy and the largest lag of an area behind its summary (``tidy::items``, counted while nothing else is due and
-  nothing runs, and while an agent is free and no tidy run lives), whether a tidy run lives (``tidy::running``) and the runs since the start, and lets domain ``schedule`` decide.
+  live, news since the last round: a change that prompts planning, a goal's check that failed after the round
+  ended, domain ``failed_since``, or a circle of waiting with a link newer than the round, domain ``unseen``; with an
+  open goal, a circle makes planning due beside busy workers too), the items to tidy and the largest lag of an area
+  behind its summary (``tidy::items``, counted while nothing else is due and nothing runs, and while an agent is free
+  and no tidy run lives), whether a tidy run lives (``tidy::running``) and the runs since the start, and lets domain
+  ``schedule`` decide.
 - ``proofs`` holds goals' checks. ``asked`` takes ``--check`` of ``add`` and ``update``: on a goal only, from the
   human only, one line (domain ``command``); the store's ``set_check`` keeps it. ``guarded`` refuses anyone but the
   human marking a goal with a check met. A check runs beside the beats and never holds one up. ``proven`` first takes
@@ -162,7 +165,8 @@ from or held to.
   goals, the live runs, each open or claimed task's jobs (`run_of`, `left_unfinished`) and, for findings that are not
   verified, the reviews they had (`awaiting`), and answers a map of task id to `TaskState`. `candidates` keeps the tasks
   that are `Ready` (but the actor's own lapsed claim), and `conclude` lists what a conclusion made ready from the same
-  map, so that no rule of readiness is written twice.
+  map, so that no rule of readiness is written twice. A task in a circle of waiting that an older store holds (domain
+  `deadlocks`, read by `waits::cycles`) is `Deadlocked`.
 - `next` lists the ranked ready tasks, filtered by area. With `claim` and no area, an open goal with no open task
   (domain `unplanned`) is planned first when the planning turn is free for the actor (`due`), and the answer counts
   the ready tasks that wait. With `claim` it answers with the actor's live claim, or its
@@ -197,7 +201,7 @@ from or held to.
   similar nodes other than those it links to, and warnings, among them a recipient that has not called yet (domain
   `awaited`), as do `hint` and `update --to`, a task that serves no goal, and a task whose title joins steps (domain
   `joined`).
-- A link is checked by domain `admit` (and `acyclic` for `blocks`), written with a `link` change, and has its
+- A link is checked by domain `admit` (and `closing` for `blocks` and `part_of`, over the waiting graph of `waits`), written with a `link` change, and has its
   effects, each with a change row of the node it touches: `supersedes` supersedes the target and marks what derives
   from it for review; `answers` answers an open question; `derived_from` into a superseded or retracted node marks the
   source for review and names the successor. Unlinking keeps `supersedes` and reopens a question with no answer left.

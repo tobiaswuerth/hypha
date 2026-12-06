@@ -6,8 +6,7 @@ const PAGE = new URL('../', import.meta.url);
 const IMPORTED = /from '\.\/(?<name>[a-z]+\.js)'/gu;
 const ORDER = [
   'model.js',
-  'needs.js',
-  'cards.js',
+  'runs.js',
   'graph.js',
   'digest.js',
   'figures.js',
@@ -23,8 +22,10 @@ const ORDER = [
   'frame.js',
   'drag.js',
   'rows.js',
+  'pinning.js',
   'dock.js',
   'api.js',
+  'traces.js',
   'arrange.js',
   'acts.js',
   'flowacts.js',

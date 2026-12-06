@@ -330,7 +330,7 @@ export interface Host {
   setTimeout: (handler: () => void, milliseconds: number) => unknown;
   requestAnimationFrame: (handler: () => void) => unknown;
   confirm: (message: string) => boolean;
-  requestAnimationFrame: (handler: () => void) => unknown;
+  ResizeObserver: new (handler: () => void) => { observe: (target: Element) => void; disconnect: () => void };
   navigator: { clipboard: { writeText: (text: string) => Promise<void> } };
 }
 

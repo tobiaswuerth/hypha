@@ -8,6 +8,7 @@ import {
   facts,
   goalOf,
   HOUR,
+  held,
   lane,
   lease,
   pieces,
@@ -120,6 +121,13 @@ test('a text splits into its words and the ids in it', () => {
   assert.deepEqual(pieces('see hy-z88t.'), ['see ', { id: 'hy-z88t' }, '.']);
   assert.deepEqual(pieces('nothing to link in x-1234 or t-12345'), ['nothing to link in x-1234 or t-12345']);
   assert.deepEqual(pieces(''), []);
+});
+
+test('a task is held while it is claimed by someone', () => {
+  const claimed = node(sample, 't-wy7d');
+  assert.equal(held(claimed), true);
+  assert.equal(held({ ...claimed, claim: null }), false);
+  assert.equal(held(node(sample, 't-z88t')), false);
 });
 
 test('a task belongs to the goal above it, however deep, and to none past a loop', () => {
