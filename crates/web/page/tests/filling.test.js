@@ -27,13 +27,12 @@ function stored(layout) {
 
 /** @param {Window} window */
 function root(window) {
-  const [only, ...rest] = needed(window, '#tiles').children;
-  assert.equal(rest.length, 0);
-  return /** @type {HTMLElement} */ (/** @type {unknown} */ (only));
+  return needed(window, '#tiles > *');
 }
 
 test('the outermost area grows to the whole width and height of the window, whatever it holds', async () => {
   const page = await opened();
+  assert.equal(needed(page.window, '#tiles').children.length, 1);
   assert.equal(root(page.window).id, 'split-s1');
   assert.equal(root(page.window).style.flex, WHOLE);
 });

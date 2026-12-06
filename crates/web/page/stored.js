@@ -1,7 +1,6 @@
-import { areas, COLUMN, fresh, groups, isSplit, NAMES, normal, ROW, split, tidy, usual, VERSION } from './tiles.js';
+import { areas, COLUMN, fresh, isSplit, layoutOf, NAMES, normal, placed, ROW, split, tidy, VERSION } from './tiles.js';
 
 /** @typedef {import('./types.js').Area} Area */
-/** @typedef {import('./types.js').Group} Group */
 /** @typedef {import('./types.js').Layout} Layout */
 
 const PLAIN = /^[a-z0-9-]{1,16}$/u;
@@ -59,13 +58,12 @@ function build(raw, seen) {
 }
 
 /**
- * @param {Area} root
- * @param {string} name
+ * @param {unknown} raw
+ * @param {Set<string>} seen
  */
-function home(root, name) {
-  const kin = /** @type {Group} */ (groups(usual().root).find((one) => one.panels.includes(name))).panels;
-  const all = groups(root);
-  return all.find((one) => one.panels.some((other) => other !== name && kin.includes(other))) ?? all[0];
+function hiddenOf(raw, seen) {
+  const listed = Array.isArray(raw) ? raw : [];
+  return NAMES.filter((name) => listed.includes(name) && !seen.has(name));
 }
 
 /**
@@ -79,16 +77,15 @@ function parse(raw) {
   }
   const seen = new Set();
   const built = build(stored['root'], seen);
-  const root = built === null ? null : tidy(built);
-  if (root === null) {
+  const tidied = built === null ? null : tidy(built);
+  if (tidied === null) {
     return null;
   }
-  for (const name of NAMES.filter((each) => !seen.has(each))) {
-    home(root, name)?.panels.push(name);
-  }
+  const hidden = hiddenOf(stored['hidden'], seen);
+  const root = NAMES.filter((name) => !(seen.has(name) || hidden.includes(name))).reduce(placed, tidied);
   const mended = /** @type {Area} */ (tidy(root));
   renumber(mended);
-  return { version: VERSION, root: mended };
+  return layoutOf(mended, hidden);
 }
 
 export { parse };

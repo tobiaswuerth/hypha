@@ -20,23 +20,11 @@
   <strong class="brand">hypha</strong>
   <nav id="projects" aria-label="Projects"></nav>
   <button type="button" id="plus" title="Open or create a project" aria-controls="adding" aria-expanded="false">+</button>
-  <div id="quick">
-    <span id="drive-state" class="tag settled"></span>
-    <span class="stepper">
-      <button type="button" id="fewer" title="One agent fewer">−</button>
-      <input id="agents" name="agents" type="number" min="1" max="16" step="1" aria-label="Agents at once" title="Agents at once">
-      <button type="button" id="more" title="One agent more">+</button>
-    </span>
-    <span id="spent" class="small muted" title="Runs spent of the runs per start"></span>
-    <button type="button" id="start" class="go" title="Let hypha serve start agents for this project">Start</button>
-    <button type="button" id="pause" title="Start no further agent; those that run finish their job" hidden>Pause</button>
-  </div>
   <span id="live" role="status"></span>
-  <span id="layout-tools">
-    <button type="button" id="layout-save" title="Use this layout for every project that has none of its own">Save as default</button>
-    <button type="button" id="layout-reset" title="Return this project to the default layout">Reset layout</button>
+  <span id="panel-menu">
+    <button type="button" id="panels" aria-controls="panel-list" aria-expanded="false" title="Show or hide panels">Panels</button>
+    <span id="panel-list" hidden></span>
   </span>
-  <button type="button" id="stop" title="Stop hypha serve">Stop</button>
   <form id="adding" autocomplete="off" hidden>
     <input id="folder" name="folder" spellcheck="false" aria-label="Project folder"
            placeholder="a project's folder, like C:\work\shop or /home/me/shop">
@@ -52,6 +40,25 @@
 </main>
 </div>
 <div id="shelf" hidden>
+  <section id="controls" class="panel">
+    <div class="steer">
+      <span id="drive-state" class="tag settled"></span>
+      <span class="stepper">
+        <button type="button" id="fewer" title="One agent fewer">−</button>
+        <input id="agents" name="agents" type="number" min="1" max="16" step="1" title="Agents at once">
+        <button type="button" id="more" title="One agent more">+</button>
+      </span>
+      <label for="agents" class="small muted">agents at once</label>
+      <span class="small muted" title="Runs spent of the runs per start"><span id="spent"></span> runs spent</span>
+      <button type="button" id="start" class="go" title="Let hypha serve start agents for this project">Start</button>
+      <button type="button" id="pause" title="Start no further agent; those that run finish their job" hidden>Pause</button>
+    </div>
+    <div class="steer">
+      <button type="button" id="layout-save" title="Use this layout for every project that has none of its own">Save as default</button>
+      <button type="button" id="layout-reset" title="Return this project to the default layout">Reset layout</button>
+      <button type="button" id="stop" title="Stop hypha serve">Stop</button>
+    </div>
+  </section>
   <section id="needs" class="panel">
     <div class="body" id="needs-body"></div>
     <form id="answering" class="stacked" autocomplete="off" hidden>

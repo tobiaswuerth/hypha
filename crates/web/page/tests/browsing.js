@@ -182,18 +182,4 @@ async function until(check) {
   return check();
 }
 
-export {
-  broken,
-  CHANNELS,
-  fills,
-  HALF,
-  hypha,
-  launch,
-  middle,
-  PATIENCE_MS,
-  project,
-  serve,
-  spilled,
-  until,
-  watched,
-};
+export { broken, CHANNELS, fills, HALF, hypha, launch, middle, PATIENCE_MS, project, serve, spilled, until, watched };

@@ -19,7 +19,7 @@ import {
 
 /** @typedef {import('./fake.js').Route} Route */
 
-const TABS = ['knowledge', 'shifts', 'activity', 'drive', 'roles', 'detail'];
+const TABS = ['knowledge', 'shifts', 'activity', 'roles', 'detail'];
 const SHOW = () => ({ body: { text: 't-wy7d task claimed' } });
 const DRIVEN = like({ drive: { ...sample.drive, command: 'agent {brief}' } });
 
@@ -73,7 +73,8 @@ test('the side area opens on Knowledge, with tabs that name their panels and sho
   assert.deepEqual(selected(page.window), ['activity']);
   assert.deepEqual(panels(page.window), ['activity']);
   await click(page.window, '#tab-drive');
-  assert.deepEqual(panels(page.window), ['drive']);
+  assert.ok(shown(page.window, '#drive'));
+  assert.deepEqual(panels(page.window), ['activity']);
 });
 
 test('the selected tab is kept for the project on the server, and a reload finds it again', async () => {
@@ -107,7 +108,7 @@ test('the arrow keys, Home and End move from tab to tab and wrap around', async 
   assert.equal(await keyed(page.window, '#tab-knowledge', 'a'), false);
   assert.deepEqual(selected(page.window), ['knowledge']);
   assert.equal(needed(page.window, '#tab-knowledge').getAttribute('tabindex'), '0');
-  assert.equal(needed(page.window, '#tab-drive').getAttribute('tabindex'), '-1');
+  assert.equal(needed(page.window, '#tab-roles').getAttribute('tabindex'), '-1');
   assert.equal(await keyed(page.window, '#goals-body', 'ArrowRight'), false);
   assert.deepEqual(selected(page.window), ['knowledge']);
 });
@@ -153,9 +154,9 @@ test('a clicked id opens the Node tab, also in a folded area, and its close retu
   assert.equal(text(page.window, '#detail-title'), '');
   assert.equal(text(page.window, '#detail-text'), '');
   await click(page.window, '#agents-body .claim .id');
-  await click(page.window, '#tab-drive');
+  await click(page.window, '#tab-roles');
   await press(page.window, 'Escape');
-  assert.deepEqual(selected(page.window), ['drive']);
+  assert.deepEqual(selected(page.window), ['roles']);
   assert.equal(text(page.window, '#detail-text'), '');
   const before = kept(page).length;
   await press(page.window, 'Escape');

@@ -4,6 +4,7 @@
 /** @typedef {import('./types.js').Layout} Layout */
 /** @typedef {import('./types.js').Zone} Zone */
 /** @typedef {{ area: Area, size: number }} Entry */
+/** @typedef {{ name: string, title: string, edge: '' | 'top' | 'bottom' }} Panel */
 
 const VERSION = 1;
 const ROOT = '';
@@ -15,27 +16,36 @@ const QUARTER = 0.25;
 const OF_WINDOW = QUARTER;
 const THREE_EIGHTHS = 0.375;
 const FIVE_EIGHTHS = 0.625;
+const STRIP = 0.12;
+const BESIDE = 0.4;
 const TOLERANCE = 1e-9;
 
+/** @type {Panel[]} */
 const PANELS = [
-  { name: 'needs', title: 'Needs you' },
-  { name: 'goals', title: 'Goals' },
-  { name: 'workers', title: 'Agents' },
-  { name: 'map', title: 'Map' },
-  { name: 'flow', title: 'Flow' },
-  { name: 'knowledge', title: 'Knowledge' },
-  { name: 'shifts', title: 'Runs' },
-  { name: 'activity', title: 'Activity' },
-  { name: 'drive', title: 'Scheduler' },
-  { name: 'roles', title: 'Roles' },
-  { name: 'detail', title: 'Node' },
-  { name: 'traces', title: 'Traces' },
+  { name: 'needs', title: 'Needs you', edge: '' },
+  { name: 'goals', title: 'Goals', edge: '' },
+  { name: 'workers', title: 'Agents', edge: '' },
+  { name: 'map', title: 'Map', edge: '' },
+  { name: 'flow', title: 'Flow', edge: '' },
+  { name: 'knowledge', title: 'Knowledge', edge: '' },
+  { name: 'shifts', title: 'Runs', edge: '' },
+  { name: 'activity', title: 'Activity', edge: '' },
+  { name: 'drive', title: 'Scheduler', edge: '' },
+  { name: 'roles', title: 'Roles', edge: '' },
+  { name: 'detail', title: 'Node', edge: '' },
+  { name: 'traces', title: 'Traces', edge: 'bottom' },
+  { name: 'controls', title: 'Drive', edge: 'top' },
 ];
 const NAMES = PANELS.map(({ name }) => name);
 
 /** @param {string} name */
+function panelOf(name) {
+  return /** @type {Panel} */ (PANELS.find((panel) => panel.name === name));
+}
+
+/** @param {string} name */
 function titleOf(name) {
-  return /** @type {{ title: string }} */ (PANELS.find((panel) => panel.name === name)).title;
+  return panelOf(name).title;
 }
 
 /**
@@ -90,10 +100,63 @@ function usual() {
     [THREE_EIGHTHS, THREE_EIGHTHS, QUARTER],
     [group('g1', ['needs']), group('g2', ['goals']), group('g3', ['workers'])],
   );
-  const side = group('g5', ['knowledge', 'shifts', 'activity', 'drive', 'roles', 'detail']);
-  const top = split('s2', ROW, [QUARTER, HALF, QUARTER], [rail, group('g4', ['map', 'flow']), side]);
+  const side = group('g5', ['knowledge', 'shifts', 'activity', 'roles', 'detail']);
+  const strip = split('s4', ROW, [BESIDE, 1 - BESIDE], [group('g7', ['controls']), group('g8', ['drive'])]);
+  const middle = split('s2', ROW, [QUARTER, HALF, QUARTER], [rail, group('g4', ['map', 'flow']), side]);
   const traces = { ...group('g6', ['traces']), folded: true };
-  return { version: VERSION, root: split('s1', COLUMN, [FIVE_EIGHTHS, THREE_EIGHTHS], [top, traces]) };
+  const sizes = [STRIP, (1 - STRIP) * FIVE_EIGHTHS, (1 - STRIP) * THREE_EIGHTHS];
+  return { version: VERSION, root: split('s1', COLUMN, sizes, [strip, middle, traces]) };
+}
+
+/**
+ * @param {Area} root
+ * @param {string[]} hidden
+ * @returns {Layout}
+ */
+function layoutOf(root, hidden) {
+  const kept = NAMES.filter((name) => hidden.includes(name));
+  return kept.length > 0 ? { version: VERSION, root, hidden: kept } : { version: VERSION, root };
+}
+
+/**
+ * @param {string} name
+ * @returns {string[][]}
+ */
+function ringsOf(name) {
+  const around = areas(usual().root).filter((area) => groups(area).some((one) => one.panels.includes(name)));
+  return around.reverse().map((area) => groups(area).flatMap((one) => one.panels.filter((other) => other !== name)));
+}
+
+/**
+ * @param {Area} root
+ * @param {string} name
+ * @param {'top' | 'bottom'} edge
+ * @returns {Area}
+ */
+function edged(root, name, edge) {
+  const piece = group(fresh(root, 'g'), [name]);
+  const id = fresh(root, 's');
+  return edge === 'top'
+    ? split(id, COLUMN, [STRIP, 1 - STRIP], [piece, root])
+    : split(id, COLUMN, [FIVE_EIGHTHS, THREE_EIGHTHS], [root, piece]);
+}
+
+/**
+ * @param {Area} root
+ * @param {string} name
+ * @returns {Area}
+ */
+function placed(root, name) {
+  const { edge } = panelOf(name);
+  const all = groups(root);
+  const rings = ringsOf(name);
+  const kin = (edge === '' ? rings : rings.slice(0, 1)).flat();
+  const near = kin.map((other) => all.find((one) => one.panels.includes(other))).find((one) => one !== undefined);
+  if (near === undefined) {
+    return edged(root, name, /** @type {'top' | 'bottom'} */ (edge));
+  }
+  near.panels.push(name);
+  return root;
 }
 
 /**
@@ -227,7 +290,39 @@ function move(layout, panel, target, zone) {
   } else {
     dock(next, goal, group(fresh(next.root, 'g'), [panel]), zone);
   }
-  return { version: VERSION, root: /** @type {Area} */ (tidy(next.root)) };
+  return layoutOf(/** @type {Area} */ (tidy(next.root)), next.hidden ?? []);
+}
+
+/**
+ * @param {Layout} layout
+ * @param {string} panel
+ * @returns {Layout}
+ */
+function hide(layout, panel) {
+  const next = structuredClone(layout);
+  const source = groupOf(next, panel);
+  if (source === null || groups(next.root).flatMap((one) => one.panels).length === 1) {
+    return layout;
+  }
+  source.panels = source.panels.filter((name) => name !== panel);
+  return layoutOf(/** @type {Area} */ (tidy(next.root)), [...(next.hidden ?? []), panel]);
+}
+
+/**
+ * @param {Layout} layout
+ * @param {string} panel
+ * @returns {Layout}
+ */
+function unhidden(layout, panel) {
+  const hidden = layout.hidden ?? [];
+  if (!hidden.includes(panel)) {
+    return layout;
+  }
+  const root = /** @type {Area} */ (tidy(placed(structuredClone(layout.root), panel)));
+  return layoutOf(
+    root,
+    hidden.filter((name) => name !== panel),
+  );
 }
 
 /**
@@ -259,7 +354,7 @@ function activate(layout, panel) {
  * @param {string} panel
  */
 function reveal(layout, panel) {
-  return shown(layout, panel, true);
+  return shown(unhidden(layout, panel), panel, true);
 }
 
 /**
@@ -285,12 +380,15 @@ export {
   groupOf,
   groups,
   HALF,
+  hide,
   isSplit,
+  layoutOf,
   move,
   NAMES,
   normal,
   OF_WINDOW,
   PANELS,
+  placed,
   ROOT,
   ROW,
   reveal,
@@ -298,6 +396,7 @@ export {
   tidy,
   titleOf,
   toggled,
+  unhidden,
   usual,
   VERSION,
 };

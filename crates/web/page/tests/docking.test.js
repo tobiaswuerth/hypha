@@ -91,7 +91,7 @@ test('a panel dragged to an edge of an area docks beside it, and the drop shows 
   assert.ok(beside && isSplit(beside));
   assert.deepEqual(
     beside.children.map((child) => (isSplit(child) ? '' : child.panels.join('+'))),
-    ['', 'goals', 'map+flow', 'knowledge+shifts+activity+drive+roles+detail'],
+    ['', 'goals', 'map+flow', 'knowledge+shifts+activity+roles+detail'],
   );
 });
 

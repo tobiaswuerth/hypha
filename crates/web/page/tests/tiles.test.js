@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parse } from '../stored.js';
-import { activate, groupOf, groups, isSplit, move, NAMES, ROOT, reveal, toggled, usual } from '../tiles.js';
+import { activate, groupOf, groups, hide, isSplit, move, NAMES, ROOT, reveal, toggled, usual } from '../tiles.js';
 import { resize } from '../zones.js';
 import { faultsOf, group, idsOf, random, shape, split, THREE, TWO, TWO_NAMES } from './tilekit.js';
 
@@ -118,7 +118,54 @@ test('a panel dropped on an edge of the only area docks beside it', () => {
   assert.deepEqual(faultsOf(next, ['map', 'goals']), []);
 });
 
-test('with a fixed seed, any run of moves, folds, activations and resizes leaves a layout that holds', () => {
+test('a hidden panel leaves its area and is listed as hidden, and the last panel shown cannot be hidden', () => {
+  const next = hide(TWO, 'goals');
+  assert.deepEqual(shape(next), ['row', 'map', 'needs']);
+  assert.deepEqual(next.hidden, ['goals']);
+  assert.deepEqual(faultsOf(next, TWO_NAMES), []);
+  const fewer = hide(next, 'needs');
+  assert.equal(shape(fewer), 'map');
+  assert.deepEqual(fewer.hidden, ['needs', 'goals']);
+  assert.deepEqual(hide(fewer, 'map'), fewer);
+  assert.deepEqual(hide(TWO, 'nowhere'), TWO);
+  assert.deepEqual(move(next, 'needs', 'g1', 'center').hidden, ['goals']);
+  assert.deepEqual(reveal(next, 'map'), next);
+});
+
+test('revealing a hidden panel brings it back beside its kin, unfolded and active', () => {
+  const back = reveal(hide(usual(), 'shifts'), 'shifts');
+  assert.equal(back.hidden, undefined);
+  assert.equal(groupOf(back, 'shifts')?.id, 'g5');
+  assert.equal(groupOf(back, 'shifts')?.active, 'shifts');
+  assert.deepEqual(faultsOf(back), []);
+});
+
+test('a panel shown again joins the nearest group of its neighbours, and the traces come back across the bottom', () => {
+  const agents = reveal(hide(usual(), 'workers'), 'workers');
+  assert.equal(groupOf(agents, 'workers')?.panels.join(), 'needs,workers');
+  const traces = reveal(hide(usual(), 'traces'), 'traces');
+  assert.equal(/** @type {unknown[]} */ (shape(traces)).at(-1), 'traces');
+  assert.equal(groupOf(traces, 'traces')?.folded, false);
+  assert.deepEqual(faultsOf(traces), []);
+});
+
+test('the Drive panel comes back as a strip across the top once none of its kin is left, and the Scheduler joins it', () => {
+  const both = hide(hide(usual(), 'controls'), 'drive');
+  assert.deepEqual(both.hidden, ['drive', 'controls']);
+  const drive = reveal(both, 'controls');
+  assert.deepEqual(drive.hidden, ['drive']);
+  assert.ok(isSplit(drive.root));
+  assert.equal(/** @type {unknown[]} */ (shape(drive)).at(1), 'controls');
+  assert.deepEqual(
+    drive.root.sizes.map((size) => Math.round(size * 1000) / 1000),
+    [0.12, 0.55, 0.33],
+  );
+  const scheduler = reveal(drive, 'drive');
+  assert.deepEqual(faultsOf(scheduler), []);
+  assert.equal(groupOf(scheduler, 'drive')?.panels.join(), 'controls,drive');
+});
+
+test('with a fixed seed, any run of moves, folds, activations, hidings and resizes leaves a layout that holds', () => {
   const next = random(20_260_612);
   const zones = ['center', 'left', 'right', 'top', 'bottom'];
   const seeded = [usual(), TwoAll(), parse({ version: 1, root: group('g1', NAMES) })];
@@ -128,7 +175,7 @@ test('with a fixed seed, any run of moves, folds, activations and resizes leaves
     for (let step = 0; step < 400; step += 1) {
       const pick = (/** @type {readonly string[]} */ from) => from[Math.floor(next() * from.length)] ?? '';
       const all = groups(layout.root);
-      const kind = Math.floor(next() * 5);
+      const kind = Math.floor(next() * 6);
       const targets = [ROOT, ...all.map((one) => one.id)];
       if (kind <= 1) {
         layout = move(layout, pick(NAMES), pick(targets), /** @type {import('../types.js').Zone} */ (pick(zones)));
@@ -136,6 +183,8 @@ test('with a fixed seed, any run of moves, folds, activations and resizes leaves
         layout = toggled(layout, pick(targets));
       } else if (kind === 3) {
         layout = (next() < 0.5 ? activate : reveal)(layout, pick(NAMES));
+      } else if (kind === 4) {
+        layout = hide(layout, pick(NAMES));
       } else {
         layout = resize(layout, { split: pick(targets), index: Math.floor(next() * 3) }, next() - 0.5, 0.05);
       }

@@ -407,6 +407,7 @@ export type Area = Split | Group;
 export interface Layout {
   version: number;
   root: Area;
+  hidden?: string[];
 }
 
 export type Zone = 'center' | 'left' | 'right' | 'top' | 'bottom';

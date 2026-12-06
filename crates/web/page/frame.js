@@ -1,5 +1,5 @@
 import { el, element, field } from './draw.js';
-import { activate, groupOf, groups, isSplit, NAMES, reveal, titleOf, toggled } from './tiles.js';
+import { activate, groupOf, groups, hide, isSplit, NAMES, reveal, titleOf, toggled, unhidden } from './tiles.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Area} Area */
@@ -212,7 +212,54 @@ function arrange(view) {
     const root = drawArea(view, state.layout.root, held);
     root.style.flex = WHOLE;
     mount(element(view.document, 'tiles'), [root]);
+    const hidden = state.layout.hidden ?? [];
+    mount(
+      element(view.document, 'shelf'),
+      hidden.map((name) => /** @type {HTMLElement} */ (held.get(name))),
+    );
+    drawMenu(view, hidden);
   }
+}
+
+/**
+ * @param {View} view
+ * @param {string} name
+ */
+function flip(view, name) {
+  const { layout } = view.state;
+  view.state.layout = layout.hidden?.includes(name) ? reveal(layout, name) : hide(layout, name);
+  return changed(view);
+}
+
+/**
+ * @param {View} view
+ * @param {string[]} hidden
+ */
+function drawMenu(view, hidden) {
+  const { document } = view;
+  const lone = NAMES.length - hidden.length === 1;
+  const choices = NAMES.map((name) => {
+    const shown = !hidden.includes(name);
+    const props = {
+      type: 'button',
+      'aria-pressed': String(shown),
+      'data-panel': name,
+      title: shown ? `Hide ${titleOf(name)}` : `Show ${titleOf(name)} again`,
+      onclick: () => flip(view, name),
+    };
+    return el(document, 'button', lone && shown ? { ...props, disabled: '' } : props, titleOf(name));
+  });
+  element(document, 'panel-list').replaceChildren(...choices);
+  element(document, 'panels').textContent = hidden.length > 0 ? `Panels · ${hidden.length} hidden` : 'Panels';
+}
+
+/**
+ * @param {View} view
+ * @param {boolean} open
+ */
+function showMenu(view, open) {
+  element(view.document, 'panel-list').hidden = !open;
+  element(view.document, 'panels').setAttribute('aria-expanded', String(open));
 }
 
 /**
@@ -227,6 +274,7 @@ function showPanel(view, name) {
 /** @param {View} view */
 function openNode(view) {
   const { state } = view;
+  state.layout = unhidden(state.layout, DETAIL);
   if (!state.node) {
     state.before = /** @type {Group} */ (groupOf(state.layout, DETAIL)).active;
   }
@@ -297,6 +345,14 @@ function listenFrame(view) {
   element(document, 'plus').addEventListener('click', () =>
     showForm(view, element(document, 'adding').hasAttribute('hidden')),
   );
+  element(document, 'panels').addEventListener('click', () =>
+    showMenu(view, element(document, 'panel-list').hasAttribute('hidden')),
+  );
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      showMenu(view, false);
+    }
+  });
   arrange(view);
 }
 

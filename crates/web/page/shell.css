@@ -165,9 +165,74 @@ details.inner > summary {
   display: none;
 }
 
-#layout-tools {
+.steer + .steer {
+  margin-top: 6px;
+}
+
+#panel-menu {
+  position: relative;
+}
+
+#panel-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 5;
   display: flex;
-  gap: 4px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.18);
+}
+
+#panel-list[hidden] {
+  display: none;
+}
+
+#panel-list button {
+  border-color: transparent;
+  background: none;
+  text-align: left;
+  white-space: nowrap;
+}
+
+#panel-list button::before {
+  content: "☐ ";
+}
+
+#panel-list button[aria-pressed="true"]::before {
+  content: "☑ ";
+}
+
+#drive:not([hidden]) {
+  container-type: inline-size;
+}
+
+@container (min-width: 600px) {
+  #driving {
+    flex-wrap: nowrap;
+  }
+
+  #driving > label,
+  #driving > p {
+    flex: 0 1 10em;
+  }
+
+  #driving > .grow {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  #template-command {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 body.moving,

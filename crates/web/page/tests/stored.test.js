@@ -58,23 +58,25 @@ test('a stored layout is repaired: unknown and repeated panels go, missing ones 
   const mended = parse(raw);
   assert.ok(mended);
   assert.deepEqual(faultsOf(mended), []);
-  const left = groups(mended.root);
-  assert.deepEqual(left.at(0)?.panels, ['map', 'goals', 'workers', 'flow', 'traces']);
+  const [strip, ...left] = groups(mended.root);
+  assert.deepEqual(strip?.panels, ['controls']);
+  assert.deepEqual(left.at(0)?.panels, ['map', 'goals', 'flow']);
   assert.equal(left.at(0)?.active, 'map');
   assert.equal(left.at(0)?.folded, false);
+  assert.deepEqual(left.at(1)?.panels, ['needs', 'workers', 'drive']);
   assert.equal(left.at(1)?.folded, true);
-  assert.equal(groupOf(mended, 'workers')?.panels.includes('goals'), true);
   assert.equal(groupOf(mended, 'shifts')?.panels.includes('knowledge'), true);
-  assert.equal(groupOf(mended, 'traces')?.id, left.at(0)?.id);
+  assert.deepEqual(left.at(-1)?.panels, ['traces']);
   assert.deepEqual(parse(JSON.parse(JSON.stringify(mended))), mended);
 });
 
-test('a panel whose kin are all gone returns to the first group, and a lone group is a layout', () => {
-  const lone = parse({ version: 1, root: group('g1', ['map']) });
+test('a panel whose group mates are gone joins the nearest of its neighbours, and a lone group is a layout', () => {
+  const lone = parse({ version: 1, root: group('g1', ['map', 'controls', 'traces']) });
   assert.ok(lone);
   assert.deepEqual(faultsOf(lone), []);
   assert.equal(groups(lone.root).length, 1);
-  assert.equal(groupOf(lone, 'traces')?.id, 'g1');
+  assert.equal(groupOf(lone, 'needs')?.id, 'g1');
+  assert.equal(groupOf(lone, 'drive')?.id, 'g1');
 });
 
 test('a split with one area left is that area, and one in a split of its own axis is merged into it', () => {
@@ -97,6 +99,7 @@ test('a split with one area left is that area, and one in a split of its own axi
           'roles',
           'detail',
           'traces',
+          'controls',
         ]),
         { id: 's2', split: 'column', sizes: [1], children: [group('g2', ['nowhere'])] },
       ],
@@ -159,4 +162,64 @@ test('a split without sizes shares its place equally, and a group without an act
       ['flow', false],
     ],
   );
+});
+
+const EARLIER = {
+  version: 1,
+  root: split(
+    's1',
+    'column',
+    [0.625, 0.375],
+    [
+      split(
+        's2',
+        'row',
+        [0.25, 0.5, 0.25],
+        [
+          split(
+            's3',
+            'column',
+            [0.375, 0.375, 0.25],
+            [group('g1', ['needs']), group('g2', ['goals']), group('g3', ['workers'])],
+          ),
+          group('g4', ['map', 'flow']),
+          group('g5', ['knowledge', 'shifts', 'activity', 'drive', 'roles', 'detail']),
+        ],
+      ),
+      group('g6', ['traces'], { folded: true }),
+    ],
+  ),
+};
+
+/** @param {number[]} sizes */
+function rounded(sizes) {
+  return sizes.map((size) => Math.round(size * 1000) / 1000);
+}
+
+test('a layout saved before the Drive panel gets it as a strip across the top, and keeps the rest as it was', () => {
+  const mended = parse(structuredClone(EARLIER));
+  assert.ok(mended && isSplit(mended.root));
+  assert.deepEqual(faultsOf(mended), []);
+  const [strip, ...rest] = mended.root.children;
+  assert.deepEqual(strip, { id: 'g7', panels: ['controls'], active: 'controls', folded: false });
+  assert.deepEqual(rest, EARLIER.root.children);
+  assert.equal(mended.root.split, 'column');
+  assert.deepEqual(rounded(mended.root.sizes), [0.12, 0.55, 0.33]);
+  assert.equal(groupOf(mended, 'drive')?.id, 'g5');
+  assert.equal(mended.hidden, undefined);
+  assert.deepEqual(parse(JSON.parse(JSON.stringify(mended))), mended);
+});
+
+test('a stored layout keeps the panels it hides out of its areas, and passes over hidden names it cannot use', () => {
+  const tree = group('g1', ['map', 'needs', 'workers', 'knowledge', 'controls']);
+  const hiding = parse({ version: 1, root: tree, hidden: ['flow', 'nowhere', 'goals', 'map', 7, 'flow'] });
+  assert.ok(hiding);
+  assert.deepEqual(hiding.hidden, ['goals', 'flow']);
+  assert.deepEqual(faultsOf(hiding), []);
+  assert.equal(groupOf(hiding, 'goals'), null);
+  assert.equal(groupOf(hiding, 'map')?.id, 'g1');
+  assert.deepEqual(parse(JSON.parse(JSON.stringify(hiding))), hiding);
+  const listed = parse({ version: 1, root: tree, hidden: 'goals' });
+  assert.equal(listed?.hidden, undefined);
+  assert.equal(listed && groupOf(listed, 'goals')?.id, 'g1');
 });

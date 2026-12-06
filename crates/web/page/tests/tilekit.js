@@ -80,9 +80,12 @@ function faultsOf(layout, names = NAMES) {
   /** @type {string[]} */
   const faults = [];
   check(layout.root, faults, null);
-  const held = groups(layout.root).flatMap((one) => one.panels);
+  const held = [...groups(layout.root).flatMap((one) => one.panels), ...(layout.hidden ?? [])];
   if ([...held].sort((a, b) => a.localeCompare(b)).join() !== [...names].sort((a, b) => a.localeCompare(b)).join()) {
-    faults.push(`the panels held are ${held.join()}`);
+    faults.push(`the panels held and hidden are ${held.join()}`);
+  }
+  if (layout.hidden?.length === 0) {
+    faults.push('it lists no hidden panel under hidden');
   }
   const ids = idsOf(layout.root);
   if (new Set(ids).size !== ids.length) {

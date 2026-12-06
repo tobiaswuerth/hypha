@@ -256,6 +256,21 @@ async function arranged(page, place) {
 }
 
 /** @param {Page} page */
+async function toggled(page) {
+  const [start, map] = [await page.locator('#start').boundingBox(), await page.locator('#map').boundingBox()];
+  await page.locator('#panels').click();
+  const agents = page.locator('#panel-list button', { hasText: 'Agents' });
+  await agents.click();
+  await page.locator('#workers').waitFor(HIDDEN);
+  const told = (await page.locator('#panels').textContent()) ?? '';
+  await agents.click();
+  await page.locator('#workers').waitFor(VISIBLE);
+  await page.keyboard.press('Escape');
+  await page.locator('#panel-list').waitFor(HIDDEN);
+  return { above: Number(start?.y) < Number(map?.y), told };
+}
+
+/** @param {Page} page */
 async function filled(page) {
   await page.setViewportSize(WIDE);
   const wide = await fills(page);
@@ -294,6 +309,7 @@ test('the view follows a project live in a real browser, creates another, drives
     assert.match(await followed(page, place), FOUND);
     assert.deepEqual(await broken(page), []);
     assert.deepEqual(await spilled(page), []);
+    assert.deepEqual(await toggled(page), { above: true, told: 'Panels · 1 hidden' });
     assert.match(await detailed(page), PROFILED);
     assert.deepEqual(await dragged(page), { moved: true, kept: 1, open: false });
     assert.deepEqual(await arranged(page, place), {
