@@ -102,7 +102,7 @@ function atEnd(page) {
 /**
  * @param {Element} list
  * @param {{ still: number, most: number }} frames
- * @returns {Promise<number>}
+ * @returns {Promise<{ top: number, height: number, client: number }>}
  */
 function settled(list, { still, most }) {
   return new Promise((resolve) => {
@@ -112,7 +112,7 @@ function settled(list, { still, most }) {
       seen.top = list.scrollTop;
       seen.frames += 1;
       if (seen.same >= still || seen.frames >= most) {
-        resolve(seen.top);
+        resolve({ top: seen.top, height: list.scrollHeight, client: list.clientHeight });
       } else {
         requestAnimationFrame(look);
       }
@@ -130,10 +130,18 @@ async function traced(page) {
   await page.locator('#panes .events .event', { hasText: WROTE }).first().waitFor(VISIBLE);
   await atEnd(page);
   const events = page.locator('#panes .events').first();
+  const frames = { still: STILL_FRAMES, most: MOST_FRAMES };
+  const before = await events.evaluate(settled, frames);
   await events.hover();
   await page.mouse.wheel(0, -WHEEL_UP);
   await page.locator('#panes .news').waitFor(VISIBLE);
-  const kept = await events.evaluate(settled, { still: STILL_FRAMES, most: MOST_FRAMES });
+  await page.waitForFunction(
+    (grown) => Number(document.querySelector('#panes .events')?.scrollHeight) > grown,
+    before.height + NEAR,
+    { timeout: PATIENCE_MS },
+  );
+  const after = await events.evaluate(settled, frames);
+  const held = { down: after.top > before.top, end: after.height - after.top - after.client <= NEAR };
   await page.locator('#panes .news').click();
   await page.locator('#panes .news').waitFor(HIDDEN);
   await atEnd(page);
@@ -141,7 +149,7 @@ async function traced(page) {
   const chip = page.locator('#panes .strip .chip').first();
   await chip.waitFor(VISIBLE);
   const strip = (await chip.textContent()) ?? '';
-  return { kept, wide: Number(pane?.width) >= LEAST_PANE, quiet, strip };
+  return { held, wide: Number(pane?.width) >= LEAST_PANE, quiet, strip };
 }
 
 /** @param {Page} page */
@@ -356,7 +364,7 @@ test('the view follows a project live in a real browser, creates another, drives
     const drove = await driven(page, agent);
     assert.match(drove.row, RAN);
     const { strip, ...dock } = drove.dock;
-    assert.deepEqual(dock, { kept: 0, wide: true, quiet: 0 });
+    assert.deepEqual(dock, { held: { down: false, end: false }, wide: true, quiet: 0 });
     assert.match(strip, SPAWNED);
     assert.deepEqual(drove.laid, { still: true, clear: true });
     await stopped(page);
