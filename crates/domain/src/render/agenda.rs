@@ -201,7 +201,7 @@ fn plan(agenda: &Agenda) -> String {
     let unfinished: Vec<Vec<String>> = agenda.unfinished.iter().map(|each| vec![left(each)]).collect();
     let answered: Vec<Vec<String>> = agenda.answered.iter().map(|each| vec![replied(each)]).collect();
     let stuck: Vec<Vec<String>> = agenda.stuck.iter().map(|each| vec![stalled(each)]).collect();
-    let questions: Vec<Vec<String>> = agenda.questions.iter().map(|node| vec![titled(node)]).collect();
+    let questions: Vec<Vec<String>> = agenda.questions.iter().map(|node| vec![asked(node)]).collect();
     let hypotheses: Vec<Vec<String>> = agenda.hypotheses.iter().map(|node| vec![titled(node)]).collect();
     let blocked: Vec<Vec<String>> = agenda.blocked.iter().map(|each| vec![waits(each)]).collect();
     let claims: Vec<Vec<String>> = agenda
@@ -352,6 +352,18 @@ fn goal_line(progress: &Progress) -> String {
         parts.push(format!("{settled} of {} tasks settled", progress.tasks.len()));
     }
     parts.join(DOT)
+}
+
+fn asked(question: &Node) -> String {
+    let to = if question.recipient.is_empty() {
+        String::new()
+    } else {
+        format!(" to {}", question.recipient)
+    };
+    format!(
+        "{} \"{}\" asked by {}{to}",
+        question.id, question.title, question.author
+    )
 }
 
 fn titled(node: &Node) -> String {

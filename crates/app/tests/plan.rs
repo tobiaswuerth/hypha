@@ -89,7 +89,7 @@ fn the_first_to_find_nothing_ready_plans_with_everything_it_needs() -> Result<()
         "g-0001 \"Tables load\" has all its tasks settled: check its criterion, then hypha update g-0001 --status met\n",
         "b on t-0004 \"Parse tables\" · 2 h left: t-0003 waits on it\n",
         "GOALS      g-0001 \"Tables load\" · when: all tables load · 1 of 1 tasks settled\n",
-        "QUESTIONS  q-0001 \"Which parser?\"\n",
+        "QUESTIONS  q-0001 \"Which parser?\" asked by human\n",
         "UNTESTED   hy-0001 \"Lines mark spans\"\n",
         "BLOCKED    t-0003 \"Merge cells\" waits on t-0004\n",
         "CLAIMS     b on t-0004 \"Parse tables\" · 2 h left\n           d on t-0006 \"Load fonts\" · 2 h left\n",
