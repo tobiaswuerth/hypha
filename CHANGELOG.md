@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A playbook that names one role twice is refused also when its two headings space the name apart differently, like
+  `[role work]` and `[role  work]`, where the second used to replace the first without a word.
+
 ## 0.9.5 - 2026-12-06
 
 - A task handed back while a planning round runs makes the next round due, so the project no longer stands still with

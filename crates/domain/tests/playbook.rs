@@ -105,6 +105,10 @@ fn a_broken_playbook_is_refused_with_its_line_and_the_fix() {
             "playbook mine line 3: [role work] is there twice: merge the two sections",
         ),
         (
+            "[role work]\n  x\n[role   work]\n  y\n",
+            "playbook mine line 3: [role work] is there twice: merge the two sections",
+        ),
+        (
             "[policy]\nreviews\n",
             "playbook mine line 2: \"reviews\" sets no key: write key=value, like reviews=3",
         ),
