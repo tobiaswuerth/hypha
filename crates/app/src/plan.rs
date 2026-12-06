@@ -2,7 +2,7 @@ use hypha_domain::answers::Failure;
 use hypha_domain::jobs::told;
 use hypha_domain::kinds::Kind;
 use hypha_domain::limits::PLAN_SECONDS;
-use hypha_domain::planning::{PLAN, Turn, fresh, heard, turn, undecided};
+use hypha_domain::planning::{PLAN, Turn, fresh, heard, rounds_since, turn, undecided};
 use hypha_domain::policy::Policy;
 use hypha_domain::proofs::failed_since;
 use hypha_domain::relations::Relation;
@@ -11,7 +11,7 @@ use hypha_domain::render::orient::Progress;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{HUMAN, Lease, Node};
 use hypha_domain::waiting::unseen;
-use hypha_domain::work::{last_checkpoint, unplanned};
+use hypha_domain::work::{complete, last_checkpoint, unplanned};
 use hypha_store::Ledger;
 
 use crate::Call;
@@ -85,6 +85,7 @@ pub fn plan(ledger: &mut Ledger<'_>, call: &Call, asked: &Wanted) -> Result<Stri
         deadlocks: cycles(ledger)?,
         unfinished: unfinished(ledger, policy.attempts)?,
         stuck: stuck(ledger, policy.attempts)?,
+        unmet: unmet(ledger)?.into_iter().map(|(goal, _)| goal).collect(),
         answered: answered(ledger, before.as_ref())?,
         later: later(ledger)?,
         proofs: ledger.proofs()?,
@@ -181,6 +182,7 @@ pub fn round(ledger: &Ledger<'_>, call: &Call) -> Result<Turn, Failure> {
                     &ledger.jobs_of(NO_NODE)?,
                     Some(held),
                 )
+                || unmet(ledger)?.iter().any(|(_, rounds)| *rounds == 1)
         }
         None => true,
     };
@@ -192,6 +194,34 @@ pub fn round(ledger: &Ledger<'_>, call: &Call) -> Result<Turn, Failure> {
         news,
         PLAN_SECONDS.seconds(),
     ))
+}
+
+pub fn unmet(ledger: &Ledger<'_>) -> Result<Vec<(Progress, usize)>, Failure> {
+    let rounds = ledger.jobs_of(NO_NODE)?;
+    let mut left = Vec::new();
+    for goal in ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))? {
+        let goal = progress(ledger, goal)?;
+        if complete(&goal) {
+            let mut changed = last_change(ledger, &goal.goal.id)?;
+            for task in &goal.tasks {
+                changed = changed.max(last_change(ledger, &task.id)?);
+            }
+            let since = rounds_since(changed, &rounds);
+            if since > 0 {
+                left.push((goal, since));
+            }
+        }
+    }
+    Ok(left)
+}
+
+fn last_change(ledger: &Ledger<'_>, id: &str) -> Result<i64, Failure> {
+    Ok(ledger
+        .history(id)?
+        .iter()
+        .map(|change| change.seq)
+        .max()
+        .unwrap_or_default())
 }
 
 pub fn progress(ledger: &Ledger<'_>, goal: Node) -> Result<Progress, Failure> {

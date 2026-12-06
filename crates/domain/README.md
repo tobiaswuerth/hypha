@@ -69,7 +69,7 @@ store's health, and how answers and failures read.
   (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
   last round (`Idle`); `fresh` says whether goals, questions, findings, decisions or hints were added since; `abandoned` says
   that a round's planner recorded nothing since it took the lease; `closed` ends a round at the latest change of its
-  planner that came before any change of another actor, so a task handed back while the round ran counts as new, `undecided` says that an open question to the human or to all waits for a planning round that began after it was asked (one round gets to decide it, `heard`), and `extended` holds a round for another `seconds`. `room` refuses a task beyond `most` (the policy's `tasks`, 3) that a role may add
+  planner that came before any change of another actor, so a task handed back while the round ran counts as new, `undecided` says that an open question to the human or to all waits for a planning round that began after it was asked (one round gets to decide it, `heard`), `rounds_since` counts the finished planning rounds that began at or after a change, and `extended` holds a round for another `seconds`. `room` refuses a task beyond `most` (the policy's `tasks`, 3) that a role may add
   in one run, and `sourced` a task of a role that plans which names neither what it follows from (`--from`: findings,
   tasks or the goal) nor a task as its parent.
 - `audit`: the concerns `review`, `status` and `ATTENTION` show, from a `Survey` of nodes, links, review causes,
@@ -78,7 +78,7 @@ store's health, and how answers and failures read.
   verifies them, or `--test`), findings verified by their author's test, nodes both supported and opposed by current
   nodes (`contradictions` lists them from nodes and links alone), stale claims of others, live claims held past `limits::LONG_SECONDS` (two hours, `SPLIT`) with the command that
   splits the task into parts, open goals whose tasks are all settled (`work::complete`), to check their criterion
-  and set them met, open hypotheses without criterion or test, areas behind their summary (`summaries::overdue`),
+  and set them met, the goals of `Survey::unmet` that planning rounds left unmet with all their tasks settled (`UNMET`, which a driven project asks of the human: no role is left to try), open hypotheses without criterion or test, areas behind their summary (`summaries::overdue`),
   and ready tasks untouched for `limits::IDLE_SECONDS` (a day), and each `waiting::Deadlock` (`DEADLOCK`, first, with
   the command that unlinks its newest link; while the project is driven the human sees it only once `Survey::round`
   ended after it was there, `left_in_place`). For the human (`Survey::human`) a stale claim says

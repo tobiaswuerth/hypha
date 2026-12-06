@@ -63,17 +63,26 @@ pub fn closed(owner: &str, now: i64, begun: i64, since: &[Change]) -> Lease {
     }
 }
 
+fn planned(round: &Job) -> bool {
+    round.profile == PLANNER.name
+        && round.ended_at > 0
+        && [Yield::Planned, Yield::Unplanned]
+            .iter()
+            .any(|yielded| round.result == yielded.name())
+}
+
+#[must_use]
+pub fn rounds_since(seq: i64, rounds: &[Job]) -> usize {
+    rounds
+        .iter()
+        .filter(|round| planned(round) && round.started_seq >= seq)
+        .count()
+}
+
 #[must_use]
 pub fn heard(answer: &Node, rounds: &[Job], lease: Option<&Lease>) -> bool {
-    let mut planned = rounds.iter().filter(|round| {
-        round.profile == PLANNER.name
-            && round.ended_at > 0
-            && [Yield::Planned, Yield::Unplanned]
-                .iter()
-                .any(|yielded| round.result == yielded.name())
-    });
     if rounds.iter().any(|round| round.profile == PLANNER.name) {
-        return planned.any(|round| round.started_seq >= answer.created_seq);
+        return rounds_since(answer.created_seq, rounds) > 0;
     }
     lease.is_some_and(|held| held.seq >= answer.created_seq)
 }

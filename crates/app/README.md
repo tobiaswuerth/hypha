@@ -135,7 +135,10 @@ from or held to.
   planning is due (``plannable``: a goal without an open task, or, with nothing ready, no review pending and no run
   live, news since the last round: a change that prompts planning, a goal's check that failed after the round
   ended, domain ``failed_since``, a circle of waiting with a link newer than the round, domain ``unseen``, or an open
-  question to the human or to all that no planning round has had yet, domain ``undecided``; with an
+  question to the human or to all that no planning round has had yet, domain ``undecided``, or an open goal with all
+  its tasks settled that exactly one planning round left as it was, ``plan::unmet``, so that one more round, which
+  sees it under ``UNMET``, must act on it; the survey of a driven project gives a goal that two rounds left so to the
+  human; with an
   open goal, a circle makes planning due beside busy workers too), the items to tidy and the largest lag of an area
   behind its summary (``tidy::items``, counted while nothing else is due and nothing runs, and while an agent is free
   and no tidy run lives), whether a tidy run lives (``tidy::running``) and the runs since the start, and lets domain

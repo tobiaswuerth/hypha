@@ -13,6 +13,7 @@ use hypha_store::{Filter, Ledger};
 
 use crate::HUMAN;
 use crate::graph::last_checkpoint;
+use crate::plan::unmet;
 use crate::ready::stalled;
 use crate::tidy::marking;
 
@@ -61,6 +62,14 @@ pub fn survey(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Survey, Fail
             checkpoints.extend(last_checkpoint(ledger, &id)?.map(|at| (id.clone(), at)));
         }
     }
+    let mut left = BTreeMap::new();
+    if driven {
+        for (goal, rounds) in unmet(ledger)? {
+            if rounds > 1 {
+                left.insert(goal.goal.id, rounds);
+            }
+        }
+    }
     Ok(Survey {
         nodes,
         links,
@@ -68,6 +77,7 @@ pub fn survey(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Survey, Fail
         verified,
         checkpoints,
         stuck,
+        unmet: left,
         actor: actor.to_owned(),
         human: actor == HUMAN,
         driven,

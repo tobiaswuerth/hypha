@@ -116,6 +116,8 @@ When runs go wrong, Hypha stops rather than spends:
   becomes a goal the task waits on, planned like any other.
 - A task whose runs ended without a result `attempts` times is stuck: no worker gets it until a planning round splits
   it, changes it, parks it or drops it.
+- A goal whose tasks are all settled but that is not met, and that a planning round left as it was, gets one more round
+  that must act on it: mark it met, add a way not tried yet, park it or drop it.
 - After `silent` runs in a row whose agent never called Hypha, the scheduler stops and says what to check.
 
 ### Goal checks and review
@@ -133,7 +135,8 @@ and the knowledge list marks it.
 ### What needs you
 
 Needs you in the view, and `hypha status` on the command line, list only what no agent can settle: a question to you
-(or, while the project is driven, to all) and a task that stays stuck after a planning round. In a project nobody
+(or, while the project is driven, to all), a task that stays stuck after a planning round, and a goal with all its
+tasks settled that two planning rounds left unmet. In a project nobody
 drives, they also list the findings to verify and the nodes marked for review. Answer a question in a few words; the
 planner turns the answer into tasks or a decision. Before a project rests on a question nobody answered, one planning
 round decides it itself where work waits on it, unless it needs what only you have (an account, money, a secret, a

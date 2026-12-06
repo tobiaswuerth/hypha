@@ -63,6 +63,7 @@ fn empty(turn: Turn, claim: bool) -> Agenda {
         deadlocks: Vec::new(),
         unfinished: Vec::new(),
         stuck: Vec::new(),
+        unmet: Vec::new(),
         answered: Vec::new(),
         later: Vec::new(),
         proofs: Vec::new(),
