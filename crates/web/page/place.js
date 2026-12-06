@@ -2,6 +2,7 @@ import { cell, meter } from './cells.js';
 
 /** @typedef {import('./cells.js').Arc} Arc */
 /** @typedef {{ total: number, mass: number, count: number }} Block */
+/** @typedef {{ bound: import('./nest.js').Chain[], least: { left: number, right: number, gap: number }[] }} Fence */
 
 export const SWEEPS = 10;
 export const PLACE_WORK = 20_000;
@@ -99,28 +100,75 @@ function straightened(rows, cells, x, chains) {
 }
 
 /**
+ * @param {import('./nest.js').Chain[]} bound
+ * @param {number[]} x
+ */
+function heads(bound, x) {
+  /** @type {Map<number, number>} */
+  const owner = new Map();
+  /** @type {Map<number, number>} */
+  const aim = new Map();
+  for (const chain of bound) {
+    const head = cell(chain.nodes, 0);
+    const values = chain.nodes.map((node) => Math.round(cell(x, node)));
+    for (const node of chain.nodes) {
+      owner.set(node, head);
+    }
+    aim.set(head, chain.side < 0 ? Math.min(...values) : Math.max(...values));
+  }
+  return { owner, aim };
+}
+
+/**
  * @param {number[][]} rows
  * @param {number[]} cells
  * @param {number[]} x
+ * @param {Fence} fence
  */
-function settled(rows, cells, x) {
+function settled(rows, cells, x, { bound, least }) {
+  const { owner, aim } = heads(bound, x);
+  const of = (/** @type {number} */ node) => owner.get(node) ?? node;
+  /** @type {Map<number, [number, number][]>} */
+  const after = new Map();
+  /** @type {Map<number, number>} */
+  const waiting = new Map();
+  const link = (/** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ gap) => {
+    const list = after.get(from) ?? [];
+    list.push([to, gap]);
+    after.set(from, list);
+    waiting.set(to, (waiting.get(to) ?? 0) + 1);
+  };
   for (const row of rows) {
-    let edge = Number.NEGATIVE_INFINITY;
-    for (const [at, node] of row.entries()) {
-      const least =
-        at === 0 ? Number.NEGATIVE_INFINITY : edge + (cell(cells, cell(row, at - 1)) + cell(cells, node)) / HALF;
-      x[node] = Math.max(Math.round(cell(x, node)), Math.ceil(least));
-      edge = cell(x, node);
+    for (let at = 1; at < row.length; at += 1) {
+      const [left, right] = [cell(row, at - 1), cell(row, at)];
+      link(of(left), of(right), Math.ceil((cell(cells, left) + cell(cells, right)) / HALF));
     }
+  }
+  for (const { left, right, gap } of least) {
+    link(of(left), of(right), gap);
+  }
+  const value = new Map(rows.flat().map((node) => [of(node), aim.get(of(node)) ?? Math.round(cell(x, node))]));
+  const queue = [...value.keys()].filter((node) => !waiting.has(node));
+  for (const node of queue) {
+    for (const [next, gap] of after.get(node) ?? []) {
+      value.set(next, Math.max(Number(value.get(next)), Number(value.get(node)) + gap));
+      waiting.set(next, Number(waiting.get(next)) - 1);
+      if (waiting.get(next) === 0) {
+        queue.push(next);
+      }
+    }
+  }
+  for (const node of rows.flat()) {
+    x[node] = Number(value.get(of(node)));
   }
 }
 
 /**
- * @param {{ rows: number[][], arcs: Arc[], cells: number[], chains: number[][] }} plan
+ * @param {{ rows: number[][], arcs: Arc[], cells: number[], chains: number[][], fence: Fence }} plan
  * @param {number} centre
  * @returns {number[]}
  */
-export function placed({ rows, arcs, cells, chains }, centre) {
+export function placed({ rows, arcs, cells, chains, fence }, centre) {
   const near = cells.map(() => /** @type {Arc[]} */ ([]));
   for (const arc of arcs) {
     cell(near, arc.from).push(arc);
@@ -143,6 +191,6 @@ export function placed({ rows, arcs, cells, chains }, centre) {
     }
   }
   straightened(rows, cells, x, chains);
-  settled(rows, cells, x);
+  settled(rows, cells, x, fence);
   return x;
 }

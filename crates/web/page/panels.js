@@ -13,10 +13,10 @@ import {
   section,
   traceButton,
 } from './draw.js';
-import { aimsOf, homes, running } from './homes.js';
-import { focusOn } from './map.js';
+import { running } from './homes.js';
+import { centre, focusOn } from './map.js';
 import { pieces } from './model.js';
-import { cards, driving, hued, planning, shifts, workers } from './runs.js';
+import { aims, cards, driving, hued, planning, shifts, workers } from './runs.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
@@ -100,7 +100,7 @@ function drawDrive(view, seen) {
  */
 function drawGoals(view, seen) {
   const { document } = view;
-  const { goals, chosen } = aimsOf(seen, view.state.goal);
+  const { goals, chosen } = aims(seen, view.state.goal);
   const live = running(seen);
   section(view, 'goals', [goals, chosen?.id, [...live]], () => goaled(view, goals, chosen, live));
   if (goals.length === 0) {
@@ -120,7 +120,15 @@ function goaled(view, goals, chosen, live) {
     el(
       document,
       'button',
-      { type: 'button', class: goal === chosen ? 'on' : '', title: goal.title, onclick: () => view.acts.aim(goal.id) },
+      {
+        type: 'button',
+        class: goal === chosen ? 'on' : '',
+        title: goal.title,
+        onclick: () => {
+          centre(view, goal.id);
+          view.acts.aim(goal.id);
+        },
+      },
       `${goal.id} ${goal.status}${live.has(goal.id) ? ` · ${live.get(goal.id)} running` : ''}`,
     ),
   );
@@ -278,17 +286,13 @@ function drawCard(view, seen, one) {
  */
 function reachButton(view, id) {
   const reach = async () => {
-    const goal = homes(/** @type {Snapshot} */ (view.state.snapshot)).get(id);
-    if (goal !== undefined) {
-      view.acts.aim(goal);
-      focusOn(view, id);
-    }
+    focusOn(view, id);
     await view.acts.show(id);
   };
   return el(
     view.document,
     'button',
-    { class: 'id', type: 'button', title: `Show ${id} on its map`, onclick: reach },
+    { class: 'id', type: 'button', title: `Show ${id} on the map`, onclick: reach },
     id,
   );
 }

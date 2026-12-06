@@ -70,11 +70,12 @@ marker path {
 }
 
 .spot.ready,
-.spot.flow {
+.frame.ready {
   color: var(--ready);
 }
 
-.spot.working {
+.spot.working,
+.frame.working {
   color: var(--working);
 }
 
@@ -90,7 +91,8 @@ marker path {
   color: var(--review);
 }
 
-.spot.done {
+.spot.done,
+.frame.done {
   color: var(--done);
 }
 
@@ -104,11 +106,13 @@ marker path {
 }
 
 .spot.dropped,
-.spot.retracted {
+.spot.retracted,
+.frame.dropped {
   opacity: 0.55;
 }
 
-.spot.dropped {
+.spot.dropped,
+.frame.dropped {
   color: var(--settled);
 }
 
@@ -120,17 +124,43 @@ marker path {
   text-decoration: line-through;
 }
 
-.spot.target circle {
-  stroke-width: 5;
+.spot.empty text {
+  fill: var(--muted);
+  font-style: italic;
 }
 
-.spot.start circle,
-.spot.target circle {
-  fill: var(--bg);
+.frame {
+  cursor: pointer;
+  color: var(--settled);
 }
 
-.spot.target text {
+.frame .border {
+  fill: currentColor;
+  fill-opacity: 0.06;
+  stroke: currentColor;
+  stroke-opacity: 0.7;
+  stroke-width: 1.5;
+}
+
+.frame.chosen .border {
+  stroke-opacity: 1;
+  stroke-width: 3;
+}
+
+.frame text.title {
+  pointer-events: none;
+  text-anchor: start;
+  fill: var(--text);
+  font-size: 13px;
   font-weight: 600;
+}
+
+.frame text.key {
+  pointer-events: none;
+  text-anchor: start;
+  fill: currentColor;
+  font-family: var(--mono);
+  font-size: 11px;
 }
 
 .legend {

@@ -1,6 +1,8 @@
 import { cell, meter } from './cells.js';
+import { ancestry, ROOT } from './nest.js';
 
 /** @typedef {import('./cells.js').Arc} Arc */
+/** @typedef {import('./nest.js').Tree} Tree */
 /** @typedef {{ rows: number[][], crossings: number, sweeps: number }} Ordered */
 
 export const MOST_SWEEPS = 12;
@@ -100,32 +102,125 @@ export function crossings(rows, below) {
   return total;
 }
 /**
- * @param {number[]} row
- * @param {(node: number) => number} value
- * @param {number[]} at
+ * @param {number} group
+ */
+function itemOf(group) {
+  return -2 - group;
+}
+
+/**
+ * @param {number[]} items
+ * @param {(item: number) => number} key
+ * @param {Map<number, number>} first
+ * @param {Map<number, number>} before
  * @returns {number[]}
  */
-function resorted(row, value, at) {
-  const keys = new Map(row.map((node) => [node, value(node)]));
-  const key = (/** @type {number} */ node) => Number(keys.get(node));
-  const free = row
-    .filter((node) => key(node) !== NONE)
-    .sort((one, other) => key(one) - key(other) || cell(at, one) - cell(at, other));
-  meter.units += row.length;
+function arranged(items, key, first, before) {
+  const keys = new Map(items.map((item) => [item, key(item)]));
+  const valued = (/** @type {number} */ item) => Number(keys.get(item));
+  const free = items
+    .filter((item) => valued(item) !== NONE)
+    .sort((one, other) => valued(one) - valued(other) || Number(first.get(one)) - Number(first.get(other)));
   const next = free.values();
-  return row.map((node) => (key(node) === NONE ? node : Number(next.next().value)));
+  const sorted = items.map((item) => (valued(item) === NONE ? item : Number(next.next().value)));
+  const held = (/** @type {number} */ item) => item < ROOT && before.has(itemOf(item));
+  const rank = (/** @type {number} */ item) => Number(before.get(itemOf(item)));
+  const kept = sorted
+    .filter(held)
+    .sort((one, other) => rank(one) - rank(other))
+    .values();
+  return sorted.map((item) => (held(item) ? Number(kept.next().value) : item));
+}
+
+/**
+ * @param {number[]} row
+ * @param {Tree} tree
+ * @returns {Map<number, number>}
+ */
+export function firsts(row, { of, parent }) {
+  const found = new Map();
+  for (const [slot, node] of row.entries()) {
+    for (const group of ancestry(parent, cell(of, node)).filter((each) => !found.has(each))) {
+      found.set(group, slot);
+    }
+  }
+  return found;
+}
+
+/**
+ * @param {number[]} row
+ * @param {(node: number) => number} value
+ * @param {Tree} tree
+ * @param {Map<number, number>} before
+ * @returns {number[]}
+ */
+export function grouped(row, value, tree, before) {
+  const { of, parent, side } = tree;
+  meter.units += row.length;
+  /** @type {Map<number, number[]>} */
+  const members = new Map();
+  /** @type {Map<number, number[]>} */
+  const ends = new Map();
+  /** @type {Map<number, [number, number]>} */
+  const sums = new Map();
+  const first = new Map();
+  const keys = new Map();
+  const join = (/** @type {number} */ group, /** @type {number} */ item, /** @type {number} */ slot) => {
+    const list = members.get(group) ?? [];
+    list.push(item);
+    members.set(group, list);
+    first.set(item, slot);
+  };
+  for (const [slot, node] of row.entries()) {
+    const home = cell(of, node);
+    const chain = ancestry(parent, home);
+    for (const group of chain.filter((each) => !first.has(itemOf(each)))) {
+      join(cell(parent, group), itemOf(group), slot);
+    }
+    if (cell(side, node) === 0) {
+      join(home, node, slot);
+      const key = value(node);
+      keys.set(node, key);
+      for (const group of key === NONE ? [] : chain) {
+        const [sum, count] = sums.get(group) ?? [0, 0];
+        sums.set(group, [sum + key, count + 1]);
+      }
+    } else {
+      const pair = ends.get(home) ?? [];
+      pair[cell(side, node) < 0 ? 0 : 1] = node;
+      ends.set(home, pair);
+    }
+  }
+  const key = (/** @type {number} */ item) => {
+    if (item > ROOT) {
+      return Number(keys.get(item));
+    }
+    const [sum, count] = sums.get(itemOf(item)) ?? [NONE, 1];
+    return sum / count;
+  };
+  /** @type {(group: number) => number[]} */
+  const expand = (group) => {
+    const [left, right] = ends.get(group) ?? [];
+    const inner = arranged(members.get(group) ?? [], key, first, before).flatMap((item) =>
+      item < ROOT ? expand(itemOf(item)) : [item],
+    );
+    return [...(left === undefined ? [] : [left]), ...inner, ...(right === undefined ? [] : [right])];
+  };
+  return expand(ROOT);
 }
 
 /**
  * @param {number[][]} rows
  * @param {number[][]} near
  * @param {boolean} down
+ * @param {Tree} tree
  * @returns {number[][]}
  */
-function swept(rows, near, down) {
+function swept(rows, near, down, tree) {
   const at = slots(rows);
   const result = rows.map((row) => [...row]);
   const order = down ? [...rows.keys()] : [...rows.keys()].reverse();
+  let before = new Map();
   for (const index of order) {
     const value = (/** @type {number} */ node) => {
       meter.units += cell(near, node).length;
@@ -135,7 +230,8 @@ function swept(rows, near, down) {
           .sort((one, other) => one - other),
       );
     };
-    const row = resorted(cell(result, index), value, at);
+    const row = grouped(cell(result, index), value, tree, before);
+    before = firsts(row, tree);
     result[index] = row;
     for (const [place, node] of row.entries()) {
       at[node] = place;
@@ -165,10 +261,10 @@ function apart(near, at, left, right) {
  * @param {number[][]} rows
  * @param {number[][]} above
  * @param {number[][]} below
- * @param {number} limit
+ * @param {{ limit: number, free: (left: number, right: number) => boolean }} bounds
  * @returns {number[][]}
  */
-export function transposed(rows, above, below, limit) {
+export function transposed(rows, above, below, { limit, free }) {
   const result = rows.map((row) => [...row]);
   const at = slots(result);
   const cost = (/** @type {number} */ left, /** @type {number} */ right) =>
@@ -178,7 +274,7 @@ export function transposed(rows, above, below, limit) {
     for (const row of result) {
       for (let place = 0; place + 1 < row.length; place += 1) {
         const [left, right] = [cell(row, place), cell(row, place + 1)];
-        if (cost(right, left) < cost(left, right)) {
+        if (free(left, right) && cost(right, left) < cost(left, right)) {
           [row[place], row[place + 1]] = [right, left];
           [at[left], at[right]] = [place + 1, place];
           swapped = true;
@@ -196,15 +292,18 @@ export function transposed(rows, above, below, limit) {
  * @param {number[][]} rows
  * @param {Arc[]} arcs
  * @param {number} count
+ * @param {Tree} tree
  * @returns {Ordered}
  */
-export function ordered(rows, arcs, count) {
+export function ordered(rows, arcs, count, tree) {
   const above = Array.from({ length: count }, () => /** @type {number[]} */ ([]));
   const below = Array.from({ length: count }, () => /** @type {number[]} */ ([]));
   for (const arc of arcs) {
     cell(above, arc.to).push(arc.from);
     cell(below, arc.from).push(arc.to);
   }
+  const free = (/** @type {number} */ left, /** @type {number} */ right) =>
+    cell(tree.side, left) === 0 && cell(tree.side, right) === 0 && cell(tree.of, left) === cell(tree.of, right);
   let best = { rows, crossings: crossings(rows, below) };
   let current = rows;
   let [stale, sweeps] = [0, 0];
@@ -212,7 +311,7 @@ export function ordered(rows, arcs, count) {
   while (sweeps < MOST_SWEEPS && best.crossings > 0 && stale < PATIENCE && (sweeps === 0 || meter.units < limit)) {
     sweeps += 1;
     const down = sweeps % PAIR === 1;
-    current = transposed(swept(current, down ? above : below, down), above, below, limit);
+    current = transposed(swept(current, down ? above : below, down, tree), above, below, { limit, free });
     const found = crossings(current, below);
     stale = found < best.crossings ? 0 : stale + 1;
     best = found < best.crossings ? { rows: current, crossings: found } : best;

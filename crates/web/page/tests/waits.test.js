@@ -7,6 +7,7 @@ import { like, sample } from './fake.js';
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 
 const GOAL = 'g-z88t';
+const OTHER = 'g-wy7d';
 const ACROSS = 5;
 
 /** @param {string} id */
@@ -38,15 +39,13 @@ function dice(seed) {
   };
 }
 
-/**
- * @param {Snapshot} snapshot
- * @param {string} goal
- */
-function mapOf(snapshot, goal = GOAL) {
-  const made = chart(snapshot, found(goal), {}, ACROSS);
+/** @param {Snapshot} snapshot */
+function mapOf(snapshot) {
+  const made = chart(snapshot, {}, ACROSS);
   return {
     keys: made.spots.map((spot) => spot.key),
     wires: made.wires.map((wire) => `${wire.from.key} > ${wire.to.key}`),
+    tones: new Map(made.wires.map((wire) => [`${wire.from.key} > ${wire.to.key}`, wire.tone])),
   };
 }
 
@@ -57,7 +56,7 @@ function mapOf(snapshot, goal = GOAL) {
  */
 function holding(tasks, links) {
   return like({
-    nodes: [found(GOAL), ...tasks, spawned('g-z88t', 'g-sub1', 1)],
+    nodes: [found(GOAL), found(OTHER), ...tasks, spawned('g-z88t', 'g-sub1', 1)],
     links: [
       ...links.map(([source = '', relation = '', target = '']) => ({ source, relation, target, label: '' })),
       { source: 'g-sub1', relation: 'part_of', target: GOAL, label: '' },
@@ -67,7 +66,7 @@ function holding(tasks, links) {
   });
 }
 
-test('two waits that make a loop once a sub-goal is one box are both drawn, and the waiting task is no start', () => {
+test('a wait between a task of a sub-goal and a task of its parent is a wire between the two tasks, also where it closes a loop', () => {
   const tasks = ['t-s1', 't-s2', 't-top'].map((id, at) => spawned('t-tdsh', id, 10 + at));
   const snapshot = holding(tasks, [
     ['t-s1', 'part_of', 'g-sub1'],
@@ -77,12 +76,12 @@ test('two waits that make a loop once a sub-goal is one box are both drawn, and 
     ['t-top', 'blocks', 't-s2'],
   ]);
   const { wires } = mapOf(snapshot);
-  assert.ok(wires.includes('group:g-sub1 > t-top'));
-  assert.ok(wires.includes('t-top > group:g-sub1'));
-  assert.ok(!wires.includes(`start:${GOAL} > t-top`));
+  assert.ok(wires.includes('t-s1 > t-top'));
+  assert.ok(wires.includes('t-top > t-s2'));
+  assert.ok(!wires.some((wire) => wire.includes('group:')));
 });
 
-test('tasks that wait on each other in a real loop are both waits on the map and neither is a start', () => {
+test('tasks that wait on each other in a real loop are both waits on the map', () => {
   const tasks = ['t-a', 't-b'].map((id, at) => spawned('t-tdsh', id, 10 + at));
   const snapshot = holding(tasks, [
     ['t-a', 'part_of', GOAL],
@@ -93,66 +92,53 @@ test('tasks that wait on each other in a real loop are both waits on the map and
   const { wires } = mapOf(snapshot);
   assert.ok(wires.includes('t-a > t-b'));
   assert.ok(wires.includes('t-b > t-a'));
-  assert.deepEqual(
-    wires.filter((wire) => wire.startsWith('start:') && wire.endsWith('t-a')),
-    [],
-  );
-  assert.ok(!wires.includes(`start:${GOAL} > t-b`));
 });
 
-test('in many random plans every wait between two drawn things is a wire, and no waiting task is given a start', () => {
-  const next = dice('waits');
-  for (let trial = 0; trial < 40; trial += 1) {
-    const count = 8;
-    const where = ['goal', 'sub', 'loose'];
-    const tasks = Array.from({ length: count }, (_, at) =>
-      spawned('t-tdsh', `t-${String(at).padStart(2, '0')}`, 10 + at, next() < 0.25 ? 'done' : 'open'),
-    );
-    const home = tasks.map(() => where[Math.floor(next() * 3)]);
-    const blocks = Array.from({ length: 10 }, () => [Math.floor(next() * count), Math.floor(next() * count)]).filter(
-      ([from, to]) => from !== to,
-    );
-    const links = [
-      ...tasks.flatMap((one, at) =>
-        home[at] === 'loose' ? [] : [[one.id, 'part_of', home[at] === 'goal' ? GOAL : 'g-sub1']],
-      ),
-      ...blocks.map(([from = 0, to = 0]) => [tasks[from]?.id ?? '', 'blocks', tasks[to]?.id ?? '']),
-    ];
-    const { keys, wires } = mapOf(holding(tasks, links));
-    const key = (/** @type {number} */ at) => {
-      const id = tasks[at]?.id ?? '';
-      return home[at] === 'goal' ? id : home[at] === 'sub' ? 'group:g-sub1' : `away:${id}`;
-    };
-    const faults = blocks.flatMap(([from = 0, to = 0]) => {
-      const open = tasks[from]?.status === 'open' && tasks[to]?.status === 'open';
-      const [one, other] = [key(from), key(to)];
-      const both = one.startsWith('away:') && other.startsWith('away:');
-      const owed = open && one !== other && !both;
-      const lacking = [
-        ...(owed && !(keys.includes(one) && keys.includes(other))
-          ? [`${trial}: ${one} and ${other} are not both drawn`]
-          : []),
-        ...(owed && !wires.includes(`${one} > ${other}`) ? [`${trial}: no wire ${one} > ${other}`] : []),
-        ...(owed && wires.includes(`start:${GOAL} > ${other}`) ? [`${trial}: ${other} is given a start`] : []),
-      ];
-      return lacking;
-    });
-    assert.deepEqual(faults, []);
-  }
-});
-
-test('a task of another goal that is settled is no wait and gets no stand-in, and a stand-in is never a start', () => {
-  const tasks = ['t-done', 't-open', 't-mine'].map((id, at) =>
+test('a wait across two goals is an ordinary wire, settled once its blocker is done, and none runs from a task the map leaves out', () => {
+  const tasks = ['t-mine', 't-done', 't-theirs', 't-gone'].map((id, at) =>
     spawned('t-tdsh', id, 10 + at, id === 't-done' ? 'done' : 'open'),
   );
   const snapshot = holding(tasks, [
     ['t-mine', 'part_of', GOAL],
-    ['t-done', 'blocks', 't-mine'],
-    ['t-open', 'blocks', 't-mine'],
+    ['t-done', 'part_of', GOAL],
+    ['t-theirs', 'part_of', OTHER],
+    ['t-gone', 'part_of', 'g-closed'],
+    ['t-mine', 'blocks', 't-theirs'],
+    ['t-done', 'blocks', 't-theirs'],
+    ['t-gone', 'blocks', 't-theirs'],
   ]);
-  const { keys, wires } = mapOf(snapshot);
-  assert.ok(keys.includes('away:t-open'));
-  assert.ok(!keys.includes('away:t-done'));
-  assert.ok(wires.includes('away:t-open > t-mine'));
-  assert.ok(!wires.some((wire) => wire.startsWith(`start:${GOAL} > away:`)));
+  snapshot.nodes.push(spawned('g-z88t', 'g-closed', 30, 'met'));
+  const { keys, tones } = mapOf(snapshot);
+  assert.equal(tones.get('t-mine > t-theirs'), 'waiting');
+  assert.equal(tones.get('t-done > t-theirs'), 'settled');
+  assert.ok(!keys.includes('t-gone'));
+  assert.ok(![...tones.keys()].some((wire) => wire.startsWith('t-gone')));
+});
+
+test('in many random plans every wait between two drawn tasks, in a goal, a sub-goal, another goal or none, is a wire between them', () => {
+  const next = dice('waits');
+  for (let trial = 0; trial < 40; trial += 1) {
+    const count = 8;
+    const where = [GOAL, 'g-sub1', OTHER, ''];
+    const tasks = Array.from({ length: count }, (_, at) =>
+      spawned('t-tdsh', `t-${String(at).padStart(2, '0')}`, 10 + at, next() < 0.25 ? 'done' : 'open'),
+    );
+    const home = tasks.map(() => where[Math.floor(next() * where.length)] ?? '');
+    const blocks = Array.from({ length: 10 }, () => [Math.floor(next() * count), Math.floor(next() * count)]).filter(
+      ([from, to]) => from !== to,
+    );
+    const links = [
+      ...tasks.flatMap((one, at) => (home[at] === '' ? [] : [[one.id, 'part_of', String(home[at])]])),
+      ...blocks.map(([from = 0, to = 0]) => [tasks[from]?.id ?? '', 'blocks', tasks[to]?.id ?? '']),
+    ];
+    const { keys, wires } = mapOf(holding(tasks, links));
+    const faults = blocks.flatMap(([from = 0, to = 0]) => {
+      const [one, other] = [tasks[from]?.id ?? '', tasks[to]?.id ?? ''];
+      return [
+        ...(keys.includes(one) && keys.includes(other) ? [] : [`${trial}: ${one} and ${other} are not both drawn`]),
+        ...(wires.includes(`${one} > ${other}`) ? [] : [`${trial}: no wire ${one} > ${other}`]),
+      ];
+    });
+    assert.deepEqual(faults, []);
+  }
 });

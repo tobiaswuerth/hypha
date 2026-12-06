@@ -6,24 +6,18 @@ import { CLOSED, facts, lane, stateLabel, stateOf, tone } from './model.js';
 /** @typedef {{ r: number, drop: number, tall: number }} Size */
 /** @typedef {{ key: string, id: string, shape: string, tone: string, label: string, caption: string, hint: string, hue: number, badge: '' | 'working' | 'blocked' } & Size} Drawn */
 /** @typedef {Drawn & { x: number, y: number }} Spot */
+/** @typedef {{ key: string, id: string, tone: string, label: string, caption: string, hint: string }} Header */
 /** @typedef {import('./notes.js').Item} Item */
 
-export const START = 'start';
-export const TARGET = 'target';
 export const TASK = 'task';
 export const NOTE = 'note';
 export const GROUP = 'group';
-export const AWAY = 'away';
-export const FLOW = 'flow';
+export const EMPTY = 'empty';
 export const DERIVED = 'derived';
 export const MOST_LABEL_CHARS = 24;
 export const MOST_HINTED = 10;
 /** @type {{ hue: number, badge: '' | 'working' | 'blocked' }} */
 export const UNHELD = { hue: -1, badge: '' };
-/** @type {Size} */
-export const ROUND = { r: 24, drop: 5, tall: 24 };
-/** @type {Size} */
-export const RING = { r: 30, drop: 50, tall: 30 };
 /** @type {Size} */
 export const DOT = { r: 13, drop: 5, tall: 13 };
 /** @type {Size} */
@@ -31,7 +25,7 @@ export const PILE = { r: 17, drop: 5, tall: 17 };
 /** @type {Size} */
 export const BOX = { r: 0, drop: 3, tall: 30 };
 /** @type {Size} */
-export const SMALL = { r: 0, drop: 0, tall: 20 };
+export const LINE = { r: 0, drop: 4, tall: 12 };
 
 export const MOST_LABEL_PX = 150;
 const LABEL_PX = 12;
@@ -70,36 +64,6 @@ export function hinted(lines) {
   return lines.filter((line) => line !== '').join('\n');
 }
 
-/** @param {GraphNode} goal */
-export function begin(goal) {
-  return {
-    key: `${START}:${goal.id}`,
-    id: goal.id,
-    ...ROUND,
-    shape: START,
-    tone: FLOW,
-    label: 'Start',
-    caption: '',
-    ...UNHELD,
-    hint: hinted(['Where the project stands', goal.body === '' ? 'No starting point is written.' : goal.body]),
-  };
-}
-
-/** @param {GraphNode} goal */
-export function end(goal) {
-  return {
-    key: goal.id,
-    id: goal.id,
-    ...RING,
-    shape: TARGET,
-    tone: tone(goal.status),
-    label: brief(goal.title),
-    caption: '',
-    ...UNHELD,
-    hint: hinted([`${goal.id} · ${goal.status}`, goal.title, `met when: ${goal.criterion}`]),
-  };
-}
-
 /**
  * @param {Snapshot} snapshot
  * @param {GraphNode} task
@@ -132,7 +96,7 @@ export function taskDrawn(snapshot, task) {
  */
 function groupTone(goal, live) {
   if (CLOSED.includes(goal.status)) {
-    return 'done';
+    return tone(goal.status);
   }
   return live ? 'working' : 'ready';
 }
@@ -141,49 +105,42 @@ function groupTone(goal, live) {
  * @param {Snapshot} snapshot
  * @param {GraphNode} goal
  * @param {GraphNode[]} tasks
+ * @returns {Header}
  */
-export function groupDrawn(snapshot, goal, tasks) {
+export function goalDrawn(snapshot, goal, tasks) {
   const names = tasks.map((task) => stateOf(snapshot, task).name);
   const counts = [...Map.groupBy(names, (name) => name)].map(([name, same]) => `${same.length} ${name}`);
-  const live = names.includes('running');
-  const caption =
+  const held =
     tasks.length === 0
       ? 'no tasks yet'
       : `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}: ${counts.join(', ')}`;
   return {
-    ...BOX,
     key: `${GROUP}:${goal.id}`,
     id: goal.id,
-    shape: GROUP,
-    tone: groupTone(goal, live),
+    tone: groupTone(goal, names.includes('running')),
     label: brief(goal.title),
-    caption,
+    caption: `${goal.id} · ${goal.status}`,
     hint: hinted([
       `${goal.id} · ${goal.status}`,
       goal.title,
-      caption,
+      held,
       `met when: ${goal.criterion}`,
-      'Click to open its map',
+      goal.body === '' ? 'No starting point is written.' : `start: ${goal.body}`,
     ]),
-    ...UNHELD,
   };
 }
 
-/**
- * @param {Snapshot} snapshot
- * @param {GraphNode} task
- */
-export function awayDrawn(snapshot, task) {
-  const state = stateOf(snapshot, task);
+/** @param {GraphNode} goal */
+export function emptyDrawn(goal) {
   return {
-    ...SMALL,
-    key: `${AWAY}:${task.id}`,
-    id: task.id,
-    shape: AWAY,
-    tone: lane(state),
-    label: '',
-    caption: stateLabel(state, 1),
-    hint: hinted([`${task.id} · ${task.status}`, task.title, stateLabel(state), 'Click to open its map']),
+    ...LINE,
+    key: `${EMPTY}:${goal.id}`,
+    id: goal.id,
+    shape: EMPTY,
+    tone: 'later',
+    label: 'no tasks yet',
+    caption: '',
+    hint: hinted([`${goal.id} · ${goal.status}`, goal.title, 'no tasks yet: a planner adds them']),
     ...UNHELD,
   };
 }

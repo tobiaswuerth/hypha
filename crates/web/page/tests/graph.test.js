@@ -6,7 +6,9 @@ import { like, sample } from './fake.js';
 
 /** @typedef {import('../types.js').GraphNode} GraphNode */
 /** @typedef {import('../types.js').Snapshot} Snapshot */
+/** @typedef {import('../graph.js').Group} Group */
 
+const STARTED = /no tasks yet\nmet when: .*\nstart: Nothing is written down yet$/u;
 const ACROSS = 5;
 
 /**
@@ -22,71 +24,93 @@ function node(snapshot, id) {
   return found;
 }
 
+/**
+ * @param {import('../graph.js').Chart} made
+ * @param {string} key
+ * @returns {Group}
+ */
+function group(made, key) {
+  const found = made.groups.find((one) => one.key === key);
+  if (found === undefined) {
+    throw new Error(`no group ${key} in the chart`);
+  }
+  return found;
+}
+
 test('a long title is cut for its label', () => {
   assert.equal(brief('Batch the inserts'), 'Batch the inserts');
   assert.equal(brief('Cut the import time below 2 s'), 'Cut the import time bel…');
 });
 
-test('the chart runs from the start over the tasks to the target, with what the tasks left below them', () => {
-  const made = chart(sample, node(sample, 'g-z88t'), {}, ACROSS);
+test('the project is one chart: each open goal a frame around its tasks and notes, and a task of no goal outside every frame', () => {
+  const made = chart(sample, {}, ACROSS);
   assert.deepEqual(
     made.spots.map((spot) => [spot.key, spot.shape, spot.tone, spot.x, spot.y, spot.label]),
     [
-      ['start:g-z88t', 'start', 'flow', 209, 50, 'Start'],
-      ['t-z88t', 'task', 'waiting', 90, 252, 'Batch the inserts'],
-      ['t-wy7d', 'task', 'working', 114, 148, 'Profile the importer'],
-      ['t-cvzs', 'task', 'review', 304, 148, 'Write the benchmark'],
-      ['f-z88t', 'note', 'ready', 304, 252, 'F'],
-      ['q-z88t', 'note', 'ready', 209, 252, 'Q'],
-      ['g-z88t', 'target', 'ready', 197, 356, 'Cut the import time bel…'],
+      ['t-z88t', 'task', 'waiting', 112, 208, 'Batch the inserts'],
+      ['t-wy7d', 'task', 'working', 136, 82, 'Profile the importer'],
+      ['t-cvzs', 'task', 'review', 326, 82, 'Write the benchmark'],
+      ['t-tdsh', 'task', 'ready', 538, 82, 'Tidy the logs'],
+      ['f-z88t', 'note', 'ready', 326, 208, 'F'],
+      ['q-z88t', 'note', 'ready', 231, 208, 'Q'],
+      ['empty:g-wy7d', 'empty', 'later', 736, 82, 'no tasks yet'],
+    ],
+  );
+  assert.deepEqual(
+    made.groups.map((one) => [
+      one.key,
+      one.tone,
+      one.x,
+      one.y,
+      one.width,
+      one.height,
+      one.depth,
+      one.label,
+      one.caption,
+    ]),
+    [
+      ['group:g-z88t', 'working', 6, 12, 426, 248, 1, 'Cut the import time bel…', 'g-z88t · open'],
+      ['group:g-wy7d', 'ready', 644, 12, 200, 122, 1, 'Document the importer', 'g-wy7d · open'],
     ],
   );
   assert.deepEqual(
     made.wires.map((wire) => `${wire.from.key} > ${wire.to.key} ${wire.tone}`),
-    [
-      't-wy7d > t-z88t waiting',
-      't-cvzs > f-z88t note',
-      't-wy7d > q-z88t note',
-      'start:g-z88t > t-wy7d flow',
-      'start:g-z88t > t-cvzs flow',
-    ],
+    ['t-wy7d > t-z88t waiting', 't-cvzs > f-z88t note', 't-wy7d > q-z88t note'],
   );
-  assert.deepEqual([made.width, made.height], [394, 426]);
-  const [begin, blocked, , , , question, target] = made.spots;
-  assert.equal(begin?.id, 'g-z88t');
-  assert.equal(begin?.hint, 'Where the project stands\nNo starting point is written.');
+  assert.deepEqual([made.width, made.height], [850, 284]);
+  const loose = made.spots.find((spot) => spot.key === 't-tdsh');
+  assert.ok(made.groups.every((one) => Number(loose?.x) + 84 <= one.x || Number(loose?.x) - 84 >= one.x + one.width));
   assert.equal(
-    blocked?.hint,
+    group(made, 'group:g-z88t').hint,
+    [
+      'g-z88t · open',
+      'Cut the import time below 2 s',
+      '3 tasks: 1 review, 1 running, 1 waits',
+      'met when: a 10k-row import takes under 2 s',
+      'No starting point is written.',
+    ].join('\n'),
+  );
+  assert.equal(
+    made.spots[0]?.hint,
     't-z88t · open\nBatch the inserts\nwaits on t-wy7d\nimport\ndone when: the import benchmark passes',
   );
   assert.deepEqual(
     made.spots.filter((spot) => spot.shape === 'task').map((spot) => spot.caption),
-    ['waits on t-wy7d', 'running: a', 'in review: 1 finding'],
+    ['waits on t-wy7d', 'running: a', 'in review: 1 finding', 'ready'],
   );
-  assert.equal(
-    target?.hint,
-    'g-z88t · open\nCut the import time below 2 s\nmet when: a 10k-row import takes under 2 s',
-  );
-  assert.equal(question?.hint, 'q-z88t · question · open\nWhich database do we target first?');
 });
 
-test('a goal without tasks stands apart from its target, and says where it starts', () => {
+test('a goal without tasks is a frame that says so, and says where its project starts', () => {
   const told = like({});
   node(told, 'g-wy7d').body = 'Nothing is written down yet';
-  const made = chart(told, node(told, 'g-wy7d'), {}, ACROSS);
-  assert.deepEqual(
-    made.spots.map((spot) => [spot.key, spot.x, spot.y]),
-    [
-      ['start:g-wy7d', 36, 50],
-      ['g-wy7d', 36, 148],
-    ],
-  );
-  assert.deepEqual(made.wires, []);
-  assert.equal(made.spots[0]?.hint, 'Where the project stands\nNothing is written down yet');
-  assert.deepEqual([made.width, made.height], [72, 218]);
+  const made = chart(told, {}, ACROSS);
+  const empty = made.spots.find((spot) => spot.key === 'empty:g-wy7d');
+  assert.equal(empty?.id, 'g-wy7d');
+  assert.equal(empty?.hint, 'g-wy7d · open\nDocument the importer\nno tasks yet: a planner adds them');
+  assert.match(group(made, 'group:g-wy7d').hint, STARTED);
 });
 
-test('a node that was moved stays where it was put, and a settled task frees the one after it', () => {
+test('a node that was moved stays where it was put, its frame grows to hold it, and a settled task frees the one after it', () => {
   const settled = like({ blocked: [] });
   node(settled, 't-wy7d').status = 'done';
   node(settled, 't-wy7d').claim = null;
@@ -94,60 +118,43 @@ test('a node that was moved stays where it was put, and a settled task frees the
   settled.states['t-z88t'] = { name: 'ready', ids: [], by: '', count: 0 };
   settled.links.push({ source: 't-z88t', relation: 'relates', target: 'd-z88t', label: '' });
   const places = {
-    't-wy7d': /** @type {[number, number]} */ ([10, 20]),
+    't-wy7d': /** @type {[number, number]} */ ([10, 600]),
     'f-z88t': /** @type {[number, number]} */ ([7, 8]),
   };
-  const made = chart(settled, node(settled, 'g-z88t'), places, ACROSS);
+  const made = chart(settled, places, ACROSS);
   const at = new Map(made.spots.map((spot) => [spot.key, [spot.x, spot.y, spot.tone]]));
-  assert.deepEqual(at.get('t-wy7d'), [10, 20, 'done']);
-  assert.deepEqual(at.get('q-z88t'), [209, 252, 'ready']);
+  assert.deepEqual(at.get('t-wy7d'), [10, 600, 'done']);
   assert.deepEqual(at.get('f-z88t'), [7, 8, 'ready']);
-  assert.deepEqual(at.get('d-z88t'), [90, 339, 'ready']);
-  assert.deepEqual(at.get('t-z88t'), [90, 252, 'ready']);
+  assert.deepEqual(at.get('d-z88t')?.slice(1), [295, 'ready']);
   assert.ok(
     made.wires.some((wire) => wire.from.key === 't-wy7d' && wire.to.key === 't-z88t' && wire.tone === 'settled'),
   );
+  const frame = group(made, 'group:g-z88t');
+  assert.ok(frame.x <= 10 - 84 - 22 && frame.y + frame.height >= 600 + 30 + 22);
+  assert.ok(frame.y <= 8 - 13 - 40);
+  assert.ok(made.height >= 600 + 30 + 22);
 });
 
-/**
- * @param {Snapshot} snapshot
- * @param {string} goal
- * @returns {string[]}
- */
-function intoTarget(snapshot, goal) {
-  const made = chart(snapshot, node(snapshot, goal), {}, ACROSS);
-  return made.wires.filter((wire) => wire.to.key === goal).map((wire) => wire.from.key);
-}
-
-test('an open goal floats: no wire runs into its target, whatever its tasks have done', () => {
-  const open = like({});
-  for (const task of ['t-wy7d', 't-cvzs', 't-z88t']) {
-    node(open, task).status = 'done';
-  }
-  assert.deepEqual(intoTarget(open, 'g-z88t'), []);
-});
-
-test('a met goal takes a wire only from the done tasks that no done task follows from, past the rows between', () => {
-  const met = like({});
-  node(met, 'g-z88t').status = 'met';
-  for (const task of ['t-wy7d', 't-cvzs', 't-z88t']) {
-    node(met, task).status = 'done';
-  }
-  assert.deepEqual(intoTarget(met, 'g-z88t'), ['t-z88t', 't-cvzs']);
-  const made = chart(met, node(met, 'g-z88t'), {}, ACROSS);
-  const long = made.wires.find((wire) => wire.from.key === 't-cvzs' && wire.to.key === 'g-z88t');
-  assert.deepEqual(long?.via, [[286, 252]]);
-  const reopened = structuredClone(met);
-  node(reopened, 't-z88t').status = 'open';
-  assert.deepEqual(intoTarget(reopened, 'g-z88t'), ['t-wy7d', 't-cvzs']);
-});
-
-test('a met goal without tasks joins its start and its target', () => {
-  const met = like({});
-  node(met, 'g-wy7d').status = 'met';
-  const made = chart(met, node(met, 'g-wy7d'), {}, ACROSS);
+test('a closed goal and its tasks are left out, while a closed sub-goal of an open goal stays inside it in the colour of its end', () => {
+  const closed = like({});
+  node(closed, 'g-z88t').status = 'met';
+  const shown = chart(closed, {}, ACROSS);
   assert.deepEqual(
-    made.wires.map((wire) => `${wire.from.key} > ${wire.to.key}`),
-    ['start:g-wy7d > g-wy7d'],
+    shown.groups.map((one) => one.key),
+    ['group:g-wy7d'],
   );
+  assert.deepEqual(
+    shown.spots.map((spot) => spot.key),
+    ['t-tdsh', 'empty:g-wy7d'],
+  );
+  const nested = like({});
+  node(nested, 'g-z88t').status = 'dropped';
+  nested.links.push({ source: 'g-z88t', relation: 'part_of', target: 'g-wy7d', label: '' });
+  const inner = group(chart(nested, {}, ACROSS), 'group:g-z88t');
+  assert.deepEqual([inner.tone, inner.depth], ['dropped', 2]);
+});
+
+test('a project with nothing open has an empty chart', () => {
+  const made = chart(like({ nodes: [], links: [] }), {}, ACROSS);
+  assert.deepEqual(made, { spots: [], wires: [], groups: [], width: 0, height: 0 });
 });

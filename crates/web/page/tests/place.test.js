@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { placed, PULLS } from '../place.js';
 
+const OPEN = { bound: [], least: [] };
+
 /**
  * @param {number[][]} rows
  * @param {{ from: number, to: number, weight: number }[]} links
@@ -9,7 +11,7 @@ import { placed, PULLS } from '../place.js';
  * @param {number[][]} chains
  */
 function put(rows, links, cells, chains) {
-  return placed({ rows, arcs: links, cells, chains }, Number(PULLS[0]));
+  return placed({ rows, arcs: links, cells, chains, fence: OPEN }, Number(PULLS[0]));
 }
 
 /**
@@ -105,8 +107,8 @@ test('a stronger pull to the middle brings the nodes of a plan closer together, 
     2,
   );
   const cells = [190, 190, 190, 190, 190, 190];
-  const loose = placed({ rows, arcs: links, cells, chains: [] }, Number(PULLS[0]));
-  const tight = placed({ rows, arcs: links, cells, chains: [] }, Number(PULLS.at(-1)));
+  const loose = placed({ rows, arcs: links, cells, chains: [], fence: OPEN }, Number(PULLS[0]));
+  const tight = placed({ rows, arcs: links, cells, chains: [], fence: OPEN }, Number(PULLS.at(-1)));
   const span = (/** @type {number[]} */ x) => Math.max(...x) - Math.min(...x);
   assert.ok(span(tight) <= span(loose));
   assert.ok(Number(tight[1]) - Number(tight[0]) >= 190);

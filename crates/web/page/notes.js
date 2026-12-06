@@ -55,11 +55,12 @@ function seq(members) {
 /**
  * @param {Snapshot} snapshot
  * @param {GraphNode[]} tasks
- * @param {GraphNode} goal
+ * @param {GraphNode[]} goals
  * @returns {Item[]}
  */
-export function hung(snapshot, tasks, goal) {
-  const owned = anchors(snapshot, [...tasks, goal]);
+export function hung(snapshot, tasks, goals) {
+  const owned = anchors(snapshot, [...tasks, ...goals]);
+  const aims = new Set(goals.map((goal) => goal.id));
   const origin = originsOf(snapshot);
   const notes = snapshot.nodes
     .filter((node) => owned.has(node.id))
@@ -69,15 +70,15 @@ export function hung(snapshot, tasks, goal) {
   const parentOf = (/** @type {GraphNode} */ note) => {
     const direct = String(origin.get(note.id));
     const heard = taskIds.has(direct) || owned.has(direct);
-    return ownerOf(note) === goal.id || !heard ? ownerOf(note) : direct;
+    return aims.has(ownerOf(note)) || !heard ? ownerOf(note) : direct;
   };
   const used = new Set([
     ...snapshot.links
       .filter((link) => link.relation === 'derived_from' && taskIds.has(link.source))
       .map((link) => link.target),
-    ...notes.filter((note) => ownerOf(note) !== goal.id).map(parentOf),
+    ...notes.filter((note) => !aims.has(ownerOf(note))).map(parentOf),
   ]);
-  const chained = (/** @type {GraphNode} */ note) => ownerOf(note) !== goal.id && used.has(note.id);
+  const chained = (/** @type {GraphNode} */ note) => !aims.has(ownerOf(note)) && used.has(note.id);
   /** @type {Item[]} */
   const items = notes
     .filter(chained)

@@ -38,7 +38,7 @@ const PROFILED = 'Profile the importer';
 const GOAL = /Cut the import time below 2 s/u;
 const RAN = /^#1 a\d+ · plan/u;
 const SPAWNED = /^.+ \d+ · \d+ (s|min)$/u;
-const SPOTS = 4;
+const SPOTS = 2;
 const WHOLE_MS = 120_000;
 const COCKPIT = { width: 1280, height: 800 };
 const WIDE = { width: 2400, height: 900 };
@@ -66,6 +66,7 @@ async function first(page, address) {
     title: await page.title(),
     goal: (await page.locator('#goals-body p').first().textContent()) ?? '',
     spots: await page.locator('#map-body .spot').count(),
+    frames: await page.locator('#map-body .frame').count(),
     agent: await page.locator('#agents-body .agent .name').first().textContent(),
     note: (await page.locator('#agents-body .note').first().textContent()) ?? '',
   };
@@ -352,6 +353,7 @@ test('the view follows a project live in a real browser, creates another, drives
     assert.equal(seen.title, `hypha · ${basename(place.folder)}`);
     assert.match(seen.goal, GOAL);
     assert.equal(seen.spots, SPOTS);
+    assert.equal(seen.frames, 1);
     assert.equal(seen.agent, 'a');
     assert.match(seen.note, CHECKPOINTED);
     assert.match(await followed(page, place), FOUND);
