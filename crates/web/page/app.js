@@ -21,7 +21,8 @@ import { usual } from './tiles.js';
 /** @typedef {import('./types.js').Told} Told */
 
 const POLL_MS = 1000;
-const QUIT = 'Stop hypha serve? This view closes and no further agent starts; agents that run finish their job.';
+const QUIT =
+  'Stop hypha serve? This view closes and no further agent starts, and an agent still at work may be ended with it: pause first, and stop once the agents are done, to let them finish.';
 
 /**
  * @param {View} view

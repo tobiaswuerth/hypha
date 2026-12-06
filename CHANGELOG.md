@@ -4,11 +4,6 @@ What changed for users, newest first.
 
 ## Unreleased
 
-## 0.9.5 - 2026-12-06
-
-- A task handed back while a planning round runs makes the next round due, so the project no longer stands still with
-  nothing under Needs you when a worker hands a task back to the planner during its round.
-
 - The policy keeps five keys: `reviews`, `attempts`, `tasks`, `silent` and `tidy_at`. The other limits are fixed
   values that the Flow shows with what they mean: `tidied` (20), `summary_after` (10), `idle_seconds` (a day),
   `long_seconds` (two hours), `plan_seconds` (ten minutes) and `proof_seconds` (a minute). A stored value of a key that
@@ -50,6 +45,31 @@ What changed for users, newest first.
   takes another approach, parks it as later or drops it, and asks you only for what only you have. A stuck task that a
   planning round left as it was reaches Needs you once as STUCK, a task you can open, split or drop. A worker's
   `conclude --release --blocked` still makes a goal the task waits on.
+
+## 0.9.8 - 2026-12-06
+
+- A goal's check that a signal ends, as when it crashes or the system kills it, says that it ended by a signal; it used
+  to say that it ran out of time, which sent the planner after a timeout that never happened. Only Linux and macOS end
+  a process this way.
+
+## 0.9.7 - 2026-12-06
+
+- A playbook that names one role twice is refused also when its two headings space the name apart differently, like
+  `[role work]` and `[role  work]`, where the second used to replace the first without a word.
+
+## 0.9.6 - 2026-12-06
+
+- A trace pane whose read fails on the way, as when the connection drops, says so once and reads again at the next
+  look, and drops the note once a read gets through; a trace the server refuses still stops being read.
+- Stopping hypha serve asks with words that hold on every system: an agent still at work may be ended with it, so
+  pause first and stop once the agents are done to let them finish.
+- `hypha status` lists under NEEDS YOU everything the view lists under Needs you: a deadlock, a node marked for review,
+  a finding without evidence or verified by its author's test, and a claim held too long no longer go unmentioned there.
+
+## 0.9.5 - 2026-12-06
+
+- A task handed back while a planning round runs makes the next round due, so the project no longer stands still with
+  nothing under Needs you when a worker hands a task back to the planner during its round.
 
 ## 0.9.4 - 2026-12-06
 

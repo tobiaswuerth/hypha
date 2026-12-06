@@ -74,7 +74,8 @@ projects through `app`.
     `/api/role`; a `fixed` one (the scheduler's beat, which is what `hypha serve --every` set and 0 without a
     scheduler, the beat of a job, how long a run stays listed, the claim lease) has `editable` false. An edge's `order`
     numbers the attempts of a job's assignment, 1 first (`otherwise` edges carry that of the last attempt of the
-    state they leave), and is 0 elsewhere. `/api/do` with the verb `playbook` and `export`, `apply` or `default` (and
+    state they leave, and the last one, to the rest where nothing is due, the number after all attempts), and is 0
+    elsewhere. `/api/do` with the verb `playbook` and `export`, `apply` or `default` (and
     `replace`) saves, applies and defaults the playbooks of the folder beside the registry file.
     `tests/flowing.json` is what the route answers for the sample project of `tests/contract.rs`, for the page's tests.
   - `/api/quit`: answers, then the view stops.
@@ -201,15 +202,13 @@ projects through `app`.
   dashed, dropped and moot are faded and struck through, a retracted finding is red and faded. A state also keeps its
   word or its shape (the label under the id, the dash, the strike, the icon), and the colours hold 3:1 against the panel
   in the light and the dark theme, 4.5:1 for the text of a label.
-- It polls `/api/look` every second while it is visible and moves the time bars of the runs on each look, counting from
-  the view's clock, in place. It repaints only what changed: the look is signed without the leases and the change
-  counter that move every second, and each section (needs, knowledge, activity, goals, runs, roles, the scheduler, each
-  card, the map, each head of the dock) is built again only when the values it shows differ from the values it showed. It keeps the folders of the projects you opened, the places
-  of the nodes of the map and whether to follow live runs in the browser's local storage.
-- It polls `/api/look` every second while it is visible, sends the `seq` and `stamp` it last saw and keeps its state on an unchanged answer, redraws only when the project changed and moves the time bars
-  of the runs on each look, counting from the view's clock. It keeps the folders of the projects you opened, and the
-  height of the dock, which panels are folded, and whether the side panel is folded and which of its tabs is
-  selected, in the browser's local storage.
+- It polls `/api/look` every second while it is visible, sends the `seq` and `stamp` it last saw and keeps its state
+  on an unchanged answer, and moves the time bars of the runs on each look, counting from the view's clock, in place.
+  It repaints only what changed: the look is signed without the leases and the change counter that move every second,
+  and each section (needs, knowledge, activity, goals, runs, roles, the scheduler, each card, the map, each head of the
+  dock) is built again only when the values it shows differ from the values it showed. The browser's local storage
+  keeps the project you opened last (`hypha.current`), the places of the nodes of each map (`hypha.places:<project>`)
+  and whether to follow live runs (`hypha.follow`); the layout of the panels is kept on the server.
 - A trace opens with Trace on a run, as a pane of the dock (at least 360 px wide, the panes side by side, scrolling
   sideways). Each pane polls `/api/trace` from its own offset, again at once while more follows, and holds back a last
   line that has no end yet. It opens as a summary of milestones, which `digest.js` decides from the events of the lines:

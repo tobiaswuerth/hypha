@@ -115,6 +115,8 @@ function fake(options = {}) {
   }
   /** @type {Called[]} */
   const calls = [];
+  /** @type {string[]} */
+  const asked = [];
   /** @type {(() => void)[]} */
   const timers = [];
   /** @type {(() => void)[]} */
@@ -170,7 +172,11 @@ function fake(options = {}) {
         this.targets.clear();
       }
     },
-    confirm: () => options.confirmed ?? true,
+    /** @param {string} question */
+    confirm: (question) => {
+      asked.push(question);
+      return options.confirmed ?? true;
+    },
     navigator: {
       clipboard: {
         /** @param {string} words */
@@ -190,6 +196,7 @@ function fake(options = {}) {
     host: /** @type {Host} */ (/** @type {unknown} */ (host)),
     window,
     calls,
+    asked,
     sent,
     timers,
     frames,

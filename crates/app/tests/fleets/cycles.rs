@@ -1,7 +1,7 @@
 use std::error::Error;
 use std::path::PathBuf;
 
-use hypha_app::{Checked, Counted, Setting, begin, cycle, snapshot};
+use hypha_app::{Checked, Counted, Halt, Setting, begin, cycle, snapshot};
 use hypha_domain::answers::Code;
 use hypha_testkit::fresh;
 
@@ -182,7 +182,7 @@ fn a_step_of_the_cycle_that_fails_is_said_with_its_reason_and_the_agents_start_a
         ended: vec![Checked {
             goal: "g-0001".to_owned(),
             command: "cargo test".to_owned(),
-            ending: Ok(Some(0)),
+            ending: Ok(Halt::Code(0)),
         }],
         ..Fleet::default()
     };

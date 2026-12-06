@@ -147,8 +147,9 @@ impl Reader<'_> {
             .strip_prefix(ROLE)
             .filter(|rest| rest.starts_with(' '))
             .map(str::trim);
-        if self.seen.iter().any(|seen| seen == inner) {
-            return Err(self.refused(number, &format!("[{inner}] is there twice"), "merge the two sections"));
+        let named = section.map_or_else(|| inner.to_owned(), |name| format!("{ROLE} {name}"));
+        if self.seen.contains(&named) {
+            return Err(self.refused(number, &format!("[{named}] is there twice"), "merge the two sections"));
         }
         self.open = match (inner, section) {
             (POLICY, _) => Section::Policy,
@@ -173,7 +174,7 @@ impl Reader<'_> {
                 ));
             }
         };
-        self.seen.push(inner.to_owned());
+        self.seen.push(named);
         Ok(())
     }
 

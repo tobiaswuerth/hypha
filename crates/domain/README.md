@@ -229,10 +229,9 @@ store's health, and how answers and failures read.
   `attention` counts them for `orient`.
 - `render::overview`: `status` for the human: `AGENTS` (live claims with checkpoint, lease and last call first, then
   agents without a claim, counted past the budget; agents quiet for a day counted), `PLANNING` (who plans, or idle
-  until news), `READY`, `BLOCKED`, `NEEDS YOU` (questions to the human, findings to verify,
-  contradictions, stale claims, goals to check, idle tasks), `HINTS` with their delivery and `SINCE YOUR LAST CALL`,
-  at most
-  `MOST_STATUS` (8) each.
+  until news), `READY`, `BLOCKED`, `NEEDS YOU` (questions to the human and every concern the audit gives the human,
+  the same as the view's Needs you), `HINTS` with their delivery and `SINCE YOUR LAST CALL`, at most `MOST_STATUS` (8)
+  each.
 - `render::show`: a node from a `Shown`: header, area, tags, recipient, author and age, claim with lease and fence,
   criterion (`when`, `done when`, `test`), the cause of a review mark, who verified it, the reason given with the move
   to its status (under the status, such as `retracted`), refs or how to add evidence, body, links out and in by

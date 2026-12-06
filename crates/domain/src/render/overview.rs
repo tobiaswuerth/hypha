@@ -1,5 +1,5 @@
 use crate::ago::{lease, since};
-use crate::audit::{Concern, Trouble};
+use crate::audit::Concern;
 use crate::ranking::Candidate;
 use crate::render::agenda::{Blocked, resting, waits};
 use crate::render::delta::recent;
@@ -9,14 +9,6 @@ use crate::render::orient::Busy;
 use crate::values::{Agent, EVERYONE, Lease, Node};
 
 pub const MOST_STATUS: usize = 8;
-pub const NEEDING: [Trouble; 6] = [
-    Trouble::Stuck,
-    Trouble::Unverified,
-    Trouble::Contradicted,
-    Trouble::Stale,
-    Trouble::Settled,
-    Trouble::Idle,
-];
 pub const NOBODY: &str = "none yet: an agent shows here after its first call";
 pub const NOTHING_NEEDED: &str = "nothing: no questions to you, no findings to verify, no stale claims";
 
@@ -164,7 +156,7 @@ fn needs(view: &Overview) -> String {
     lines.extend(
         view.concerns
             .iter()
-            .filter(|concern| concern.asking && NEEDING.contains(&concern.trouble))
+            .filter(|concern| concern.asking)
             .map(|concern| format!("{}: {}", concern.subject, concern.command)),
     );
     if lines.is_empty() {
