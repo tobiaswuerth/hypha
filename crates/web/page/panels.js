@@ -13,8 +13,10 @@ import {
   section,
   traceButton,
 } from './draw.js';
+import { aimsOf, homes, running } from './homes.js';
+import { focusOn } from './map.js';
 import { pieces } from './model.js';
-import { aims, cards, driving, hued, planning, shifts, workers } from './runs.js';
+import { cards, driving, hued, planning, shifts, workers } from './runs.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
@@ -98,8 +100,9 @@ function drawDrive(view, seen) {
  */
 function drawGoals(view, seen) {
   const { document } = view;
-  const { goals, chosen } = aims(seen, view.state.goal);
-  section(view, 'goals', [goals, chosen?.id], () => goaled(view, goals, chosen));
+  const { goals, chosen } = aimsOf(seen, view.state.goal);
+  const live = running(seen);
+  section(view, 'goals', [goals, chosen?.id, [...live]], () => goaled(view, goals, chosen, live));
   if (goals.length === 0) {
     fold(document, 'goaling-fold').open = true;
   }
@@ -109,15 +112,16 @@ function drawGoals(view, seen) {
  * @param {View} view
  * @param {GraphNode[]} goals
  * @param {GraphNode | null} chosen
+ * @param {Map<string, number>} live
  */
-function goaled(view, goals, chosen) {
+function goaled(view, goals, chosen, live) {
   const { document } = view;
   const tabs = goals.map((goal) =>
     el(
       document,
       'button',
       { type: 'button', class: goal === chosen ? 'on' : '', title: goal.title, onclick: () => view.acts.aim(goal.id) },
-      `${goal.id} ${goal.status}`,
+      `${goal.id} ${goal.status}${live.has(goal.id) ? ` · ${live.get(goal.id)} running` : ''}`,
     ),
   );
   const about =
@@ -258,11 +262,32 @@ function drawCard(view, seen, one) {
     stopping(view, one),
   );
   const task =
-    one.node === '' ? null : el(document, 'div', { class: 'claim' }, idButton(view, one.node), ` ${one.title}`);
+    one.node === '' ? null : el(document, 'div', { class: 'claim' }, reachButton(view, one.node), ` ${one.title}`);
   const time = one.n === 0 ? null : el(document, 'div', { class: 'meter' }, clockOf(view, seen, one.n));
   const said = el(document, 'div', { class: 'doing small', 'data-run': String(one.n) }, doing(pane, one));
   const mood = `agent card hue-${one.hue} is-${one.state}${one.live ? '' : ' over'}`;
   return el(document, 'div', { class: mood }, top, task, time, said);
+}
+
+/**
+ * @param {View} view
+ * @param {string} id
+ */
+function reachButton(view, id) {
+  const reach = async () => {
+    const goal = homes(/** @type {Snapshot} */ (view.state.snapshot)).get(id);
+    if (goal !== undefined) {
+      view.acts.aim(goal);
+      focusOn(view, id);
+    }
+    await view.acts.show(id);
+  };
+  return el(
+    view.document,
+    'button',
+    { class: 'id', type: 'button', title: `Show ${id} on its map`, onclick: reach },
+    id,
+  );
 }
 
 /**
@@ -276,7 +301,7 @@ function working(view, work) {
       document,
       'div',
       { class: 'claim' },
-      idButton(view, work.task.id),
+      reachButton(view, work.task.id),
       ` ${work.task.title} `,
       el(document, 'span', { class: work.lapsed ? 'trouble small' : 'muted small' }, work.lease),
     ),

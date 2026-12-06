@@ -16,7 +16,6 @@ svg.map {
   fill: none;
   stroke: var(--muted);
   stroke-width: 1.5;
-  marker-mid: url("#arrow");
 }
 
 .wire.waiting {
@@ -34,7 +33,6 @@ svg.map {
 .wire.note {
   stroke: var(--line);
   stroke-dasharray: 3 3;
-  marker-mid: none;
 }
 
 marker path {

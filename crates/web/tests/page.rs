@@ -44,6 +44,7 @@ fn the_page_loads_its_entry_module_its_style_and_its_icon_and_every_module_is_se
         "board.css",
         "dock.css",
         "flow.css",
+        "wires.css",
     ] {
         assert!(
             INDEX.contains(&format!("<link rel=\"stylesheet\" href=\"{sheet}\">")),

@@ -379,6 +379,8 @@ export interface Pane {
   marks: Mark[];
   unseen: number;
   follows: boolean;
+  /** Where the list was scrolled at its last scroll event, to tell a scroll down from a scroll up. */
+  top: number;
   reading: boolean;
   held: boolean;
   busy: boolean;

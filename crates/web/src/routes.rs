@@ -12,9 +12,10 @@ use crate::http::{Asked, JSON, Reply};
 use crate::json::{arguments, pictured, role, stamped, template, traced};
 use crate::layouts::{checked, chosen};
 use crate::page::{
-    ACTS, AGENTS_STYLE, API, APP, ARRANGE, BOARD, BOXES, DETAIL, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, EVENTS, FIGURES,
-    FLOW_STYLE, FLOWACTS, FLOWCHART, FLOWVIEW, FRAME, GRAPH, HIDING, ICON, INDEX, LANES, LISTS_STYLE, MAIN, MAP, MODEL,
-    NODE_STYLE, NODETAB, PANELS, PINNING, ROWS, RUNS, SHELL, STORED, STYLE, TILES, TRACES, ZONES,
+    ACTS, AGENTS_STYLE, API, APP, ARRANGE, AWAY, BOARD, BOXES, CELLS, DETAIL, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW,
+    EVENTS, FIGURES, FLOW_STYLE, FLOWACTS, FLOWCHART, FLOWVIEW, FRAME, GRAPH, HIDING, HOMES, ICON, INDEX, LANES,
+    LAYERED, LISTS_STYLE, MAIN, MAP, MODEL, NODE_STYLE, NODETAB, NOTES, ORDER, PANELS, PINNING, PLACE, RANK, ROUTE,
+    ROWS, RUNS, SHAPES, SHELL, STORED, STYLE, TILES, TRACES, WIRE_STYLE, ZONES,
 };
 
 pub const LOOPBACK: &str = "127.0.0.1";
@@ -56,7 +57,7 @@ pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
 pub const SVG: &str = "image/svg+xml";
-pub const PAGES: [(&str, &str, &str); 41] = [
+pub const PAGES: [(&str, &str, &str); 52] = [
     ("/", HTML, INDEX),
     ("/main.js", SCRIPT, MAIN),
     ("/app.js", SCRIPT, APP),
@@ -77,6 +78,16 @@ pub const PAGES: [(&str, &str, &str); 41] = [
     ("/zones.js", SCRIPT, ZONES),
     ("/hiding.js", SCRIPT, HIDING),
     ("/graph.js", SCRIPT, GRAPH),
+    ("/away.js", SCRIPT, AWAY),
+    ("/cells.js", SCRIPT, CELLS),
+    ("/homes.js", SCRIPT, HOMES),
+    ("/layered.js", SCRIPT, LAYERED),
+    ("/notes.js", SCRIPT, NOTES),
+    ("/order.js", SCRIPT, ORDER),
+    ("/place.js", SCRIPT, PLACE),
+    ("/rank.js", SCRIPT, RANK),
+    ("/route.js", SCRIPT, ROUTE),
+    ("/shapes.js", SCRIPT, SHAPES),
     ("/boxes.js", SCRIPT, BOXES),
     ("/lanes.js", SCRIPT, LANES),
     ("/map.js", SCRIPT, MAP),
@@ -97,6 +108,7 @@ pub const PAGES: [(&str, &str, &str); 41] = [
     ("/board.css", CSS, BOARD),
     ("/dock.css", CSS, DOCK_STYLE),
     ("/flow.css", CSS, FLOW_STYLE),
+    ("/wires.css", CSS, WIRE_STYLE),
     ("/icon.svg", SVG, ICON),
 ];
 
