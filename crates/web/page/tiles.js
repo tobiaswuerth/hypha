@@ -3,42 +3,49 @@
 /** @typedef {import('./types.js').Group} Group */
 /** @typedef {import('./types.js').Layout} Layout */
 /** @typedef {import('./types.js').Zone} Zone */
-/** @typedef {import('./types.js').Bounds} Bounds */
 /** @typedef {{ area: Area, size: number }} Entry */
+/** @typedef {{ name: string, title: string, edge: '' | 'top' | 'bottom' }} Panel */
 
 const VERSION = 1;
 const ROOT = '';
 const ROW = 'row';
 const COLUMN = 'column';
 const CENTER = 'center';
-const EDGE = 0.25;
 const HALF = 0.5;
 const QUARTER = 0.25;
 const OF_WINDOW = QUARTER;
 const THREE_EIGHTHS = 0.375;
 const FIVE_EIGHTHS = 0.625;
+const STRIP = 0.12;
+const BESIDE = 0.4;
 const TOLERANCE = 1e-9;
-const PLAIN = /^[a-z0-9-]{1,16}$/u;
 
+/** @type {Panel[]} */
 const PANELS = [
-  { name: 'needs', title: 'Needs you' },
-  { name: 'goals', title: 'Goals' },
-  { name: 'workers', title: 'Agents' },
-  { name: 'map', title: 'Map' },
-  { name: 'flow', title: 'Flow' },
-  { name: 'knowledge', title: 'Knowledge' },
-  { name: 'shifts', title: 'Runs' },
-  { name: 'activity', title: 'Activity' },
-  { name: 'drive', title: 'Scheduler' },
-  { name: 'roles', title: 'Roles' },
-  { name: 'detail', title: 'Node' },
-  { name: 'traces', title: 'Traces' },
+  { name: 'needs', title: 'Needs you', edge: '' },
+  { name: 'goals', title: 'Goals', edge: '' },
+  { name: 'workers', title: 'Agents', edge: '' },
+  { name: 'map', title: 'Map', edge: '' },
+  { name: 'flow', title: 'Flow', edge: '' },
+  { name: 'knowledge', title: 'Knowledge', edge: '' },
+  { name: 'shifts', title: 'Runs', edge: '' },
+  { name: 'activity', title: 'Activity', edge: '' },
+  { name: 'drive', title: 'Scheduler', edge: '' },
+  { name: 'roles', title: 'Roles', edge: '' },
+  { name: 'detail', title: 'Node', edge: '' },
+  { name: 'traces', title: 'Traces', edge: 'bottom' },
+  { name: 'controls', title: 'Drive', edge: 'top' },
 ];
 const NAMES = PANELS.map(({ name }) => name);
 
 /** @param {string} name */
+function panelOf(name) {
+  return /** @type {Panel} */ (PANELS.find((panel) => panel.name === name));
+}
+
+/** @param {string} name */
 function titleOf(name) {
-  return /** @type {{ title: string }} */ (PANELS.find((panel) => panel.name === name)).title;
+  return panelOf(name).title;
 }
 
 /**
@@ -93,10 +100,22 @@ function usual() {
     [THREE_EIGHTHS, THREE_EIGHTHS, QUARTER],
     [group('g1', ['needs']), group('g2', ['goals']), group('g3', ['workers'])],
   );
-  const side = group('g5', ['knowledge', 'shifts', 'activity', 'drive', 'roles', 'detail']);
-  const top = split('s2', ROW, [QUARTER, HALF, QUARTER], [rail, group('g4', ['map', 'flow']), side]);
+  const side = group('g5', ['knowledge', 'shifts', 'activity', 'roles', 'detail']);
+  const strip = split('s4', ROW, [BESIDE, 1 - BESIDE], [group('g7', ['controls']), group('g8', ['drive'])]);
+  const middle = split('s2', ROW, [QUARTER, HALF, QUARTER], [rail, group('g4', ['map', 'flow']), side]);
   const traces = { ...group('g6', ['traces']), folded: true };
-  return { version: VERSION, root: split('s1', COLUMN, [FIVE_EIGHTHS, THREE_EIGHTHS], [top, traces]) };
+  const sizes = [STRIP, (1 - STRIP) * FIVE_EIGHTHS, (1 - STRIP) * THREE_EIGHTHS];
+  return { version: VERSION, root: split('s1', COLUMN, sizes, [strip, middle, traces]) };
+}
+
+/**
+ * @param {Area} root
+ * @param {string[]} hidden
+ * @returns {Layout}
+ */
+function layoutOf(root, hidden) {
+  const kept = NAMES.filter((name) => hidden.includes(name));
+  return kept.length > 0 ? { version: VERSION, root, hidden: kept } : { version: VERSION, root };
 }
 
 /**
@@ -155,91 +174,6 @@ function fresh(root, prefix) {
     number += 1;
   }
   return `${prefix}${number}`;
-}
-
-/** @param {Area} root */
-function renumber(root) {
-  /** @type {Map<string, Area>} */
-  const first = new Map();
-  for (const area of areas(root)) {
-    if (PLAIN.test(area.id) && !first.has(area.id)) {
-      first.set(area.id, area);
-    }
-  }
-  for (const area of areas(root)) {
-    if (first.get(area.id) !== area) {
-      area.id = fresh(root, isSplit(area) ? 's' : 'g');
-    }
-  }
-}
-
-/**
- * @param {unknown} raw
- * @param {Set<string>} seen
- * @returns {Area | null}
- */
-function build(raw, seen) {
-  if (typeof raw !== 'object' || raw === null) {
-    return null;
-  }
-  const one = /** @type {Record<string, unknown>} */ (raw);
-  const id = String(one['id'] ?? '');
-  if (Array.isArray(one['children'])) {
-    const axis = one['split'];
-    if (axis !== ROW && axis !== COLUMN) {
-      return null;
-    }
-    const given = Array.isArray(one['sizes']) ? one['sizes'] : [];
-    const fine = given.length === one['children'].length && given.every((size) => Number.isFinite(size) && size > 0);
-    const parts = one['children'].map((child, at) => ({ area: build(child, seen), size: fine ? given[at] : 1 }));
-    const kept = parts.filter((part) => part.area !== null);
-    const children = /** @type {Area[]} */ (kept.map((part) => part.area));
-    return split(id, axis, normal(kept.map((part) => part.size)), children);
-  }
-  if (!Array.isArray(one['panels'])) {
-    return null;
-  }
-  const panels = [];
-  for (const name of one['panels']) {
-    if (NAMES.includes(name) && !seen.has(name)) {
-      seen.add(name);
-      panels.push(name);
-    }
-  }
-  return { id, panels, active: String(one['active'] ?? ''), folded: one['folded'] === true };
-}
-
-/**
- * @param {Area} root
- * @param {string} name
- */
-function home(root, name) {
-  const kin = /** @type {Group} */ (groups(usual().root).find((one) => one.panels.includes(name))).panels;
-  const all = groups(root);
-  return all.find((one) => one.panels.some((other) => other !== name && kin.includes(other))) ?? all[0];
-}
-
-/**
- * @param {unknown} raw
- * @returns {Layout | null}
- */
-function parse(raw) {
-  const stored = /** @type {Record<string, unknown> | null} */ (typeof raw === 'object' ? raw : null);
-  if (stored === null || stored['version'] !== VERSION) {
-    return null;
-  }
-  const seen = new Set();
-  const built = build(stored['root'], seen);
-  const root = built === null ? null : tidy(built);
-  if (root === null) {
-    return null;
-  }
-  for (const name of NAMES.filter((each) => !seen.has(each))) {
-    home(root, name)?.panels.push(name);
-  }
-  const mended = /** @type {Area} */ (tidy(root));
-  renumber(mended);
-  return { version: VERSION, root: mended };
 }
 
 /**
@@ -315,7 +249,7 @@ function move(layout, panel, target, zone) {
   } else {
     dock(next, goal, group(fresh(next.root, 'g'), [panel]), zone);
   }
-  return { version: VERSION, root: /** @type {Area} */ (tidy(next.root)) };
+  return layoutOf(/** @type {Area} */ (tidy(next.root)), next.hidden ?? []);
 }
 
 /**
@@ -344,14 +278,6 @@ function activate(layout, panel) {
 
 /**
  * @param {Layout} layout
- * @param {string} panel
- */
-function reveal(layout, panel) {
-  return shown(layout, panel, true);
-}
-
-/**
- * @param {Layout} layout
  * @param {string} id
  */
 function toggled(layout, id) {
@@ -364,102 +290,34 @@ function toggled(layout, id) {
   return next;
 }
 
-/**
- * @param {number} before
- * @param {number} after
- * @param {number} delta
- * @param {number} least
- * @returns {[number, number]}
- */
-function pair(before, after, delta, least) {
-  const total = before + after;
-  const floor = Math.min(least, total * HALF);
-  const first = Math.max(floor, Math.min(before + delta, total - floor));
-  return [first, total - first];
-}
-
-/**
- * @param {Layout} layout
- * @param {{ split: string, index: number }} at
- * @param {number} delta
- * @param {number} least
- */
-function resize(layout, at, delta, least) {
-  const next = structuredClone(layout);
-  const found = areas(next.root).find((area) => area.id === at.split);
-  const sizes = found !== undefined && isSplit(found) ? found.sizes : [];
-  const [before, after] = [sizes[at.index], sizes[at.index + 1]];
-  if (before === undefined || after === undefined) {
-    return layout;
-  }
-  sizes.splice(at.index, 2, ...pair(before, after, delta, least));
-  return next;
-}
-
-/**
- * @param {Bounds} bounds
- * @param {Zone} zone
- * @param {boolean} ofWindow
- * @returns {Bounds}
- */
-function portion(bounds, zone, ofWindow) {
-  const { left, top, width, height } = bounds;
-  const share = ofWindow ? OF_WINDOW : HALF;
-  const parts = {
-    center: bounds,
-    left: { left, top, width: width * share, height },
-    right: { left: left + width * (1 - share), top, width: width * share, height },
-    top: { left, top, width, height: height * share },
-    bottom: { left, top: top + height * (1 - share), width, height: height * share },
-  };
-  return parts[zone];
-}
-
-/**
- * @param {Bounds} bounds
- * @param {number} x
- * @param {number} y
- * @param {boolean} [onBar]
- * @returns {Zone}
- */
-function zoneOf(bounds, x, y, onBar = false) {
-  if (onBar || bounds.width <= 0 || bounds.height <= 0) {
-    return CENTER;
-  }
-  const across = (x - bounds.left) / bounds.width;
-  const down = (y - bounds.top) / bounds.height;
-  const inside = Math.min(across, 1 - across, down, 1 - down) >= EDGE;
-  if (inside) {
-    return CENTER;
-  }
-  /** @type {[Zone, number][]} */
-  const near = [
-    ['left', across],
-    ['right', 1 - across],
-    ['top', down],
-    ['bottom', 1 - down],
-  ];
-  return near.reduce((best, each) => (each[1] < best[1] ? each : best))[0];
-}
-
 export {
-  areas,
   activate,
+  areas,
   CENTER,
+  COLUMN,
+  FIVE_EIGHTHS,
+  fresh,
+  group,
   groupOf,
   groups,
+  HALF,
   isSplit,
+  layoutOf,
   move,
   NAMES,
+  normal,
+  OF_WINDOW,
   PANELS,
-  pair,
-  parse,
-  portion,
-  resize,
-  reveal,
+  panelOf,
   ROOT,
+  ROW,
+  STRIP,
+  shown,
+  split,
+  THREE_EIGHTHS,
+  tidy,
   titleOf,
   toggled,
   usual,
-  zoneOf,
+  VERSION,
 };

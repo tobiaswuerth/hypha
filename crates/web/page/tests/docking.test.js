@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { areas, groupOf, isSplit, parse } from '../tiles.js';
-import { click, frame, like, measure, needed, opened, pointer, press, sample, shown } from './fake.js';
+import { parse } from '../stored.js';
+import { areas, groupOf, isSplit } from '../tiles.js';
+import { frame, like, opened, sample } from './fake.js';
+import { click, measure, needed, pointer, press, shown } from './dom.js';
 
 /** @typedef {import('happy-dom').Window} Window */
 
@@ -90,7 +92,7 @@ test('a panel dragged to an edge of an area docks beside it, and the drop shows 
   assert.ok(beside && isSplit(beside));
   assert.deepEqual(
     beside.children.map((child) => (isSplit(child) ? '' : child.panels.join('+'))),
-    ['', 'goals', 'map+flow', 'knowledge+shifts+activity+drive+roles+detail'],
+    ['', 'goals', 'map+flow', 'knowledge+shifts+activity+roles+detail'],
   );
 });
 

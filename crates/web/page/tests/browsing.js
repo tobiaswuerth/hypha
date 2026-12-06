@@ -1,0 +1,187 @@
+import { spawn, spawnSync } from 'node:child_process';
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+/** @typedef {import('node:child_process').ChildProcess} ChildProcess */
+/** @typedef {import('playwright-core').Browser} Browser */
+/** @typedef {import('playwright-core').Page} Page */
+/** @typedef {{ home: string, folder: string }} Place */
+
+const ROOT = new URL('../../../../', import.meta.url);
+const BINARY = fileURLToPath(new URL(`target/debug/hypha${process.platform === 'win32' ? '.exe' : ''}`, ROOT));
+const CHANNELS = ['chrome', 'msedge'];
+const AGENT = 'HYPHA_AGENT';
+const ADDRESS = /http:\/\/127\.0\.0\.1:\d+\/#[0-9a-f]+/u;
+const HALF = 2;
+const PATIENCE_MS = 15_000;
+const FAILED = 400;
+const ONE_LINE = 1.5;
+const POLL_MS = 50;
+const WITHIN_PX = 1;
+
+/**
+ * @param {string} home
+ * @param {string} agent
+ */
+function among(home, agent) {
+  return { ...process.env, HYPHA_HOME: home, HYPHA_ROLE: '', [AGENT]: agent };
+}
+
+/**
+ * @param {Place} place
+ * @param {string[]} words
+ * @param {string} agent
+ */
+function hypha(place, words, agent = '') {
+  const run = spawnSync(BINARY, words, { cwd: place.folder, env: among(place.home, agent), encoding: 'utf8' });
+  if (run.status !== 0) {
+    throw new Error(`hypha ${words.join(' ')} failed: ${run.stderr}`);
+  }
+  return run.stdout;
+}
+
+/** @param {Place} folder */
+function project(folder) {
+  hypha(folder, ['init']);
+  const cut = ['add', 'goal', 'Cut the import time below 2 s', '--criterion', 'a 10k-row import takes under 2 s'];
+  const [, goal = ''] = hypha(folder, cut).split(' ');
+  hypha(folder, [
+    'add',
+    'task',
+    'Profile the importer',
+    '--parent',
+    goal,
+    '--criterion',
+    'a profile names the slowest step',
+    '--body',
+    `Measure the 10k-row fixture: Ünïcödé, 日本語, ${'Donaudampfschifffahrtsgesellschaft'.repeat(4)}.`,
+  ]);
+  hypha(folder, ['next', '--claim'], 'a');
+  hypha(folder, ['checkpoint', '--done', 'timed the parser'], 'a');
+  hypha(folder, ['add', 'finding', 'The parser allocates a buffer per row'], 'a');
+}
+
+/**
+ * @param {Place} place
+ * @returns {Promise<{ child: ChildProcess, address: string, ended: Promise<number | null> }>}
+ */
+function serve(place) {
+  const env = among(place.home, '');
+  const words = ['serve', '--port', '0', '--every', '1'];
+  const child = spawn(BINARY, words, { cwd: place.folder, stdio: ['ignore', 'pipe', 'pipe'], env });
+  /** @type {Promise<number | null>} */
+  const ended = new Promise((resolve) => {
+    child.on('exit', resolve);
+  });
+  return new Promise((resolve, reject) => {
+    let said = '';
+    child.stdout?.setEncoding('utf8');
+    child.stdout?.on('data', (/** @type {string} */ chunk) => {
+      said += chunk;
+      const [address] = said.match(ADDRESS) ?? [];
+      if (address !== undefined) {
+        resolve({ child, address, ended });
+      }
+    });
+    child.on('exit', (code) => reject(new Error(`hypha serve ended with ${code} before it said its address: ${said}`)));
+  });
+}
+
+/**
+ * @param {string[]} channels
+ * @param {string[]} failures
+ * @returns {Promise<Browser>}
+ */
+async function launch(channels, failures) {
+  const { HYPHA_BROWSER: path = '' } = process.env;
+  if (path !== '') {
+    return chromium.launch({ executablePath: path });
+  }
+  const [channel, ...rest] = channels;
+  if (channel === undefined) {
+    throw new Error(
+      `no browser to test the page in: install Chrome or Edge, or set HYPHA_BROWSER\n${failures.join('\n')}`,
+    );
+  }
+  try {
+    return await chromium.launch({ channel });
+  } catch (failure) {
+    return launch(rest, [...failures, `${channel}: ${String(failure).split('\n')[0]}`]);
+  }
+}
+
+/** @param {Page} page */
+function watched(page) {
+  /** @type {string[]} */
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (said) => {
+    if (said.type() === 'error') {
+      errors.push(said.text());
+    }
+  });
+  page.on('response', (response) => {
+    if (response.status() >= FAILED) {
+      errors.push(`${response.status()} ${response.url()}`);
+    }
+  });
+  page.on('dialog', (dialog) => dialog.accept());
+  return errors;
+}
+
+/** @param {Page} page */
+function broken(page) {
+  return page.evaluate(
+    (most) =>
+      [...document.querySelectorAll('.id, .command, .event .meta')]
+        .filter((one) => one.clientHeight > most * Number.parseFloat(getComputedStyle(one).lineHeight))
+        .map((one) => one.textContent),
+    ONE_LINE,
+  );
+}
+
+/** @param {Page} page */
+function spilled(page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('section, section .body, .group-tabs')]
+      .filter((one) => one.scrollWidth > one.clientWidth)
+      .map((one) => one.id || one.closest('.group')?.id || one.className),
+  );
+}
+
+/** @param {Page} page */
+function fills(page) {
+  return page.evaluate((within) => {
+    const [tiles, root] = ['#tiles', '#tiles > *'].map((one) => document.querySelector(one)?.getBoundingClientRect());
+    const right = Math.abs(Number(tiles?.right) - Number(root?.right));
+    const bottom = Math.abs(Number(tiles?.bottom) - Number(root?.bottom));
+    return right <= within && bottom <= within;
+  }, WITHIN_PX);
+}
+
+/**
+ * @param {Page} page
+ * @param {string} selector
+ */
+async function middle(page, selector) {
+  const box = await page.locator(selector).boundingBox();
+  return {
+    x: Number(box?.x) + Number(box?.width) / HALF,
+    y: Number(box?.y) + Number(box?.height) / HALF,
+    left: Number(box?.x),
+  };
+}
+
+/** @param {() => boolean} check */
+async function until(check) {
+  const end = Date.now() + PATIENCE_MS;
+  while (!check() && Date.now() < end) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, POLL_MS);
+    });
+  }
+  return check();
+}
+
+export { broken, CHANNELS, fills, HALF, hypha, launch, middle, PATIENCE_MS, project, serve, spilled, until, watched };

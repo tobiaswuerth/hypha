@@ -60,8 +60,46 @@ fn a_workspace_is_read_with_every_source_of_every_member_in_order() -> Result<()
             config: String::new(),
             clippy_files: Vec::new(),
             cargo_files: Vec::new(),
-            members: vec![one, tools]
+            members: vec![one, tools],
+            pages: Vec::new(),
         }
+    );
+    Ok(())
+}
+
+#[test]
+fn every_file_of_the_page_written_by_hand_is_read_in_order_and_its_json_is_not() -> Result<(), Box<dyn Error>> {
+    let root = fresh!("page")?;
+    for folder in ["crates/web/page/tests", "xtask"] {
+        fs::create_dir_all(root.join(folder))?;
+    }
+    let files = [
+        ("Cargo.toml", "root"),
+        ("crates/web/Cargo.toml", "web"),
+        ("xtask/Cargo.toml", "tools"),
+        ("crates/web/page/index.html", "html"),
+        ("crates/web/page/app.js", "js"),
+        ("crates/web/page/board.css", "css"),
+        ("crates/web/page/types.d.ts", "ts"),
+        ("crates/web/page/icon.svg", "svg"),
+        ("crates/web/page/README", "none"),
+        ("crates/web/page/tests/fake.js", "test"),
+        ("crates/web/page/tests/fixture.json", "{}"),
+    ];
+    for (path, text) in files {
+        fs::write(root.join(path), text)?;
+    }
+    let paths: Vec<String> = read(&root)?.pages.into_iter().map(|page| page.path).collect();
+    assert_eq!(
+        paths,
+        [
+            "crates/web/page/app.js",
+            "crates/web/page/board.css",
+            "crates/web/page/icon.svg",
+            "crates/web/page/index.html",
+            "crates/web/page/tests/fake.js",
+            "crates/web/page/types.d.ts",
+        ]
     );
     Ok(())
 }

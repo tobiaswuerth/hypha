@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { events, MOST_BODY_CHARS, MOST_HEAD_CHARS, split } from '../digest.js';
+import { events, MOST_BODY_CHARS, MOST_HEAD_CHARS, split } from '../events.js';
 
 const NONE = { source: '', ref: '', input: {}, user: false };
 

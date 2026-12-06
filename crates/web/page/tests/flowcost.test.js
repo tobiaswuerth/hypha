@@ -1,22 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { lay } from '../lanes.js';
-import {
-  all,
-  BARN,
-  click,
-  field,
-  HERE,
-  like,
-  looking,
-  needed,
-  SHOP,
-  sample,
-  send,
-  settle,
-  text,
-  type,
-} from './fake.js';
+import { BARN, HERE, like, looking, SHOP, sample } from './fake.js';
+import { all, click, field, needed, send, settle, text, type } from './dom.js';
 import { BOOKS, onFlow, STILL, watched } from './flowkit.js';
 
 /** @typedef {import('./fake.js').Route} Route */

@@ -1,5 +1,6 @@
-import { events, marks } from './digest.js';
+import { marks } from './digest.js';
 import { clockOf, el, element, icon, linked, unchanged } from './draw.js';
+import { events } from './events.js';
 import { pieces, span, timing } from './model.js';
 import { tellDoing } from './panels.js';
 import { follow, jump, listenPins, news, watch, wire } from './pinning.js';

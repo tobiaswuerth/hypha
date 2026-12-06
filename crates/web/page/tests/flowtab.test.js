@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { all, click, field, like, needed, SHOP, sample, send, settle, shown, text, type } from './fake.js';
+import { like, SHOP, sample } from './fake.js';
+import { all, click, field, needed, send, settle, shown, text, type } from './dom.js';
 import { BOOKS, counting, JOBS, limited, onFlow, played, RUNS, STILL, watched, WORKING } from './flowkit.js';
 
 /** @typedef {import('./fake.js').Route} Route */

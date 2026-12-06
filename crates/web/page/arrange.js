@@ -1,7 +1,8 @@
 import { call } from './api.js';
 import { say } from './draw.js';
 import { arrange } from './frame.js';
-import { parse, usual } from './tiles.js';
+import { parse } from './stored.js';
+import { usual } from './tiles.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Arrangement} Arrangement */

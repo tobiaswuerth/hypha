@@ -44,6 +44,7 @@ pub fn sound(app: &[(&str, &str)], store: &[(&str, &str)]) -> Workspace {
         clippy_files: Vec::new(),
         cargo_files: Vec::new(),
         members: vec![app, store],
+        pages: Vec::new(),
     }
 }
 

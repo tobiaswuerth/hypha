@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { choose, field, like, opened, sample, send, shown, TEMPLATES, text } from './fake.js';
+import { like, opened, sample, TEMPLATES } from './fake.js';
+import { choose, field, send, shown, text } from './dom.js';
 
 const KEPT = { body: { text: 'kept' } };
 

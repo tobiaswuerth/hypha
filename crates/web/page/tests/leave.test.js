@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { all, like, opened, SHOP, sample, tap, text } from './fake.js';
+import { like, opened, SHOP, sample } from './fake.js';
+import { all, tap, text } from './dom.js';
 
 /** @typedef {import('./fake.js').Route} Route */
 

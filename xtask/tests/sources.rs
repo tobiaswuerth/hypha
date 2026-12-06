@@ -2,7 +2,8 @@ mod common;
 
 use common::{manifest, member, problems, sound};
 use xtask::effects::{EFFECTS, named};
-use xtask::sources::MOST_LINES;
+use xtask::sources::{MOST_LINES, SPLIT, SPLIT_PAGE};
+use xtask::workspace::{Source, Workspace};
 
 fn app(path: &str, text: &str) -> Vec<String> {
     problems(&sound(&[(path, text)], &[]))
@@ -34,6 +35,30 @@ fn a_file_is_no_longer_than_the_most_lines() {
         found,
         ["crates/app/src/lib.rs:1: has 401 lines, more than 400: split it by what it is for"]
     );
+}
+
+#[test]
+fn a_file_of_the_page_is_no_longer_than_the_most_lines_and_is_told_where_to_name_its_parts() {
+    let page = |path: &str, text: String| Source {
+        path: format!("crates/web/page/{path}"),
+        text,
+    };
+    let workspace = Workspace {
+        pages: vec![
+            page("app.js", "const one = 1;\n".repeat(MOST_LINES)),
+            page("board.css", "\n".repeat(MOST_LINES + 1)),
+            page("tests/fake.js", "// one\n".repeat(MOST_LINES + 2)),
+        ],
+        ..sound(&[], &[])
+    };
+    assert_eq!(
+        problems(&workspace),
+        [
+            format!("crates/web/page/board.css:1: has 401 lines, more than 400: {SPLIT_PAGE}"),
+            format!("crates/web/page/tests/fake.js:1: has 402 lines, more than 400: {SPLIT_PAGE}"),
+        ]
+    );
+    assert!(SPLIT_PAGE.starts_with(SPLIT));
 }
 
 #[test]
