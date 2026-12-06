@@ -130,10 +130,13 @@ async function traced(page) {
   await page.locator('#panes .events .event', { hasText: WROTE }).first().waitFor(VISIBLE);
   await atEnd(page);
   const events = page.locator('#panes .events').first();
+  const shape = (/** @type {Element} */ list) => ({ top: list.scrollTop, height: list.scrollHeight, client: list.clientHeight, rows: list.children.length });
+  const before = await events.evaluate(shape);
   await events.hover();
   await page.mouse.wheel(0, -WHEEL_UP);
   await page.locator('#panes .news').waitFor(VISIBLE);
   const kept = await events.evaluate(settled, { still: STILL_FRAMES, most: MOST_FRAMES });
+  const after = await events.evaluate(shape);
   await page.locator('#panes .news').click();
   await page.locator('#panes .news').waitFor(HIDDEN);
   await atEnd(page);
@@ -141,7 +144,7 @@ async function traced(page) {
   const chip = page.locator('#panes .strip .chip').first();
   await chip.waitFor(VISIBLE);
   const strip = (await chip.textContent()) ?? '';
-  return { kept, wide: Number(pane?.width) >= LEAST_PANE, quiet, strip };
+  return { kept, wide: Number(pane?.width) >= LEAST_PANE, quiet, strip, before, after };
 }
 
 /** @param {Page} page */
