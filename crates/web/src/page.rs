@@ -13,6 +13,8 @@ pub const TRACES: &str = include_str!("../page/traces.js");
 pub const PINNING: &str = include_str!("../page/pinning.js");
 pub const DRAG: &str = include_str!("../page/drag.js");
 pub const DRAW: &str = include_str!("../page/draw.js");
+pub const LISTS: &str = include_str!("../page/lists.js");
+pub const PROJECTS: &str = include_str!("../page/projects.js");
 pub const FIGURES: &str = include_str!("../page/figures.js");
 pub const FLOWVIEW: &str = include_str!("../page/flow.js");
 pub const FLOWACTS: &str = include_str!("../page/flowacts.js");
@@ -50,8 +52,8 @@ pub const DOCK_STYLE: &str = include_str!("../page/dock.css");
 pub const FLOW_STYLE: &str = include_str!("../page/flow.css");
 pub const WIRE_STYLE: &str = include_str!("../page/wires.css");
 pub const ICON: &str = include_str!("../page/icon.svg");
-pub const SCRIPTS: [&str; 41] = [
-    MAIN, APP, ACTS, API, ARRANGE, AWAY, BOXES, CELLS, DETAIL, NODETAB, DIGEST, EVENTS, DOCK, DRAG, DRAW, FIGURES,
-    FLOWVIEW, FLOWACTS, FLOWCHART, FRAME, GRAPH, HOMES, LANES, LAYERED, MAP, NOTES, ORDER, PANELS, PLACE, RANK, ROUTE,
-    SHAPES, MODEL, TILES, STORED, ZONES, HIDING, PINNING, ROWS, RUNS, TRACES,
+pub const SCRIPTS: [&str; 43] = [
+    MAIN, APP, PROJECTS, ACTS, API, ARRANGE, AWAY, BOXES, CELLS, DETAIL, NODETAB, DIGEST, EVENTS, DOCK, DRAG, DRAW,
+    LISTS, FIGURES, FLOWVIEW, FLOWACTS, FLOWCHART, FRAME, GRAPH, HOMES, LANES, LAYERED, MAP, NOTES, ORDER, PANELS,
+    PLACE, RANK, ROUTE, SHAPES, MODEL, TILES, STORED, ZONES, HIDING, PINNING, ROWS, RUNS, TRACES,
 ];

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { like, needed, opened, sample } from './fake.js';
+import { like, opened, sample } from './fake.js';
+import { needed } from './dom.js';
 
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 

@@ -86,7 +86,8 @@ projects through `app`.
 ## The page
 
 - `index.html` loads `main.js`, which starts `app.js` on the window; `app.js` holds the state and the actions,
-  `api.js` the calls, `draw.js` the elements, `frame.js` the areas with their tabs and folds and the menu of panels, `drag.js` the moving of panels and the resizing, `arrange.js` the
+  `projects.js` the opening, creating, choosing and forgetting of projects, `api.js` the calls, `draw.js` the
+  elements, `lists.js` the projects and the lists of needs, knowledge and activity, `frame.js` the areas with their tabs and folds and the menu of panels, `drag.js` the moving of panels and the resizing, `arrange.js` the
   layout kept on the server, `nodetab.js` the Node tab, `traces.js` the opening, reading and following of traces, `pinning.js` how a trace pane follows its end, `dock.js` the traces, and `model.js` decides from a snapshot what each section shows (`runs.js` what the agents and runs are doing, `detail.js` what the Node tab shows of a node, `rows.js` builds the rows of a trace), and
   `tiles.js` the tree of the layout, `zones.js` where a drop lands, what it covers and how a border moves, `hiding.js`
   which panels hide and where a panel comes back, and `stored.js` how a stored layout is read and mended, without the
@@ -264,7 +265,8 @@ projects through `app`.
 - Every element is built from text, never from markup, so that nothing an agent writes runs in the browser.
 - Ids, commands and the first line of a change never break across lines; a long command scrolls. The human shows
   among the agents only while holding a task.
-- `types.d.ts` declares the JSON the page reads; `tsc` holds the page and `tests/fixture.json` to it.
+- `types.d.ts` gathers the declarations of `types/`: the JSON the page reads (`answers.d.ts`, `flowing.d.ts`), the
+  layout (`layout.d.ts`) and the state of the page (`view.d.ts`); `tsc` holds the page and `tests/fixture.json` to it.
 
 ## Notes
 
@@ -273,7 +275,8 @@ projects through `app`.
 - `tests/contract.rs` holds `page/tests/fixture.json` to what `/api/look` answers for a sample project, with its
   folder written as `/home/me/shop`, and `tests/flowing.json` to what `/api/flow` answers for it (outside `page/`, whose formatter would rewrite it);
   `HYPHA_ACCEPT=1` writes the fixtures anew.
-- The page's own tests in `page/tests/` run in Node against a fake window (`fake.js`) and reach every line, branch
+- The page's own tests in `page/tests/` run in Node against a fake window (`fake.js`, with `dom.js` to read and press
+  the page) and reach every line, branch
   and function of it; `browser.e2e.js` drives the built binary in Chrome or Edge.
 - The view keeps nothing between runs but the layouts: `.hypha/layout.json` of a project (written by
   `/api/arrangement-keep`, removed by `/api/arrangement-reset`) and `layout.json` in the home folder of the registry

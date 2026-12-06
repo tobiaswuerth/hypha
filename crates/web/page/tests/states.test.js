@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { all, click, like, mouse, needed, opened, settle, text } from './fake.js';
+import { like, opened } from './fake.js';
+import { all, click, mouse, needed, settle, text } from './dom.js';
 
 /** @typedef {import('../types.js').TaskState} TaskState */
 

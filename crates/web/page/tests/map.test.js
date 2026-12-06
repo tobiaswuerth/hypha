@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PLACES } from '../map.js';
-import { all, click, mouse, needed, opened, SHOP, text } from './fake.js';
+import { opened, SHOP } from './fake.js';
+import { all, click, mouse, needed, text } from './dom.js';
 
 /** @typedef {import('happy-dom').Window} Window */
 

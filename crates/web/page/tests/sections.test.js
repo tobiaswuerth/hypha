@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { clock } from '../model.js';
-import { all, click, like, opened, sample, text } from './fake.js';
+import { like, opened, sample } from './fake.js';
+import { all, click, text } from './dom.js';
 
 /** @typedef {import('../types.js').Snapshot} Snapshot */
 

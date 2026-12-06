@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CURRENT, start } from '../app.js';
+import { start } from '../app.js';
 import { clock } from '../model.js';
-import { all, BARN, fake, field, HERE, like, looking, opened, SHOP, sample, shown, text } from './fake.js';
+import { CURRENT } from '../projects.js';
+import { BARN, fake, HERE, like, looking, opened, SHOP, sample } from './fake.js';
+import { all, field, shown, text } from './dom.js';
 
 /** @typedef {import('./fake.js').Route} Route */
 

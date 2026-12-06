@@ -29,6 +29,7 @@ const ORDER = [
   'hiding.js',
   'stored.js',
   'draw.js',
+  'lists.js',
   'map.js',
   'panels.js',
   'flowchart.js',
@@ -44,6 +45,7 @@ const ORDER = [
   'nodetab.js',
   'acts.js',
   'flowacts.js',
+  'projects.js',
   'app.js',
   'main.js',
 ];

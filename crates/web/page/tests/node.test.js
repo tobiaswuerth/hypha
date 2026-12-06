@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LONG_CHARS } from '../detail.js';
-import { all, click, like, needed, opened, sample, text } from './fake.js';
+import { like, opened, sample } from './fake.js';
+import { all, click, needed, text } from './dom.js';
 
 /** @typedef {import('../types.js').GraphNode} GraphNode */
 /** @typedef {import('happy-dom').Window} Window */

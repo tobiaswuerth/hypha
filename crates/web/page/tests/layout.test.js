@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { activate, move, usual } from '../tiles.js';
-import { field, like, needed, opened, sample, send, shown, text } from './fake.js';
+import { like, opened, sample } from './fake.js';
+import { field, needed, send, shown, text } from './dom.js';
 
 const SHARED = activate(move(usual(), 'drive', 'g5', 'center'), 'knowledge');
 const STORED = { '/api/arrangement': () => ({ body: { layout: SHARED, source: 'default', message: '' } }) };
