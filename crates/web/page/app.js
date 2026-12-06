@@ -39,7 +39,8 @@ const POLL_MS = 1000;
 const CURRENT = 'hypha.current';
 const OVERLAYS = ['answering', 'roling'];
 const NO_PROJECT = "No project yet: type a project's folder above and click Open, or Create to start one in it.";
-const QUIT = 'Stop hypha serve? This view closes and no further agent starts; agents that run finish their job.';
+const QUIT =
+  'Stop hypha serve? This view closes and no further agent starts, and an agent still at work may be ended with it: pause first, and stop once the agents are done, to let them finish.';
 
 /**
  * @param {View} view

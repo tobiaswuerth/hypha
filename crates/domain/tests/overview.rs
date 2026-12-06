@@ -1,5 +1,5 @@
 use hypha_domain::ago::{DAY, MINUTE};
-use hypha_domain::audit::{Concern, Trouble};
+use hypha_domain::audit::{Concern, TROUBLES, Trouble};
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::PLAN;
 use hypha_domain::ranking::Candidate;
@@ -160,7 +160,7 @@ fn agents_show_each_claim_with_checkpoint_lease_and_last_call_and_the_quiet_ones
 }
 
 #[test]
-fn ready_blocked_needs_and_hints_are_listed_and_cut() {
+fn ready_blocked_hints_and_everything_the_view_lists_under_needs_you_are_listed_and_cut() {
     let ready = (0..=MOST_STATUS)
         .map(|place| Candidate {
             task: Node {
@@ -232,6 +232,7 @@ fn ready_blocked_needs_and_hints_are_listed_and_cut() {
         "BLOCKED    t-9 \"Merge\" waits on q-1\n",
         "NEEDS YOU  q-1 \"Which parser?\" asked by b: hypha add decision \"<answer>\" --link answers:q-1\n\
          \x20          b on t-3, no checkpoint for 2 h: hypha next --task t-3\n\
+         \x20          f-1 finding stated \"Spans\": hypha update f-1 --reviewed\n\
          \x20          g-1 goal open \"Parse\" · 2 of 2 tasks settled; check its criterion: hypha update g-1 \
          --status met\n",
         "HINTS      h-1 to b: delivered 3 min ago\n           h-2 to c: not yet\n           h-3 to all: every agent \
@@ -240,5 +241,25 @@ fn ready_blocked_needs_and_hints_are_listed_and_cut() {
     for part in expected {
         assert!(text.contains(part), "{part} in {text}");
     }
-    assert!(!text.contains("f-1"), "{text}");
+}
+
+#[test]
+fn every_kind_of_concern_the_audit_gives_the_human_reaches_needs_you() {
+    for trouble in TROUBLES {
+        let concern = Concern {
+            trouble,
+            subject: format!("subject of {}", trouble.label()),
+            command: "hypha review".to_owned(),
+        };
+        let text = overview(&Overview {
+            concerns: vec![concern],
+            ..empty()
+        });
+        let wanted = format!(
+            "NEEDS YOU  subject of {}: hypha review
+",
+            trouble.label()
+        );
+        assert!(text.contains(&wanted), "{wanted} in {text}");
+    }
 }

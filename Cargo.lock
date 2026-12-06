@@ -316,7 +316,7 @@ dependencies = [
 
 [[package]]
 name = "hypha"
-version = "0.9.5"
+version = "0.9.6"
 dependencies = [
  "hypha-app",
  "hypha-cli",
@@ -330,7 +330,7 @@ dependencies = [
 
 [[package]]
 name = "hypha-app"
-version = "0.9.5"
+version = "0.9.6"
 dependencies = [
  "hypha-domain",
  "hypha-store",
@@ -339,7 +339,7 @@ dependencies = [
 
 [[package]]
 name = "hypha-cli"
-version = "0.9.5"
+version = "0.9.6"
 dependencies = [
  "clap",
  "hypha-app",
@@ -348,11 +348,11 @@ dependencies = [
 
 [[package]]
 name = "hypha-domain"
-version = "0.9.5"
+version = "0.9.6"
 
 [[package]]
 name = "hypha-mcp"
-version = "0.9.5"
+version = "0.9.6"
 dependencies = [
  "hypha-app",
  "hypha-domain",
@@ -362,7 +362,7 @@ dependencies = [
 
 [[package]]
 name = "hypha-store"
-version = "0.9.5"
+version = "0.9.6"
 dependencies = [
  "hypha-domain",
  "hypha-testkit",
@@ -371,11 +371,11 @@ dependencies = [
 
 [[package]]
 name = "hypha-testkit"
-version = "0.9.5"
+version = "0.9.6"
 
 [[package]]
 name = "hypha-web"
-version = "0.9.5"
+version = "0.9.6"
 dependencies = [
  "hypha-app",
  "hypha-domain",
@@ -1262,7 +1262,7 @@ checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 
 [[package]]
 name = "xtask"
-version = "0.9.5"
+version = "0.9.6"
 dependencies = [
  "hypha-testkit",
  "toml",
