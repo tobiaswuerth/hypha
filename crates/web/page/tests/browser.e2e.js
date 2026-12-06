@@ -101,6 +101,15 @@ function atEnd(page) {
 
 /**
  * @param {Element} list
+ * @param {number} up
+ */
+function wheeled(list, up) {
+  list.dispatchEvent(new WheelEvent('wheel', { deltaY: -up, bubbles: true }));
+  list.scrollTop = Math.max(0, list.scrollTop - up);
+}
+
+/**
+ * @param {Element} list
  * @param {{ still: number, most: number }} frames
  * @returns {Promise<{ top: number, height: number, client: number }>}
  */
@@ -132,8 +141,7 @@ async function traced(page) {
   const events = page.locator('#panes .events').first();
   const frames = { still: STILL_FRAMES, most: MOST_FRAMES };
   const before = await events.evaluate(settled, frames);
-  await events.hover();
-  await page.mouse.wheel(0, -WHEEL_UP);
+  await events.evaluate(wheeled, WHEEL_UP);
   await page.locator('#panes .news').waitFor(VISIBLE);
   await page.waitForFunction(
     (grown) => Number(document.querySelector('#panes .events')?.scrollHeight) > grown,
