@@ -105,10 +105,6 @@ fn a_broken_playbook_is_refused_with_its_line_and_the_fix() {
             "playbook mine line 3: [role work] is there twice: merge the two sections",
         ),
         (
-            "[role work]\n  x\n[role   work]\n  y\n",
-            "playbook mine line 3: [role work] is there twice: merge the two sections",
-        ),
-        (
             "[policy]\nreviews\n",
             "playbook mine line 2: \"reviews\" sets no key: write key=value, like reviews=3",
         ),
@@ -181,6 +177,14 @@ fn a_broken_playbook_is_refused_with_its_line_and_the_fix() {
     for (text, message) in cases {
         assert_eq!(refusal(text), message, "{text:?}");
     }
+}
+
+#[test]
+fn a_role_named_twice_is_refused_however_its_headings_space_the_name() {
+    assert_eq!(
+        refusal("[role work]\n  x\n[role   work]\n  y\n"),
+        "playbook mine line 3: [role work] is there twice: merge the two sections"
+    );
 }
 
 #[test]
