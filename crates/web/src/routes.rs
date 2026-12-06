@@ -12,9 +12,9 @@ use crate::http::{Asked, JSON, Reply};
 use crate::json::{arguments, pictured, role, stamped, template, traced};
 use crate::layouts::{checked, chosen};
 use crate::page::{
-    ACTS, AGENTS_STYLE, API, APP, ARRANGE, BOARD, BOXES, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, EVENTS, FIGURES,
+    ACTS, AGENTS_STYLE, API, APP, ARRANGE, BOARD, BOXES, DETAIL, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, EVENTS, FIGURES,
     FLOW_STYLE, FLOWACTS, FLOWCHART, FLOWVIEW, FRAME, GRAPH, ICON, INDEX, LANES, LISTS_STYLE, MAIN, MAP, MODEL,
-    NODE_STYLE, PANELS, PINNING, ROWS, RUNS, SHELL, STORED, STYLE, TILES, TRACES, ZONES,
+    NODE_STYLE, NODETAB, PANELS, PINNING, ROWS, RUNS, SHELL, STORED, STYLE, TILES, TRACES, ZONES,
 };
 
 pub const LOOPBACK: &str = "127.0.0.1";
@@ -56,7 +56,7 @@ pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
 pub const SVG: &str = "image/svg+xml";
-pub const PAGES: [(&str, &str, &str); 38] = [
+pub const PAGES: [(&str, &str, &str); 40] = [
     ("/", HTML, INDEX),
     ("/main.js", SCRIPT, MAIN),
     ("/app.js", SCRIPT, APP),
@@ -70,6 +70,8 @@ pub const PAGES: [(&str, &str, &str); 38] = [
     ("/flowacts.js", SCRIPT, FLOWACTS),
     ("/flowchart.js", SCRIPT, FLOWCHART),
     ("/frame.js", SCRIPT, FRAME),
+    ("/detail.js", SCRIPT, DETAIL),
+    ("/nodetab.js", SCRIPT, NODETAB),
     ("/tiles.js", SCRIPT, TILES),
     ("/stored.js", SCRIPT, STORED),
     ("/zones.js", SCRIPT, ZONES),

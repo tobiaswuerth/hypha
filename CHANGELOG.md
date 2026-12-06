@@ -4,6 +4,13 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The Node tab reads at a glance: one header with the kind, the id, the state as a chip in its colour and the title;
+  then the few facts that matter (what it is done or reached when, its area, who holds it and until when, its last
+  checkpoint, what it waits on or is stuck on, its review marks, who asked it, its refs) as a list of two columns;
+  then its body, folded when it is long; then its links grouped by relation, each with a count. Its history and the
+  full record that `hypha show` prints are folded below. Refs that are ids open their node and refs that are web
+  addresses open in a new tab, and long words and any script wrap inside the tab.
+
 - The controls of the scheduler (its state, the agents at once, the runs spent, Start and Pause) and Save as default,
   Reset layout and Stop are a panel of their own, Drive, that moves, docks, folds and hides like the others. The
   built-in layout puts it beside the Scheduler across the top. The bar above the panels keeps the projects, the live

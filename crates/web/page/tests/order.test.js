@@ -7,6 +7,7 @@ const IMPORTED = /from '\.\/(?<name>[a-z]+\.js)'/gu;
 const ORDER = [
   'model.js',
   'runs.js',
+  'detail.js',
   'graph.js',
   'events.js',
   'digest.js',
@@ -29,6 +30,7 @@ const ORDER = [
   'api.js',
   'traces.js',
   'arrange.js',
+  'nodetab.js',
   'acts.js',
   'flowacts.js',
   'app.js',

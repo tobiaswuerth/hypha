@@ -54,6 +54,8 @@ function project(folder) {
     goal,
     '--criterion',
     'a profile names the slowest step',
+    '--body',
+    `Measure the 10k-row fixture: Ünïcödé, 日本語, ${'Donaudampfschifffahrtsgesellschaft'.repeat(4)}.`,
   ]);
   hypha(folder, ['next', '--claim'], 'a');
   hypha(folder, ['checkpoint', '--done', 'timed the parser'], 'a');

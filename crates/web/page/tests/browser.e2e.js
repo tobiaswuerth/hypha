@@ -34,7 +34,7 @@ const MOVED = 40;
 const STEPS = 4;
 const CHECKPOINTED = /done: timed the parser/u;
 const FOUND = /Inserts take most of the time/u;
-const PROFILED = /Profile the importer/u;
+const PROFILED = 'Profile the importer';
 const GOAL = /Cut the import time below 2 s/u;
 const RAN = /^#1 a\d+ · plan/u;
 const SPAWNED = /^.+ \d+ · \d+ (s|min)$/u;
@@ -135,10 +135,16 @@ function shell(page) {
 async function detailed(page) {
   await page.locator('#map-body .spot.task').first().click();
   await page.locator('#detail').waitFor(VISIBLE);
-  const shown = (await page.locator('#detail-text').textContent()) ?? '';
+  const told = await page.evaluate(() => ({
+    title: document.querySelector('#detail-head h3')?.textContent ?? '',
+    chip: document.querySelector('#detail-head .chip')?.textContent ?? '',
+    spilled: ['#detail', '#detail-head', '#detail-text', '#detail-text .body']
+      .map((one) => document.querySelector(one))
+      .filter((one) => one !== null && one.scrollWidth > one.clientWidth).length,
+  }));
   await page.keyboard.press('Escape');
   await page.locator('#detail').waitFor(HIDDEN);
-  return shown;
+  return told;
 }
 
 /**
@@ -310,7 +316,7 @@ test('the view follows a project live in a real browser, creates another, drives
     assert.deepEqual(await broken(page), []);
     assert.deepEqual(await spilled(page), []);
     assert.deepEqual(await toggled(page), { above: true, told: 'Panels · 1 hidden' });
-    assert.match(await detailed(page), PROFILED);
+    assert.deepEqual(await detailed(page), { title: PROFILED, chip: 'running: a', spilled: 0 });
     assert.deepEqual(await dragged(page), { moved: true, kept: 1, open: false });
     assert.deepEqual(await arranged(page, place), {
       docked: true,

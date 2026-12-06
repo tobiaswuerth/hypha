@@ -4,6 +4,8 @@ pub const APP: &str = include_str!("../page/app.js");
 pub const ACTS: &str = include_str!("../page/acts.js");
 pub const API: &str = include_str!("../page/api.js");
 pub const ARRANGE: &str = include_str!("../page/arrange.js");
+pub const DETAIL: &str = include_str!("../page/detail.js");
+pub const NODETAB: &str = include_str!("../page/nodetab.js");
 pub const DIGEST: &str = include_str!("../page/digest.js");
 pub const EVENTS: &str = include_str!("../page/events.js");
 pub const DOCK: &str = include_str!("../page/dock.js");
@@ -36,7 +38,7 @@ pub const SHELL: &str = include_str!("../page/shell.css");
 pub const DOCK_STYLE: &str = include_str!("../page/dock.css");
 pub const FLOW_STYLE: &str = include_str!("../page/flow.css");
 pub const ICON: &str = include_str!("../page/icon.svg");
-pub const SCRIPTS: [&str; 28] = [
-    MAIN, APP, ACTS, API, ARRANGE, BOXES, DIGEST, EVENTS, DOCK, DRAG, DRAW, FIGURES, FLOWVIEW, FLOWACTS, FLOWCHART,
-    FRAME, GRAPH, LANES, MAP, PANELS, PINNING, MODEL, ROWS, RUNS, TILES, STORED, ZONES, TRACES,
+pub const SCRIPTS: [&str; 30] = [
+    MAIN, APP, ACTS, API, ARRANGE, BOXES, DETAIL, NODETAB, DIGEST, EVENTS, DOCK, DRAG, DRAW, FIGURES, FLOWVIEW,
+    FLOWACTS, FLOWCHART, FRAME, GRAPH, LANES, MAP, PANELS, PINNING, MODEL, ROWS, RUNS, TILES, STORED, ZONES, TRACES,
 ];

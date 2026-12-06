@@ -85,10 +85,11 @@ test('a click on a node shows it, also on the start, which is its goal', async (
   const page = await mapped();
   await mouse(page.window, TASK, 'mousedown', { clientX: 100, clientY: 100 });
   await mouse(page.window, '#map-body svg', 'mouseup');
-  assert.equal(text(page.window, '#detail-text'), 'running: a\nt-wy7d shown');
+  assert.equal(text(page.window, '#detail-head .chip'), 'running: a');
+  assert.equal(text(page.window, '#detail-text .record pre'), 't-wy7d shown');
   await mouse(page.window, '#map-body .spot.start', 'mousedown');
   await mouse(page.window, '#map-body svg', 'mouseleave');
-  assert.equal(text(page.window, '#detail-text'), 'g-z88t shown');
+  assert.equal(text(page.window, '#detail-text .record pre'), 'g-z88t shown');
   assert.equal(page.host.localStorage.getItem(KEPT), null);
 });
 

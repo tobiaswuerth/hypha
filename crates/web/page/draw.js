@@ -1,4 +1,4 @@
-import { activity, basename, clock, lane, needs, pieces, shelf, stateLabel, timing, tone } from './model.js';
+import { activity, basename, clock, needs, pieces, shelf, timing, tone } from './model.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
@@ -291,20 +291,6 @@ function linked(view, parts) {
 }
 
 /**
- * @param {View} view
- * @param {string} id
- */
-function stated(view, id) {
-  const { snapshot } = view.state;
-  const state = snapshot === null ? undefined : snapshot.states[id];
-  if (state === undefined) {
-    return [];
-  }
-  const label = el(view.document, 'span', { class: `state ${lane(state)}` }, linked(view, pieces(stateLabel(state))));
-  return [label, '\n'];
-}
-
-/**
  * @param {Document} document
  * @param {CardState} state
  * @param {number} [size]
@@ -515,7 +501,6 @@ export {
   say,
   section,
   shape,
-  stated,
   traceButton,
   tune,
   unchanged,

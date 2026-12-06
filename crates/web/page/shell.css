@@ -286,7 +286,7 @@ body.sizing-column * {
   .event pre,
   #notice,
   #panes,
-  #detail pre {
+  #detail-text {
     overscroll-behavior: contain;
   }
 }

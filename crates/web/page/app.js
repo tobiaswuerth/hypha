@@ -18,12 +18,13 @@ import { call, look, Refused } from './api.js';
 import { keep, load, resetLayout, saveDefault } from './arrange.js';
 import { clearDock, drawDock, listenDock } from './dock.js';
 import { listenDrag } from './drag.js';
-import { draw, drawProjects, element, field, linked, live, say, stated, tune } from './draw.js';
+import { draw, drawProjects, element, field, live, say, tune } from './draw.js';
 import { clearFlow, drawFlow, listenFlow } from './flow.js';
 import { flow, limit, restore, shelve } from './flowacts.js';
-import { arrange, closeNode, listenFrame, openNode, showForm, showPanel } from './frame.js';
+import { arrange, listenFrame, showForm, showPanel } from './frame.js';
 import { drawMap, placed, tidy, unplace } from './map.js';
-import { clock, pieces, signature, within } from './model.js';
+import { clock, signature, within } from './model.js';
+import { closeNode, show } from './nodetab.js';
 import { follow, followKept, pull, showFollow, toggleFollow, trace } from './traces.js';
 import { chooseTemplate, drawPanels } from './panels.js';
 import { usual } from './tiles.js';
@@ -215,22 +216,6 @@ async function stop(view) {
     view.state.stopped = true;
     live(view, 'stopped', true);
     say(view, stopped.text, false);
-  } catch (failure) {
-    say(view, String(failure), true);
-  }
-}
-
-/**
- * @param {View} view
- * @param {string} id
- */
-async function show(view, id) {
-  const { document } = view;
-  try {
-    const shown = /** @type {Told} */ (await call(view, '/api/show', { folder: view.state.current, id }));
-    element(document, 'detail-title').textContent = id;
-    element(document, 'detail-text').replaceChildren(...stated(view, id), ...linked(view, pieces(shown.text)));
-    openNode(view);
   } catch (failure) {
     say(view, String(failure), true);
   }

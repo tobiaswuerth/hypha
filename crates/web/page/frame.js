@@ -1,5 +1,5 @@
 import { el, element, field } from './draw.js';
-import { activate, groupOf, groups, hide, isSplit, NAMES, reveal, titleOf, toggled, unhidden } from './tiles.js';
+import { groupOf, groups, hide, isSplit, NAMES, reveal, titleOf, toggled } from './tiles.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Area} Area */
@@ -271,34 +271,6 @@ function showPanel(view, name) {
   arrange(view);
 }
 
-/** @param {View} view */
-function openNode(view) {
-  const { state } = view;
-  state.layout = unhidden(state.layout, DETAIL);
-  if (!state.node) {
-    state.before = /** @type {Group} */ (groupOf(state.layout, DETAIL)).active;
-  }
-  state.node = true;
-  showPanel(view, DETAIL);
-  view.acts.remap();
-}
-
-/** @param {View} view */
-function closeNode(view) {
-  const { state } = view;
-  if (!state.node) {
-    return;
-  }
-  state.node = false;
-  element(view.document, 'detail-title').textContent = '';
-  element(view.document, 'detail-text').replaceChildren();
-  if (groupOf(state.layout, DETAIL)?.active === DETAIL && state.before !== '') {
-    state.layout = activate(state.layout, state.before);
-  }
-  arrange(view);
-  view.acts.remap();
-}
-
 /**
  * @param {View} view
  * @param {boolean} shown
@@ -356,4 +328,4 @@ function listenFrame(view) {
   arrange(view);
 }
 
-export { arrange, closeNode, listenFrame, openNode, showForm, showPanel };
+export { arrange, listenFrame, showForm, showPanel };
