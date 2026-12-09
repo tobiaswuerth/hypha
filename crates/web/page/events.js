@@ -14,18 +14,24 @@
 export const MOST_HEAD_CHARS = 160;
 export const MOST_BODY_CHARS = 4000;
 export const INDENT = 2;
+export const MOST_DEPTH = 32;
 export const HEADED = ['command', 'description', 'file_path', 'path', 'url', 'query', 'pattern'];
 export const TOLD = ['text', 'content', 'output', 'result', 'message', 'error'];
 const RESULT = /result$/u;
 const FAILURE = /error$/u;
 const SPACES = /\s+/gu;
+const HIGH_SURROGATE = /[\uD800-\uDBFF]$/u;
 
 /**
  * @param {string} text
  * @param {number} most
  */
 export function clip(text, most) {
-  return text.length > most ? `${text.slice(0, most - 1)}…` : text;
+  if (text.length <= most) {
+    return text;
+  }
+  const cut = text.slice(0, most - 1);
+  return `${HIGH_SURROGATE.test(cut) ? cut.slice(0, -1) : cut}…`;
 }
 
 /**
@@ -52,17 +58,24 @@ function record(value) {
 
 /**
  * @param {unknown} value
+ * @param {number} [depth]
  * @returns {string}
  */
-function told(value) {
+function told(value, depth = 0) {
   if (typeof value === 'string') {
     return value;
   }
+  if (depth >= MOST_DEPTH) {
+    return '';
+  }
   if (Array.isArray(value)) {
-    return value.map(told).filter(Boolean).join('\n');
+    return value
+      .map((each) => told(each, depth + 1))
+      .filter(Boolean)
+      .join('\n');
   }
   if (record(value)) {
-    return TOLD.map((key) => told(value[key])).find(Boolean) ?? '';
+    return TOLD.map((key) => told(value[key], depth + 1)).find(Boolean) ?? '';
   }
   return '';
 }
@@ -93,9 +106,10 @@ function called(name, input, id) {
 /**
  * @param {Record<string, unknown>} found
  * @param {boolean} user
+ * @param {number} depth
  * @returns {Entry[]}
  */
-function classified(found, user) {
+function classified(found, user, depth) {
   const { name, input, arguments: given, type, text: said, thinking, content } = found;
   const kind = typeof type === 'string' ? type : '';
   const by = user || found['role'] === 'user' || kind === 'user';
@@ -115,19 +129,23 @@ function classified(found, user) {
   if (typeof thinking === 'string') {
     return [entry('thinking', thinking, false)];
   }
-  return Object.values(found).flatMap((each) => walk(each, by));
+  return Object.values(found).flatMap((each) => walk(each, by, depth + 1));
 }
 
 /**
  * @param {unknown} value
  * @param {boolean} user
+ * @param {number} [depth]
  * @returns {Entry[]}
  */
-function walk(value, user) {
-  if (Array.isArray(value)) {
-    return value.flatMap((each) => walk(each, user));
+function walk(value, user, depth = 0) {
+  if (depth >= MOST_DEPTH) {
+    return [];
   }
-  return record(value) ? classified(value, user) : [];
+  if (Array.isArray(value)) {
+    return value.flatMap((each) => walk(each, user, depth + 1));
+  }
+  return record(value) ? classified(value, user, depth) : [];
 }
 
 /**
