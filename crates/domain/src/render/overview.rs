@@ -120,7 +120,7 @@ fn planner(view: &Overview) -> String {
 fn ready(view: &Overview) -> String {
     if view.ready.is_empty() {
         let none = match &view.idle {
-            Some(held) => resting(&held.owner),
+            Some(held) => resting(&held.owner, true),
             None => "none: an agent's hypha next --claim plans what comes next".to_owned(),
         };
         return section("READY", &[none]);

@@ -7,14 +7,14 @@ use crate::audit::Concern;
 use crate::health::{Observation, concerns, dotted};
 use crate::kinds::Kind;
 use crate::ranking::Candidate;
-use crate::render::agenda::resting;
+use crate::render::agenda::{ASK_FOR_GOAL, resting};
 use crate::render::delta::{quoted, recent};
 use crate::render::lists::{BAR, DOT, brief, cut, more, number, section, tally};
 use crate::render::next::{PARTED, parted, ranked, rest};
 use crate::render::review::attention;
 use crate::render::show::notes;
 use crate::summaries::lag;
-use crate::values::{Checkpoint, Lease, Node};
+use crate::values::{Checkpoint, HUMAN, Lease, Node};
 
 pub const MOST_CLAIMS: usize = 3;
 pub const MOST_ASKED: usize = 3;
@@ -187,7 +187,12 @@ fn newest(hints: &[Node]) -> Vec<&Node> {
 
 fn goals(view: &Orientation) -> String {
     if view.goals.is_empty() {
-        return section("GOAL", &[NO_GOAL.to_owned()]);
+        let none = if view.actor == HUMAN {
+            NO_GOAL.to_owned()
+        } else {
+            format!("none open: {ASK_FOR_GOAL}")
+        };
+        return section("GOAL", &[none]);
     }
     let mut goals: Vec<&Progress> = view.goals.iter().collect();
     goals.sort_by_key(|progress| (progress.goal.priority, progress.goal.created_seq));
@@ -245,7 +250,7 @@ fn working(busy: &Busy, now: i64) -> String {
 fn ready(view: &Orientation) -> String {
     if view.ready.is_empty() {
         let none = match &view.idle {
-            Some(held) => resting(&held.owner),
+            Some(held) => resting(&held.owner, view.actor == HUMAN),
             None => NOTHING_READY.to_owned(),
         };
         return section("READY", &[none]);
