@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A tool call in a trace whose input is nested thousands of levels deep no longer breaks the dock of traces: its input
+  is shown to 32 levels.
 - A title, `hypha drive --command` and `--model` are held to one line by every line break of Unicode: the line and
   paragraph separators (U+2028, U+2029), the next line (U+0085), the vertical tab and the form feed as well. A title
   and the reason of `conclude --nothing` need a letter or a digit: one of only invisible characters or marks, like a
