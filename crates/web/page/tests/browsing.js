@@ -184,4 +184,32 @@ async function until(check) {
   return check();
 }
 
-export { broken, CHANNELS, fills, HALF, hypha, launch, middle, PATIENCE_MS, project, serve, spilled, until, watched };
+/** @param {Page} page */
+async function folding(page) {
+  const toggle = page.locator('#map-body .frame .toggle').first();
+  await toggle.click();
+  const fold = page.locator('#map-body .spot.fold');
+  await fold.waitFor({ state: 'visible', timeout: PATIENCE_MS });
+  const label = String(await fold.getAttribute('aria-label'));
+  await fold.focus();
+  await page.keyboard.press('Enter');
+  await toggle.waitFor({ state: 'visible', timeout: PATIENCE_MS });
+  return { folded: label.startsWith('Unfold '), unfolded: (await page.locator('#map-body .spot.fold').count()) === 0 };
+}
+
+export {
+  broken,
+  CHANNELS,
+  fills,
+  folding,
+  HALF,
+  hypha,
+  launch,
+  middle,
+  PATIENCE_MS,
+  project,
+  serve,
+  spilled,
+  until,
+  watched,
+};

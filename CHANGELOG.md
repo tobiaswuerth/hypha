@@ -4,6 +4,17 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A large map is quick again: a pan, a wheel zoom or a drag no longer draws the map anew. On a map of 1,500 tasks with
+  their findings in 40 goals, a step of a pan, a zoom or a drag took 0.5 to 0.9 s in Chrome and now takes about 25 ms.
+  Zoomed out until no text can be read, a node is drawn as its shape alone and no wire is dashed; zoomed in, the map
+  draws what lies about the view.
+- The map has controls in its top corner: the − in a goal's frame folds the goal into one node that counts its tasks
+  and their states and carries the ring and sign of a run at work inside it (a click or Enter unfolds it), Fold
+  sub-goals and Unfold all fold and unfold every sub-goal at once, Focus goal folds every goal beside the chosen one,
+  Notes hides the findings and other notes, Pack goals lays each top goal out on its own and packs them to the shape
+  of the map, and Fit shows the whole map. The map keeps these choices for each project. The link of a task an agent
+  holds unfolds the goals around it.
+
 ## 1.2.2 - 2026-12-06
 
 - `hypha serve` no longer repeats a line every second while a run that went quiet waits to be taken back: the line

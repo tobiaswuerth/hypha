@@ -6,7 +6,7 @@ import { element, field, say } from './draw.js';
 import { clearFlow } from './flow.js';
 import { showForm } from './frame.js';
 import { drawProjects } from './lists.js';
-import { placed, unplace } from './map.js';
+import { placed, shownAt, unplace } from './map.js';
 import { within } from './model.js';
 import { closeNode } from './nodetab.js';
 
@@ -41,6 +41,7 @@ async function choose(view, project) {
     panes: [],
     hues: {},
     places: placed(host.localStorage, project),
+    shown: shownAt(host.localStorage, project),
     frame: null,
     drag: null,
     before: '',

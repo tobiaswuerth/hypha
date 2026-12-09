@@ -8,6 +8,7 @@ import {
   broken,
   CHANNELS,
   fills,
+  folding,
   HALF,
   hypha,
   launch,
@@ -354,6 +355,7 @@ test('the view follows a project live in a real browser, creates another, drives
     assert.match(seen.goal, GOAL);
     assert.equal(seen.spots, SPOTS);
     assert.equal(seen.frames, 1);
+    assert.deepEqual(await folding(page), { folded: true, unfolded: true });
     assert.equal(seen.agent, 'a');
     assert.match(seen.note, CHECKPOINTED);
     assert.match(await followed(page, place), FOUND);
