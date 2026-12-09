@@ -46,7 +46,8 @@ cd hypha && cargo install --locked --path crates/hypha
    hypha add goal "Cut the import time below 2 s" --criterion "a 10k-row import takes under 2 s"
    ```
 
-4. In the Scheduler panel, pick a template or write the command that starts one agent for one job, such as
+4. In the Scheduler panel, pick a template (Hypha ships ten, for the well-known agents; write more, or replace one by
+   its name, in `templates.txt` in Hypha's home folder) or write the command that starts one agent for one job, such as
    `<your agent's harness> {brief}`. Hypha puts the brief in place of `{brief}`, or the path of a file that holds it in
    place of `{file}`; a command needs one of the two. `{model}` takes the model of the run's role, `{arguments}` the
    role's further arguments, and `{mcp}` the path of a file that names Hypha as the run's MCP server.
@@ -229,7 +230,7 @@ changes it again unless you ask.
 | File | Holds |
 |---|---|
 | `projects` | the projects `hypha serve` shows, a folder per line |
-| `templates.txt` | the command templates of the Scheduler panel: `[name]` lines, each followed by its command |
+| `templates.txt` | yours, never written by Hypha: command templates of the Scheduler panel to add to the built-in ones, `[name]` lines each followed by its command; an entry replaces the built-in one of its name |
 | `layout.json` | the layout Save as default stored |
 | `playbooks/` | the playbooks, and in `default` the name of the default one |
 | `.hypha/store.db` | the project's graph, policy and history |

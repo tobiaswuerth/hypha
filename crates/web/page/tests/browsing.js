@@ -19,6 +19,10 @@ const FAILED = 400;
 const ONE_LINE = 1.5;
 const POLL_MS = 50;
 const WITHIN_PX = 1;
+const STRIP_PX = 40;
+const SHOWN = ['--hide-scrollbars'];
+const SHORT_PX = 300;
+const HEADINGS_PX = 200;
 
 /**
  * @param {string} home
@@ -96,7 +100,7 @@ function serve(place) {
 async function launch(channels, failures) {
   const { HYPHA_BROWSER: path = '' } = process.env;
   if (path !== '') {
-    return chromium.launch({ executablePath: path });
+    return chromium.launch({ executablePath: path, ignoreDefaultArgs: SHOWN });
   }
   const [channel, ...rest] = channels;
   if (channel === undefined) {
@@ -105,7 +109,7 @@ async function launch(channels, failures) {
     );
   }
   try {
-    return await chromium.launch({ channel });
+    return await chromium.launch({ channel, ignoreDefaultArgs: SHOWN });
   } catch (failure) {
     return launch(rest, [...failures, `${channel}: ${String(failure).split('\n')[0]}`]);
   }
@@ -173,6 +177,71 @@ async function middle(page, selector) {
   };
 }
 
+/** @param {Page} page */
+async function stripped(page) {
+  const width = async () => Number((await page.locator('#group-g5').boundingBox())?.width);
+  const wide = await width();
+  await page.locator('#group-g5 .group-fold').click();
+  const narrow = await width();
+  const tab = await page.locator('#tab-activity').boundingBox();
+  await page.locator('#tab-activity').focus();
+  await page.keyboard.press('Enter');
+  await page.locator('#activity').waitFor({ state: 'visible', timeout: PATIENCE_MS });
+  const focus = await page.evaluate(() => document.activeElement?.id);
+  return {
+    narrow: narrow <= STRIP_PX,
+    down: Number(tab?.height) > Number(tab?.width),
+    back: Math.abs((await width()) - wide) <= WITHIN_PX,
+    focus,
+  };
+}
+
+/** @param {Page} page */
+async function scrolled(page) {
+  await page.locator('#group-g5 .group-fold').click();
+  const before = Number((await page.locator('#group-g5').boundingBox())?.width);
+  await page.setViewportSize({ width: 1280, height: SHORT_PX });
+  const list = await page.locator('#group-g5 .group-tabs').evaluate((tabs) => {
+    tabs.scrollTop = 1;
+    return {
+      overflows: tabs.scrollHeight > tabs.clientHeight,
+      bare: Math.abs(tabs.getBoundingClientRect().width - tabs.clientWidth) < 1,
+      top: tabs.scrollTop,
+    };
+  });
+  const after = Number((await page.locator('#group-g5').boundingBox())?.width);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.locator('#tab-activity').click();
+  return {
+    overflows: list.overflows,
+    bare: list.bare,
+    scrolls: list.top > 0,
+    same: Math.abs(after - before) <= WITHIN_PX,
+  };
+}
+
+/** @param {Page} page */
+async function rail(page) {
+  for (const fold of await page.locator('#split-s3 .group-fold').all()) {
+    await fold.click();
+  }
+  const tiles = await page.locator('#split-s3').boundingBox();
+  const map = await page.locator('#group-g4').boundingBox();
+  const bar = page.locator('#bar-s2-0');
+  await bar.focus();
+  await page.keyboard.press('ArrowRight');
+  const kept = await page.locator('#group-g4').boundingBox();
+  const told = { disabled: await bar.getAttribute('aria-disabled'), tabindex: await bar.getAttribute('tabindex') };
+  for (const fold of await page.locator('#split-s3 .group-fold').all()) {
+    await fold.click();
+  }
+  return {
+    small: Number(tiles?.width) <= HEADINGS_PX,
+    still: Math.abs(Number(kept?.width) - Number(map?.width)) <= WITHIN_PX,
+    told,
+  };
+}
+
 /** @param {() => boolean} check */
 async function until(check) {
   const end = Date.now() + PATIENCE_MS;
@@ -184,4 +253,21 @@ async function until(check) {
   return check();
 }
 
-export { broken, CHANNELS, fills, HALF, hypha, launch, middle, PATIENCE_MS, project, serve, spilled, until, watched };
+export {
+  broken,
+  CHANNELS,
+  fills,
+  HALF,
+  hypha,
+  launch,
+  middle,
+  PATIENCE_MS,
+  project,
+  rail,
+  scrolled,
+  serve,
+  spilled,
+  stripped,
+  until,
+  watched,
+};
