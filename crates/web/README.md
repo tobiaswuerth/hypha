@@ -89,11 +89,14 @@ projects through `app`.
 
 - `index.html` loads `main.js`, which starts `app.js` on the window; `app.js` holds the state and the actions,
   `projects.js` the opening, creating, choosing and forgetting of projects, `api.js` the calls, `draw.js` the
-  elements, `lists.js` the projects and the lists of needs, knowledge and activity, `frame.js` the areas with their tabs and folds and the menu of panels, `drag.js` the moving of panels and the resizing, `arrange.js` the
+  elements, `lists.js` the projects and the lists of needs, knowledge and activity, `glyphs.js` the nodes, frames and
+  wires of the map, `sheet.js` the map's drawing with its pan, zoom and drag, `map.js` the map's choices and where it
+  centres, `frame.js` the areas with their tabs and folds and the menu of panels, `drag.js` the moving of panels and the resizing, `arrange.js` the
   layout kept on the server, `nodetab.js` the Node tab, `traces.js` the opening, reading and following of traces, `pinning.js` how a trace pane follows its end, `dock.js` the traces, and `model.js` decides from a snapshot what each section shows (`runs.js` what the agents and runs are doing, `detail.js` what the Node tab shows of a node, `rows.js` builds the rows of a trace), and
   `tiles.js` the tree of the layout, `zones.js` where a drop lands, what it covers and how a border moves, `hiding.js`
-  which panels hide and where a panel comes back, and `stored.js` how a stored layout is read and mended, without the
-  DOM; `events.js` turns the lines of a trace into events and
+  which panels hide and where a panel comes back, `stored.js` how a stored layout is read and mended, `folds.js` which
+  goals are folded and what the map keeps of its choices, `gather.js` which nodes and arcs the map lays out, `pack.js`
+  the packed arrangement and `sight.js` what lies about the view, without the DOM; `events.js` turns the lines of a trace into events and
   `digest.js` the events into milestones, also without it.
   `style.css` holds the colors and the basic elements, `shell.css` the layout of the window, `lists.css` the lists,
   `agents.css` the agents and their colours, `node.css` the Node tab, `board.css` the map, `dock.css` the dock,
@@ -220,13 +223,33 @@ projects through `app`.
   body, so a small plan is drawn at full size and a large one scales down; Tidy clears the places kept for the nodes so
   that this layout applies again. A drag on a node moves it, a drag on the background or on a frame pans the map, and a
   click on a frame chooses its goal and opens it. A tab of Goals chooses its goal: its frame is drawn bolder and the map
-  centres on it, at least at full size (a closed goal that the map does not draw moves nothing); the goals tabs count
+  centres on it, or on the node it is folded into, at least at full size (a closed goal that the map does not draw
+  moves nothing); the goals tabs count
   the running tasks of each goal with those of its sub-goals. The link of the task an agent holds (Agents) centres the
-  map on that task and shows it. Each task shows its state under its id as a short label (`waits on t-1a2b`,
+  map on that task and shows it, and unfolds the goals folded around it. Each task shows its state under its id as a short label (`waits on t-1a2b`,
   `deadlocked with t-3c4d`, `waits for planning`, `in review: 2 findings`), in the colour of its state, and the Node
   tab opens with the same label, whose ids lead on to those nodes.
   A title is cut with an ellipsis to 24 characters and to the width of its box, by an estimate of each character's
   width (wide letters, digits and wide scripts take more), and stays whole in the hover text.
+- A large map stays quick and can be cut down to what matters, with the controls in its top corner. The − in the
+  header of a frame folds its goal into one node, with the goal's title, the count of its tasks, their states in words
+  and as a bar in the colours of the states, and the ring and the sign of a run at work on a task inside it; the waits
+  and the follows of the tasks inside end at that node, its sub-goals fold with it and its notes merge into it. A
+  click on the node, or Enter or the space bar on it, unfolds it. Fold sub-goals folds every sub-goal at once, Unfold all
+  unfolds every goal, Focus goal folds every goal beside the chosen one and beside its parents, keeps what is inside it
+  and centres the map on it, and Fit shows the whole map. Notes hides the findings, questions and other notes: a task
+  that follows a note then follows the node the note came from. Pack goals lays each top goal out on its own
+  (`pack.js`) and puts them in rows, in their order, at the width that lets the whole map show at the largest size in
+  the shape of its body; waits between two top goals are drawn straight, and a change inside one goal lays out that goal
+  alone again. These choices are kept per project in the browser (`hypha.map:<project>`). While no project is open,
+  and while one opens until its first look, the map is empty and its buttons are off; Focus goal is off while the
+  chosen goal is not on the map (met, dropped or none), and its hover text says to choose an open goal. A pan or a wheel zoom only
+  moves the view of the drawing, and a drag moves its node, its wires and its frames in place, so none of them builds an
+  element; the map is drawn again only when the view leaves the region drawn about it (the view and one more view on
+  each side, `sight.js`) or crosses the scale at which text can be read. Above that scale, 2.5 units of the plan to a
+  pixel, where a 12 px label would shrink under 5 px, a node is drawn as its shape and its hover text alone, with no
+  text on it and no wire to its dotted notes, and no wire or node is dashed: a browser paints each dash of each long wire, which
+  cost a 1,500-task map ten times its paint.
 - The Node tab shows what it holds at a glance first and the rest on demand, as `detail.js` decides it from the
   snapshot. A header holds the kind, the id, the state as a chip in the colour of its lane (the status in the colour
   of its tone for a node that is no task) and the title. A list of two columns holds the facts that apply: Done when
@@ -266,8 +289,9 @@ projects through `app`.
   It repaints only what changed: the look is signed without the leases and the change counter that move every second,
   and each section (needs, knowledge, activity, goals, runs, roles, the scheduler, each card, the map, each head of the
   dock) is built again only when the values it shows differ from the values it showed. The browser's local storage
-  keeps the project you opened last (`hypha.current`), the places of the nodes of its map (`hypha.places:<project>`)
-  and whether to follow live runs (`hypha.follow`); the layout of the panels is kept on the server.
+  keeps the project you opened last (`hypha.current`), the places of the nodes of its map (`hypha.places:<project>`),
+  what its map folds, hides and packs (`hypha.map:<project>`) and whether to follow live runs (`hypha.follow`);
+  forgetting a project removes its two keys of the map. The layout of the panels is kept on the server.
 - A trace opens with Trace on a run, as a pane of the dock (at least 360 px wide, the panes side by side, scrolling
   sideways). Each pane polls `/api/trace` from its own offset, again at once while more follows, and holds back a last
   line that has no end yet. It opens as a summary of milestones, which `digest.js` decides from the events of the lines:

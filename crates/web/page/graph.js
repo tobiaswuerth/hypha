@@ -1,15 +1,17 @@
 import { cell } from './cells.js';
-import { nesting, under } from './homes.js';
+import { SHOWN } from './folds.js';
+import { gathered, groupEnd, linked } from './gather.js';
+import { under } from './homes.js';
 import { HEADER, layout, MARGIN, PAD } from './layered.js';
-import { CLOSED } from './model.js';
-import { ancestry, ROOT } from './nest.js';
-import { hung } from './notes.js';
+import { ancestry } from './nest.js';
+import { packed } from './pack.js';
 import { acyclic } from './rank.js';
-import { DERIVED, emptyDrawn, fitted, goalDrawn, NOTE, noteDrawn, taskDrawn } from './shapes.js';
+import { DERIVED, fitted, goalDrawn, NOTE } from './shapes.js';
 
 /** @typedef {import('./types.js').Snapshot} Snapshot */
 /** @typedef {import('./types.js').GraphNode} GraphNode */
-/** @typedef {import('./types.js').Link} Link */
+/** @typedef {import('./types.js').Shown} Shown */
+/** @typedef {Shown & { aspect: number }} Seen */
 /** @typedef {import('./types.js').Place} Place */
 /** @typedef {import('./shapes.js').Spot} Spot */
 /** @typedef {import('./shapes.js').Drawn} Drawn */
@@ -22,7 +24,8 @@ import { DERIVED, emptyDrawn, fitted, goalDrawn, NOTE, noteDrawn, taskDrawn } fr
 /** @typedef {{ from: End, to: End, tone: string, via: [number, number][] }} Wire */
 /** @typedef {Header & { x: number, y: number, width: number, height: number, depth: number }} Group */
 /** @typedef {{ spots: Spot[], wires: Wire[], groups: Group[], width: number, height: number }} Chart */
-/** @typedef {{ from: number, to: number, tone: string }} Tie */
+/** @typedef {import('./gather.js').Tie} Tie */
+/** @typedef {import('./layered.js').Box} Box */
 /** @typedef {{ drawn: Drawn[], heads: Header[], nest: Nest, wired: Arc[], back: Arc[], ties: Tie[], tones: Map<Arc, string>, laid: Laid | null }} Plan */
 
 export const COLUMN = 190;
@@ -30,33 +33,24 @@ export const INSET = 12;
 export const EDGE = 90;
 export const TOP = 12;
 export const FOOT = 24;
-export const SOLID = 4;
-export const WEAK = 1;
+export const TOGGLE = 16;
 const HALF = 2;
 const MOST_KEPT = 8;
+const MOST_BLOCKS = 256;
 const BOLD = 1.2;
-const WIDE = { task: 168, empty: 140 };
-/** @type {WeakMap<Snapshot, Map<number, Plan>>} */
+const WIDE = { task: 168, fold: 168, empty: 140 };
+/** @type {Seen} */
+const WHOLE = { ...SHOWN, aspect: 1 };
+/** @type {WeakMap<Snapshot, Map<string, Plan>>} */
 const plans = new WeakMap();
 /** @type {Map<string, Laid>} */
 const layouts = new Map();
+/** @type {Map<string, Laid>} */
+const pieces = new Map();
 
 /** @param {number} width */
 export function room(width) {
   return Math.max(HALF, Math.floor((width - EDGE * HALF - COLUMN / HALF) / COLUMN) + 1);
-}
-
-/** @param {number} group */
-function groupEnd(group) {
-  return -2 - group;
-}
-
-/**
- * @param {Link} link
- * @param {Map<string, GraphNode>} nodes
- */
-function holding(link, nodes) {
-  return link.relation === 'blocks' || (link.relation === 'part_of' && nodes.get(link.target)?.kind === 'task');
 }
 
 /** @param {Drawn} drawn */
@@ -68,138 +62,56 @@ function boxOf(drawn) {
   };
 }
 
-/** @param {Snapshot} snapshot */
-function gathered(snapshot) {
-  const { goals, parent, home } = nesting(snapshot);
-  const tasks = snapshot.nodes
-    .filter((node) => node.kind === 'task' && home.has(node.id))
-    .sort((one, other) => one.createdSeq - other.createdSeq);
-  const items = hung(snapshot, tasks, goals);
-  const group = new Map(goals.map((goal, at) => [goal.id, at]));
-  const taskOf = new Map(tasks.map((task) => [task.id, group.get(String(home.get(task.id))) ?? ROOT]));
-  const above = goals.map((goal) => group.get(String(parent.get(goal.id))) ?? ROOT);
-  const of = [
-    ...tasks.map((task) => Number(taskOf.get(task.id))),
-    ...items.map((item) => (group.has(item.owner) ? Number(group.get(item.owner)) : Number(taskOf.get(item.owner)))),
-  ];
-  const filled = new Set(of.flatMap((each) => ancestry(above, each)));
-  const empty = goals.filter((_, at) => !filled.has(at) && !above.includes(at));
-  return {
-    goals,
-    tasks,
-    items,
-    group,
-    drawn: [...tasks.map((task) => taskDrawn(snapshot, task)), ...items.map(noteDrawn), ...empty.map(emptyDrawn)],
-    nest: { parent: above, of: [...of, ...empty.map((goal) => Number(group.get(goal.id)))] },
+/**
+ * @param {Map<string, Laid>} kept
+ * @param {number} most
+ * @returns {(boxes: Box[], wired: Arc[], budget: number, nest: Nest) => Laid}
+ */
+function cached(kept, most) {
+  return (boxes, wired, budget, nest) => {
+    const key = JSON.stringify([
+      boxes,
+      wired.map((arc) => [arc.from, arc.to, arc.weight, arc.short === true]),
+      budget,
+      nest,
+    ]);
+    const found = kept.get(key);
+    if (found !== undefined) {
+      return found;
+    }
+    const laid = layout(boxes, wired, budget, nest);
+    kept.set(key, laid);
+    if (kept.size > most) {
+      kept.delete(String(kept.keys().next().value));
+    }
+    return laid;
   };
 }
 
-/**
- * @param {Snapshot} snapshot
- * @param {ReturnType<typeof gathered>} held
- */
-function linked(snapshot, { tasks, items, group, nest }) {
-  const nodes = new Map(snapshot.nodes.map((node) => [node.id, node]));
-  const index = new Map(tasks.map((task, at) => [task.id, at]));
-  for (const [at, item] of items.entries()) {
-    for (const note of item.nodes) {
-      index.set(note.id, tasks.length + at);
-    }
-  }
-  const inside = nest.parent.map(() => /** @type {number[]} */ ([]));
-  for (const [node, home] of nest.of.entries()) {
-    for (const each of ancestry(nest.parent, home)) {
-      cell(inside, each).push(node);
-    }
-  }
-  const endOf = (/** @type {string} */ id) => {
-    const goal = group.get(id);
-    return index.get(id) ?? (goal === undefined ? null : groupEnd(goal));
-  };
-  const spread = (/** @type {number} */ end) => (end >= 0 ? [end] : cell(inside, groupEnd(end)));
-  /** @type {Arc[]} */
-  const arcs = [];
-  /** @type {Map<Arc, string>} */
-  const tones = new Map();
-  /** @type {Tie[]} */
-  const ties = [];
-  const seen = new Set();
-  const connect = (/** @type {Arc} */ arc, /** @type {string} */ tone) => {
-    if (arc.from !== arc.to && !seen.has(`${arc.from} ${arc.to}`)) {
-      seen.add(`${arc.from} ${arc.to}`);
-      arcs.push(arc);
-      tones.set(arc, tone);
-    }
-  };
-  const add = (/** @type {string} */ from, /** @type {string} */ to, /** @type {string} */ tone, weight = SOLID) => {
-    const [tail, head] = [index.get(from), index.get(to)];
-    if (tail !== undefined && head !== undefined) {
-      connect({ from: tail, to: head, weight }, tone);
-    }
-  };
-  const tie = (/** @type {Tie} */ wait, /** @type {number[]} */ tails, /** @type {number[]} */ heads) => {
-    if (wait.from >= 0 && wait.to >= 0) {
-      connect({ from: wait.from, to: wait.to, weight: SOLID }, wait.tone);
-    } else if (!tails.some((tail) => heads.includes(tail))) {
-      ties.push(wait);
-      for (const tail of tails) {
-        for (const head of heads) {
-          connect({ from: tail, to: head, weight: WEAK, short: true, quiet: true }, wait.tone);
-        }
-      }
-    }
-  };
-  for (const link of snapshot.links) {
-    if (holding(link, nodes)) {
-      const tone = CLOSED.includes(String(nodes.get(link.source)?.status)) ? 'settled' : 'waiting';
-      const [from, to] = [endOf(link.source), endOf(link.target)];
-      if (from !== null && to !== null) {
-        tie({ from, to, tone }, spread(from), spread(to));
-      }
-    } else if (link.relation === 'derived_from' && nodes.get(link.source)?.kind === 'task') {
-      add(link.target, link.source, DERIVED);
-    }
-  }
-  for (const item of items) {
-    add(item.parent, item.key, item.chain ? DERIVED : NOTE, item.chain ? SOLID : WEAK);
-  }
-  return { arcs, tones, ties };
-}
+const whole = cached(layouts, MOST_KEPT);
+const block = cached(pieces, MOST_BLOCKS);
 
 /**
  * @param {Drawn[]} drawn
  * @param {Arc[]} wired
- * @param {number} budget
- * @param {Nest} nest
+ * @param {{ budget: number, nest: Nest, seen: Seen }} how
  * @returns {Laid}
  */
-function laidOut(drawn, wired, budget, nest) {
+function laidOut(drawn, wired, { budget, nest, seen }) {
   const boxes = drawn.map(boxOf);
-  const key = JSON.stringify([
-    boxes,
-    wired.map((arc) => [arc.from, arc.to, arc.weight, arc.short === true]),
-    budget,
-    nest,
-  ]);
-  const kept = layouts.get(key);
-  if (kept !== undefined) {
-    return kept;
-  }
-  const laid = layout(boxes, wired, budget, nest);
-  layouts.set(key, laid);
-  if (layouts.size > MOST_KEPT) {
-    layouts.delete(String(layouts.keys().next().value));
-  }
-  return laid;
+  return seen.packed
+    ? packed(boxes, wired, { budget, nest, aspect: seen.aspect, lay: block })
+    : whole(boxes, wired, budget, nest);
 }
 
 /**
  * @param {Snapshot} snapshot
  * @param {number} across
+ * @param {Seen} seen
  * @returns {Plan}
  */
-function planned(snapshot, across) {
-  const held = gathered(snapshot);
+function planned(snapshot, across, seen) {
+  const held = gathered(snapshot, seen);
   const { arcs, tones, ties } = linked(snapshot, held);
   const count = held.drawn.length;
   const wired = acyclic(count, arcs);
@@ -212,20 +124,25 @@ function planned(snapshot, across) {
     back: arcs.filter((arc) => !kept.has(arc) && arc.quiet !== true),
     ties,
     tones,
-    laid: count === 0 ? null : laidOut(held.drawn, wired, Math.max(HALF, across) * COLUMN, held.nest),
+    laid:
+      count === 0
+        ? null
+        : laidOut(held.drawn, wired, { budget: Math.max(HALF, across) * COLUMN, nest: held.nest, seen }),
   };
 }
 
 /**
  * @param {Snapshot} snapshot
  * @param {number} across
+ * @param {Seen} seen
  * @returns {Plan}
  */
-function remembered(snapshot, across) {
+function remembered(snapshot, across, seen) {
   const kept = plans.get(snapshot) ?? new Map();
   plans.set(snapshot, kept);
-  const found = kept.get(across) ?? planned(snapshot, across);
-  kept.set(across, found);
+  const key = JSON.stringify([across, seen.folded, seen.notes, seen.packed, seen.packed ? seen.aspect : 0]);
+  const found = kept.get(key) ?? planned(snapshot, across, seen);
+  kept.set(key, found);
   return found;
 }
 
@@ -258,14 +175,15 @@ function framed({ heads, nest }, spots, laid) {
     bottom: part.bottom + PAD,
   });
   const deepest = [...heads.keys()].sort((one, other) => cell(depth, other) - cell(depth, one));
+  const held = Map.groupBy(spots, (_, node) => nest.of[node]);
+  const inner = Map.groupBy(heads.keys(), (group) => nest.parent[group]);
   for (const group of deepest) {
     const frame = /** @type {Bounds} */ (cell(laid.frames, group));
-    const members = spots.flatMap((spot, node) => {
+    const members = (held.get(group) ?? []).map((spot) => {
       const wide = boxOf(spot).wide / HALF;
-      const box = { left: spot.x - wide, right: spot.x + wide, top: spot.y - spot.tall, bottom: spot.y + spot.tall };
-      return nest.of[node] === group ? [box] : [];
+      return { left: spot.x - wide, right: spot.x + wide, top: spot.y - spot.tall, bottom: spot.y + spot.tall };
     });
-    const nested = [...heads.keys()].filter((other) => nest.parent[other] === group).map((other) => cell(boxes, other));
+    const nested = (inner.get(group) ?? []).map((other) => cell(boxes, other));
     boxes[group] = around([
       { ...frame, top: frame.top + TOP, bottom: frame.bottom + TOP },
       ...[...members, ...nested].map(padded),
@@ -275,7 +193,7 @@ function framed({ heads, nest }, spots, laid) {
     .map((head, group) => {
       const box = cell(boxes, group);
       const sizes = { width: box.right - box.left, height: box.bottom - box.top };
-      const label = fitted(head.label, (sizes.width - INSET * HALF) / BOLD);
+      const label = fitted(head.label, (sizes.width - INSET * HALF - TOGGLE) / BOLD);
       return { ...head, label, x: box.left, y: box.top, ...sizes, depth: cell(depth, group) };
     })
     .sort((one, other) => one.depth - other.depth);
@@ -285,10 +203,11 @@ function framed({ heads, nest }, spots, laid) {
  * @param {Snapshot} snapshot
  * @param {Record<string, Place>} places
  * @param {number} across
+ * @param {Seen} [seen]
  * @returns {Chart}
  */
-export function chart(snapshot, places, across) {
-  const plan = remembered(snapshot, across);
+export function chart(snapshot, places, across, seen = WHOLE) {
+  const plan = remembered(snapshot, across, seen);
   const { drawn, wired, back, tones, laid, ties } = plan;
   if (laid === null) {
     return { spots: [], wires: [], groups: [], width: 0, height: 0 };

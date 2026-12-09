@@ -6,9 +6,10 @@ import { element, field, say } from './draw.js';
 import { clearFlow } from './flow.js';
 import { showForm } from './frame.js';
 import { drawProjects } from './lists.js';
-import { placed, unplace } from './map.js';
+import { placed, shownAt, unplace } from './map.js';
 import { within } from './model.js';
 import { closeNode } from './nodetab.js';
+import { clearMap } from './sheet.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Hello} Hello */
@@ -41,6 +42,7 @@ async function choose(view, project) {
     panes: [],
     hues: {},
     places: placed(host.localStorage, project),
+    shown: shownAt(host.localStorage, project),
     frame: null,
     drag: null,
     before: '',
@@ -52,6 +54,7 @@ async function choose(view, project) {
   });
   clearDock(view);
   clearFlow(view);
+  clearMap(view);
   closeNode(view);
   host.localStorage.setItem(CURRENT, project);
   for (const id of OVERLAYS) {
@@ -77,6 +80,7 @@ async function forget(view, project) {
     if (state.current === project) {
       Object.assign(state, { current: null, snapshot: null, signature: '', panes: [] });
       clearDock(view);
+      clearMap(view);
       host.localStorage.removeItem(CURRENT);
       element(view.document, 'view').hidden = true;
     }

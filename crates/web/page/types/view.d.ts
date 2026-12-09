@@ -28,6 +28,13 @@ export interface Frame {
   height: number;
 }
 
+/** What the map folds, hides and how it arranges the goals, kept per project. */
+export interface Shown {
+  folded: string[];
+  notes: boolean;
+  packed: boolean;
+}
+
 export interface Drag {
   id: string;
   x: number;
@@ -100,6 +107,7 @@ export interface State {
   hues: Record<string, number>;
   sizing: Sizing | null;
   places: Record<string, Place>;
+  shown: Shown;
   frame: Frame | null;
   drag: Drag | null;
   flowing: Flowing | null;
@@ -138,6 +146,8 @@ export interface Acts {
   flow: (force?: boolean) => Promise<void>;
   limit: (editing: Editing, value: number) => Promise<void>;
   restore: (editing: Editing) => Promise<void>;
+  fold: (goal: string) => void;
+  unfold: (goal: string) => void;
   shelve: (verb: string, name: string, replace: boolean) => Promise<void>;
 }
 

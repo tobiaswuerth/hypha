@@ -977,6 +977,64 @@ less, and angles and orthogonality not at all. [doi:10.1007/3-540-63938-1_67](ht
 and each other, so the map has none; the crossings that decide which order of the rows is kept count the borders of the
 frames too, so an order whose wires cross more frames loses.
 
+### GraphMaps: browsing large graphs as interactive maps (Nachmanson et al., 2015)
+
+Draws a large graph like an online map: a layer of detail for each zoom level, and of it only what meets the view, so
+that what is drawn stays under a bound whatever the size of the graph. [doi:10.48550/arXiv.1506.06745](https://doi.org/10.48550/arXiv.1506.06745)
+
+**Hypha:** the map draws what lies in a region about the view and draws it again only when the view leaves that
+region; a pan or a zoom inside it moves the view of the drawing and builds no element.
+
+### Semantic zooming for ontology graph visualizations (2017)
+
+Separates what a node-link diagram shows into discrete levels of detail by zoom, and found in a user study that it
+made the large diagrams clearer to read. [doi:10.1145/3148011.3148015](https://doi.org/10.1145/3148011.3148015)
+
+**Hypha:** the map has two levels: past the scale at which a 12 px label shrinks under 5 px a node is its shape and
+colour alone, with no text and no dash, and the ring of a run at work stays on it.
+
+### CluE: an algorithm for expanding clustered graphs (2014)
+
+Expands and collapses the cluster nodes of a compound graph laid out in layers, keeping the nodes that stay in their
+layers so that the reader keeps the mental map, and found users accepted it across backgrounds.
+[doi:10.1109/pacificvis.2014.18](https://doi.org/10.1109/pacificvis.2014.18)
+
+**Hypha:** a goal folds into one node that stands where its frame stood in its parent's frame, the waits of its tasks
+end at it, and the layout, which takes nothing random, draws the rest in the same order as before.
+
+### "Search, show context, expand on demand": supporting large graph exploration with degree-of-interest (van Ham and Perer, 2009)
+
+Adapts Furnas' degree of interest from trees to graphs: show the context around a node of interest, and expand the
+rest on demand instead of an overview of the whole. [doi:10.1109/TVCG.2009.108](https://doi.org/10.1109/TVCG.2009.108)
+
+**Hypha:** Focus goal folds every goal beside the chosen one and beside its parents, keeps the chosen goal whole, and
+a folded goal unfolds with a click; the link of a task a run holds unfolds the goals around that task.
+
+### Degree-of-interest trees (Card and Nation, 2002)
+
+Fits a large tree into a fixed space by showing the nodes of most interest in full and folding the rest.
+[doi:10.1145/1556262.1556300](https://doi.org/10.1145/1556262.1556300)
+
+**Hypha:** a folded goal still says what it holds, the count of its tasks and their states in words and as a bar, so
+that the folded part of the map is summed up and not hidden.
+
+### Placing connected components of disconnected graphs (2007)
+
+Lays out each component of a graph on its own and then places the components side by side, judged by measures of the
+area and the shape of the whole. [doi:10.1109/apvis.2007.329283](https://doi.org/10.1109/apvis.2007.329283)
+
+**Hypha:** Pack goals lays out each top goal on its own and puts them in rows at the width that lets the whole map
+show at the largest size in the shape of the map body; a 1,500-task plan shows about three times larger than in one
+layering, where frames side by side each span the rows of the tallest.
+
+### Preserving the mental map using foresighted layout (Diehl, Görg and Kerren, 2001)
+
+Keeps the drawings of an evolving graph stable, so that the reader's mental map of it holds from one to the next.
+[doi:10.2312/vissym/vissym01/175-184](https://doi.org/10.2312/vissym/vissym01/175-184)
+
+**Hypha:** packed goals stand in the order of the goals, not sorted by size, so that a goal that grows does not move
+the others to other places in the rows.
+
 ### A comparison of tiled and overlapping windows (Bly and Rosenberg, 1986)
 
 Shows in an experiment that for some tasks and users tiled windows give faster work than overlapping ones, because
