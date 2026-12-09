@@ -145,31 +145,31 @@
         "label": "otherwise",
         "limits": [],
         "order": 1,
-        "to": "state:unreviewed"
-      },
-      {
-        "from": "state:unreviewed",
-        "label": "otherwise",
-        "limits": [],
-        "order": 2,
         "to": "state:heavy"
       },
       {
         "from": "state:heavy",
         "label": "otherwise",
         "limits": [],
-        "order": 3,
+        "order": 2,
         "to": "state:unplanned"
       },
       {
         "from": "state:unplanned",
         "label": "otherwise",
         "limits": [],
-        "order": 4,
+        "order": 3,
         "to": "state:ready"
       },
       {
         "from": "state:ready",
+        "label": "otherwise",
+        "limits": [],
+        "order": 4,
+        "to": "state:unreviewed"
+      },
+      {
+        "from": "state:unreviewed",
         "label": "otherwise",
         "limits": [],
         "order": 5,
@@ -197,24 +197,6 @@
         "to": "role:work"
       },
       {
-        "from": "state:unreviewed",
-        "label": "checks the findings of the settled task",
-        "limits": [
-          {
-            "editable": true,
-            "key": "reviews",
-            "least": 0,
-            "meaning": "review runs a finding gets before it stays unverified",
-            "most": 10,
-            "source": "policy",
-            "unit": "count",
-            "value": 2
-          }
-        ],
-        "order": 2,
-        "to": "role:review"
-      },
-      {
         "from": "state:heavy",
         "label": "tidies the items it lists, or writes the summary of the whole project, beside the runs that are live or the tasks that are ready",
         "limits": [
@@ -239,7 +221,7 @@
             "value": 10
           }
         ],
-        "order": 3,
+        "order": 2,
         "to": "role:tidy"
       },
       {
@@ -257,15 +239,33 @@
             "value": 600
           }
         ],
-        "order": 4,
+        "order": 3,
         "to": "role:plan"
       },
       {
         "from": "state:ready",
         "label": "claims the best ready task",
         "limits": [],
-        "order": 5,
+        "order": 4,
         "to": "role:work"
+      },
+      {
+        "from": "state:unreviewed",
+        "label": "checks the findings of the settled task",
+        "limits": [
+          {
+            "editable": true,
+            "key": "reviews",
+            "least": 0,
+            "meaning": "review runs a finding gets before it stays unverified",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 2
+          }
+        ],
+        "order": 5,
+        "to": "role:review"
       },
       {
         "from": "state:news",
@@ -797,7 +797,7 @@
       },
       {
         "detail": [
-          "a finding of a settled task is not verified yet",
+          "a finding of a settled task is not verified yet, and the task serves an open goal, a later one or none",
           "no review run of its task is live and fewer finished runs than the policy allows left it open: it stays unverified then, and Needs you does not list it while the project is driven"
         ],
         "id": "state:unreviewed",
@@ -851,7 +851,7 @@
         "detail": [
           "an open goal has no open task, or all its tasks are settled: the planner plans it, or checks it against its criterion",
           "the planning turn is free: the planner's lease is free, its own or expired with news",
-          "tried before a ready task, so a goal is planned while tasks are ready"
+          "tried before a ready task, so a goal is planned while tasks are ready; with no task ready, after the reviews, so that a goal is checked on verified findings"
         ],
         "id": "state:unplanned",
         "kind": "state",
@@ -871,7 +871,8 @@
       },
       {
         "detail": [
-          "an open task that nothing blocks, ranked best first"
+          "an open task that nothing blocks, ranked best first",
+          "tried before a review, so that ready work takes the agents first when they are fewer than what is due"
         ],
         "id": "state:ready",
         "kind": "state",
@@ -901,8 +902,9 @@
       },
       {
         "detail": [
-          "nothing is ready and a goal is open",
-          "a goal, question, finding, decision (also your answer to a question) or hint was added since the last round, or a check failed"
+          "a goal is open, and nothing is ready or an agent is free beyond the ready tasks and reviews",
+          "the last round added work, or since it a goal, question, decision (also your answer to a question) or hint was added, a task was handed back, a check failed or the tasks of a goal all settled",
+          "a finding counts as news too, unless the last round added nothing"
         ],
         "id": "state:news",
         "kind": "state",

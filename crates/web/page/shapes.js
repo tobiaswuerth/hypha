@@ -4,7 +4,7 @@ import { CLOSED, facts, lane, stateLabel, stateOf, tone } from './model.js';
 /** @typedef {import('./types.js').GraphNode} GraphNode */
 /** @typedef {import('./model.js').Holder} Holder */
 /** @typedef {{ r: number, drop: number, tall: number }} Size */
-/** @typedef {{ key: string, id: string, shape: string, tone: string, label: string, caption: string, hint: string, hue: number, badge: '' | 'working' | 'blocked' } & Size} Drawn */
+/** @typedef {{ key: string, id: string, shape: string, tone: string, label: string, caption: string, hint: string, hue: number, badge: '' | 'working' | 'blocked', members: string[], tally: [string, number][] } & Size} Drawn */
 /** @typedef {Drawn & { x: number, y: number }} Spot */
 /** @typedef {{ key: string, id: string, tone: string, label: string, caption: string, hint: string }} Header */
 /** @typedef {import('./notes.js').Item} Item */
@@ -13,11 +13,14 @@ export const TASK = 'task';
 export const NOTE = 'note';
 export const GROUP = 'group';
 export const EMPTY = 'empty';
+export const FOLD = 'fold';
 export const DERIVED = 'derived';
 export const MOST_LABEL_CHARS = 24;
 export const MOST_HINTED = 10;
 /** @type {{ hue: number, badge: '' | 'working' | 'blocked' }} */
 export const UNHELD = { hue: -1, badge: '' };
+/** @type {{ members: string[], tally: [string, number][] }} */
+export const LONE = { members: [], tally: [] };
 /** @type {Size} */
 export const DOT = { r: 13, drop: 5, tall: 13 };
 /** @type {Size} */
@@ -31,6 +34,8 @@ export const MOST_LABEL_PX = 150;
 const LABEL_PX = 12;
 const CUT = '…';
 const PLAIN_EM = 0.55;
+const CAPTION_PX = 190;
+const LANE_ORDER = ['working', 'stuck', 'waiting', 'review', 'ready', 'later', 'done', 'dropped'];
 /** @type {[RegExp, number][]} */
 const WIDTHS = [
   [/[⺀-￿\u{1F000}-\u{1FFFF}]/u, 1],
@@ -102,6 +107,7 @@ export function taskDrawn(snapshot, task) {
     caption: stateLabel(state, 1),
     hint,
     ...UNHELD,
+    ...LONE,
   };
 }
 
@@ -157,6 +163,7 @@ export function emptyDrawn(goal) {
     caption: '',
     hint: hinted([`${goal.id} · ${goal.status}`, goal.title, 'no tasks yet: a planner adds them']),
     ...UNHELD,
+    ...LONE,
   };
 }
 
@@ -182,6 +189,36 @@ export function noteDrawn(item) {
     caption: '',
     hint: hinted(more > 0 ? [...lines, `and ${more} more`] : lines),
     ...UNHELD,
+    ...LONE,
+  };
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @param {GraphNode} goal
+ * @param {GraphNode[]} tasks
+ * @returns {Drawn}
+ */
+export function foldDrawn(snapshot, goal, tasks) {
+  const head = goalDrawn(snapshot, goal, tasks);
+  const states = tasks.map((task) => stateOf(snapshot, task));
+  const lanes = Map.groupBy(states, (state) => lane(state));
+  const names = [...Map.groupBy(states, (state) => state.name)].map(([name, same]) => `${same.length} ${name}`);
+  return {
+    ...BOX,
+    key: `${FOLD}:${goal.id}`,
+    id: goal.id,
+    shape: FOLD,
+    tone: head.tone,
+    label: brief(goal.title),
+    caption: fitted(names.join(' · '), CAPTION_PX),
+    hint: hinted([head.hint, 'folded: click it or press Enter to unfold']),
+    ...UNHELD,
+    members: tasks.map((task) => task.id),
+    tally: LANE_ORDER.flatMap((name) => {
+      const count = lanes.get(name)?.length ?? 0;
+      return count === 0 ? [] : [/** @type {[string, number]} */ ([name, count])];
+    }),
   };
 }
 
@@ -192,7 +229,7 @@ export function noteDrawn(item) {
  */
 export function marked(spots, held) {
   return spots.map((spot) => {
-    const holder = spot.shape === TASK ? held.get(spot.id) : undefined;
+    const holder = [spot.id, ...spot.members].map((id) => held.get(id)).find((one) => one !== undefined);
     const hint = holder === undefined ? '' : hinted([spot.hint, `held by ${holder.by}: ${holder.state}`]);
     return holder === undefined ? spot : { ...spot, hue: holder.hue, badge: holder.state, hint };
   });

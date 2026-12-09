@@ -22,6 +22,7 @@ fn picture(live: &[&str], ready: usize, plannable: bool, spent: usize) -> Pictur
         lag: 0,
         overview: false,
         tidying: false,
+        unheard: 0,
     }
 }
 
@@ -30,13 +31,13 @@ fn the_scheduler_stops_starting_after_runs_that_never_called_hypha() {
     assert_eq!(USUAL.silent, 3);
     let mut seen = picture(&[], 5, true, 4);
     seen.silent = 2;
-    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1", "a2"])));
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
     seen.silent = 3;
     assert_eq!(schedule(&seen, &TWO), Tick::Silenced);
     let patient = USUAL.with(Key::Silent, 4);
     assert_eq!(
         schedule(&seen, &Limits { policy: patient, ..TWO }),
-        Tick::Start(list(&["a1", "a2"]))
+        Tick::Start(list(&["a1"]))
     );
     seen.silent = 1;
     assert_eq!(
@@ -55,6 +56,20 @@ fn the_scheduler_stops_starting_after_runs_that_never_called_hypha() {
          not reach Hypha. Read a run's trace in the view, fix the command (it passes the brief best as {brief}), then \
          press Start"
     );
+}
+
+#[test]
+fn no_more_runs_start_than_could_still_end_silent_before_the_limit_while_the_live_ones_are_unheard() {
+    let five = Limits { workers: 5, ..TWO };
+    let mut seen = picture(&["a1", "a2"], 5, false, 0);
+    seen.unheard = 2;
+    assert_eq!(schedule(&seen, &five), Tick::Start(list(&["a3"])));
+    seen.silent = 1;
+    assert_eq!(schedule(&seen, &five), Tick::Rest);
+    seen.unheard = 0;
+    assert_eq!(schedule(&seen, &five), Tick::Start(list(&["a3", "a4"])));
+    seen.silent = 0;
+    assert_eq!(schedule(&seen, &five), Tick::Start(list(&["a3", "a4", "a5"])));
 }
 
 const THREE: Limits = Limits {

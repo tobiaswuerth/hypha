@@ -1,19 +1,26 @@
-import { el, element, field } from './draw.js';
+import { el, element, refill } from './draw.js';
 import { hide, reveal } from './hiding.js';
-import { activate, groupOf, groups, isSplit, NAMES, titleOf, toggled } from './tiles.js';
+import { activate, groupOf, isSplit, NAMES, nameOf, present, ROW, shut, titleOf, toggled } from './tiles.js';
+import { border } from './zones.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Area} Area */
 /** @typedef {import('./types.js').Group} Group */
 /** @typedef {import('./types.js').Split} Split */
 /** @typedef {Map<string, HTMLElement>} Panels */
+/** @typedef {'' | 'row' | 'column'} Axis */
 
 const DETAIL = 'detail';
 const TRACES = 'traces';
-const SCHEDULER = 'drive';
 export const GROW = 1000;
 const WHOLE = '1 1 0px';
 const PERCENT = 100;
+/** @type {[string, string]} */
+const ACROSS = ['ArrowRight', 'ArrowLeft'];
+/** @type {[string, string]} */
+const DOWN = ['ArrowDown', 'ArrowUp'];
+const HEADING = 'Fold this area to its heading';
+const FOLDS = { row: 'Fold this area to a strip at its side', column: HEADING, '': HEADING };
 
 /**
  * @param {Element} parent
@@ -61,10 +68,18 @@ function fold(view, id) {
 /**
  * @param {View} view
  * @param {Group} one
+ */
+function seen(view, one) {
+  return present(one, absent(view));
+}
+
+/**
+ * @param {View} view
+ * @param {Group} one
  * @param {string} name
  */
 function tab(view, one, name) {
-  const chosen = name === one.active;
+  const chosen = name === seen(view, one).active;
   const props = {
     type: 'button',
     role: 'tab',
@@ -81,44 +96,60 @@ function tab(view, one, name) {
 /**
  * @param {View} view
  * @param {Group} one
+ * @param {Axis} axis
  */
-function heading(view, one) {
+function heading(view, one, axis) {
   const { document } = view;
   const props = {
     type: 'button',
     class: 'group-fold',
+    id: `fold-${one.id}`,
     'aria-expanded': String(!one.folded),
-    title: one.folded ? 'Unfold this area' : 'Fold this area to its heading',
+    title: one.folded ? 'Unfold this area' : FOLDS[axis],
     onclick: () => fold(view, one.id),
   };
-  const tabs = el(document, 'div', { class: 'group-tabs', role: 'tablist', 'aria-label': 'Panels' });
-  tabs.append(...one.panels.map((name) => tab(view, one, name)));
+  const orientation = one.folded && axis === ROW ? 'vertical' : 'horizontal';
+  const tabs = el(document, 'div', {
+    class: 'group-tabs',
+    role: 'tablist',
+    'aria-label': 'Panels',
+    'aria-orientation': orientation,
+  });
+  tabs.append(...seen(view, one).panels.map((name) => tab(view, one, name)));
   return [tabs, el(document, 'button', props, one.folded ? '▸' : '▾')];
+}
+
+/** @param {Area} area */
+function idOf(area) {
+  return isSplit(area) ? `split-${area.id}` : `group-${area.id}`;
 }
 
 /**
  * @param {View} view
  * @param {Group} one
  * @param {Panels} held
+ * @param {Axis} axis
  */
-function drawGroup(view, one, held) {
+function drawGroup(view, one, held, axis) {
   const { document } = view;
-  const id = `group-${one.id}`;
+  const id = idOf(one);
   const bar = el(document, 'div', { class: 'group-bar' });
   const body = el(document, 'div', { class: 'group-panels' });
   const made = document.getElementById(id) ?? el(document, 'section', { id, class: 'group' }, bar, body);
-  const kept = JSON.stringify([one.panels, one.active, one.folded]);
+  const shown = seen(view, one);
+  const kept = JSON.stringify([shown, one.folded, axis]);
   if (made.getAttribute('data-kept') !== kept) {
     made.setAttribute('data-kept', kept);
-    made.firstElementChild?.replaceChildren(...heading(view, one));
+    refill(document, /** @type {Element} */ (made.firstElementChild), heading(view, one, axis));
   }
   made.setAttribute('data-group', one.id);
   made.classList.toggle('folded', one.folded);
+  made.classList.toggle('strip', one.folded && axis === ROW);
   const panels = one.panels.map((name) => /** @type {HTMLElement} */ (held.get(name)));
   for (const panel of panels) {
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', `tab-${panel.id}`);
-    panel.hidden = one.folded || panel.id !== one.active;
+    panel.hidden = one.folded || panel.id !== shown.active;
   }
   mount(/** @type {Element} */ (made.lastElementChild), panels);
   return made;
@@ -129,13 +160,15 @@ function drawGroup(view, one, held) {
  * @param {number} size
  */
 function flexOf(area, size) {
-  return !isSplit(area) && area.folded ? '0 0 auto' : `${size * GROW} 1 0px`;
+  if (!shut(area)) {
+    return `${size * GROW} 1 0px`;
+  }
+  return isSplit(area) ? '0 1 auto' : '0 0 auto';
 }
 
-/** @param {Area} area */
-function nameOf(area) {
-  const [first] = /** @type {[Group]} */ (groups(area));
-  return titleOf(first.active);
+/** @param {View} view */
+function absent(view) {
+  return view.state.chosen === '' ? DETAIL : '';
 }
 
 /**
@@ -146,18 +179,24 @@ function nameOf(area) {
 function splitter(view, one, at) {
   const { document } = view;
   const id = `bar-${one.id}-${at}`;
-  const made = document.getElementById(id) ?? el(document, 'div', { id, class: 'splitter', tabindex: '0' });
-  const [before, after] = /** @type {[Area, Area]} */ (one.children.slice(at, at + 2));
-  const [first, second] = /** @type {[number, number]} */ (one.sizes.slice(at, at + 2));
+  const made = document.getElementById(id) ?? el(document, 'div', { id, class: 'splitter' });
+  const ends = border(one, at);
+  const [from, to] = ends ?? [at, at + 1];
+  const [before, after] = /** @type {[Area, Area]} */ ([one.children.at(from), one.children.at(to)]);
+  const [first, second] = /** @type {[number, number]} */ ([one.sizes.at(from), one.sizes.at(to)]);
   const attributes = {
     role: 'separator',
+    tabindex: ends === null ? '-1' : '0',
+    'aria-disabled': String(ends === null),
     'aria-orientation': one.split === 'row' ? 'vertical' : 'horizontal',
     'aria-valuemin': '0',
     'aria-valuemax': String(PERCENT),
     'aria-valuenow': String(Math.round(first * PERCENT)),
-    'aria-label': `Resize ${nameOf(before)} and ${nameOf(after)}`,
+    'aria-label': `Resize ${nameOf(before, absent(view))} and ${nameOf(after, absent(view))}`,
     'data-split': one.id,
     'data-index': String(at),
+    'data-before': idOf(before),
+    'data-after': idOf(after),
     'data-first': String(first),
     'data-second': String(second),
   };
@@ -174,11 +213,11 @@ function splitter(view, one, at) {
  */
 function drawSplit(view, one, held) {
   const { document } = view;
-  const id = `split-${one.id}`;
+  const id = idOf(one);
   const made = document.getElementById(id) ?? el(document, 'div', { id });
   made.className = `split ${one.split}`;
   const parts = one.children.map((child, at) => {
-    const drawn = drawArea(view, child, held);
+    const drawn = drawArea(view, child, held, one.split);
     drawn.style.flex = flexOf(child, /** @type {number} */ (one.sizes[at]));
     return drawn;
   });
@@ -193,10 +232,11 @@ function drawSplit(view, one, held) {
  * @param {View} view
  * @param {Area} area
  * @param {Panels} held
+ * @param {Axis} axis
  * @returns {HTMLElement}
  */
-function drawArea(view, area, held) {
-  return isSplit(area) ? drawSplit(view, area, held) : drawGroup(view, area, held);
+function drawArea(view, area, held, axis) {
+  return isSplit(area) ? drawSplit(view, area, held) : drawGroup(view, area, held, axis);
 }
 
 /** @param {View} view */
@@ -207,11 +247,11 @@ function arrange(view) {
     state.layout = reveal(state.layout, TRACES);
   }
   state.tracing = tracing;
-  const kept = JSON.stringify(state.layout);
+  const kept = JSON.stringify([state.layout, state.chosen === '']);
   if (kept !== state.arranged) {
     state.arranged = kept;
     const held = new Map(NAMES.map((name) => [name, element(view.document, name)]));
-    const root = drawArea(view, state.layout.root, held);
+    const root = drawArea(view, state.layout.root, held, '');
     root.style.flex = WHOLE;
     mount(element(view.document, 'tiles'), [root]);
     const hidden = state.layout.hidden ?? [];
@@ -232,7 +272,7 @@ function flip(view, name) {
   const { layout } = state;
   const front = groupOf(layout, name);
   const next = layout.hidden?.includes(name) ? reveal(layout, name) : hide(layout, name);
-  const lost = state.node && front?.active === name && front.panels.includes(DETAIL);
+  const lost = state.chosen !== '' && front?.active === name && front.panels.includes(DETAIL);
   state.layout = lost ? activate(next, DETAIL) : next;
   return changed(view);
 }
@@ -244,13 +284,15 @@ function flip(view, name) {
 function drawMenu(view, hidden) {
   const { document } = view;
   const list = element(document, 'panel-list');
-  if (list.children.length !== NAMES.length) {
-    const made = NAMES.map((name) =>
+  const listed = NAMES.filter((name) => name !== absent(view));
+  const away = hidden.filter((name) => listed.includes(name));
+  if ([...list.children].map((choice) => choice.getAttribute('data-panel')).join() !== listed.join()) {
+    const made = listed.map((name) =>
       el(document, 'button', { type: 'button', 'data-panel': name, onclick: () => flip(view, name) }, titleOf(name)),
     );
     list.replaceChildren(...made);
   }
-  const lone = NAMES.length - hidden.length === 1;
+  const lone = listed.length - away.length === 1;
   for (const choice of list.children) {
     const name = String(choice.getAttribute('data-panel'));
     const shown = !hidden.includes(name);
@@ -258,7 +300,7 @@ function drawMenu(view, hidden) {
     choice.setAttribute('title', shown ? `Hide ${titleOf(name)}` : `Show ${titleOf(name)} again`);
     choice.toggleAttribute('disabled', lone && shown);
   }
-  element(document, 'panels').textContent = hidden.length > 0 ? `Panels · ${hidden.length} hidden` : 'Panels';
+  element(document, 'panels').textContent = away.length > 0 ? `Panels · ${away.length} hidden` : 'Panels';
 }
 
 /**
@@ -268,6 +310,11 @@ function drawMenu(view, hidden) {
 function showMenu(view, open) {
   element(view.document, 'panel-list').hidden = !open;
   element(view.document, 'panels').setAttribute('aria-expanded', String(open));
+}
+
+/** @param {View} view */
+function closeMenu(view) {
+  showMenu(view, false);
 }
 
 /**
@@ -281,19 +328,6 @@ function showPanel(view, name) {
 
 /**
  * @param {View} view
- * @param {boolean} shown
- */
-function showForm(view, shown) {
-  const { document } = view;
-  element(document, 'adding').hidden = !shown;
-  element(document, 'plus').setAttribute('aria-expanded', String(shown));
-  if (shown) {
-    field(document, 'folder').focus();
-  }
-}
-
-/**
- * @param {View} view
  * @param {globalThis.KeyboardEvent} event
  */
 function walk(view, event) {
@@ -301,32 +335,38 @@ function walk(view, event) {
   if (chosen === null) {
     return;
   }
-  const tabs = [.../** @type {Element} */ (chosen.parentElement).children];
-  const at = tabs.indexOf(chosen);
+  const list = /** @type {Element} */ (chosen.parentElement);
+  const tabs = /** @type {HTMLElement[]} */ ([...list.children]);
+  const at = tabs.indexOf(/** @type {HTMLElement} */ (chosen));
+  const [ahead, back] = list.getAttribute('aria-orientation') === 'vertical' ? DOWN : ACROSS;
   const ways = new Map([
-    ['ArrowRight', tabs[(at + 1) % tabs.length]],
-    ['ArrowLeft', tabs[(at + tabs.length - 1) % tabs.length]],
-    ['Home', tabs[0]],
+    [ahead, tabs.at((at + 1) % tabs.length)],
+    [back, tabs.at(at - 1)],
+    ['Home', tabs.at(0)],
     ['End', tabs.at(-1)],
   ]);
-  const next = ways.get(event.key)?.getAttribute('data-panel');
-  if (next === undefined || next === null) {
+  const next = ways.get(event.key);
+  if (next === undefined) {
     return;
   }
   event.preventDefault();
-  select(view, next);
-  element(view.document, `tab-${next}`).focus();
+  if (list.closest('.group')?.classList.contains('folded')) {
+    for (const each of tabs) {
+      each.setAttribute('tabindex', each === next ? '0' : '-1');
+    }
+    next.focus();
+    return;
+  }
+  const name = String(next.getAttribute('data-panel'));
+  select(view, name);
+  element(view.document, `tab-${name}`).focus();
 }
 
 /** @param {View} view */
 function listenFrame(view) {
   const { document } = view;
   element(document, 'tiles').addEventListener('keydown', (event) => walk(view, /** @type {KeyboardEvent} */ (event)));
-  element(document, 'plus').addEventListener('click', () =>
-    showForm(view, element(document, 'adding').hasAttribute('hidden')),
-  );
   listenMenu(view);
-  element(document, 'setup-show').addEventListener('click', () => showPanel(view, SCHEDULER));
   arrange(view);
 }
 
@@ -355,4 +395,4 @@ function listenMenu(view) {
   });
 }
 
-export { arrange, listenFrame, showForm, showPanel };
+export { arrange, closeMenu, listenFrame, showPanel };

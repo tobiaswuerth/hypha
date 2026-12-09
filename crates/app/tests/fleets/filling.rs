@@ -13,7 +13,7 @@ use super::{goal, limits, start, task};
 use crate::common::{NOW, claim, project, seed};
 use crate::mess::messy;
 
-fn planned(setting: &hypha_app::Setting) -> Result<(), Box<dyn Error>> {
+pub(super) fn planned(setting: &hypha_app::Setting) -> Result<(), Box<dyn Error>> {
     goal(setting, "g-0001")?;
     task(setting, "t-0001")?;
     let site = find(&setting.directory)?;
@@ -23,7 +23,7 @@ fn planned(setting: &hypha_app::Setting) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn rounded(setting: &hypha_app::Setting, result: &str, at: i64) -> Result<(), Box<dyn Error>> {
+pub(super) fn rounded(setting: &hypha_app::Setting, result: &str, at: i64) -> Result<(), Box<dyn Error>> {
     let site = find(&setting.directory)?;
     write(&site, |ledger| {
         let mut job = Job::new("p", PLAN, "", at - 1);
@@ -200,6 +200,31 @@ fn a_goal_without_a_task_gets_its_planner_beside_the_workers_and_a_planned_goal_
     assert_eq!(
         tick(&setting, NOW, NOW, &limits(3, 10), &mut Counted::default())?,
         start(&["a1", "a2"])
+    );
+    Ok(())
+}
+
+#[test]
+fn with_every_slot_taken_and_no_run_left_a_goal_without_a_task_pauses_and_a_welcome_planner_rests()
+-> Result<(), Box<dyn Error>> {
+    let setting = project("tick-due-paused")?;
+    goal(&setting, "g-0001")?;
+    begin(&setting, "b", "agent", NOW)?;
+    assert_eq!(
+        tick(&setting, NOW, NOW, &limits(1, 0), &mut Counted::default())?,
+        Tick::Paused,
+        "a goal without a task is due work, though no slot is free"
+    );
+    task(&setting, "t-0001")?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.insert_link(&Link::new("t-0001", Relation::PartOf, "g-0001"))
+    })?;
+    claim(&setting, "t-0001", "b", 0, NOW + 900)?;
+    assert_eq!(
+        tick(&setting, NOW, NOW, &limits(1, 0), &mut Counted::default())?,
+        Tick::Rest,
+        "a planner beside the runs is no due work while no slot is free"
     );
     Ok(())
 }

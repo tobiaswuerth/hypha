@@ -1,0 +1,198 @@
+#cockpit {
+  flex: 0 1 auto;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+#cockpit[hidden] {
+  display: none;
+}
+
+#cockpit .stepper {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  align-items: center;
+}
+
+#cockpit .stepper input {
+  width: 48px;
+  flex: none;
+  min-width: 0;
+  padding: 2px 4px;
+}
+
+#drive-state {
+  cursor: pointer;
+  background: none;
+}
+
+#crew {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#setup[hidden] {
+  display: none;
+}
+
+#drive-said {
+  flex: none;
+  margin: 6px 6px 0;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+#drive-said[hidden] {
+  display: none;
+}
+
+#settings {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+}
+
+#settings::backdrop {
+  background: rgba(16, 22, 32, 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  #settings::backdrop {
+    background: rgba(0, 0, 0, 0.7);
+  }
+}
+
+#cockpit > *,
+#panel-menu,
+#settings-open,
+#plus,
+.brand {
+  flex: none;
+  white-space: nowrap;
+}
+
+#cockpit > #crew {
+  flex: 0 1 auto;
+}
+
+#notice {
+  cursor: pointer;
+}
+
+#notice::after {
+  content: "×";
+  float: right;
+  margin-left: 8px;
+  color: var(--muted);
+}
+
+.told {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.told.failed {
+  color: var(--trouble);
+}
+
+.told[hidden] {
+  display: none;
+}
+
+#settings[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-head h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+#settings-close {
+  border: 0;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.settings-main {
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#settings-tabs {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+  border-right: 1px solid var(--line);
+}
+
+#settings-tabs [role="tab"] {
+  border-bottom: 0;
+  border-left: 2px solid transparent;
+  padding: 6px 14px;
+  text-align: left;
+}
+
+#settings-tabs [role="tab"][aria-selected="true"] {
+  border-left-color: var(--accent);
+}
+
+.settings-section {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  padding: 8px 14px 14px;
+}
+
+.settings-section[hidden] {
+  display: none;
+}
+
+.settings-section h3 {
+  margin: 14px 0 4px;
+  font-size: 13px;
+}
+
+@supports (overscroll-behavior: contain) {
+  .settings-section {
+    overscroll-behavior: contain;
+  }
+}
+
+@supports (scrollbar-width: none) {
+  #projects {
+    scrollbar-width: none;
+  }
+}

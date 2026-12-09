@@ -184,9 +184,12 @@ function changed(view) {
  */
 function grab(view, event, bar) {
   const { state, document } = view;
+  if (bar.getAttribute('aria-disabled') === 'true') {
+    return;
+  }
   const [before, after] = /** @type {[HTMLElement, HTMLElement]} */ ([
-    bar.previousElementSibling,
-    bar.nextElementSibling,
+    document.getElementById(String(bar.getAttribute('data-before'))),
+    document.getElementById(String(bar.getAttribute('data-after'))),
   ]);
   const row = /** @type {Element} */ (bar.parentElement).classList.contains('row');
   const length = (/** @type {Element} */ one) => one.getBoundingClientRect()[row ? 'width' : 'height'];
@@ -288,7 +291,7 @@ function cancel(view) {
 function nudge(view, event) {
   const bar = /** @type {Element} */ (event.target).closest('.splitter');
   const way = KEYS[event.key];
-  if (bar === null || way === undefined) {
+  if (bar === null || way === undefined || bar.getAttribute('aria-disabled') === 'true') {
     return;
   }
   const row = /** @type {Element} */ (bar.parentElement).classList.contains('row');

@@ -150,22 +150,6 @@ test('a panel shown again joins the nearest group of its neighbours, and the tra
   assert.deepEqual(faultsOf(traces), []);
 });
 
-test('the Drive panel comes back as a strip across the top once none of its kin is left, and the Scheduler joins it', () => {
-  const both = hide(hide(usual(), 'controls'), 'drive');
-  assert.deepEqual(both.hidden, ['drive', 'controls']);
-  const drive = reveal(both, 'controls');
-  assert.deepEqual(drive.hidden, ['drive']);
-  assert.ok(isSplit(drive.root));
-  assert.equal(/** @type {unknown[]} */ (shape(drive)).at(1), 'controls');
-  assert.deepEqual(
-    drive.root.sizes.map((size) => Math.round(size * 1000) / 1000),
-    [0.12, 0.55, 0.33],
-  );
-  const scheduler = reveal(drive, 'drive');
-  assert.deepEqual(faultsOf(scheduler), []);
-  assert.equal(groupOf(scheduler, 'drive')?.panels.join(), 'controls,drive');
-});
-
 test('with a fixed seed, any run of moves, folds, activations, hidings and resizes leaves a layout that holds', () => {
   const next = random(20_260_612);
   const zones = ['center', 'left', 'right', 'top', 'bottom'];

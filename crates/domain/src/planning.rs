@@ -58,12 +58,21 @@ pub fn stirred(changes: &[Change]) -> bool {
 }
 
 #[must_use]
-pub fn refill(rounds: &[Job], since: &[Change]) -> bool {
+pub fn heeded(rounds: &[Job], since: &[Change], weighty: bool) -> bool {
     let last = rounds
         .iter()
         .filter(|round| round.profile == PLANNER.name && round.ended_at > 0)
         .max_by_key(|round| round.n);
-    last.is_none_or(|round| round.result != Yield::Unplanned.name()) || stirred(since)
+    match last.map(|round| round.result.as_str()) {
+        Some(result) if result == Yield::Planned.name() => true,
+        Some(result) if result == Yield::Unplanned.name() => weighty || stirred(since),
+        _ => weighty || fresh(since),
+    }
+}
+
+#[must_use]
+pub fn owed(changed: i64, seen: i64, rounds: &[Job]) -> bool {
+    changed > seen || rounds_since(changed, rounds) == 1
 }
 
 #[must_use]

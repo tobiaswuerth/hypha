@@ -10,6 +10,8 @@ parameter model (text): the model for {model} in the command, for a role that na
 parameter check-seconds (number): how long the check of a goal may run before Hypha ends it, 120 unless set
 parameter start (flag): let hypha serve start agents for this project, with a fresh count of runs
 parameter pause (flag): start no further agent; those that run finish their job
+parameter use-default (flag): write your default scheduler setup into this project first, over its own; what else this call sets wins
+parameter save-default (flag): keep this project's command, model, agents, runs and check seconds as your default, which a new project or one without a command takes up
 
 call as the human: drive
 answer:
@@ -40,3 +42,21 @@ answer:
 DRIVE      off: hypha drive --start lets hypha serve start agents for this project
 COMMAND    none yet: pass --command "<the command that starts your agent for one job, with {file} or {brief} in it>"
 MODEL      none: a role names its own, or the command needs none
+
+call as the human: drive --use-default true
+refused:
+no default scheduler setup yet: run hypha drive --save-default in a project that is set up as you like [missing]
+
+call as the human: drive --command "agent {brief}" --save-default true
+answer:
+DRIVE      off: hypha drive --start lets hypha serve start agents for this project
+COMMAND    agent {brief}
+MODEL      none: a role names its own, or the command needs none
+kept as your default scheduler setup in <home>/drive.txt: command agent {brief}, no model, 2 agents at once, 10 runs per start, checks of 120 s
+
+call as the human: drive --agents 3 --use-default true
+answer:
+DRIVE      off: hypha drive --start lets hypha serve start agents for this project
+COMMAND    agent {brief}
+MODEL      none: a role names its own, or the command needs none
+took your default scheduler setup: command agent {brief}, no model, 2 agents at once, 10 runs per start, checks of 120 s

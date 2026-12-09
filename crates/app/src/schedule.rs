@@ -142,6 +142,7 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
             lag: 0,
             overview: false,
             tidying: running(ledger, now)?,
+            unheard: unheard(ledger, now)?,
         };
         let scout = Setting {
             agent: names(&picture, 1).into_iter().next(),
@@ -149,10 +150,9 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
         };
         let call = Call::new(scout, now, 0, Arguments::default());
         picture.ready = candidates(ledger, &call.actor, now, policy)?.len();
-        let busy = picture.ready > 0 || picture.reviews > 0 || !picture.live.is_empty();
         picture.planning = if due(ledger, &call)? {
             Planning::Due
-        } else if replannable(ledger, &call, busy)? {
+        } else if replannable(ledger, &call)? {
             Planning::Welcome
         } else {
             Planning::Not
@@ -173,6 +173,17 @@ fn hushed(ledger: &Ledger<'_>, since: i64, silent: usize) -> Result<usize, Failu
         .filter(|job| job.started_at >= since)
         .take_while(|job| job.result == Yield::Silent.name())
         .count())
+}
+
+fn unheard(ledger: &Ledger<'_>, now: i64) -> Result<usize, Failure> {
+    let mut count = 0;
+    for run in ledger.runs(now)? {
+        let heard = ledger
+            .agent(&run.name)?
+            .is_some_and(|agent| agent.last_at >= run.started_at);
+        count += usize::from(!heard);
+    }
+    Ok(count)
 }
 
 fn launched<S: Starter>(setting: &Setting, hypha: &str, starter: &mut S, names: &[String]) -> String {

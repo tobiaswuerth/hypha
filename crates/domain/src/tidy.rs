@@ -166,9 +166,12 @@ pub fn duplicates(nodes: &[Node], similar: &[(String, String)]) -> Vec<Vec<Node>
 
 #[must_use]
 pub fn moot(nodes: &[Node], parts: &[Link]) -> Vec<Node> {
-    of_goals(nodes, parts, |aims| {
-        !aims.is_empty() && aims.iter().all(|aim| ended(*aim))
-    })
+    of_goals(nodes, parts, outlived)
+}
+
+#[must_use]
+pub fn outlived(aims: &[Status]) -> bool {
+    !aims.is_empty() && aims.iter().all(|aim| ended(*aim))
 }
 
 #[must_use]

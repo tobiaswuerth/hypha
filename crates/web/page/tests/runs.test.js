@@ -10,18 +10,38 @@ test('the scheduler reads as on or paused, with its agents, its runs and its las
   assert.deepEqual(driving(sample), {
     on: false,
     state: 'paused',
-    line: '1 at once · 0 of 30 runs spent',
     spent: '0 of 30',
     said: '',
+    crew: '',
   });
   const drive = { ...sample.drive, on: true, agents: 3, spent: 7, said: 'started a8', saidAt: NOW - 60 };
   assert.deepEqual(driving(like({ drive })), {
     on: true,
     state: 'on',
-    line: '3 at once · 7 of 30 runs spent',
     spent: '7 of 30',
     said: `${clock(NOW - 60)} started a8`,
+    crew: '0 of 3 at work: more start when more work is due',
   });
+});
+
+test('the bar says how many agents work against how many are wanted, and why fewer or more run', () => {
+  const run = { command: 'agent', startedAt: NOW - 60, stop: false, minutes: 5 };
+  const crew = (/** @type {object} */ drive, /** @type {number} */ live) =>
+    driving(
+      like({
+        drive: { ...sample.drive, ...drive },
+        runs: Array.from({ length: live }, (_, at) => ({ ...run, name: `a${at}` })),
+      }),
+    ).crew;
+  assert.equal(crew({ on: true, agents: 2 }, 2), '2 at work');
+  assert.equal(crew({ on: true, agents: 5 }, 3), '3 of 5 at work: more start when more work is due');
+  assert.equal(crew({ on: true, agents: 3 }, 5), '5 at work, 3 wanted: 2 finish their job first');
+  assert.equal(
+    crew({ on: true, agents: 4, runs: 10, spent: 10 }, 1),
+    '1 of 4 at work: the runs of this start are spent',
+  );
+  assert.equal(crew({ on: false, agents: 4 }, 2), '2 at work finish their job: none starts while paused');
+  assert.equal(crew({ on: false, agents: 4 }, 0), '');
 });
 
 test('a run reads as running, as how it ended, or as ended without a word', () => {

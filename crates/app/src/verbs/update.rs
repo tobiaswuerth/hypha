@@ -2,7 +2,7 @@ use hypha_domain::answers::{Code, Failure};
 use hypha_domain::fields::{
     FIELDS, Field, acknowledging, area, awaited, body, changeable, criterion, priority, recipient, refs, tags, title,
 };
-use hypha_domain::places::{kept, placeable};
+use hypha_domain::places::{kept, placeable, reopened};
 use hypha_domain::relations::{Relation, item};
 use hypha_domain::render::delta::freed;
 use hypha_domain::render::outcomes::{Outcome, freed_from, linked, outcome, was_retracted};
@@ -80,6 +80,9 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         .transpose()?;
     companions(status, given.text("reason"), given.text(TEST))?;
     guarded(ledger, call, &node, status)?;
+    if status.is_some() {
+        reopened(&call.actor, &node)?;
+    }
     let check = asked(call, node.kind)?;
     let (edited, fields) = edited(ledger, &node, call)?;
     versioned(&node, given.number("version"), &fields)?;

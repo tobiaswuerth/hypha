@@ -24,7 +24,7 @@ fn a_project_is_listed_when_opened_and_unlisted_when_forgotten() -> Result<(), B
         Some(&json!([]))
     );
     let opened = answer(&respond(&post(OPEN, &asked), &door))?;
-    assert_eq!(opened, json!({ "project": shown, "projects": [shown] }));
+    assert_eq!(opened, json!({ "project": shown, "projects": [shown], "took": "" }));
     let again = answer(&respond(&post(OPEN, &asked), &door))?;
     assert_eq!(again.get("projects"), Some(&json!([shown])));
     assert_eq!(fs::read_to_string(folder.join(REGISTRY))?.trim(), shown);
@@ -228,7 +228,7 @@ fn the_templates_are_listed_from_the_file_beside_the_registry() -> Result<(), Bo
         .get("templates")
         .and_then(Value::as_array)
         .ok_or("no templates")?;
-    assert_eq!(templates.len(), 4);
+    assert_eq!(templates.len(), 10);
     assert!(templates.iter().all(|each| text(each, "/command").contains("{brief}")));
     fs::write(
         folder.join("templates.txt"),
@@ -237,16 +237,25 @@ agent {brief}
 ",
     )?;
     let edited = answer(&respond(&post(TEMPLATES, &json!({})), &door))?;
-    assert_eq!(
-        edited,
-        json!({ "templates": [{ "name": "mine", "command": "agent {brief}" }] })
-    );
+    let names: Vec<&str> = edited
+        .get("templates")
+        .and_then(Value::as_array)
+        .ok_or("no templates")?
+        .iter()
+        .map(|each| text(each, "/name"))
+        .collect();
+    assert_eq!(names.first(), Some(&"mine"));
+    assert_eq!(names.len(), 11);
     fs::write(
         folder.join("templates.txt"),
         "agent {brief}
 ",
     )?;
-    let refused = respond(&post(TEMPLATES, &json!({})), &door);
-    assert_eq!(refused.status, 422);
+    let refused = answer(&respond(&post(TEMPLATES, &json!({})), &door))?;
+    assert_eq!(
+        refused.get("templates").and_then(Value::as_array).map(Vec::len),
+        Some(10)
+    );
+    assert!(text(&refused, "/problem").starts_with("templates.txt line 1:"));
     Ok(())
 }

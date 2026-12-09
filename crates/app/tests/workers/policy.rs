@@ -6,7 +6,7 @@ use hypha_domain::states::TaskState;
 use hypha_store::{find, write};
 
 use super::leash::goal_with_task;
-use super::reviews::{asked, settled, unverified};
+use super::reviews::{asked, lists, settled, unverified};
 use super::stuck::on;
 use super::{Act, driven, order, tables, worker};
 use crate::common::{NOW, project};
@@ -28,6 +28,7 @@ fn a_project_leaves_a_finding_unverified_after_as_many_reviews_as_its_policy_all
             work(&setting, &order("a"), &hand)?;
             assert_eq!(hand.role.borrow().as_str(), "review");
         }
+        lists(&setting)?;
         let next = worker(&setting, Act::Concludes);
         work(&setting, &order("a"), &next)?;
         assert_eq!(next.role.borrow().as_str(), "work");

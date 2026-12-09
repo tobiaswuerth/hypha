@@ -8,7 +8,6 @@ import {
   groups,
   layoutOf,
   panelOf,
-  STRIP,
   shown,
   split,
   THREE_EIGHTHS,
@@ -31,15 +30,11 @@ function ringsOf(name) {
 /**
  * @param {Area} root
  * @param {string} name
- * @param {'top' | 'bottom'} edge
  * @returns {Area}
  */
-function edged(root, name, edge) {
+function edged(root, name) {
   const piece = group(fresh(root, 'g'), [name]);
-  const id = fresh(root, 's');
-  return edge === 'top'
-    ? split(id, COLUMN, [STRIP, 1 - STRIP], [piece, root])
-    : split(id, COLUMN, [FIVE_EIGHTHS, THREE_EIGHTHS], [root, piece]);
+  return split(fresh(root, 's'), COLUMN, [FIVE_EIGHTHS, THREE_EIGHTHS], [root, piece]);
 }
 
 /**
@@ -54,7 +49,7 @@ function placed(root, name) {
   const kin = (edge === '' ? rings : rings.slice(0, 1)).flat();
   const near = kin.map((other) => all.find((one) => one.panels.includes(other))).find((one) => one !== undefined);
   if (near === undefined) {
-    return edged(root, name, /** @type {'top' | 'bottom'} */ (edge));
+    return edged(root, name);
   }
   near.panels.push(name);
   return root;

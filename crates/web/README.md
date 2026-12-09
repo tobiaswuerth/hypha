@@ -39,8 +39,11 @@ projects through `app`.
     its `default`, its `unit` (`count` or `seconds`), its `meaning` and its `least` and `most`. `/api/do` with the verb
     `policy` and the arguments `set` or `reset` (lists of strings) changes it.
   - `/api/show` with `folder` and `id`: what `hypha show <id> --provenance` answers.
-  - `/api/open` with `folder`: puts the project on the list of projects (the registry file of `Door`); answers the
-    project and the list. `/api/forget` takes it off and answers the list.
+  - `/api/open` with `folder`: puts the project on the list of projects (the registry file of `Door`) and gives it what
+    your default scheduler setup holds and it has not set, while it has no command (`adopt`); answers the project, the
+    list and `took`, what it took or nothing. `/api/forget` takes it off and answers the list.
+  - `/api/drive-default`: your default scheduler setup, each setting or null, and `text`, in one line; `default` is
+    null while there is none, and a broken file is refused with the fix.
   - `/api/do` with `folder`, `verb` and `arguments`: runs any verb of `VERBS` as the human, through `perform`. An
     argument is a string, a whole number, true or false, or a list of strings; anything else, and an unknown verb,
     is refused with a message that names the fix.
@@ -49,8 +52,9 @@ projects through `app`.
     ended and its run lives (pid, parent, name and the seconds it has run, the command first), else an empty list.
   - `/api/roles` with `folder`: the four roles of the project, and `ignored`, a line for the file of a role that was taken out, which says to delete it. `/api/role` with `folder`, `name` and the fields of a
     role keeps its file; with `reset: true` it drops the file.
-  - `/api/templates`: the command templates of the file `templates.txt` beside the registry file, as `templates`, a
-    list of `name` and `command`, through app `offered`; a malformed file is refused with its line and the fix.
+  - `/api/templates`: the built-in command templates and those of the file `templates.txt` beside the registry file, as `templates`, a
+    list of `name` and `command`, through app `offered`, and `problem`, `null` or the message that names the file, its line and the fix when the
+    user's file cannot be read or is malformed (the built-in templates are listed anyway, and the page shows the message).
     The page's select of Setup is built from them, with other for a free command.
   - `/api/arrangement` with `folder`: the layout of the view for that project, as `layout` (the JSON tree the page
     keeps, or null), its `source` (`project`, `default` or `none`) and a `message` that is empty unless a stored file was
@@ -87,61 +91,88 @@ projects through `app`.
 ## The page
 
 - `index.html` loads `main.js`, which starts `app.js` on the window; `app.js` holds the state and the actions,
-  `projects.js` the opening, creating, choosing and forgetting of projects, `api.js` the calls, `draw.js` the
-  elements, `lists.js` the projects and the lists of needs, knowledge and activity, `frame.js` the areas with their tabs and folds and the menu of panels, `drag.js` the moving of panels and the resizing, `arrange.js` the
+  `projects.js` the form to open a project and the opening, creating, choosing and forgetting of projects, `api.js` the calls, `draw.js` the
+  elements, `lists.js` the projects and the lists of needs, knowledge and activity, `glyphs.js` the nodes, frames and
+  wires of the map, `sheet.js` the map's drawing with its pan, zoom and drag, `map.js` the map's choices and where it
+  centres, `frame.js` the areas with their tabs and folds and the menu of panels, `bar.js` the controls in the bar, `settings.js` the Settings dialog with the scheduler, your
+  default, the roles and the layout, `drag.js` the moving of panels and the resizing, `arrange.js` the
   layout kept on the server, `nodetab.js` the Node tab, `traces.js` the opening, reading and following of traces, `pinning.js` how a trace pane follows its end, `dock.js` the traces, and `model.js` decides from a snapshot what each section shows (`runs.js` what the agents and runs are doing, `detail.js` what the Node tab shows of a node, `rows.js` builds the rows of a trace), and
   `tiles.js` the tree of the layout, `zones.js` where a drop lands, what it covers and how a border moves, `hiding.js`
-  which panels hide and where a panel comes back, and `stored.js` how a stored layout is read and mended, without the
-  DOM; `events.js` turns the lines of a trace into events and
+  which panels hide and where a panel comes back, `stored.js` how a stored layout is read and mended, `folds.js` which
+  goals are folded and what the map keeps of its choices, `gather.js` which nodes and arcs the map lays out, `pack.js`
+  the packed arrangement and `sight.js` what lies about the view, without the DOM; `events.js` turns the lines of a trace into events and
   `digest.js` the events into milestones, also without it.
   `style.css` holds the colors and the basic elements, `shell.css` the layout of the window, `lists.css` the lists,
   `agents.css` the agents and their colours, `node.css` the Node tab, `board.css` the map, `dock.css` the dock,
   `flow.css` the flow chart; `icon.svg` marks the tab.
 - The page is a bar and, under it, panels that tile the window, fill its whole width and height and never scroll as a
   whole, each with its own scroll and `overscroll-behavior: contain`. The bar stays: the projects (a "+" shows the form
-  to open or create one), the live status and Panels, a menu with a toggle for each panel that hides it or shows it
-  again (the last panel that shows cannot be hidden), which says how many are hidden; it closes on a press outside it,
-  when focus leaves it, or on Escape, which returns focus to Panels, and a toggle keeps the focus on its item. Hiding
-  the tab in front of an open node brings the Node tab forward. The panels are Drive (the
-  scheduler's state, its agents at once, its runs spent, Start and Pause, Save as default, Reset layout and Stop), Needs
-  you, Goals, Agents, Map (with its legend and Tidy on one line over its
-  foot), Flow (a tab of the Map's area), Knowledge, Runs, Activity, Scheduler (what the scheduler said last, and the form for the command, the model and the runs, in one row when its area is at least 600 px wide), Roles, Node (the
-  node or id you opened, empty until then, with its close button) and Traces (the dock, folded until the first trace
-  opens). Each is an element with the id of its panel (`controls`, `needs`, `goals`, `workers`, `map`, `flow`,
-  `knowledge`, `shifts`, `activity`, `drive`, `roles`, `detail`, `traces`) that is moved and never rebuilt; a hidden one
-  waits in the hidden shelf.
+  to open or create one), the live status, the cockpit, Panels and Settings. The cockpit (`bar.js`) holds what is used
+  while agents run: the scheduler's state as a button whose title and press show what it said last, Start or Pause, the
+  agents at once (−, the number, +; a step or a typed number in 1 to 16 is saved at once with `drive --agents` alone,
+  and shown at once; a number out of range is not sent and says why), how many are at work of how many are wanted and
+  why (`runs.js` decides it: more start when more work is due, the runs of this start are spent, or the extra ones
+  finish their job first), the runs spent, and, while no command is set, a button that opens Settings on the
+  scheduler. Panels is a menu with a toggle for each panel that hides it or shows it again (the last panel that shows
+  cannot be hidden), which says how many are hidden; it closes on a press outside it, when focus leaves it, or on
+  Escape, which returns focus to Panels, and a toggle keeps the focus on its item. Hiding the tab in front of an open
+  node brings the Node tab forward. Settings (`settings.js`) is a modal `dialog` with a vertical tab list (up and
+  down, Home and End walk it) of four sections: Scheduler (template, command, model, runs per start and check seconds,
+  saved by Save, and your default: Save as my default sends the form with `save-default`, Use my default asks first
+  and sends `use-default`), Roles (each role, and its editor), Layout (Save as default, Reset to the default, Reset to
+  the built-in) and Server (Stop, which asks first). It opens on the first field of its section, Escape or × closes
+  it and gives the focus back to what opened it, and a first look at a project without a command opens it on the
+  scheduler, once. The panels are Needs you, Goals, Agents, Map (with its legend and Tidy on one line over its foot),
+  Flow (a tab of the Map's area), Knowledge, Runs, Activity, Node (the node you chose, with its close button; its tab
+  shows only while a node is chosen, unless it is alone in its area) and Traces (the dock, folded until the first trace
+  opens). Each is an element with the id of its panel (`needs`, `goals`, `workers`, `map`, `flow`, `knowledge`,
+  `shifts`, `activity`, `detail`, `traces`) that is moved and never rebuilt; a hidden one waits in the hidden shelf. A
+  look that set out before a change was sent is dropped, so that no answer older than the change shows. The
+  agents field, left without a change, shows the project's number again. Start and Pause say what they did in one
+  short line, a change of the agents says nothing unless refused, and the notice closes on a press. What Settings
+  sends is answered in the dialog, under the form of the scheduler or under your default, with the failure when it is
+  refused; a command over 4,000 characters is not sent. Settings closes the Panels menu as it opens, opens by itself at
+  most once per project for the life of the page, and the Panels menu lists Node only while a node is chosen. The bar
+  keeps to one row down to 1024 px: the projects, the live status and the crew line shrink, cut with an ellipsis, and
+  the form to open a project stands under the bar, above the notice. The modal dims what lies behind it.
 - The layout is a tree that `tiles.js` decides with pure functions: a split (`row` or `column`, with one size for each
   child, the sizes summing to 1) holds two or more areas, and a group holds panels as tabs, the active one and whether
   it is folded; `hidden` lists the panels it hides, in the order of the panels, and is left out when it hides none.
-  `usual` is the built-in layout: Drive and the Scheduler side by side across the top, a rail of Needs you, Goals and
-  Agents, the Map, and the tabs Knowledge, Runs, Activity, Roles and Node, over the folded Traces. `move` docks a panel
+  `usual` is the built-in layout: a rail of Needs you, Goals and Agents, the Map, and the tabs Knowledge, Runs, Activity
+  and Node, over the folded Traces. `present` gives the tabs a group shows without the Node while no node is chosen. `move` docks a panel
   into the middle of a group (as a tab), or at an edge of a group or of the window, drops the group it left if that is
   empty, and keeps every split at two areas or more and none inside a split of its own axis; `resize` (in `zones.js`)
-  moves the border between two areas only and keeps both at their least; `activate`, `reveal` and `toggled` select a
+  moves the border between the nearest open areas on either side of a splitter only, passing over folded ones, and
+  keeps both at their least; a split all of whose groups are folded (`shut`) counts as folded, and a splitter with no
+  open area on one side moves nothing; `activate`, `reveal` and `toggled` select a
   tab (`reveal`, in `hiding.js`, also unfolds its group, and shows a hidden panel again) and fold a group; `hide` takes
   a panel out of its group into `hidden`, but never the last that shows. A panel that comes back, shown again or missing from a stored
   layout, joins the group of the nearest of its neighbours in `usual` (its group mates first, then those of the split
-  around it, and so on), except Drive, which comes back as a strip across the top of the window, and Traces, across
-  the bottom, once none of their group mates is left. `parse` reads a stored layout, drops panels it does not know and
+  around it, and so on), except Traces, which comes back across the bottom once none of its group mates is left. `parse` reads a stored layout, drops panels it does not know and
   repeats, keeps the hidden ones it knows, places those it lacks so, mends sizes, ids and active panels, and answers
-  nothing for a tree that is none; a layout saved before Drive existed gets Drive across the top. Its tests hold the
+  nothing for a tree that is none; the Drive, Scheduler and Roles panels of earlier versions are dropped. Its tests hold the
   invariants over runs of random moves, folds, hidings and resizes under a fixed seed.
 - `frame.js` draws that tree: a split is a flex container, its areas take `flex: size 1 0` (a folded group, its
-  heading only), the outermost area `flex: 1 1 0` so that it fills the window whatever its panels hold, and a splitter
+  heading only; in a row, a narrow strip at its side with its tab titles written down it, its tab list
+  `aria-orientation="vertical"`, which scrolls by wheel and keys without a scrollbar so that the strip keeps its
+  width; a split all of whose groups are folded takes `flex: 0 1 auto`, only the room its folded groups need, and
+  gives the rest to the open areas), the outermost area `flex: 1 1 0` so that it fills the window whatever its panels hold, and a splitter
   stands between them; a group has a tab list (which wraps onto more rows rather than scroll), a fold button and a
   body. An area is
   found by its id and kept, and a panel is put in place only where it is not, so that a move of a panel moves its
   element and a redraw changes only what changed. `drag.js` moves a tab that the pointer carried 5 px: an outline
   shows what the drop covers (half of a group at its edge, a quarter of the window at its edge, a group's whole for a
-  tab) and the drop is one `move`; Escape ends the drag. A drag of a splitter changes the `flex-grow` of the two areas
-  beside it and nothing else, at most once for each animation frame, and ends in one `resize`, one redraw of the map
+  tab) and the drop is one `move`; Escape ends the drag. A drag of a splitter changes the `flex-grow` of the nearest open
+  area on each side and nothing else (a splitter with none on one side is `aria-disabled` and out of the tab order), at most once for each animation frame, and ends in one `resize`, one redraw of the map
   and one save. The arrow keys on a focused splitter move it by 2 % (10 % with Shift), and a tab list walks with the
-  arrow keys, Home and End. A change of layout is never animated.
+  arrow keys (up and down in a strip), Home and End; in a folded group they move the focus only, and a press of a tab
+  unfolds its group on it, with its titles across again. A redraw of a group's tabs and fold button gives the focus back
+  to the one that had it. A change of layout is never animated.
 - The layout is kept on the server: the page asks `/api/arrangement` when it opens a project and saves after each
   drop, resize, fold and tab; a save asked while another is under way is sent once more, last. A stored layout that
-  the page cannot read falls back to the built-in one with a message. A first look at a project without a command
-  shows the Scheduler, unless the layout hides it; Drive says that no command is set as long as none is, with a button
-  that shows the Scheduler.
+  the page cannot read falls back to the built-in one with a message. Reset to the built-in gives the project the
+  built-in layout and keeps it as its own. The page asks `/api/drive-default` for your default scheduler setup when
+  it opens a project, and says what `/api/open` took from it.
 - Needs you lists a question to the human with Answer at once, and a question to all while the project is driven;
   the answer is a decision that the planner takes up in its next round. A stuck task that a planning round left as it
   was is listed as STUCK, with how to split or drop it. `model.js` decides it all from the snapshot.
@@ -153,7 +184,7 @@ projects through `app`.
   write or a call runs right, and an effect returns to the state it causes by a curve that rises above every box and
   comes in from the left, each in a lane of its own; it also draws the arcs of the follows overlay at the right of the
   role boxes. None knows the DOM. `flowchart.js` builds the SVG with `el`-style calls: the wires lie under the boxes, a
-  click on a role's name opens its editor in the Roles panel, and a click or Enter on an editable chip opens the editor
+  click on a role's name opens its editor in the Roles section of Settings, and a click or Enter on an editable chip opens the editor
   strip under the bar (a fixed chip is greyed and opens none). `flow.js` draws that strip and the playbook bar,
   `flowacts.js` fetches and saves: a policy limit is `/api/do` with `policy` and `set`, the agents, runs and check
   seconds of the scheduler go with `drive`, a role's minutes to `/api/role`, Reset is `policy` with `reset`, and the
@@ -211,14 +242,36 @@ projects through `app`.
   snapshot is drawn the same, and a task more moves few of the others. The least frame of the map is the size of its
   body, so a small plan is drawn at full size and a large one scales down; Tidy clears the places kept for the nodes so
   that this layout applies again. A drag on a node moves it, a drag on the background or on a frame pans the map, and a
-  click on a frame chooses its goal and opens it. A tab of Goals chooses its goal: its frame is drawn bolder and the map
-  centres on it, at least at full size (a closed goal that the map does not draw moves nothing); the goals tabs count
+  click on a frame chooses its goal and opens it. A click on a node chooses it and opens it in the Node tab; a second
+  click on the chosen node, or a press on the background that travels under 5 px, lets it go; a click while its
+  record is on its way counts too, and an answer for a node no longer asked for is dropped. A tab of Goals chooses its goal: its frame is drawn bolder and the map
+  centres on it, or on the node it is folded into, at least at full size (a closed goal that the map does not draw
+  moves nothing); the goals tabs count
   the running tasks of each goal with those of its sub-goals. The link of the task an agent holds (Agents) centres the
-  map on that task and shows it. Each task shows its state under its id as a short label (`waits on t-1a2b`,
+  map on that task and shows it, and unfolds the goals folded around it. Each task shows its state under its id as a short label (`waits on t-1a2b`,
   `deadlocked with t-3c4d`, `waits for planning`, `in review: 2 findings`), in the colour of its state, and the Node
   tab opens with the same label, whose ids lead on to those nodes.
   A title is cut with an ellipsis to 24 characters and to the width of its box, by an estimate of each character's
   width (wide letters, digits and wide scripts take more), and stays whole in the hover text.
+- A large map stays quick and can be cut down to what matters, with the controls in its top corner. The − in the
+  header of a frame folds its goal into one node, with the goal's title, the count of its tasks, their states in words
+  and as a bar in the colours of the states, and the ring and the sign of a run at work on a task inside it; the waits
+  and the follows of the tasks inside end at that node, its sub-goals fold with it and its notes merge into it. A
+  click on the node, or Enter or the space bar on it, unfolds it. Fold sub-goals folds every sub-goal at once, Unfold all
+  unfolds every goal, Focus goal folds every goal beside the chosen one and beside its parents, keeps what is inside it
+  and centres the map on it, and Fit shows the whole map. Notes hides the findings, questions and other notes: a task
+  that follows a note then follows the node the note came from. Pack goals lays each top goal out on its own
+  (`pack.js`) and puts them in rows, in their order, at the width that lets the whole map show at the largest size in
+  the shape of its body; waits between two top goals are drawn straight, and a change inside one goal lays out that goal
+  alone again. These choices are kept per project in the browser (`hypha.map:<project>`). While no project is open,
+  and while one opens until its first look, the map is empty and its buttons are off; Focus goal is off while the
+  chosen goal is not on the map (met, dropped or none), and its hover text says to choose an open goal. A pan or a wheel zoom only
+  moves the view of the drawing, and a drag moves its node, its wires and its frames in place, so none of them builds an
+  element; the map is drawn again only when the view leaves the region drawn about it (the view and one more view on
+  each side, `sight.js`) or crosses the scale at which text can be read. Above that scale, 2.5 units of the plan to a
+  pixel, where a 12 px label would shrink under 5 px, a node is drawn as its shape and its hover text alone, with no
+  text on it and no wire to its dotted notes, and no wire or node is dashed: a browser paints each dash of each long wire, which
+  cost a 1,500-task map ten times its paint.
 - The Node tab shows what it holds at a glance first and the rest on demand, as `detail.js` decides it from the
   snapshot. A header holds the kind, the id, the state as a chip in the colour of its lane (the status in the colour
   of its tone for a node that is no task) and the title. A list of two columns holds the facts that apply: Done when
@@ -258,8 +311,9 @@ projects through `app`.
   It repaints only what changed: the look is signed without the leases and the change counter that move every second,
   and each section (needs, knowledge, activity, goals, runs, roles, the scheduler, each card, the map, each head of the
   dock) is built again only when the values it shows differ from the values it showed. The browser's local storage
-  keeps the project you opened last (`hypha.current`), the places of the nodes of its map (`hypha.places:<project>`)
-  and whether to follow live runs (`hypha.follow`); the layout of the panels is kept on the server.
+  keeps the project you opened last (`hypha.current`), the places of the nodes of its map (`hypha.places:<project>`),
+  what its map folds, hides and packs (`hypha.map:<project>`) and whether to follow live runs (`hypha.follow`);
+  forgetting a project removes its two keys of the map. The layout of the panels is kept on the server.
 - A trace opens with Trace on a run, as a pane of the dock (at least 360 px wide, the panes side by side, scrolling
   sideways). Each pane polls `/api/trace` from its own offset, again at once while more follows, and holds back a last
   line that has no end yet. It opens as a summary of milestones, which `digest.js` decides from the events of the lines:

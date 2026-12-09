@@ -737,6 +737,42 @@ planning that drafted the scopes. [doi:10.5281/zenodo.22670722](https://doi.org/
 **Hypha:** the planner's brief asks for tasks that run side by side to work on other files or another avenue, and lets
 work that needs another task's result wait with `--after`.
 
+### Evaluating the performability of systems with background jobs (Zhang et al., 2006)
+
+A model of storage systems shows that background work, even at low priority, slows the foreground work when it cannot
+be preempted, the more so under load. [doi:10.1109/dsn.2006.33](https://doi.org/10.1109/dsn.2006.33)
+
+**Hypha:** a run cannot be taken back once it reviews, so when fewer agents or runs are left than work is due, a run
+takes a ready task before a review: the scheduler counts both, and the job assigns them in that order.
+
+### When to explicitly replan paths for mobile robots (Murphy et al., 1997)
+
+Compares replanning after every move, every n moves and only on a significant deviation, and finds planning as often
+as resources permit fastest, but the event-driven trigger better when the new information is unreliable.
+[doi:10.1109/robot.1997.606880](https://doi.org/10.1109/robot.1997.606880)
+
+**Hypha:** a free slot plans on at once after a round that added work; after a round that added nothing, only news
+that can change the plan starts the next (a goal, question, decision, hint, task handed back, failed check or a goal
+whose tasks all settled), not findings or verifications alone.
+
+### The theory and practice of intention reconsideration (Schut, Wooldridge and Parsons, 2004)
+
+Studies when a BDI agent should reconsider its intentions, among them when an intention can no longer be realized or
+another goal is more fruitful, and how that policy depends on how fast the world changes.
+[doi:10.1080/09528130412331309277](https://doi.org/10.1080/09528130412331309277)
+
+**Hypha:** a goal met or dropped ends the effort spent on it: the findings of tasks whose goals are all met or dropped
+get no reviewer, as their open tasks are no ready tasks.
+
+### Using Circuit Breaker in software with microservice architecture (Tushych, 2022)
+
+Describes the circuit breaker that keeps failing calls to a dependency below a threshold and then stops sending them,
+since a call like the one that failed most likely fails again.
+[doi:10.31673/2412-9070.2022.013133](https://doi.org/10.31673/2412-9070.2022.013133)
+
+**Hypha:** the scheduler stops after `silent` runs in a row that never called Hypha, and starts no more runs than could
+still end so while the live ones have not called Hypha yet, so a broken command never costs more than `silent` runs.
+
 ## Runs that Hypha drives
 
 ### LLMs get lost in multi-turn conversation (Laban et al., 2025)
@@ -1048,6 +1084,64 @@ less, and angles and orthogonality not at all. [doi:10.1007/3-540-63938-1_67](ht
 and each other, so the map has none; the crossings that decide which order of the rows is kept count the borders of the
 frames too, so an order whose wires cross more frames loses.
 
+### GraphMaps: browsing large graphs as interactive maps (Nachmanson et al., 2015)
+
+Draws a large graph like an online map: a layer of detail for each zoom level, and of it only what meets the view, so
+that what is drawn stays under a bound whatever the size of the graph. [doi:10.48550/arXiv.1506.06745](https://doi.org/10.48550/arXiv.1506.06745)
+
+**Hypha:** the map draws what lies in a region about the view and draws it again only when the view leaves that
+region; a pan or a zoom inside it moves the view of the drawing and builds no element.
+
+### Semantic zooming for ontology graph visualizations (2017)
+
+Separates what a node-link diagram shows into discrete levels of detail by zoom, and found in a user study that it
+made the large diagrams clearer to read. [doi:10.1145/3148011.3148015](https://doi.org/10.1145/3148011.3148015)
+
+**Hypha:** the map has two levels: past the scale at which a 12 px label shrinks under 5 px a node is its shape and
+colour alone, with no text and no dash, and the ring of a run at work stays on it.
+
+### CluE: an algorithm for expanding clustered graphs (2014)
+
+Expands and collapses the cluster nodes of a compound graph laid out in layers, keeping the nodes that stay in their
+layers so that the reader keeps the mental map, and found users accepted it across backgrounds.
+[doi:10.1109/pacificvis.2014.18](https://doi.org/10.1109/pacificvis.2014.18)
+
+**Hypha:** a goal folds into one node that stands where its frame stood in its parent's frame, the waits of its tasks
+end at it, and the layout, which takes nothing random, draws the rest in the same order as before.
+
+### "Search, show context, expand on demand": supporting large graph exploration with degree-of-interest (van Ham and Perer, 2009)
+
+Adapts Furnas' degree of interest from trees to graphs: show the context around a node of interest, and expand the
+rest on demand instead of an overview of the whole. [doi:10.1109/TVCG.2009.108](https://doi.org/10.1109/TVCG.2009.108)
+
+**Hypha:** Focus goal folds every goal beside the chosen one and beside its parents, keeps the chosen goal whole, and
+a folded goal unfolds with a click; the link of a task a run holds unfolds the goals around that task.
+
+### Degree-of-interest trees (Card and Nation, 2002)
+
+Fits a large tree into a fixed space by showing the nodes of most interest in full and folding the rest.
+[doi:10.1145/1556262.1556300](https://doi.org/10.1145/1556262.1556300)
+
+**Hypha:** a folded goal still says what it holds, the count of its tasks and their states in words and as a bar, so
+that the folded part of the map is summed up and not hidden.
+
+### Placing connected components of disconnected graphs (2007)
+
+Lays out each component of a graph on its own and then places the components side by side, judged by measures of the
+area and the shape of the whole. [doi:10.1109/apvis.2007.329283](https://doi.org/10.1109/apvis.2007.329283)
+
+**Hypha:** Pack goals lays out each top goal on its own and puts them in rows at the width that lets the whole map
+show at the largest size in the shape of the map body; a 1,500-task plan shows about three times larger than in one
+layering, where frames side by side each span the rows of the tallest.
+
+### Preserving the mental map using foresighted layout (Diehl, Görg and Kerren, 2001)
+
+Keeps the drawings of an evolving graph stable, so that the reader's mental map of it holds from one to the next.
+[doi:10.2312/vissym/vissym01/175-184](https://doi.org/10.2312/vissym/vissym01/175-184)
+
+**Hypha:** packed goals stand in the order of the goals, not sorted by size, so that a goal that grows does not move
+the others to other places in the rows.
+
 ### A comparison of tiled and overlapping windows (Bly and Rosenberg, 1986)
 
 Shows in an experiment that for some tasks and users tiled windows give faster work than overlapping ones, because
@@ -1069,8 +1163,26 @@ restored, and Save as default makes one layout the start of every project that h
 Finds that tiling guarantees every window is seen but leaves the user poor control of layout, and adds constraints
 on the size of windows and their relations so that the user keeps control. [doi:10.1109/mcg.1986.276790](https://doi.org/10.1109/mcg.1986.276790)
 
-**Hypha:** an area keeps a least size while it is resized, a splitter changes only the two areas beside it, and a
-keyboard moves it too, so that the user controls the tiling without a pointer.
+**Hypha:** an area keeps a least size while it is resized, the keyboard moves a splitter too, and a splitter moves
+only the nearest open areas around it: a folded area keeps its fixed strip or heading and never gets room.
+
+### Reading vertical text: rotated vs. marquee (Byrne, 2002)
+
+Finds in an experiment that English text set vertically reads slower than horizontal text, that letters stacked
+upright one under the other read slower still than text rotated by 90°, and that rotating left or right makes no
+difference. [doi:10.1177/154193120204601722](https://doi.org/10.1177/154193120204601722)
+
+**Hypha:** an area folded beside others becomes a narrow strip whose tab titles are rotated (`writing-mode:
+vertical-rl`, read top to bottom), not stacked letter by letter; it holds only short names, and a press turns the area
+back to horizontal titles.
+
+### Comparing reading speed for horizontal and vertical English text (Yu, Park, Gerold and Legge, 2010)
+
+Measures horizontal text read 81 % faster than rotated text and 139 % faster than stacked letters, and ties the loss
+to a narrower visual span in vertical reading. [doi:10.1167/10.2.21](https://doi.org/10.1167/10.2.21)
+
+**Hypha:** vertical titles are kept to a folded strip, where width matters more than reading speed; every open area
+keeps its titles horizontal, and unfolding a strip turns them back.
 
 ### Elastic windows: design, implementation, and evaluation of multi-window operations (Kandogan and Shneiderman, 1998)
 
@@ -1079,6 +1191,30 @@ and task time against overlapping windows. [doi:10.1002/(sici)1097-024x(199803)2
 
 **Hypha:** the areas of the view fill the window at every size and after a layout loads, and every panel, the drive
 controls too, moves, docks and hides as a tile.
+
+### Split menus (Sears and Shneiderman, 1994)
+
+Puts the few items chosen most often at the top of a menu and measures selection 17 to 58 % faster in the field and
+faster than alphabetic menus in an experiment. [doi:10.1145/174630.174632](https://doi.org/10.1145/174630.174632)
+
+**Hypha:** what is used while agents run (Start, Pause, the agents at once, the runs spent, the scheduler's state)
+sits in the bar, always in reach, and what is set up once sits behind Settings.
+
+### Designing for learnability: improvement through layered interfaces (2024)
+
+Proposes progressive disclosure through layered interfaces, a subset of the functions first and the rest on demand,
+and finds in a study that it shortens the time to learn a system. [doi:10.1177/10648046241273291](https://doi.org/10.1177/10648046241273291)
+
+**Hypha:** the view shows the project and the controls of a run; the setup (scheduler, your default, roles, layout,
+server) is one layer down, in a Settings dialog, which opens by itself only while a project has no command yet.
+
+### Training wheels in a user interface (Carroll and Carrithers, 1984)
+
+Makes the error states new users fall into unreachable and finds faster learning, while a control group spent almost a
+quarter of its time recovering from them. [doi:10.1145/358198.358218](https://doi.org/10.1145/358198.358218)
+
+**Hypha:** Stop, which ends the server and may end running agents, left the bar for the Server section of Settings and
+still asks first, so a stray click cannot reach it; Use my default asks before it writes over a project's setup.
 
 ## Releases
 

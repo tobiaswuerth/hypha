@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="dock.css">
 <link rel="stylesheet" href="flow.css">
 <link rel="stylesheet" href="wires.css">
+<link rel="stylesheet" href="settings.css">
 <script type="module" src="main.js"></script>
 </head>
 <body>
@@ -22,18 +23,35 @@
   <nav id="projects" aria-label="Projects"></nav>
   <button type="button" id="plus" title="Open or create a project" aria-controls="adding" aria-expanded="false">+</button>
   <span id="live" role="status"></span>
+  <fieldset id="cockpit" aria-label="Scheduler" hidden>
+    <button type="button" id="drive-state" class="tag settled" aria-controls="drive-said" aria-expanded="false"></button>
+    <button type="button" id="start" class="go" title="Let hypha serve start agents for this project">Start</button>
+    <button type="button" id="pause" title="Start no further agent; those that run finish their job" hidden>Pause</button>
+    <fieldset class="stepper" aria-label="Agents at once">
+      <button type="button" id="fewer" aria-label="One agent fewer" title="One agent fewer">−</button>
+      <input id="agents" name="agents" type="number" min="1" max="16" step="1" aria-label="Agents at once" title="Agents at once">
+      <button type="button" id="more" aria-label="One agent more" title="One agent more">+</button>
+    </fieldset>
+    <span id="crew" class="small muted"></span>
+    <span id="spent" class="small muted" title="Runs spent of the runs per start"></span>
+    <span id="setup" class="small" hidden>No command is set.
+      <button type="button" id="setup-show" title="Open the settings of the scheduler, where the command is set">Set it</button>
+    </span>
+  </fieldset>
   <span id="panel-menu">
     <button type="button" id="panels" aria-controls="panel-list" aria-expanded="false" title="Show or hide panels">Panels</button>
     <span id="panel-list" hidden></span>
   </span>
-  <form id="adding" autocomplete="off" hidden>
-    <input id="folder" name="folder" spellcheck="false" aria-label="Project folder"
-           placeholder="a project's folder, like C:\work\shop or /home/me/shop">
-    <button type="submit">Open</button>
-    <button type="button" id="create">Create</button>
-  </form>
+  <button type="button" id="settings-open" aria-haspopup="dialog" aria-controls="settings" title="The scheduler, your default, the roles, the layout and the server">Settings</button>
 </header>
-<p id="notice" hidden></p>
+<form id="adding" autocomplete="off" hidden>
+  <input id="folder" name="folder" spellcheck="false" aria-label="Project folder"
+         placeholder="a project's folder, like C:\work\shop or /home/me/shop">
+  <button type="submit">Open</button>
+  <button type="button" id="create">Create</button>
+</form>
+<p id="drive-said" class="small" hidden></p>
+<p id="notice" title="Press to close" hidden></p>
 <div id="stage">
 <main id="view" hidden>
   <div id="tiles"></div>
@@ -41,28 +59,6 @@
 </main>
 </div>
 <div id="shelf" hidden>
-  <section id="controls" class="panel">
-    <div class="steer">
-      <span id="drive-state" class="tag settled"></span>
-      <span class="stepper">
-        <button type="button" id="fewer" title="One agent fewer">−</button>
-        <input id="agents" name="agents" type="number" min="1" max="16" step="1" title="Agents at once">
-        <button type="button" id="more" title="One agent more">+</button>
-      </span>
-      <label for="agents" class="small muted">agents at once</label>
-      <span class="small muted" title="Runs spent of the runs per start"><span id="spent"></span> runs spent</span>
-      <button type="button" id="start" class="go" title="Let hypha serve start agents for this project">Start</button>
-      <button type="button" id="pause" title="Start no further agent; those that run finish their job" hidden>Pause</button>
-    </div>
-    <p id="setup" class="steer small" hidden>No command starts the agents of this project yet.
-      <button type="button" id="setup-show" title="Show the Scheduler, where the command is set">Set it in the Scheduler</button>
-    </p>
-    <div class="steer">
-      <button type="button" id="layout-save" title="Use this layout for every project that has none of its own">Save as default</button>
-      <button type="button" id="layout-reset" title="Return this project to the default layout">Reset layout</button>
-      <button type="button" id="stop" title="Stop hypha serve">Stop</button>
-    </div>
-  </section>
   <section id="needs" class="panel">
     <div class="body" id="needs-body"></div>
     <form id="answering" class="stacked" autocomplete="off" hidden>
@@ -107,7 +103,17 @@
   </section>
   <section id="map" class="panel">
     <div class="body" id="map-body"></div>
-    <p class="legend small muted" title="Drag a node to move it, the background to pan, and scroll to zoom. Click a node to read it.">
+    <p class="tools small" id="map-tools">
+      <button type="button" id="map-fit" disabled title="Show the whole map">Fit</button>
+      <button type="button" id="map-focus" disabled>Focus goal</button>
+      <button type="button" id="fold-all" disabled title="Fold every sub-goal into one node that counts what it holds">Fold sub-goals</button>
+      <button type="button" id="unfold-all" disabled title="Unfold every folded goal">Unfold all</button>
+      <button type="button" id="map-notes" disabled aria-pressed="true"
+              title="Show the findings, questions and other notes; hidden, a task that follows a note follows the task the note came from">Notes</button>
+      <button type="button" id="map-packed" disabled aria-pressed="false"
+              title="Lay each top goal out on its own and pack them in rows to the shape of the map">Pack goals</button>
+    </p>
+    <p class="legend small muted" title="Drag a node to move it, the background to pan, and scroll to zoom. Click a node to read it, a folded goal to unfold it, and the − of a frame to fold it.">
       <span class="key ready">ready</span>
       <span class="key working">working</span>
       <span class="key waiting">waiting</span>
@@ -154,54 +160,6 @@
   <section id="activity" class="panel">
     <div class="body" id="activity-body"></div>
   </section>
-  <section id="drive" class="panel">
-    <div class="body" id="drive-body"></div>
-    <form id="driving" class="stacked" autocomplete="off">
-      <label>Command template
-        <select id="template" name="template"></select>
-      </label>
-      <label class="grow" id="command-field">The command that starts one agent
-        <input id="command" name="command" spellcheck="false"
-               placeholder="your harness, with {brief} or {file}, and {model}, {arguments}, {mcp} where it takes them">
-      </label>
-      <p id="template-command" class="small muted grow" hidden></p>
-      <label>Model
-        <input id="model" name="model" spellcheck="false" placeholder="for roles that name none">
-      </label>
-      <label>Runs per start
-        <input id="runs" name="runs" type="number" min="1" max="10000" step="1">
-      </label>
-      <span class="buttons">
-        <button type="submit">Save</button>
-      </span>
-    </form>
-  </section>
-  <section id="roles" class="panel">
-    <div class="body" id="roles-body"></div>
-    <form id="roling" class="stacked" autocomplete="off" hidden>
-      <strong id="role-title" class="grow"></strong>
-      <label>Model
-        <input id="role-model" name="model" spellcheck="false" placeholder="the project's model">
-      </label>
-      <label>Minutes per run
-        <input id="role-minutes" name="minutes" type="number" min="1" max="120" step="1">
-      </label>
-      <label class="grow">Further arguments for {arguments}
-        <input id="role-arguments" name="arguments" spellcheck="false">
-      </label>
-      <label class="grow">Actions it may call
-        <input id="role-actions" name="actions" spellcheck="false" placeholder="show, find, add, conclude">
-      </label>
-      <label class="grow">What it is told
-        <textarea id="role-prompt" name="prompt" rows="12" spellcheck="false"></textarea>
-      </label>
-      <span class="buttons">
-        <button type="submit">Save</button>
-        <button type="button" id="role-reset" title="Drop the file and use the built-in role">Reset</button>
-        <button type="button" id="role-cancel">Cancel</button>
-      </span>
-    </form>
-  </section>
   <section id="detail" class="panel">
     <div class="bar">
       <div id="detail-head"></div>
@@ -219,5 +177,87 @@
     <p id="traces-empty" class="empty">No trace is open: press Trace on a run to follow it here.</p>
   </section>
 </div>
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="settings-head">
+    <h2 id="settings-title">Settings</h2>
+    <button type="button" id="settings-close" aria-label="Close" title="Close the settings (Escape)">×</button>
+  </div>
+  <div class="settings-main">
+    <div id="settings-tabs" role="tablist" aria-label="Settings" aria-orientation="vertical">
+      <button type="button" role="tab" id="settings-tab-scheduler" aria-controls="settings-scheduler" data-section="scheduler">Scheduler</button>
+      <button type="button" role="tab" id="settings-tab-roles" aria-controls="settings-roles" data-section="roles">Roles</button>
+      <button type="button" role="tab" id="settings-tab-layout" aria-controls="settings-layout" data-section="layout">Layout</button>
+      <button type="button" role="tab" id="settings-tab-server" aria-controls="settings-server" data-section="server">Server</button>
+    </div>
+    <section id="settings-scheduler" class="settings-section" role="tabpanel" aria-labelledby="settings-tab-scheduler">
+      <form id="driving" class="stacked" autocomplete="off">
+        <label>Command template
+          <select id="template" name="template"></select>
+        </label>
+        <label class="grow" id="command-field">The command that starts one agent
+          <input id="command" name="command" spellcheck="false"
+                 placeholder="your harness, with {brief} or {file}, and {model}, {arguments}, {mcp} where it takes them">
+        </label>
+        <p id="template-command" class="small muted grow" hidden></p>
+        <label>Model
+          <input id="model" name="model" spellcheck="false" placeholder="for roles that name none">
+        </label>
+        <label>Runs per start
+          <input id="runs" name="runs" type="number" min="1" max="10000" step="1">
+        </label>
+        <label>Seconds a goal's check may run
+          <input id="check-seconds" name="check-seconds" type="number" min="1" max="3600" step="1">
+        </label>
+        <span class="buttons grow"><button type="submit">Save</button></span>
+        <p id="driving-told" class="told small grow" role="alert" hidden></p>
+      </form>
+      <h3>My default</h3>
+      <p id="mine-text" class="small muted"></p>
+      <span class="buttons">
+        <button type="button" id="mine-save" title="Keep this setup in your profile: a new project, or one opened without a command, takes it">Save as my default</button>
+        <button type="button" id="mine-use" title="Write your default over this project's setup">Use my default</button>
+      </span>
+      <p id="mine-told" class="told small" role="alert" hidden></p>
+    </section>
+    <section id="settings-roles" class="settings-section" role="tabpanel" aria-labelledby="settings-tab-roles" hidden>
+      <div class="body" id="roles-body"></div>
+      <form id="roling" class="stacked" autocomplete="off" hidden>
+        <strong id="role-title" class="grow"></strong>
+        <label>Model
+          <input id="role-model" name="model" spellcheck="false" placeholder="the project's model">
+        </label>
+        <label>Minutes per run
+          <input id="role-minutes" name="minutes" type="number" min="1" max="120" step="1">
+        </label>
+        <label class="grow">Further arguments for {arguments}
+          <input id="role-arguments" name="arguments" spellcheck="false">
+        </label>
+        <label class="grow">Actions it may call
+          <input id="role-actions" name="actions" spellcheck="false" placeholder="show, find, add, conclude">
+        </label>
+        <label class="grow">What it is told
+          <textarea id="role-prompt" name="prompt" rows="12" spellcheck="false"></textarea>
+        </label>
+        <span class="buttons">
+          <button type="submit">Save</button>
+          <button type="button" id="role-reset" title="Drop the file and use the built-in role">Reset</button>
+          <button type="button" id="role-cancel">Cancel</button>
+        </span>
+      </form>
+    </section>
+    <section id="settings-layout" class="settings-section" role="tabpanel" aria-labelledby="settings-tab-layout" hidden>
+      <p class="small muted">Drag a tab to move a panel, a border to resize, and the Panels menu to hide one.</p>
+      <span class="buttons">
+        <button type="button" id="layout-save" title="Use this layout for every project that has none of its own">Save as default</button>
+        <button type="button" id="layout-reset" title="Return this project to the default layout">Reset to the default</button>
+        <button type="button" id="layout-builtin" title="Return this project to the layout Hypha comes with">Reset to the built-in</button>
+      </span>
+    </section>
+    <section id="settings-server" class="settings-section" role="tabpanel" aria-labelledby="settings-tab-server" hidden>
+      <p class="small muted">Stopping hypha serve closes this view and starts no further agent; an agent still at work may end with it.</p>
+      <button type="button" id="stop" title="Stop hypha serve">Stop hypha serve</button>
+    </section>
+  </div>
+</dialog>
 </body>
 </html>

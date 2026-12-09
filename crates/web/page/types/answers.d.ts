@@ -107,6 +107,21 @@ export interface Drive {
   model: string;
   said: string;
   saidAt: number;
+  checkSeconds: number;
+}
+
+/** Your default scheduler setup, from drive.txt in Hypha's home folder: what it leaves out is null. */
+export interface Defaulted {
+  command: string | null;
+  model: string | null;
+  agents: number | null;
+  runs: number | null;
+  checkSeconds: number | null;
+  text: string;
+}
+
+export interface DriveDefault {
+  default: Defaulted | null;
 }
 
 export interface Limit {
@@ -165,6 +180,7 @@ export interface Template {
 
 export interface Templates {
   templates: Template[];
+  problem: string | null;
 }
 
 export interface Spawned {
@@ -192,6 +208,7 @@ export interface Hello extends Listed {
 
 export interface Opened extends Listed {
   project: string;
+  took: string;
 }
 
 export interface Told {

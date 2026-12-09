@@ -46,12 +46,16 @@ cd hypha && cargo install --locked --path crates/hypha
    hypha add goal "Cut the import time below 2 s" --criterion "a 10k-row import takes under 2 s"
    ```
 
-4. In the Scheduler panel, pick a template or write the command that starts one agent for one job, such as
-   `<your agent's harness> {brief}`. Hypha puts the brief in place of `{brief}`, or the path of a file that holds it in
-   place of `{file}`; a command needs one of the two. `{model}` takes the model of the run's role, `{arguments}` the
-   role's further arguments, and `{mcp}` the path of a file that names Hypha as the run's MCP server.
-5. Press Start in the Drive panel. The goal has no task yet, so the first agent plans its steps as tasks, and Hypha
-   goes on from there until nothing is left to start; then Needs you says what waits for you.
+4. Settings opens by itself while the project has no command (later, press Settings in the bar). Under Scheduler, pick
+   a template (Hypha ships ten, for the well-known agents; write more, or replace one by its name, in
+   `templates.txt` in Hypha's home folder) or write the command that starts one agent for one job, such as `<your agent's harness> {brief}`, and
+   Save. Hypha puts the brief in place of `{brief}`, or the path of a file that holds it in place of `{file}`; a command
+   needs one of the two. `{model}` takes the model of the run's role, `{arguments}` the role's further arguments, and
+   `{mcp}` the path of a file that names Hypha as the run's MCP server. Save as my default keeps this setup for every
+   project you create or open without a command.
+5. Press Start in the bar, and set the agents at once beside it. The goal has no task yet, so the first agent plans its
+   steps as tasks, and Hypha goes on from there until nothing is left to start; then Needs you says what waits for
+   you.
 
 The same steps work without the view: `hypha drive --command "<command>" --start` sets the command and starts.
 
@@ -83,9 +87,9 @@ the graph picks the role:
 
 | Role | Runs when | May call |
 |---|---|---|
-| plan | a goal has no open task or all its tasks are settled, or nothing is ready and there is news (a new goal, question, finding, decision, hint or answer of yours, a task handed back, or a failed check); beside other runs, also when an agent is free beyond the ready tasks and reviews and there is news, though after a round that added nothing a finding alone is not enough | `show`, `find`, `add`, `update` |
-| work | a task is ready | `show`, `find`, `add`, `conclude` |
-| review | a finding of a settled task is not verified yet, and fewer reviews than the policy allows (`reviews`) left it open; each such task gets its own run, at the same time | `show`, `find`, `update` |
+| plan | a goal has no open task or all its tasks are settled, or an agent is free beyond the ready tasks and reviews and the last round added work or there is news since it (a new goal, question, finding, decision, hint or answer of yours, a task handed back, a failed check, or a goal whose tasks all settled); after a round that added nothing, findings and verifications are no news | `show`, `find`, `add`, `update` |
+| work | a task is ready; with fewer agents or runs left than work is due, before a review | `show`, `find`, `add`, `conclude` |
+| review | a finding of a settled task is not verified yet, the task serves an open or later goal or none, and fewer reviews than the policy allows (`reviews`) left it open; each such task gets its own run, at the same time | `show`, `find`, `update` |
 | tidy | the graph holds at least `tidy_at` items to tidy (duplicate findings, moot tasks, goals and tasks an agent left outside your goals, contradictions, nodes marked for review, areas behind their summary), an agent is free beyond all other work and the graph changed since the last tidy run; with twice that many, or an area 20 nodes behind its summary, also beside other runs; and before any other run once `overview` runs ran since the last summary of the whole project and since the last run that was to write it | `show`, `find`, `add`, `update` |
 
 The planner adds at most `tasks` tasks a round, or as many as agents work at once, each one run's work. With several
@@ -105,8 +109,8 @@ items get the tidy runs meanwhile. It is off unless set, until trials show what 
 
 Only you set the goals at the top. Every goal and task an agent adds is part of a goal or task you added, through
 `--parent`, and of no goal that is met or dropped: Hypha refuses one without, one under a question or finding, and an
-unlink that would take a goal or task out from under all of yours. Only you place your own goals, and no goal is part
-of itself through others. A worker that hands back with `--blocked` a task whose goal is met or dropped is told to hand
+unlink that would take a goal or task out from under all of yours. Only you place your own goals and reopen one that is
+met or dropped, and no goal is part of itself through others. A worker that hands back with `--blocked` a task whose goal is met or dropped is told to hand
 it back without. When Hypha tells an agent that no goal is open, it says that only you set goals and how to ask you for
 one. You may still add goals and tasks of your own anywhere. A store written by an earlier version can hold goals and tasks that agents
 left outside your goals; the tidier puts each under the goal it serves or drops it.
@@ -116,7 +120,7 @@ every command that is yours alone.
 
 ### The leash
 
-Start in the Drive panel lets Hypha start agents for the project, and Pause stops it from starting more; agents that run
+Start in the bar lets Hypha start agents for the project, and Pause stops it from starting more; agents that run
 finish their job.
 
 - Agents at once: 1 unless set.
@@ -136,7 +140,12 @@ When runs go wrong, Hypha stops rather than spends:
   it, changes it, parks it or drops it.
 - A goal whose tasks are all settled but that is not met, and that a planning round left as it was, gets one more round
   that must act on it: mark it met, add a way not tried yet, park it or drop it.
-- After `silent` runs in a row whose agent never called Hypha, the scheduler stops and says what to check.
+- After `silent` runs in a row whose agent never called Hypha, the scheduler stops and says what to check. Until a live
+  run has called Hypha, it starts no more runs than could still end so, whatever the number of agents. A call that
+  Hypha refuses, for the role or for its arguments, counts as a call; a command line that `hypha` rejects before it
+  opens the project does not.
+- A planning round that added nothing is not repeated on findings alone: it waits for a goal, question, decision, hint
+  or answer, a task handed back, a failed check, or a goal whose tasks all settled since.
 
 ### Goal checks and review
 
@@ -163,21 +172,25 @@ preference); you can still answer otherwise. `hypha hint` tells agents what to l
 ## The view
 
 `hypha serve` shows every project you opened on one page that never scrolls as a whole. The bar on top holds the
-projects (a "+" opens or creates one), the live status and Panels, a menu that hides and shows panels. Below it, panels
-tile the window:
+projects (a "+" opens or creates one), the live status, and what you use while agents run: Start or Pause, the agents
+at once (−, the number, +; a change applies at once), how many are at work of how many you want and why fewer or more
+run, the runs spent of this start, and the scheduler's state, whose last words show on a press. Panels, a menu, hides
+and shows panels, and Settings opens a dialog for what you set up once: the Scheduler (template, command, model, runs
+per start, the time a goal's check may take, and your default), the Roles (view and edit each role), the Layout (save
+as the default, reset to the default or to the built-in one) and the Server (Stop). Below the bar, panels tile the
+window:
 
-- Drive: the scheduler's state, agents at once, runs spent, Start and Pause, Save as default, Reset layout, and Stop for
-  the server.
 - Needs you, Goals, Agents (each live run with its time, Stop and Trace), Knowledge, Runs and Activity.
 - Map: one graph of the whole project, top down, every task under what it follows from, in the colour of its state;
   each open goal is a frame around its tasks, and a sub-goal a frame inside its parent's. Click a node or a frame to
-  open it in the Node tab. Flow, beside it, draws the scheduler as a chart whose limits you click to change.
-- Scheduler (the command, the model and the runs per start), Roles (view and edit each role), Node, and Traces (what an
-  agent said, called and got back, line by line).
+  open it in the Node tab; click it again, or the map's background, or press Escape, to let it go. Flow, beside it,
+  draws the scheduler as a chart whose limits you click to change, and a click on a role opens it in Settings.
+- Node, shown while a node is chosen, and Traces (what an agent said, called and got back, line by line).
 
 Drag a tab onto another area to join it, onto an edge to dock beside it, or onto the window's edge to span it; drag the
-border between two areas to resize them. A project keeps its layout in `.hypha/layout.json`; Save as default makes the
-current layout the one for projects without their own.
+border between two areas to resize them. Fold an area to its heading, or, beside others, to a narrow strip at its side.
+A project keeps its layout in `.hypha/layout.json`; Save as default makes the current layout the one for projects
+without their own.
 
 ## Agents you drive yourself
 
@@ -208,16 +221,17 @@ and the model are set with `hypha drive`.
 
 ### Roles
 
-The Roles panel edits a role's prompt, model, further arguments, actions and minutes. An edited role is the file
-`.hypha/roles/<name>.md`: lines `model:`, `arguments:`, `actions:` and `minutes:`, a line `---`, and the prompt below.
-Reset removes the file.
+The Roles section of Settings edits a role's prompt, model, further arguments, actions and minutes. An edited role is
+the file `.hypha/roles/<name>.md`: lines `model:`, `arguments:`, `actions:` and `minutes:`, a line `---`, and the
+prompt below. Reset removes the file.
 
 ### Playbooks
 
 A playbook carries a project's setup to the next: its policy, its drive settings but the command, and its edited roles.
 `hypha playbook --export <name>` saves the project's setup, `--apply <name>` writes one into a project (only what it
 lists), `--default <name>` makes `hypha init` apply it to new projects, and `hypha playbook` alone lists them. A
-playbook is the file `playbooks/<name>.txt` in Hypha's home folder:
+default playbook that is missing or broken never stops `hypha init`: the project is created without it, and Hypha
+says what is wrong and that `--apply <name>` takes it up once fixed. A playbook is the file `playbooks/<name>.txt` in Hypha's home folder:
 
 ```
 [policy]
@@ -232,6 +246,15 @@ agents = 2
   Do this one task and nothing beyond it.
 ```
 
+### Your default
+
+Your default scheduler setup is the command, model, agents at once, runs per start and check time you use everywhere,
+kept in `drive.txt` in Hypha's home folder. `hypha drive --save-default` (Save as my default) writes it from a
+project. `hypha init`, and a project opened in the view, take from it what the project has not set while the project
+has no command of its own, after the default playbook; `hypha drive --use-default` (Use my default) writes it over a
+project's own. A project without a command cannot be saved as your default, and a `drive.txt` that cannot be read never
+stops `hypha init` or the opening of a project: the built-in setup applies, and Hypha says what is wrong with the file. Unlike a playbook, it holds the command, which belongs to your machine, and no policy or roles.
+
 ### Files
 
 Hypha's home folder is `HYPHA_HOME`, else `.config/hypha` in your home folder. Hypha creates a file there once and never
@@ -240,7 +263,8 @@ changes it again unless you ask.
 | File | Holds |
 |---|---|
 | `projects` | the projects `hypha serve` shows, a folder per line |
-| `templates.txt` | the command templates of the Scheduler panel: `[name]` lines, each followed by its command |
+| `templates.txt` | yours, never written by Hypha: command templates of the scheduler's settings to add to the built-in ones, `[name]` lines each followed by its command; an entry replaces the built-in one of its name |
+| `drive.txt` | your default scheduler setup: `key = value` lines of `command`, `model`, `agents`, `runs` and `check_seconds` |
 | `layout.json` | the layout Save as default stored |
 | `playbooks/` | the playbooks, and in `default` the name of the default one |
 | `.hypha/store.db` | the project's graph, policy and history |

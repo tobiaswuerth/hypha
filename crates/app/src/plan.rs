@@ -2,7 +2,7 @@ use hypha_domain::answers::Failure;
 use hypha_domain::jobs::told;
 use hypha_domain::kinds::Kind;
 use hypha_domain::limits::PLAN_SECONDS;
-use hypha_domain::planning::{PLAN, Turn, fresh, heard, refill, rounds_since, turn, undecided};
+use hypha_domain::planning::{PLAN, Turn, heard, heeded, owed, rounds_since, turn, undecided};
 use hypha_domain::policy::Policy;
 use hypha_domain::proofs::failed_since;
 use hypha_domain::relations::Relation;
@@ -34,19 +34,9 @@ pub fn due(ledger: &Ledger<'_>, call: &Call) -> Result<bool, Failure> {
     Ok(wanted && matches!(round(ledger, call)?, Turn::Plan(_)))
 }
 
-pub fn replannable(ledger: &Ledger<'_>, call: &Call, busy: bool) -> Result<bool, Failure> {
+pub fn replannable(ledger: &Ledger<'_>, call: &Call) -> Result<bool, Failure> {
     let open = ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?;
-    if open.is_empty() || !matches!(round(ledger, call)?, Turn::Plan(_)) {
-        return Ok(false);
-    }
-    if !busy {
-        return Ok(true);
-    }
-    let since = match ledger.lease(PLAN)? {
-        Some(held) => ledger.changes(held.seq)?,
-        None => Vec::new(),
-    };
-    Ok(refill(&ledger.jobs_of(NO_NODE)?, &since))
+    Ok(!open.is_empty() && matches!(round(ledger, call)?, Turn::Plan(_)))
 }
 
 pub struct Wanted {
@@ -185,15 +175,18 @@ pub fn round(ledger: &Ledger<'_>, call: &Call) -> Result<Turn, Failure> {
     let lease = ledger.lease(PLAN)?;
     let news = match &lease {
         Some(held) => {
-            fresh(&ledger.changes(held.seq)?)
-                || failed_since(&ledger.proofs()?, held.until)
+            let rounds = ledger.jobs_of(NO_NODE)?;
+            let weighty = failed_since(&ledger.proofs()?, held.until)
                 || unseen(&cycles(ledger)?, held.seq)
                 || undecided(
                     &ledger.nodes(&of_kind(Kind::Question, Some(Status::Open)))?,
-                    &ledger.jobs_of(NO_NODE)?,
+                    &rounds,
                     Some(held),
                 )
-                || unmet(ledger)?.iter().any(|(_, rounds)| *rounds == 1)
+                || settling(ledger)?
+                    .iter()
+                    .any(|(_, changed)| owed(*changed, held.seq, &rounds));
+            heeded(&rounds, &ledger.changes(held.seq)?, weighty)
         }
         None => true,
     };
@@ -209,7 +202,15 @@ pub fn round(ledger: &Ledger<'_>, call: &Call) -> Result<Turn, Failure> {
 
 pub fn unmet(ledger: &Ledger<'_>) -> Result<Vec<(Progress, usize)>, Failure> {
     let rounds = ledger.jobs_of(NO_NODE)?;
-    let mut left = Vec::new();
+    Ok(settling(ledger)?
+        .into_iter()
+        .map(|(goal, changed)| (goal, rounds_since(changed, &rounds)))
+        .filter(|(_, since)| *since > 0)
+        .collect())
+}
+
+fn settling(ledger: &Ledger<'_>) -> Result<Vec<(Progress, i64)>, Failure> {
+    let mut settled = Vec::new();
     for goal in ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))? {
         let goal = progress(ledger, goal)?;
         if complete(&goal) {
@@ -217,13 +218,10 @@ pub fn unmet(ledger: &Ledger<'_>) -> Result<Vec<(Progress, usize)>, Failure> {
             for task in &goal.tasks {
                 changed = changed.max(last_change(ledger, &task.id)?);
             }
-            let since = rounds_since(changed, &rounds);
-            if since > 0 {
-                left.push((goal, since));
-            }
+            settled.push((goal, changed));
         }
     }
-    Ok(left)
+    Ok(settled)
 }
 
 fn last_change(ledger: &Ledger<'_>, id: &str) -> Result<i64, Failure> {

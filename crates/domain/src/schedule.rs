@@ -40,6 +40,7 @@ pub struct Picture {
     pub lag: usize,
     pub overview: bool,
     pub tidying: bool,
+    pub unheard: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -81,7 +82,11 @@ pub fn schedule(picture: &Picture, limits: &Limits) -> Tick {
     if demand > 0 && left == 0 {
         return Tick::Paused;
     }
-    let fresh = names(picture, free.min(demand).min(left));
+    let trial = limits
+        .policy
+        .silent
+        .saturating_sub(picture.silent.saturating_add(picture.unheard));
+    let fresh = names(picture, free.min(demand).min(left).min(trial));
     if demand == 0 && picture.live.is_empty() {
         return Tick::Still(picture.open);
     }

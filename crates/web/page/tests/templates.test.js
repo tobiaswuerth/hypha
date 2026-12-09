@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { like, opened, sample, TEMPLATES } from './fake.js';
-import { choose, field, send, shown, text } from './dom.js';
+import { choose, click, field, send, shown, text } from './dom.js';
 
 const KEPT = { body: { text: 'kept' } };
 
@@ -19,8 +19,10 @@ function commanding(command) {
  * @param {string} command
  * @param {Record<string, import('./fake.js').Route>} routes
  */
-function setup(command, routes = {}) {
-  return opened({ '/api/look': () => ({ body: commanding(command) }), ...routes });
+async function setup(command, routes = {}) {
+  const page = await opened({ '/api/look': () => ({ body: commanding(command) }), ...routes });
+  await click(page.window, '#settings-open');
+  return page;
 }
 
 test('Setup offers each template of the file and other', async () => {
@@ -52,7 +54,7 @@ test('choosing a template fills the command, and Save sends it', async () => {
   assert.equal(text(page.window, '#template-command'), 'alpha run {brief} --model {model}');
   await send(page.window, '#driving');
   const sent = page.sent('/api/do').map((one) => one['arguments']);
-  assert.deepEqual(sent, [{ command: 'alpha run {brief} --model {model}', model: '', agents: 1, runs: 30 }]);
+  assert.deepEqual(sent, [{ command: 'alpha run {brief} --model {model}', model: '', runs: 30, 'check-seconds': 120 }]);
 });
 
 test('choosing other shows the field with the command it holds, to edit by hand', async () => {
@@ -63,13 +65,22 @@ test('choosing other shows the field with the command it holds, to edit by hand'
   field(page.window, '#command').value = 'alpha run {brief} --model {model} --fast';
   await send(page.window, '#driving');
   const sent = page.sent('/api/do').map((one) => one['arguments']);
-  assert.deepEqual(sent, [{ command: 'alpha run {brief} --model {model} --fast', model: '', agents: 1, runs: 30 }]);
+  assert.deepEqual(sent, [
+    { command: 'alpha run {brief} --model {model} --fast', model: '', runs: 30, 'check-seconds': 120 },
+  ]);
 });
 
-test('a refused file leaves other alone and says what to fix', async () => {
-  const refusal = { status: 422, body: { error: 'templates.txt line 1: fix it', code: 'argument' } };
+test('a refused file leaves the built-in templates in the list and says what to fix', async () => {
+  const problem = 'templates.txt line 1: fix it';
+  const page = await setup('mine {brief}', { '/api/templates': () => ({ body: { templates: TEMPLATES, problem } }) });
+  assert.deepEqual(options(page.window), [...TEMPLATES.map((one) => one.name), 'other']);
+  assert.equal(text(page.window, '#notice'), problem);
+});
+
+test('a failed call for the templates leaves other alone and says why', async () => {
+  const refusal = { status: 500, body: { error: 'broken', code: 'storage' } };
   const page = await setup('mine {brief}', { '/api/templates': () => refusal });
   assert.deepEqual(options(page.window), ['other']);
-  assert.equal(text(page.window, '#notice'), 'templates.txt line 1: fix it');
+  assert.equal(text(page.window, '#notice'), 'broken');
   assert.equal(field(page.window, '#command').value, 'mine {brief}');
 });

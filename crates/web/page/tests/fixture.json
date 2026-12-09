@@ -228,6 +228,7 @@
   ],
   "drive": {
     "agents": 1,
+    "checkSeconds": 120,
     "command": "",
     "model": "",
     "on": false,

@@ -1,4 +1,4 @@
-import type { Role, Snapshot, Spawned, Template } from './answers.js';
+import type { Defaulted, Role, Snapshot, Spawned, Template } from './answers.js';
 import type { Bound, Flowing } from './flowing.js';
 import type { Layout, Moving, Place, Sizing } from './layout.js';
 
@@ -28,12 +28,21 @@ export interface Frame {
   height: number;
 }
 
+/** What the map folds, hides and how it arranges the goals, kept per project. */
+export interface Shown {
+  folded: string[];
+  notes: boolean;
+  packed: boolean;
+}
+
 export interface Drag {
   id: string;
   x: number;
   y: number;
   at: Place;
   moved: boolean;
+  /** How far the pointer went since the press, in pixels: under 5 a press is a click. */
+  travel: number;
 }
 
 export interface Mark {
@@ -79,11 +88,21 @@ export interface State {
   kind: string;
   stopped: boolean;
   goal: string;
-  filled: boolean;
-  folded: boolean;
+  /** The projects whose first look the page answered, so that the settings open once at most for each. */
+  greeted: string[];
+  /** Counts the changes sent: a look that set out before the last of them is dropped. */
+  epoch: number;
   layout: Layout;
-  node: boolean;
+  /** The id of the node the Node tab shows, or '' while none is chosen. */
+  chosen: string;
+  /** The id of the node whose record is on its way, or '' while none is asked for. */
+  asked: string;
   before: string;
+  /** The element the settings return the focus to when they close. */
+  opener: HTMLElement | null;
+  mine: Defaulted | null;
+  /** Why your default cannot be read, or '' while it can. */
+  mineProblem: string;
   tracing: boolean;
   arranged: string;
   saving: boolean;
@@ -100,6 +119,7 @@ export interface State {
   hues: Record<string, number>;
   sizing: Sizing | null;
   places: Record<string, Place>;
+  shown: Shown;
   frame: Frame | null;
   drag: Drag | null;
   flowing: Flowing | null;
@@ -131,13 +151,16 @@ export interface Acts {
   aim: (goal: string) => void;
   ask: (question: string) => void;
   edit: (role: Role) => void;
+  settings: (section: string) => void;
+  unchoose: () => void;
   trace: (run: number) => Promise<void>;
   remap: () => void;
   keep: () => Promise<void>;
-  panel: (name: string) => void;
   flow: (force?: boolean) => Promise<void>;
   limit: (editing: Editing, value: number) => Promise<void>;
   restore: (editing: Editing) => Promise<void>;
+  fold: (goal: string) => void;
+  unfold: (goal: string) => void;
   shelve: (verb: string, name: string, replace: boolean) => Promise<void>;
 }
 

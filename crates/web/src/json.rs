@@ -4,6 +4,7 @@ use std::hash::DefaultHasher;
 use hypha_app::{Arguments, Drive, Given, Role, Running, Snapshot, Spawned, Template, Traced};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::audit::Concern;
+use hypha_domain::defaults::{Defaults, describe};
 use hypha_domain::policy::{KEYS, Policy};
 use hypha_domain::render::agenda::Blocked;
 use hypha_domain::states::TaskState;
@@ -189,6 +190,19 @@ fn drive(drive: &Drive, spent: usize) -> Value {
         "model": drive.model,
         "said": drive.said,
         "saidAt": drive.said_at,
+        "checkSeconds": drive.check_seconds,
+    })
+}
+
+#[must_use]
+pub fn defaulted(defaults: &Defaults) -> Value {
+    json!({
+        "command": defaults.command,
+        "model": defaults.model,
+        "agents": defaults.agents,
+        "runs": defaults.runs,
+        "checkSeconds": defaults.check_seconds,
+        "text": describe(defaults),
     })
 }
 
