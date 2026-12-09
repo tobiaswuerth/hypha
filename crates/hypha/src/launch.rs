@@ -51,3 +51,21 @@ pub fn started(argv: &[String], folder: &Path) -> Result<Box<dyn ChildWrapper>, 
 pub fn told<Error: ToString>() -> impl Fn(Error) -> String {
     |error| error.to_string()
 }
+
+fn depth(child: &dyn ChildWrapper) -> usize {
+    let mut level = child;
+    let mut depth = 0;
+    while !std::ptr::addr_eq(level.inner(), level) {
+        level = level.inner();
+        depth += 1;
+    }
+    depth
+}
+
+pub fn leader(child: &mut dyn ChildWrapper) -> &mut dyn ChildWrapper {
+    let mut level = child;
+    for _ in 0..depth(level) {
+        level = level.inner_mut();
+    }
+    level
+}

@@ -5,7 +5,7 @@ use std::time::Duration;
 use hypha_app::{BEAT_MILLISECONDS, Process, Trace};
 use process_wrap::std::{ChildWrapper, CommandWrap, KillOnDrop};
 
-use crate::launch::told;
+use crate::launch::{leader, told};
 use crate::{AGENT, ROLE, RUN_END, announce, now};
 
 #[derive(Debug, Default)]
@@ -57,8 +57,11 @@ impl Process for Os {
     }
 
     fn poll(&self, child: &mut Self::Child) -> Result<Option<Option<i32>>, String> {
-        let status = child.try_wait().map_err(told())?;
-        Ok(status.map(|ended| ended.code()))
+        let Some(ended) = leader(child.as_mut()).try_wait().map_err(told())? else {
+            return Ok(None);
+        };
+        drop(child.kill());
+        Ok(Some(ended.code()))
     }
 
     fn end(&self, child: &mut Self::Child) -> Result<(), String> {

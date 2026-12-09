@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- On Windows, a run no longer stays running after its agent's command has ended while a process that command
+  started still runs, such as a helper or a server of the harness. The run ends with its command, and the processes it
+  left behind end with it, as on Linux and macOS.
 - Text that you or an agent write, a title, body, tag, ref, note or any other argument, may no longer hold a control
   character other than newline and tab, nor a character that turns the writing direction. Such text was stored as
   it came and printed as it was, so an agent could set the title of your terminal, clear it or hide text in what
