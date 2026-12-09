@@ -21,7 +21,9 @@ from or held to.
   code `argument`, naming the parameter and its summary; a text is read as a number, a flag or a one-item list where
   the parameter takes one), opens or creates the store, and runs the verb in one write transaction. Inside a run with a
   role (`Setting.role`), `admitted` first refuses every verb that is not an agent verb or not among the role's
-  actions (code `refused`, naming what the run may call); `outside` refuses `serve` and `work` there.
+  actions (code `refused`, naming what the run may call); `outside` refuses `serve` and `work` there. A named call
+  refused by either check still records the call (the tail's `met`), since it reached Hypha: a run that makes it is
+  no silent run.
 - `Setting::lease_until(now)` is when a claim or renewal made by the call lapses (domain `leases`): `lease` seconds on, or
   for a call in a run the end of the run and its grace. `work` gives its first call, the beats and the `Process` the end
   of the role's minutes (`start` takes it as `ends`), and `tools_file` carries it to the run's MCP server.

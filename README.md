@@ -133,7 +133,9 @@ When runs go wrong, Hypha stops rather than spends:
 - A goal whose tasks are all settled but that is not met, and that a planning round left as it was, gets one more round
   that must act on it: mark it met, add a way not tried yet, park it or drop it.
 - After `silent` runs in a row whose agent never called Hypha, the scheduler stops and says what to check. Until a live
-  run has called Hypha, it starts no more runs than could still end so, whatever the number of agents.
+  run has called Hypha, it starts no more runs than could still end so, whatever the number of agents. A call that
+  Hypha refuses, for the role or for its arguments, counts as a call; a command line that `hypha` rejects before it
+  opens the project does not.
 - A planning round that added nothing is not repeated on findings alone: it waits for a goal, question, decision, hint
   or answer, a task handed back, a failed check, or a goal whose tasks all settled since.
 

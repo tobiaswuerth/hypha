@@ -6,6 +6,9 @@ What changed for users, newest first.
 
 ## 1.7.0 - 2026-12-09
 
+- A run whose agent called Hypha with arguments it refuses, such as an unknown parameter over MCP, no longer counts as
+  a run that never called Hypha, so it no longer moves the scheduler toward its `silent` stop. A command line that
+  `hypha` rejects before it opens the project still counts as no call.
 - More agents work at once when you let several: a slot that the ready tasks and reviews leave free starts a planner
   beside the other runs, at once after a round that added work and on news otherwise; each task with findings to
   review gets its own reviewer at the same time; and a free slot tidies a mess of the policy's `tidy_at` items beside

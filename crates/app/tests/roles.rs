@@ -228,6 +228,30 @@ fn a_refused_call_still_counts_as_its_agent_reaching_hypha() -> Result<(), Box<d
 }
 
 #[test]
+fn a_call_refused_for_its_arguments_still_counts_as_its_agent_reaching_hypha() -> Result<(), Box<dyn Error>> {
+    let setting = project("roles-contact-arguments")?;
+    let site = find(&setting.directory)?;
+    let review = within(&setting, "review");
+    let wrong = Arguments::default().with("colour", "red");
+    let unnamed = Setting {
+        agent: None,
+        ..review.clone()
+    };
+    let failure = perform(&SHOW, &call(&unnamed, wrong.clone()))
+        .err()
+        .ok_or("an unknown parameter was taken")?;
+    assert_eq!(failure.code, Code::Argument);
+    assert_eq!(read(&site, |ledger| ledger.agent("human"))?, None);
+    let failure = perform(&SHOW, &call(&review, wrong))
+        .err()
+        .ok_or("an unknown parameter was taken")?;
+    assert_eq!(failure.code, Code::Argument);
+    let met = read(&site, |ledger| ledger.agent("a"))?.ok_or("the refused call left no trace")?;
+    assert_eq!(met.last_at, NOW);
+    Ok(())
+}
+
+#[test]
 fn admission_asks_the_store_only_for_a_run_with_a_role() -> Result<(), Box<dyn Error>> {
     let setting = project("roles-store")?;
     let nowhere = Setting {
