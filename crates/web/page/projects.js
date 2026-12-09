@@ -18,7 +18,7 @@ import { clearMap } from './sheet.js';
 /** @typedef {import('./types.js').Told} Told */
 
 const CURRENT = 'hypha.current';
-const DEFAULT_SAID = /^(took your default|your default scheduler setup was not taken)/u;
+const DEFAULT_SAID = /^(took your default|your default scheduler setup was not taken|the default playbook)/u;
 const OVERLAYS = ['answering', 'roling'];
 const NO_PROJECT = "No project yet: type a project's folder above and click Open, or Create to start one in it.";
 

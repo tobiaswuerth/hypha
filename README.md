@@ -214,7 +214,8 @@ prompt below. Reset removes the file.
 A playbook carries a project's setup to the next: its policy, its drive settings but the command, and its edited roles.
 `hypha playbook --export <name>` saves the project's setup, `--apply <name>` writes one into a project (only what it
 lists), `--default <name>` makes `hypha init` apply it to new projects, and `hypha playbook` alone lists them. A
-playbook is the file `playbooks/<name>.txt` in Hypha's home folder:
+default playbook that is missing or broken never stops `hypha init`: the project is created without it, and Hypha
+says what is wrong and that `--apply <name>` takes it up once fixed. A playbook is the file `playbooks/<name>.txt` in Hypha's home folder:
 
 ```
 [policy]

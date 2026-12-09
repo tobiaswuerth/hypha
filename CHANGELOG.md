@@ -20,6 +20,10 @@ What changed for users, newest first.
   --use-default`) writes it over a project's own. A project without a command cannot be saved as your default, and a
   `drive.txt` that cannot be read never stops `hypha init` or the opening of a project: the built-in setup applies and
   Hypha says what is wrong with the file. A command is at most 4,000 characters long.
+- A default playbook that is missing or broken no longer makes `hypha init` fail after it created the project, which
+  left a second `hypha init` saying the folder already holds one: the project is created without the playbook, and
+  `hypha init` and Create in the view say what is wrong and that `hypha playbook --apply <name>` takes it up once
+  fixed.
 - The Node tab shows only while a node is chosen. A second click on the chosen node, a click on the map's background
   or Escape lets it go, and its area shows the tab it showed before. The Panels menu lists Node only while a node is
   chosen.

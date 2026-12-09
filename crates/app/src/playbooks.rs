@@ -5,7 +5,7 @@ use hypha_domain::drive::{AGENTS, CHECK_SECONDS, MODEL, RUNS, drive};
 use hypha_domain::playbook::{Playbook, Shelved, parse};
 use hypha_domain::policy::{KEYS, policy};
 use hypha_domain::profiles::{PROFILES, profile, role};
-use hypha_domain::render::playbooks::initial;
+use hypha_domain::render::playbooks::{initial, unapplied, unread};
 use hypha_store::{Ledger, Site, default_playbook, keep_role, playbook_file, playbook_names, role_file};
 
 use crate::roles::{known_actions, role_of};
@@ -39,10 +39,19 @@ pub fn captured(site: &Site, ledger: &Ledger<'_>) -> Result<Playbook, Failure> {
     })
 }
 
-pub fn applied(site: &Site, ledger: &mut Ledger<'_>, book: &Playbook) -> Result<(), Failure> {
+fn checked(book: &Playbook) -> Result<(), Failure> {
     for (name, text) in &book.roles {
         known_actions(&role(profile(name)?, Some(text))?.actions)?;
     }
+    Ok(())
+}
+
+pub fn applied(site: &Site, ledger: &mut Ledger<'_>, book: &Playbook) -> Result<(), Failure> {
+    checked(book)?;
+    written(site, ledger, book)
+}
+
+fn written(site: &Site, ledger: &mut Ledger<'_>, book: &Playbook) -> Result<(), Failure> {
     for (key, value) in &book.policy {
         store_limit(ledger, *key, *value)?;
     }
@@ -86,18 +95,22 @@ pub fn shelf(home: &Path) -> Result<Vec<Shelved>, Failure> {
 }
 
 pub fn begun(site: &Site, ledger: &mut Ledger<'_>, home: &Path) -> Result<String, Failure> {
-    let Some(name) = default_playbook(home)? else {
-        return Ok(String::new());
+    let name = match default_playbook(home) {
+        Ok(Some(name)) => name,
+        Ok(None) => return Ok(String::new()),
+        Err(failure) => return Ok(unread(&failure.message)),
     };
-    let made = playbook_file(home, &name)?
-        .ok_or_else(|| absent(&name))
-        .and_then(|text| parse(&name, &text))
-        .and_then(|book| applied(site, ledger, &book).map(|()| initial(&name, &book)));
-    made.map_err(|failure| {
-        let message = format!(
-            "{}\nthe project was created without the default playbook: fix it, then run hypha playbook --apply {name}",
-            failure.message
-        );
-        Failure::new(failure.code, message)
-    })
+    match ready(home, &name) {
+        Ok(book) => {
+            written(site, ledger, &book)?;
+            Ok(initial(&name, &book))
+        }
+        Err(failure) => Ok(unapplied(&name, &failure.message)),
+    }
+}
+
+fn ready(home: &Path, name: &str) -> Result<Playbook, Failure> {
+    let book = parse(name, &playbook_file(home, name)?.ok_or_else(|| absent(name))?)?;
+    checked(&book)?;
+    Ok(book)
 }
