@@ -175,10 +175,12 @@ projects through `app`.
   its state (grey, blue while a task under it runs, green once met, faded once dropped) with its title and `id · state`
   in its header and, in its hint, the count and states of the tasks under it, when it is met and where it starts. A
   sub-goal (a goal that is part of another, as one handed back with `--blocked` is part of the goals of the task it
-  blocks) is a frame inside its parent's frame, drawn in any state while a goal above it is open, and a goal open
-  under a closed one stands on its own; a closed goal on its own is not drawn, nor are its tasks. A goal without tasks
+  blocks) is a frame inside its parent's frame, drawn in any state while a goal above it is open; a closed goal is
+  drawn while a goal under it is open, so that an open sub-goal stays inside the frame of its parent, and a closed
+  goal on its own is not drawn, nor are its tasks. A goal without tasks
   holds the line `no tasks yet`. A note about a goal itself stands in the top row of its frame, as does any node
-  without a wire. A task that is part of no goal, through the tasks it is part of, stands outside every frame. A wait
+  without a wire. A task that is part of no goal, through the tasks it is part of, stands outside every frame: only the human adds
+  one, since Hypha places every task and goal of an agent under a goal or task of the human. A wait
   (`blocks`, or a part of a task) between two drawn tasks is a wire, whatever goals they are in; a wait on a goal runs
   from the bottom of its frame, or into its top, at the point of the border nearest the other end, and is laid out as
   waits on each node inside it that draw no wire of their own but pull the waiting node towards them; a wait between a

@@ -2,7 +2,8 @@ use hypha_domain::answers::{Code, Failure};
 use hypha_domain::fields::{
     FIELDS, Field, acknowledging, area, awaited, body, changeable, criterion, priority, recipient, refs, tags, title,
 };
-use hypha_domain::relations::item;
+use hypha_domain::places::kept;
+use hypha_domain::relations::{Relation, item};
 use hypha_domain::render::delta::freed;
 use hypha_domain::render::outcomes::{Outcome, freed_from, linked, outcome, was_retracted};
 use hypha_domain::render::proofs::set;
@@ -14,6 +15,7 @@ use hypha_store::Ledger;
 
 use crate::graph::{known, last_checkpoint, log, recipients};
 use crate::links::{connect, disconnect, mark};
+use crate::places::above;
 use crate::proofs::{asked, guarded};
 use crate::table::{Context, Opening, Parameter, Tail, Verb};
 use crate::{Call, HUMAN};
@@ -112,12 +114,17 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         answer.effects.extend(connect(ledger, call, &current, &item)?);
         answer.links.push(linked(item.relation, &item.id, &item.label));
     }
+    let mut unplaced = false;
     for text in unlinks {
         let item = item(text)?;
+        unplaced |= item.relation == Relation::PartOf;
         answer.effects.extend(disconnect(ledger, call, &current, &item)?);
         answer
             .notes
             .push(format!("unlinked {}", linked(item.relation, &item.id, "")));
+    }
+    if unplaced {
+        kept(&call.actor, &current, &above(ledger, &current.id, |_| true)?)?;
     }
     if reviewed {
         clear(ledger, call, &node.id)?;

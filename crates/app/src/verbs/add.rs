@@ -5,6 +5,7 @@ use hypha_domain::fields::{
     DEFAULT_PRIORITY, area, awaited, body, criterion, joined, priority, recipient, refs, tags, title, within,
 };
 use hypha_domain::kinds::{KIND_NAMES, Kind, kind_of};
+use hypha_domain::places::placed;
 use hypha_domain::planning::{room, sourced};
 use hypha_domain::policy::policy;
 use hypha_domain::profiles::profile;
@@ -20,6 +21,7 @@ use hypha_store::{Filter, Ledger};
 use crate::Call;
 use crate::graph::{create, derived, known, recipients};
 use crate::links::connect;
+use crate::places::chain;
 use crate::proofs::asked;
 use crate::table::{Context, Opening, Parameter, Tail, Verb};
 
@@ -95,6 +97,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     let given = &call.arguments;
     let addition = addition(ledger, call)?;
     let draft = &addition.draft;
+    fenced(ledger, call, draft.kind)?;
     let targets: Vec<String> = addition
         .items
         .iter()
@@ -109,7 +112,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     let distinct = given.flag("distinct") || answering(&addition.items);
     let similar = alike(draft.kind, pairs, &targets, distinct)?;
     if draft.kind == Kind::Task {
-        placed(ledger, call)?;
+        sources(ledger, call)?;
         leashed(ledger, call)?;
     }
     let check = asked(call, draft.kind)?;
@@ -139,16 +142,22 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     Ok(outcome(&answer))
 }
 
-fn placed(ledger: &Ledger<'_>, call: &Call) -> Result<(), Failure> {
+fn fenced(ledger: &Ledger<'_>, call: &Call, kind: Kind) -> Result<(), Failure> {
+    let parent = call.arguments.text("parent");
+    let wholes = match parent {
+        Some(id) => chain(ledger, known(ledger, id)?)?,
+        None => Vec::new(),
+    };
+    placed(&call.actor, kind, parent, &wholes)
+}
+
+fn sources(ledger: &Ledger<'_>, call: &Call) -> Result<(), Failure> {
     let Some(name) = call.setting.role.as_deref() else {
         return Ok(());
     };
     let given = &call.arguments;
-    let parent = match given.text("parent") {
-        Some(id) => ledger.node(id)?.map(|node| node.kind),
-        None => None,
-    };
-    sourced(profile(name)?, parent, given.list("from"))
+    let parent = given.text("parent").map(|id| ledger.node(id)).transpose()?.flatten();
+    sourced(profile(name)?, parent.map(|node| node.kind), given.list("from"))
 }
 
 fn leashed(ledger: &Ledger<'_>, call: &Call) -> Result<(), Failure> {

@@ -4,6 +4,7 @@ use crate::audit::contradictions;
 use crate::kinds::Kind;
 use crate::limits::SUMMARY_AFTER;
 use crate::marks::gone;
+use crate::places::loose;
 use crate::policy::Policy;
 use crate::profiles::TIDY;
 use crate::relations::Relation;
@@ -33,12 +34,18 @@ pub struct Mess {
     pub contradicted: Vec<Node>,
     pub marked: Vec<Marked>,
     pub behind: Vec<Behind>,
+    pub loose: Vec<Node>,
 }
 
 impl Mess {
     #[must_use]
     pub const fn items(&self) -> usize {
-        self.duplicates.len() + self.moot.len() + self.contradicted.len() + self.marked.len() + self.behind.len()
+        self.duplicates.len()
+            + self.moot.len()
+            + self.contradicted.len()
+            + self.marked.len()
+            + self.behind.len()
+            + self.loose.len()
     }
 
     #[must_use]
@@ -75,6 +82,7 @@ pub fn mess(
             .collect(),
         marked: marked(nodes, causes),
         behind: behind(nodes, after),
+        loose: loose(nodes, links),
     }
 }
 
@@ -202,6 +210,7 @@ pub fn tidies(change: &Change) -> bool {
         Operation::Status | Operation::Retract | Operation::Supersede => true,
         Operation::Edit => change.detail == REVIEW_CLEARED,
         Operation::Add => Kind::of_id(&change.entity) == Some(Kind::Summary),
+        Operation::Link => change.detail.split_whitespace().next() == Some(Relation::PartOf.name()),
         _ => false,
     }
 }

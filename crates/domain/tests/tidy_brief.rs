@@ -34,7 +34,7 @@ fn step(id: &str, kind: Kind, status: Status) -> Node {
 }
 
 #[test]
-fn a_tidy_brief_lists_each_set_each_moot_task_each_contradiction_each_mark_and_each_lagging_area() {
+fn a_tidy_brief_lists_each_set_each_moot_task_each_loose_node_each_contradiction_each_mark_and_each_lagging_area() {
     let summary = Node::new("s-0001", Kind::Summary, "Where the parser stands");
     let found = Mess {
         duplicates: vec![vec![
@@ -65,10 +65,11 @@ fn a_tidy_brief_lists_each_set_each_moot_task_each_contradiction_each_mark_and_e
                 newer: 10,
             },
         ],
+        loose: vec![step("g-0001", Kind::Goal, Status::Open)],
     };
     assert_eq!(
         matter(&found),
-        "7 items to tidy\n\
+        "8 items to tidy\n\
          \n\
          DUPLICATES  findings of one area that say the same: merge each set into one finding\n\
          set 1\n\
@@ -77,6 +78,9 @@ fn a_tidy_brief_lists_each_set_each_moot_task_each_contradiction_each_mark_and_e
          \n\
          MOOT TASKS  open tasks of a goal that is met or dropped\n\
          - t-0001 task open \"Step\"\n\
+         \n\
+         LOOSE  goals and tasks an agent added outside every goal of the human: put each under the goal it serves\n\
+         - g-0001 goal open \"Step\"\n\
          \n\
          CONTRADICTED  current nodes that current nodes both support and oppose\n\
          - f-0003 finding stated \"Tables parse\"\n\

@@ -40,3 +40,11 @@ pub fn obstructed(task: &str, goal: &Node) -> String {
         goal.id, goal.title
     )
 }
+
+#[must_use]
+pub fn wholes(task: &Node, aims: &[Node]) -> Vec<String> {
+    if aims.is_empty() {
+        return vec![task.id.clone()];
+    }
+    aims.iter().map(|aim| aim.id.clone()).collect()
+}

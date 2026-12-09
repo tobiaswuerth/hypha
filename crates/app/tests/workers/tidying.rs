@@ -284,3 +284,29 @@ fn a_large_mess_gets_a_tidy_run_while_another_run_lives_a_small_one_does_not_and
     );
     Ok(())
 }
+
+#[test]
+fn the_tasks_an_agent_left_outside_every_goal_get_a_tidy_run_that_places_them() -> Result<(), Box<dyn Error>> {
+    let setting = project("tidy-loose")?;
+    for id in ["t-0001", "t-0002", "t-0003", "t-0004", "t-0005"] {
+        let done = Node {
+            status: Status::Done,
+            criterion: "the table loads".to_owned(),
+            ..Node::new(id, Kind::Task, "Load one table")
+        };
+        seed(&setting, done, "c")?;
+    }
+    let hand = worker(&setting, Act::Leaves);
+    work(&setting, &order("a"), &hand)?;
+    assert_eq!(hand.role.borrow().as_str(), "tidy");
+    let brief = hand.brief.borrow().clone();
+    assert!(
+        brief.contains(
+            "\n\nWHAT TO TIDY\n5 items to tidy\n\nLOOSE  goals and tasks an agent added outside every goal of the \
+             human: put each under the goal it serves\n- t-0001 task done \"Load one table\"\n"
+        ),
+        "{brief}"
+    );
+    assert!(brief.contains("A LOOSE goal or task"), "{brief}");
+    Ok(())
+}

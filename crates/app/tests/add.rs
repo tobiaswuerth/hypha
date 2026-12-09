@@ -31,7 +31,9 @@ fn placed(id: &str, kind: Kind, area: &str, title: &str) -> Node {
 #[test]
 fn a_node_is_added_with_its_fields_and_answered_with_its_version() -> Result<(), Box<dyn Error>> {
     let setting = project("adding")?;
+    seed(&setting, placed("g-0001", Kind::Goal, "", "Tables load"), "human")?;
     let more = Arguments::default()
+        .with("parent", "g-0001")
         .with("body", " Start with the header. ")
         .with("area", "/Ingest/PDF/")
         .with("criterion", "every fixture parses")
@@ -47,9 +49,8 @@ fn a_node_is_added_with_its_fields_and_answered_with_its_version() -> Result<(),
     assert_eq!(
         answer,
         format!(
-            "added {id} task open v1 p1 \"Parse tables\"\n! serves no goal: hypha update {id} --link part_of:<goal or \
-             task> puts it under one\nSINCE YOUR LAST CALL  first call of a: what others change from now on shows \
-             here\n"
+            "added {id} task open v1 p1 \"Parse tables\"\nlinked     part_of g-0001\nSINCE YOUR LAST CALL  \
+             first call of a: what others change from now on shows here\n"
         )
     );
     let task = stored(&setting, &id)?;
@@ -61,14 +62,14 @@ fn a_node_is_added_with_its_fields_and_answered_with_its_version() -> Result<(),
         (task.tags, task.refs),
         (list(&["pdf", "tables"]), list(&["src/a.rs#L1"]))
     );
-    assert_eq!((task.author.as_str(), task.created_at, task.created_seq), ("a", NOW, 1));
+    assert_eq!((task.author.as_str(), task.created_at, task.created_seq), ("a", NOW, 2));
     let site = find(&setting.directory)?;
     let history = read(&site, |ledger| ledger.history(&id))?;
     let operations: Vec<(Operation, &str)> = history
         .iter()
         .map(|change| (change.operation, change.actor.as_str()))
         .collect();
-    assert_eq!(operations, [(Operation::Add, "a")]);
+    assert_eq!(operations, [(Operation::Add, "a"), (Operation::Link, "a")]);
     Ok(())
 }
 
@@ -138,6 +139,7 @@ fn a_strong_similar_node_refuses_unless_distinct_and_weaker_ones_are_listed() ->
         ..Node::new("f-0002", Kind::Finding, "Cells need ruling lines")
     };
     seed(&setting, retracted, "b")?;
+    seed(&setting, placed("g-0001", Kind::Goal, "", "Tables load"), "human")?;
     let call = named(&setting, "a", NOW);
     let refused = act(&ADD, &call, titled("finding", "Spans need ruling lines!")).err();
     let expected = "not added: f-0001 \"Spans need ruling lines\" is similar: update or link f-0001, or add again \
@@ -152,7 +154,9 @@ fn a_strong_similar_node_refuses_unless_distinct_and_weaker_ones_are_listed() ->
     let weaker = act(
         &ADD,
         &call,
-        titled("task", "Ruling lines in cells").with("criterion", "cells keep their lines"),
+        titled("task", "Ruling lines in cells")
+            .with("criterion", "cells keep their lines")
+            .with("parent", "g-0001"),
     )?;
     assert!(weaker.contains("\nsimilar    f-0001 finding stated ingest \"Spans need ruling lines\"\n"));
     assert!(!weaker.contains("f-0002"));
@@ -261,6 +265,7 @@ fn links_come_from_parent_from_after_blocks_and_link_items() -> Result<(), Box<d
     assert_eq!(blockers, ["t-0001"]);
     let closing = titled("task", "Close the loop")
         .with("criterion", "the loop closes")
+        .with("parent", "g-0001")
         .with("blocks", list(&["t-0001"]))
         .with("after", list(&["t-0002"]));
     let refused = act(&ADD, &call, closing).err();
@@ -329,7 +334,9 @@ fn warnings_name_missing_evidence_a_new_area_and_no_area() -> Result<(), Box<dyn
     let unplaced = act(
         &ADD,
         &call,
-        titled("task", "Load the warehouse").with("criterion", "rows arrive"),
+        titled("task", "Load the warehouse")
+            .with("criterion", "rows arrive")
+            .with("parent", "g-0001"),
     )?;
     assert!(unplaced.contains(&format!(
         "\n! no area: hypha update {task} --area <area> puts it on the map\n"
@@ -340,7 +347,9 @@ fn warnings_name_missing_evidence_a_new_area_and_no_area() -> Result<(), Box<dyn
     let goal = act(
         &ADD,
         &call,
-        titled("goal", "Tables reach the warehouse").with("criterion", "rows arrive"),
+        titled("goal", "Tables reach the warehouse")
+            .with("criterion", "rows arrive")
+            .with("parent", "g-0001"),
     )?;
     assert!(!goal.contains("! "), "{goal}");
     Ok(())
@@ -349,6 +358,7 @@ fn warnings_name_missing_evidence_a_new_area_and_no_area() -> Result<(), Box<dyn
 #[test]
 fn a_taken_id_is_tried_again_until_none_is_left() -> Result<(), Box<dyn Error>> {
     let setting = project("ids")?;
+    seed(&setting, placed("g-0001", Kind::Goal, "", "Tables load"), "human")?;
     let call = Call {
         entropy: 11,
         ..named(&setting, "a", NOW)
@@ -364,6 +374,7 @@ fn a_taken_id_is_tried_again_until_none_is_left() -> Result<(), Box<dyn Error>> 
         "Parse tables",
         Arguments::default()
             .with("distinct", true)
+            .with("parent", "g-0001")
             .with("criterion", "tables parse"),
     )?;
     assert_eq!(next, mint(Kind::Task, 11, 0, 1)?);
@@ -374,7 +385,9 @@ fn a_taken_id_is_tried_again_until_none_is_left() -> Result<(), Box<dyn Error>> 
     let exhausted = act(
         &ADD,
         &call,
-        titled("task", "Parse cells").with("criterion", "cells parse"),
+        titled("task", "Parse cells")
+            .with("criterion", "cells parse")
+            .with("parent", "g-0001"),
     )
     .err();
     assert_eq!(

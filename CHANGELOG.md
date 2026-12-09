@@ -4,6 +4,16 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- Only you set the goals at the top: a goal or task an agent adds must name, with `--parent`, a goal or task of yours
+  or one under it, and Hypha refuses one without, with the fix. An agent's unlink that would take a goal or task out
+  from under all of yours is refused too. The planner's brief says so, and a goal it adds for what a task waits on
+  names the task's goal. So the map no longer shows an agent's tasks outside your goal, nor a goal of its own.
+- A goal a worker hands back with `--blocked` on a task of no goal is part of that task.
+- The tidier gets the goals and tasks that agents left outside your goals in a store written before, as items to
+  tidy, and puts each under the goal it serves or drops it.
+- The map draws a met or dropped goal while a goal under it is open, so that the open sub-goal stays inside its
+  parent's frame instead of standing on its own.
+
 ## 1.2.2 - 2026-12-06
 
 - `hypha serve` no longer repeats a line every second while a run that went quiet waits to be taken back: the line

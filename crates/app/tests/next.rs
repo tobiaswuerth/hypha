@@ -52,7 +52,7 @@ fn ready_tasks_are_listed_best_first_within_an_area_and_a_count() -> Result<(), 
         .with("area", "ingest/pdf")
         .with("priority", 1_i64)
         .with("criterion", "pdf tables parse");
-    let pdf = added(&call, "task", "Parse pdf tables", urgent)?;
+    let pdf = added(&named(&setting, "human", NOW), "task", "Parse pdf tables", urgent)?;
     let all = act(&NEXT, &call, Arguments::default())?;
     assert!(all.starts_with(&format!(
         "ready: 3 tasks, best first\n{pdf} p1 \"Parse pdf tables\"\nt-0001 p2 \"Parse tables\"\nt-0002 p2 \"Parse \

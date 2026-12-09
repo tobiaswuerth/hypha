@@ -58,7 +58,14 @@ store's health, and how answers and failures read.
   all settled, and `unplanned` one with no open task (a later task is not open).
 - `obstacles`: what a task waits on when it cannot go on. `blockable` lets only a hand-back name what blocks it,
   `obstacle` makes the goal for it from `conclude --blocked` (one line, its criterion the same, its body naming the
-  task), and `obstructed` says that the task waits on it.
+  task), `wholes` says what it is part of (the goals above the task, else the task itself), and `obstructed` says
+  that the task waits on it.
+- `places`: where a goal or task an agent adds stands. Only the human sets the goals at the top: `anchored` is true
+  when a chain (a node and what it is part of) holds a goal or task the human made, `placed` refuses an agent's goal
+  or task whose parent's chain is not anchored, or that names no parent, with the fix, and `kept` refuses an agent's
+  unlink that leaves one unanchored. `loose` lists the goals and tasks an agent made that are part of no goal or task
+  (leaving out a goal that is met or dropped): the stores written before this rule hold such nodes, and the tidy role
+  places them.
 - `stuck`: when a task is stuck. `reshaped` is the newest seq at which the task changed (its title, body or criterion
   edited, its status changed, a part or a blocker linked to it), and `stalled` says, from a `Record` of the task's jobs,
   history, links and the planning rounds, that as many runs as the policy's `attempts` ended without a result since
@@ -284,13 +291,13 @@ store's health, and how answers and failures read.
   from the pairs the check for similar nodes found (a chain of pairs makes one set); `moot` lists the open tasks that
   are part of a goal that is met or dropped and of no open or later goal, and `parked` those part of a later goal and
   of no open one (such tasks are no ready tasks either); `audit::contradictions` finds the nodes that current
-  nodes both support and oppose (the audit's own rule), `marked` lists the nodes with a mark that are not gone, each with the cause of its mark, and `behind` lists the areas that gained `after` nodes since their summary, and `mess` joins the five, keeping the current ones. `Mess::items`
-  counts each set, each moot task, each contradicted node, each marked node and each area behind its summary once, `Mess::lag` is the most nodes an area gained since its summary, `crowded` is true from twice `tidy_at` items or twice `limits::SUMMARY_AFTER` of lag, and `messy` is true from `at` (the policy's `tidy_at`, 5) items on.
+  nodes both support and oppose (the audit's own rule), `marked` lists the nodes with a mark that are not gone, each with the cause of its mark, and `behind` lists the areas that gained `after` nodes since their summary, and `mess` joins these and `places::loose`, keeping the current ones. `Mess::items`
+  counts each set, each moot task, each loose goal or task, each contradicted node, each marked node and each area behind its summary once, `Mess::lag` is the most nodes an area gained since its summary, `crowded` is true from twice `tidy_at` items or twice `limits::SUMMARY_AFTER` of lag, and `messy` is true from `at` (the policy's `tidy_at`, 5) items on.
   `changed` is true until a tidy run has ended, and again once the graph changed (a newer change than its `ended_seq`),
-  so the order of events decides, not the clock. `tidies` tells the changes (`status`, `retract`, `supersede`, the edit that clears a mark, `REVIEW_CLEARED`, and the add of a summary) that
+  so the order of events decides, not the clock. `tidies` tells the changes (`status`, `retract`, `supersede`, the edit that clears a mark, `REVIEW_CLEARED`, the add of a summary, and a `part_of` link, which places a loose node) that
   settle a node; a run is told to change at most `limits::TIDIED` (20) nodes.
 - `render::tidy`: `matter` writes the brief's section: the items to tidy, then the sets of duplicates (each with the refs
-  of its findings), the moot tasks, the contradictions, the marked nodes with the cause of their mark and the areas behind their summary, by id and title, at most `MOST_LISTED` (10) of each.
+  of its findings), the moot tasks, the loose goals and tasks, the contradictions, the marked nodes with the cause of their mark and the areas behind their summary, by id and title, at most `MOST_LISTED` (10) of each.
 - `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count
   of ready tasks, whether planning or a review is due, the runs spent, the jobs so far, the open goals, the silent runs
   in a row, the items to tidy, the largest lag of an area behind its summary and whether a tidy run lives; `quiet` is true when nothing else is due and nothing runs, and only then a tidy run
