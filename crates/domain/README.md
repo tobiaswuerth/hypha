@@ -122,7 +122,10 @@ store's health, and how answers and failures read.
 - `worktrees`: `main_checkout` reads a worktree's `.git` file and returns the main checkout's folder.
 - `templates`: the file of command templates the user edits. `templates` reads `[name]` lines with the lines under
   each, joined with spaces, as the command; empty lines and lines that start with `#` are ignored. It refuses a command
-  before any name, an empty or unplain name, a name twice and a name without command, each with its line and the fix.
+  before any name, an empty or unplain name, a name twice, a name without command, a line that starts with `[` but is no `[name]` line and a command with a
+  control character (a tab is kept), each with its line and the fix; a lone CR line end is refused as a whole. A leading
+  byte order mark is skipped.
+  `merged` puts the user's templates first and adds the built-in ones whose name the user's do not take.
 - `drive`: how a project is driven. The settings `ON`, `AGENTS`, `RUNS`, `SINCE`, `COMMAND`, `MODEL`, `SAID` and
   `SAID_AT` make a `Drive` (`drive`; a missing or non-numeric one takes the usual: off, 1 agent, 30 runs). `count`
   holds `--agents` and `--runs` to 1 up to a most (`MOST_AGENTS` 16, `MOST_RUNS` 10,000). `words` splits a command at

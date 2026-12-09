@@ -65,9 +65,40 @@ fn complete(entry: Entry) -> Result<Template, Failure> {
     })
 }
 
+fn lone_cr(text: &str) -> bool {
+    text.replace("\r\n", "").contains('\r')
+}
+
+fn command_line(entries: &mut [Entry], content: &str, line: usize) -> Result<(), Failure> {
+    if content.starts_with(OPEN) {
+        let problem = format!("{content:?} is no [name] line");
+        return Err(refused(
+            line,
+            &problem,
+            "close the bracket and write nothing after it, like [mine]",
+        ));
+    }
+    if content.chars().any(|each| each.is_control() && each != '\t') {
+        return Err(refused(line, "the command has a control character", "remove it"));
+    }
+    let entry = entries.last_mut().ok_or_else(|| {
+        refused(
+            line,
+            "a command stands before any [name]",
+            "put a line like [mine] above it",
+        )
+    })?;
+    entry.words.push(content.to_owned());
+    Ok(())
+}
+
 pub fn templates(text: &str) -> Result<Vec<Template>, Failure> {
+    if lone_cr(text) {
+        let message = format!("{FILE} has line ends of a lone CR: save it with LF or CRLF line ends");
+        return Err(Failure::new(Code::Argument, message));
+    }
     let mut entries: Vec<Entry> = Vec::new();
-    for (index, raw) in text.lines().enumerate() {
+    for (index, raw) in text.strip_prefix('\u{feff}').unwrap_or(text).lines().enumerate() {
         let line = index + 1;
         let content = raw.trim();
         if content.is_empty() || content.starts_with(COMMENT) {
@@ -78,15 +109,16 @@ pub fn templates(text: &str) -> Result<Vec<Template>, Failure> {
             let entry = header(name, line, &entries)?;
             entries.push(entry);
         } else {
-            let entry = entries.last_mut().ok_or_else(|| {
-                refused(
-                    line,
-                    "a command stands before any [name]",
-                    "put a line like [mine] above it",
-                )
-            })?;
-            entry.words.push(content.to_owned());
+            command_line(&mut entries, content, line)?;
         }
     }
     entries.into_iter().map(complete).collect()
+}
+
+#[must_use]
+pub fn merged(user: &[Template], built_in: &[Template]) -> Vec<Template> {
+    let kept = built_in
+        .iter()
+        .filter(|each| user.iter().all(|mine| mine.name != each.name));
+    user.iter().chain(kept).cloned().collect()
 }
