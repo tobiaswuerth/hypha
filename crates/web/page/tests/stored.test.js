@@ -58,12 +58,11 @@ test('a stored layout is repaired: unknown and repeated panels go, missing ones 
   const mended = parse(raw);
   assert.ok(mended);
   assert.deepEqual(faultsOf(mended), []);
-  const [strip, ...left] = groups(mended.root);
-  assert.deepEqual(strip?.panels, ['controls']);
+  const left = groups(mended.root);
   assert.deepEqual(left.at(0)?.panels, ['map', 'goals', 'flow']);
   assert.equal(left.at(0)?.active, 'map');
   assert.equal(left.at(0)?.folded, false);
-  assert.deepEqual(left.at(1)?.panels, ['needs', 'workers', 'drive']);
+  assert.deepEqual(left.at(1)?.panels, ['needs', 'workers']);
   assert.equal(left.at(1)?.folded, true);
   assert.equal(groupOf(mended, 'shifts')?.panels.includes('knowledge'), true);
   assert.deepEqual(left.at(-1)?.panels, ['traces']);
@@ -76,7 +75,8 @@ test('a panel whose group mates are gone joins the nearest of its neighbours, an
   assert.deepEqual(faultsOf(lone), []);
   assert.equal(groups(lone.root).length, 1);
   assert.equal(groupOf(lone, 'needs')?.id, 'g1');
-  assert.equal(groupOf(lone, 'drive')?.id, 'g1');
+  assert.equal(groupOf(lone, 'detail')?.id, 'g1');
+  assert.equal(groupOf(lone, 'controls'), null);
 });
 
 test('a split with one area left is that area, and one in a split of its own axis is merged into it', () => {
@@ -196,16 +196,15 @@ function rounded(sizes) {
   return sizes.map((size) => Math.round(size * 1000) / 1000);
 }
 
-test('a layout saved before the Drive panel gets it as a strip across the top, and keeps the rest as it was', () => {
+test('a layout saved with the Scheduler and Roles panels loads without them and keeps the rest as it was', () => {
   const mended = parse(structuredClone(EARLIER));
   assert.ok(mended && isSplit(mended.root));
   assert.deepEqual(faultsOf(mended), []);
-  const [strip, ...rest] = mended.root.children;
-  assert.deepEqual(strip, { id: 'g7', panels: ['controls'], active: 'controls', folded: false });
-  assert.deepEqual(rest, EARLIER.root.children);
   assert.equal(mended.root.split, 'column');
-  assert.deepEqual(rounded(mended.root.sizes), [0.12, 0.55, 0.33]);
-  assert.equal(groupOf(mended, 'drive')?.id, 'g5');
+  assert.deepEqual(rounded(mended.root.sizes), [0.625, 0.375]);
+  assert.deepEqual(groupOf(mended, 'knowledge')?.panels, ['knowledge', 'shifts', 'activity', 'detail']);
+  assert.equal(groupOf(mended, 'drive'), null);
+  assert.equal(groupOf(mended, 'roles'), null);
   assert.equal(mended.hidden, undefined);
   assert.deepEqual(parse(JSON.parse(JSON.stringify(mended))), mended);
 });

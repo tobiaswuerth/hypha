@@ -61,6 +61,7 @@ function project(folder) {
   hypha(folder, ['next', '--claim'], 'a');
   hypha(folder, ['checkpoint', '--done', 'timed the parser'], 'a');
   hypha(folder, ['add', 'finding', 'The parser allocates a buffer per row'], 'a');
+  hypha(folder, ['drive', '--command', 'agent {brief}']);
 }
 
 /**
@@ -175,6 +176,18 @@ async function middle(page, selector) {
 }
 
 /** @param {Page} page */
+function geometry(page) {
+  return page.evaluate(() => {
+    const [goals, map] = ['#goals', '#map'].map((one) => document.querySelector(one)?.getBoundingClientRect());
+    return {
+      left: Number(goals?.right) <= Number(map?.left) + 1,
+      tall: Math.abs(Number(goals?.height) - Number(map?.height)) < 4,
+      wide: Number(map?.width),
+    };
+  });
+}
+
+/** @param {Page} page */
 async function stripped(page) {
   const width = async () => Number((await page.locator('#group-g5').boundingBox())?.width);
   const wide = await width();
@@ -205,6 +218,7 @@ export {
   broken,
   CHANNELS,
   fills,
+  geometry,
   HALF,
   hypha,
   launch,

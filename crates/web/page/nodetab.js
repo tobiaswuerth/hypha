@@ -193,14 +193,17 @@ function fillNode(view, id, text) {
   element(document, 'detail-text').replaceChildren(...parts);
 }
 
-/** @param {View} view */
-function openNode(view) {
+/**
+ * @param {View} view
+ * @param {string} id
+ */
+function openNode(view, id) {
   const { state } = view;
   state.layout = unhidden(state.layout, DETAIL);
-  if (!state.node) {
+  if (state.chosen === '') {
     state.before = /** @type {Group} */ (groupOf(state.layout, DETAIL)).active;
   }
-  state.node = true;
+  state.chosen = id;
   showPanel(view, DETAIL);
   view.acts.remap();
 }
@@ -208,10 +211,10 @@ function openNode(view) {
 /** @param {View} view */
 function closeNode(view) {
   const { state } = view;
-  if (!state.node) {
+  if (state.chosen === '') {
     return;
   }
-  state.node = false;
+  state.chosen = '';
   element(view.document, 'detail-head').replaceChildren();
   element(view.document, 'detail-text').replaceChildren();
   if (groupOf(state.layout, DETAIL)?.active === DETAIL && state.before !== '') {
@@ -229,7 +232,7 @@ async function show(view, id) {
   try {
     const shown = /** @type {Told} */ (await call(view, '/api/show', { folder: view.state.current, id }));
     fillNode(view, id, shown.text);
-    openNode(view);
+    openNode(view, id);
   } catch (failure) {
     say(view, String(failure), true);
   }

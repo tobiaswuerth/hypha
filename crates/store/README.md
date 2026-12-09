@@ -42,6 +42,9 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   the only file of the repository that names any) when it is missing: it writes a sibling `templates.hypha-new` and
   renames it. It belongs to the user, who edits it by hand: Hypha never rewrites or removes it, and a file the user
   emptied stays empty. Domain `templates` parses it.
+- `default_drive` and `keep_default_drive` read and write your default scheduler setup, `drive.txt` in Hypha's home,
+  written whole through a sibling file; an empty home has none and keeps none (`missing`, with the fix). It belongs to
+  the user, and Hypha writes it only when asked to save the default.
 - `playbook_names`, `playbook_file`, `playbook_exists`, `keep_playbook`, `default_playbook` and `set_default` keep
   the playbooks in the `playbooks` folder of Hypha's home (the folder beside the registry file): `<name>.txt` for each,
   written whole through a sibling file, and `default`, which holds the name of the default. They belong to the user,

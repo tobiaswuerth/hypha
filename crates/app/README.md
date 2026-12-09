@@ -46,7 +46,10 @@ from or held to.
   start may spend (``--runs``), the ``--command`` that starts an agent for one job (it needs ``{brief}`` or
   ``{file}``), the ``--model`` for ``{model}`` and the ``--check-seconds`` a goal's check may run. ``--start`` needs a command that every role can fill, drops a
   lapsed planning lease and starts the count of runs afresh; ``--pause`` stops further starts; both together are
-  refused. The answer is the state, the command, the model and what the scheduler said last.
+  refused. ``--use-default`` first writes your default scheduler setup over the project's own, so that what else the
+  call sets wins; ``--save-default`` last keeps the project's command, model, agents, runs and check seconds as your
+  default (store `keep_default_drive`, domain `defaults`). The answer is the state, the command, the model and what the
+  scheduler said last, and a line for each default taken or kept.
 - ``policy`` keeps the project's policy (domain ``policy``) in the settings of the store, under ``policy.<key>``, and
   only the keys whose value differs from the default: ``--set key=value`` (a list) changes keys, ``--reset key`` (a
   list) removes them, and a value equal to the default is removed too. Every item is parsed and checked before any is
@@ -68,7 +71,9 @@ from or held to.
   a playbook that exists the default. The three exclude each other, ``--replace`` wants ``--export``, and the verb is
   not for agents. ``init`` ends by applying the default playbook, when the home has one, in its own transaction, and
   says so; a default that is missing or broken stops it with the fix, and the project it created stays, without the
-  setup.
+  setup. Then `adopted` (module `defaults`) gives the project what your default scheduler setup holds and the project
+  has not set, while it has no command, and says what it took; `adopt` does the same for a project the view opens,
+  and `scheduler` reads the default, a broken file refused with the fix.
 - ``flowing`` reads, for the route of the view that draws the flow, one `Flowing` in one read-only transaction: the
   `flow` of domain over the project's policy, drive and roles, with the scheduler's beat the caller gives and the
   fixed intervals (`BEAT_MILLISECONDS`, `MCP_LEASE_SECONDS`), the `history` of the newest `MOST_HISTORY` (1,000) jobs

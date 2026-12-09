@@ -86,9 +86,28 @@ export function planning(snapshot) {
 /** @param {Snapshot} snapshot */
 export function driving(snapshot) {
   const { drive } = snapshot;
-  const line = `${drive.agents} at once · ${drive.spent} of ${drive.runs} runs spent`;
   const said = drive.said === '' ? '' : `${clock(drive.saidAt)} ${drive.said}`;
-  return { on: drive.on, state: drive.on ? 'on' : 'paused', line, spent: `${drive.spent} of ${drive.runs}`, said };
+  const spent = `${drive.spent} of ${drive.runs}`;
+  return { on: drive.on, state: drive.on ? 'on' : 'paused', spent, said, crew: crew(drive, snapshot.runs.length) };
+}
+
+/**
+ * @param {import('./types.js').Drive} drive
+ * @param {number} live
+ */
+function crew(drive, live) {
+  const wanted = drive.agents;
+  if (!drive.on) {
+    return live === 0 ? '' : `${live} at work finish their job: none starts while paused`;
+  }
+  if (live > wanted) {
+    return `${live} at work, ${wanted} wanted: ${live - wanted} finish their job first`;
+  }
+  if (live === wanted) {
+    return `${live} at work`;
+  }
+  const why = drive.spent >= drive.runs ? 'the runs of this start are spent' : 'more start when more work is due';
+  return `${live} of ${wanted} at work: ${why}`;
 }
 
 /**

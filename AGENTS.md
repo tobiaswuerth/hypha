@@ -82,9 +82,9 @@ and no build step.
   joined), `homes.js`, `notes.js` and `shapes.js` say which goals the map draws and which goal holds a task, which
   notes become nodes and how each is drawn, and `route.js` makes the curve of a wire. `draw.js` builds the elements, `lists.js` the projects and the lists of needs, knowledge and
   activity, `map.js` the
-  map, `panels.js` the scheduler, the goals, the runs and the roles, `frame.js` the tabs, the folds, the menu of panels and
-  the form to open a project, `dock.js` the dock of traces with `rows.js` their rows and `pinning.js` how a pane follows its end. `api.js` calls the server, `traces.js` opens and reads traces, `nodetab.js` draws the Node tab, `acts.js` holds the
-  actions that change a project, `projects.js` opens, creates, chooses and forgets projects, `app.js` the state and the
+  map, `panels.js` the agents, the goals and the runs, `frame.js` the tabs, the folds and the menu of panels, `dock.js` the dock of traces with `rows.js` their rows and `pinning.js` how a pane follows its end. `api.js` calls the server, `traces.js` opens and reads traces, `nodetab.js` draws the Node tab, `acts.js` holds the
+  actions that change a project, `settings.js` the Settings dialog (the scheduler, your default, the roles, the layout,
+  the server), `bar.js` the controls of the scheduler in the bar, `projects.js` shows the form to open a project and opens, creates, chooses and forgets projects, `app.js` the state and the
   start, and `main.js` starts the page on its window.
 - A module imports only modules named before it in that list, which `tests/order.test.js` holds; what it needs of
   `app.js` it calls through `view.acts`.

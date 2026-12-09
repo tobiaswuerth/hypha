@@ -8,14 +8,17 @@ use hypha_domain::profiles::briefed;
 use hypha_domain::render::drive::driven;
 use hypha_store::Ledger;
 
+use crate::defaults::{saved, used};
 use crate::roles::fillable;
 use crate::table::{Context, Opening, Parameter, Tail, Verb};
 
 const START: &str = "start";
 const PAUSE: &str = "pause";
 const SECONDS: &str = "check-seconds";
+const SAVE_DEFAULT: &str = "save-default";
+const USE_DEFAULT: &str = "use-default";
 
-const PARAMETERS: [Parameter; 7] = [
+const PARAMETERS: [Parameter; 9] = [
     Parameter::number(AGENTS, "how many agents work at once, 1 unless set"),
     Parameter::number(
         RUNS,
@@ -40,6 +43,15 @@ const PARAMETERS: [Parameter; 7] = [
         "let hypha serve start agents for this project, with a fresh count of runs",
     ),
     Parameter::flag(PAUSE, "start no further agent; those that run finish their job"),
+    Parameter::flag(
+        USE_DEFAULT,
+        "write your default scheduler setup into this project first, over its own; what else this call sets wins",
+    ),
+    Parameter::flag(
+        SAVE_DEFAULT,
+        "keep this project's command, model, agents, runs and check seconds as your default, which a new project \
+         or one without a command takes up",
+    ),
 ];
 
 pub const DRIVE: Verb = Verb {
@@ -63,6 +75,12 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
             "--start and --pause exclude each other: pass one of them",
         ));
     }
+    let home = &context.call.setting.home;
+    let took = if given.flag(USE_DEFAULT) {
+        used(ledger, home)?
+    } else {
+        String::new()
+    };
     let mut wanted = drive(&ledger.settings()?);
     if let Some(agents) = given.number(AGENTS) {
         wanted.agents = count(AGENTS, agents, MOST_AGENTS)?;
@@ -92,8 +110,18 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         wanted.on = false;
         ledger.set(ON, NO)?;
     }
+    let kept = if given.flag(SAVE_DEFAULT) {
+        saved(ledger, home)?
+    } else {
+        String::new()
+    };
     let spent = ledger.jobs_since(wanted.since)?;
-    Ok(driven(&wanted, spent))
+    let notes: String = [took, kept]
+        .into_iter()
+        .filter(|line| !line.is_empty())
+        .map(|line| line + "\n")
+        .collect();
+    Ok(driven(&wanted, spent) + &notes)
 }
 
 fn started(ledger: &mut Ledger<'_>, context: &Context<'_>, wanted: &mut Drive) -> Result<(), Failure> {

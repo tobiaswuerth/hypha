@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { like, opened, sample, TEMPLATES } from './fake.js';
-import { choose, field, send, shown, text } from './dom.js';
+import { choose, click, field, send, shown, text } from './dom.js';
 
 const KEPT = { body: { text: 'kept' } };
 
@@ -19,8 +19,10 @@ function commanding(command) {
  * @param {string} command
  * @param {Record<string, import('./fake.js').Route>} routes
  */
-function setup(command, routes = {}) {
-  return opened({ '/api/look': () => ({ body: commanding(command) }), ...routes });
+async function setup(command, routes = {}) {
+  const page = await opened({ '/api/look': () => ({ body: commanding(command) }), ...routes });
+  await click(page.window, '#settings-open');
+  return page;
 }
 
 test('Setup offers each template of the file and other', async () => {
@@ -52,7 +54,7 @@ test('choosing a template fills the command, and Save sends it', async () => {
   assert.equal(text(page.window, '#template-command'), 'alpha run {brief} --model {model}');
   await send(page.window, '#driving');
   const sent = page.sent('/api/do').map((one) => one['arguments']);
-  assert.deepEqual(sent, [{ command: 'alpha run {brief} --model {model}', model: '', agents: 1, runs: 30 }]);
+  assert.deepEqual(sent, [{ command: 'alpha run {brief} --model {model}', model: '', runs: 30, 'check-seconds': 120 }]);
 });
 
 test('choosing other shows the field with the command it holds, to edit by hand', async () => {
@@ -63,7 +65,9 @@ test('choosing other shows the field with the command it holds, to edit by hand'
   field(page.window, '#command').value = 'alpha run {brief} --model {model} --fast';
   await send(page.window, '#driving');
   const sent = page.sent('/api/do').map((one) => one['arguments']);
-  assert.deepEqual(sent, [{ command: 'alpha run {brief} --model {model} --fast', model: '', agents: 1, runs: 30 }]);
+  assert.deepEqual(sent, [
+    { command: 'alpha run {brief} --model {model} --fast', model: '', runs: 30, 'check-seconds': 120 },
+  ]);
 });
 
 test('a refused file leaves other alone and says what to fix', async () => {

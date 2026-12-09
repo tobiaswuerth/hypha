@@ -141,17 +141,6 @@ form {
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.18);
 }
 
-.steer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-}
-
-.steer[hidden] {
-  display: none;
-}
-
 form input {
   flex: 1;
   min-width: 160px;
@@ -223,13 +212,6 @@ form.stacked textarea {
 .stepper {
   display: flex;
   gap: 4px;
-}
-
-.steer .stepper input {
-  width: 48px;
-  flex: none;
-  min-width: 0;
-  padding: 2px 4px;
 }
 
 .buttons {

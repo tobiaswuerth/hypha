@@ -1,21 +1,23 @@
 use std::path::{Path, PathBuf};
 
 use hypha_app::{
-    CLI_LEASE_SECONDS, Call, Census, Edit, Setting, Spawned, arrange, arrange_default, arranged, delist, detail,
-    enlist, flowing, ignored, keep, known, offered, perform, processes, reset, roles, snapshot, trace, unarrange, verb,
+    CLI_LEASE_SECONDS, Call, Census, Edit, Setting, Spawned, adopt, arrange, arrange_default, arranged, delist, detail,
+    enlist, flowing, ignored, keep, known, offered, perform, processes, reset, roles, scheduler, snapshot, trace,
+    unarrange, verb,
 };
 use hypha_domain::answers::{Code, Failure};
 use serde_json::{Value, json};
 
 use crate::flowed::flowed;
 use crate::http::{Asked, JSON, Reply};
-use crate::json::{arguments, pictured, role, stamped, template, traced};
+use crate::json::{arguments, defaulted, pictured, role, stamped, template, traced};
 use crate::layouts::{checked, chosen};
 use crate::page::{
-    ACTS, AGENTS_STYLE, API, APP, ARRANGE, BOARD, BOXES, CELLS, DETAIL, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW, DUMMIES,
-    EVENTS, FIGURES, FLOW_STYLE, FLOWACTS, FLOWCHART, FLOWVIEW, FRAME, GRAPH, HIDING, HOMES, ICON, INDEX, LANES,
-    LAYERED, LISTS, LISTS_STYLE, MAIN, MAP, MODEL, NEST, NODE_STYLE, NODETAB, NOTES, ORDER, PANELS, PINNING, PLACE,
-    PROJECTS, RANK, ROUTE, ROWS, RUNS, SHAPES, SHELL, STORED, STYLE, TILES, TRACES, WIRE_STYLE, ZONES,
+    ACTS, AGENTS_STYLE, API, APP, ARRANGE, BAR, BOARD, BOXES, CELLS, DETAIL, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW,
+    DUMMIES, EVENTS, FIGURES, FLOW_STYLE, FLOWACTS, FLOWCHART, FLOWVIEW, FRAME, GRAPH, HIDING, HOMES, ICON, INDEX,
+    LANES, LAYERED, LISTS, LISTS_STYLE, MAIN, MAP, MODEL, NEST, NODE_STYLE, NODETAB, NOTES, ORDER, PANELS, PINNING,
+    PLACE, PROJECTS, RANK, ROUTE, ROWS, RUNS, SETTINGS, SETTINGS_STYLE, SHAPES, SHELL, STORED, STYLE, TILES, TRACES,
+    WIRE_STYLE, ZONES,
 };
 
 pub const LOOPBACK: &str = "127.0.0.1";
@@ -35,7 +37,8 @@ pub const ARRANGEMENT_DEFAULT: &str = "/api/arrangement-default";
 pub const ARRANGEMENT_RESET: &str = "/api/arrangement-reset";
 pub const FLOW: &str = "/api/flow";
 pub const QUIT: &str = "/api/quit";
-pub const CALLS: [&str; 16] = [
+pub const DRIVE_DEFAULT: &str = "/api/drive-default";
+pub const CALLS: [&str; 17] = [
     HELLO,
     LOOK,
     SHOW,
@@ -52,12 +55,13 @@ pub const CALLS: [&str; 16] = [
     ARRANGEMENT_RESET,
     FLOW,
     QUIT,
+    DRIVE_DEFAULT,
 ];
 pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
 pub const SVG: &str = "image/svg+xml";
-pub const PAGES: [(&str, &str, &str); 55] = [
+pub const PAGES: [(&str, &str, &str); 58] = [
     ("/", HTML, INDEX),
     ("/main.js", SCRIPT, MAIN),
     ("/app.js", SCRIPT, APP),
@@ -71,6 +75,8 @@ pub const PAGES: [(&str, &str, &str); 55] = [
     ("/figures.js", SCRIPT, FIGURES),
     ("/flow.js", SCRIPT, FLOWVIEW),
     ("/flowacts.js", SCRIPT, FLOWACTS),
+    ("/settings.js", SCRIPT, SETTINGS),
+    ("/bar.js", SCRIPT, BAR),
     ("/flowchart.js", SCRIPT, FLOWCHART),
     ("/frame.js", SCRIPT, FRAME),
     ("/detail.js", SCRIPT, DETAIL),
@@ -112,6 +118,7 @@ pub const PAGES: [(&str, &str, &str); 55] = [
     ("/dock.css", CSS, DOCK_STYLE),
     ("/flow.css", CSS, FLOW_STYLE),
     ("/wires.css", CSS, WIRE_STYLE),
+    ("/settings.css", CSS, SETTINGS_STYLE),
     ("/icon.svg", SVG, ICON),
 ];
 
@@ -190,6 +197,7 @@ fn called(path: &str, asked: &Asked, door: &Door) -> Reply {
             unarrange(&folder)?;
             arrangement(&folder, door)
         }),
+        DRIVE_DEFAULT => scheduler(&home(door)).map(|found| json!({ "default": found.as_ref().map(defaulted) })),
         FLOW => folder(body)
             .and_then(|folder| flowing(&setting(folder, door), now, door.beat))
             .map(|flowing| flowed(&flowing)),
@@ -237,8 +245,9 @@ fn shown(body: &Value, now: i64) -> Result<Value, Failure> {
 
 fn opened(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
     let seen = snapshot(&folder(body)?, now)?;
+    let took = adopt(&seen.project, &home(door))?;
     let projects = enlist(&door.registry, &seen.project)?;
-    Ok(json!({ "project": seen.project.display().to_string(), "projects": listed(&projects) }))
+    Ok(json!({ "project": seen.project.display().to_string(), "projects": listed(&projects), "took": took }))
 }
 
 fn done(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {
@@ -260,8 +269,12 @@ fn setting(directory: PathBuf, door: &Door) -> Setting {
         role: None,
         lease: CLI_LEASE_SECONDS,
         run_end: None,
-        home: door.registry.parent().map_or_else(PathBuf::new, Path::to_path_buf),
+        home: home(door),
     }
+}
+
+fn home(door: &Door) -> PathBuf {
+    door.registry.parent().map_or_else(PathBuf::new, Path::to_path_buf)
 }
 
 fn followed(body: &Value, door: &Door, now: i64) -> Result<Value, Failure> {

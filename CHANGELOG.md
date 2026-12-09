@@ -4,6 +4,21 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The view's bar holds what you use while agents run: Start or Pause, the agents at once, how many are at work of how
+  many you want and why fewer or more run, the runs spent, and the scheduler's state with what it said last. What you
+  set up once moved into Settings, a dialog opened from the bar: the scheduler (template, command, model, runs per
+  start, check time), your default, the roles, the layout (save as default, reset to the default or to the built-in)
+  and Stop. The Drive, Scheduler and Roles panels are gone; a layout saved with them loads without them.
+- A change of the agents at once, by − and + or a typed number, is saved and shown at once, on its own: it no longer
+  sends the half-typed settings of the scheduler with it, a typed number is no longer lost, and the field no longer
+  falls back to the old number when an older look arrives after the change.
+- Your default scheduler setup: Save as my default (`hypha drive --save-default`) keeps the command, model, agents at
+  once, runs per start and check time in `drive.txt` in Hypha's home folder, and `hypha init` and a project opened in
+  the view take from it what they have not set while they have no command; Use my default (`hypha drive
+  --use-default`) writes it over a project's own.
+- The Node tab shows only while a node is chosen. A second click on the chosen node, a click on the map's background
+  or Escape lets it go, and its area shows the tab it showed before.
+
 - The view folds an area that stands beside others, such as the tabs on the right, to a narrow strip at its side with
   its tab titles written down it, instead of a column as wide as its titles; pressing one of them unfolds the area on
   that tab. An area in a column still folds to its heading. The up and down keys walk the tabs of a strip, and in a

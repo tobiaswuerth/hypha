@@ -15,6 +15,7 @@ import {
   PATIENCE_MS,
   project,
   serve,
+  geometry,
   spilled,
   stripped,
   until,
@@ -224,9 +225,11 @@ async function dragged(page) {
  * @param {string} agent
  */
 async function driven(page, agent) {
-  await page.locator('#tab-drive').click();
+  await page.locator('#settings').waitFor(VISIBLE);
   const unset = await page.locator('#setup').isVisible();
   await page.locator('#command').fill(`"${process.execPath}" "${agent}" {file}`);
+  await page.locator('#driving button[type="submit"]').click();
+  await page.keyboard.press('Escape');
   await page.locator('#target').fill('Ship the importer');
   await page.locator('#check').fill('the release notes name it');
   await page.locator('#goaling button').click();
@@ -250,18 +253,6 @@ async function driven(page, agent) {
   await page.locator('#panes .pane.live').waitFor(HIDDEN);
   await page.locator('#tab-shifts').click();
   return { dock, laid, setup, row: (await page.locator('#runs-body li').first().textContent()) ?? '' };
-}
-
-/** @param {Page} page */
-function geometry(page) {
-  return page.evaluate(() => {
-    const [goals, map] = ['#goals', '#map'].map((one) => document.querySelector(one)?.getBoundingClientRect());
-    return {
-      left: Number(goals?.right) <= Number(map?.left) + 1,
-      tall: Math.abs(Number(goals?.height) - Number(map?.height)) < 4,
-      wide: Number(map?.width),
-    };
-  });
 }
 
 /**
@@ -292,7 +283,10 @@ async function arranged(page, place) {
   await splitter.focus();
   await page.keyboard.press('ArrowRight');
   const stepped = Number(await splitter.getAttribute('aria-valuenow')) - value;
+  await page.locator('#settings-open').click();
+  await page.locator('#settings-tab-layout').click();
   await page.locator('#layout-save').click();
+  await page.keyboard.press('Escape');
   await page.locator('#notice', { hasText: 'default' }).waitFor(VISIBLE);
   const home = join(place.home, 'layout.json');
   return {
@@ -333,6 +327,8 @@ async function filled(page) {
 
 /** @param {Page} page */
 async function stopped(page) {
+  await page.locator('#settings-open').click();
+  await page.locator('#settings-tab-server').click();
   await page.locator('#stop').click();
   await page.locator('#live', { hasText: 'stopped' }).waitFor(VISIBLE);
 }

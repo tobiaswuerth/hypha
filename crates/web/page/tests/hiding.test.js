@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hide } from '../hiding.js';
-import { NAMES, PANELS, usual } from '../tiles.js';
+import { NAMES, PANELS } from '../tiles.js';
 import { all, click, needed, pointer, settle, shown, tap, text } from './dom.js';
 import { like, opened, sample } from './fake.js';
 
@@ -10,8 +9,18 @@ import { like, opened, sample } from './fake.js';
 
 const DRIVEN = like({ drive: { ...sample.drive, command: 'agent {brief}' } });
 const SHOW = () => ({ body: { text: 't-wy7d task claimed' } });
-const BAR = ['projects', 'plus', 'live', 'panels'];
-const STEERING = ['drive-state', 'fewer', 'agents', 'more', 'spent', 'start', 'layout-save', 'layout-reset', 'stop'];
+const BAR = ['projects', 'plus', 'live', 'panels', 'settings-open'];
+const STEERING = ['drive-state', 'start', 'pause', 'fewer', 'agents', 'more', 'crew', 'spent', 'setup'];
+const SETUP = [
+  'driving',
+  'mine-save',
+  'mine-use',
+  'roles-body',
+  'layout-save',
+  'layout-reset',
+  'layout-builtin',
+  'stop',
+];
 const EARLIER = {
   version: 1,
   root: {
@@ -83,22 +92,27 @@ function pressed(window) {
   return all(window, '#panel-list button[aria-pressed="false"]');
 }
 
-test('the Drive panel and the Scheduler stand side by side on top, and the bar keeps the projects, the status and the menu', async () => {
+test('the bar keeps the projects, the status, the controls of the scheduler, the menu and Settings, and the setup is in Settings', async () => {
   const page = await stored(null);
-  assert.deepEqual(all(page.window, '#group-g7 [role="tab"]'), ['Drive']);
-  assert.deepEqual(all(page.window, '#group-g8 [role="tab"]'), ['Scheduler']);
-  assert.ok(shown(page.window, '#controls') && shown(page.window, '#drive'));
   const bar = needed(page.window, 'body > header');
   assert.deepEqual(
     BAR.filter((id) => bar.querySelector(`#${id}`) !== null),
     BAR,
   );
   assert.deepEqual(
-    STEERING.filter((id) => needed(page.window, '#controls').querySelector(`#${id}`) !== null),
+    STEERING.filter((id) => needed(page.window, '#cockpit').querySelector(`#${id}`) !== null),
     STEERING,
   );
-  assert.equal(bar.querySelector('#start, #stop, #layout-save'), null);
-  assert.equal(needed(page.window, '#group-g7').getAttribute('data-group'), 'g7');
+  assert.deepEqual(
+    SETUP.filter((id) => needed(page.window, '#settings').querySelector(`#${id}`) !== null),
+    SETUP,
+  );
+  assert.equal(bar.querySelector('#stop, #layout-save, #driving'), null);
+  assert.equal(page.window.document.querySelector('#controls, #drive, #roles'), null);
+  assert.deepEqual(
+    PANELS.map((panel) => panel.name).filter((name) => ['controls', 'drive', 'roles'].includes(name)),
+    [],
+  );
 });
 
 test('the menu of panels lists each as shown, hides one on a press, and shows it again beside its kin', async () => {
@@ -166,32 +180,15 @@ test('the menu closes on a press outside it and when focus leaves it, and Escape
 test('a toggle of the menu keeps the focus on its item, so that Space can press it again', async () => {
   const page = await stored(null);
   await click(page.window, '#panels');
-  const item = needed(page.window, '#panel-list [data-panel="roles"]');
+  const item = needed(page.window, '#panel-list [data-panel="shifts"]');
   item.focus();
-  await click(page.window, '#panel-list [data-panel="roles"]');
+  await click(page.window, '#panel-list [data-panel="shifts"]');
   assert.equal(item.getAttribute('aria-pressed'), 'false');
   assert.equal(page.window.document.activeElement, item);
   assert.ok(item.isConnected);
-  await click(page.window, '#panel-list [data-panel="roles"]');
+  await click(page.window, '#panel-list [data-panel="shifts"]');
   assert.equal(item.getAttribute('aria-pressed'), 'true');
   assert.equal(page.window.document.activeElement, item);
-});
-
-test('a hidden Scheduler stays hidden in a project with no command, and Drive offers to show it', async () => {
-  const bare = like({ drive: { ...sample.drive, command: '' } });
-  const hiding = await opened({
-    '/api/look': () => ({ body: bare }),
-    '/api/arrangement': () => ({ body: { layout: hide(usual(), 'drive'), source: 'project', message: '' } }),
-  });
-  assert.equal(needed(hiding.window, '#drive').parentElement?.id, 'shelf');
-  assert.ok(shown(hiding.window, '#setup'));
-  await click(hiding.window, '#setup-show');
-  assert.ok(shown(hiding.window, '#drive'));
-  assert.equal(needed(hiding.window, '#drive').closest('.group')?.id, 'group-g7');
-  const plain = await opened({ '/api/look': () => ({ body: bare }) });
-  assert.ok(shown(plain.window, '#drive') && shown(plain.window, '#setup'));
-  const driven = await stored(null);
-  assert.ok(!shown(driven.window, '#setup'));
 });
 
 test('hiding the tab in front of an open node brings the Node tab forward', async () => {
@@ -209,7 +206,8 @@ test('hiding the tab in front of an open node brings the Node tab forward', asyn
   await click(page.window, '#close');
   await click(page.window, '#tab-activity');
   await click(page.window, '#panel-list [data-panel="activity"]');
-  assert.equal(needed(page.window, '#tab-roles').getAttribute('aria-selected'), 'true');
+  assert.deepEqual(all(page.window, '#group-g5 [role="tab"]'), ['Node']);
+  assert.equal(needed(page.window, '#tab-detail').getAttribute('aria-selected'), 'true');
 });
 
 test('the last panel that shows cannot be hidden', async () => {
@@ -232,22 +230,25 @@ test('a hidden Node panel comes back when an id is clicked, and closing it leave
   assert.equal(needed(page.window, '#tab-detail').getAttribute('aria-selected'), 'true');
   await click(page.window, '#close');
   assert.equal(needed(page.window, '#tab-knowledge').getAttribute('aria-selected'), 'true');
-  assert.ok(needed(page.window, '#tab-detail').closest('.group'));
+  assert.equal(page.window.document.querySelector('#tab-detail'), null);
+  assert.equal(needed(page.window, '#detail').closest('.group')?.id, 'group-g5');
 });
 
-test('a default layout saved before the Drive panel existed shows it across the top, over the areas it had', async () => {
-  const page = await stored(EARLIER);
-  const root = needed(page.window, '#tiles > .split');
-  assert.ok(root.classList.contains('column'));
-  assert.equal(root.firstElementChild?.querySelector('[role="tab"]')?.textContent, 'Drive');
-  assert.ok(shown(page.window, '#controls'));
-  assert.deepEqual(all(page.window, '#group-g5 [role="tab"]'), [
-    'Knowledge',
-    'Runs',
-    'Activity',
-    'Scheduler',
-    'Roles',
-    'Node',
-  ]);
+test('a layout saved by an earlier version, with the Drive, Scheduler and Roles panels, loads without them', async () => {
+  const strip = {
+    id: 's4',
+    split: 'row',
+    sizes: [0.4, 0.6],
+    children: [
+      { id: 'g7', panels: ['controls'], active: 'controls', folded: false },
+      { id: 'g8', panels: ['drive'], active: 'drive', folded: false },
+    ],
+  };
+  const root = { ...EARLIER.root, sizes: [0.12, 0.55, 0.33], children: [strip, ...EARLIER.root.children] };
+  const page = await stored({ ...EARLIER, root, hidden: ['roles'] });
+  assert.equal(needed(page.window, '#tiles > .split').classList.contains('column'), true);
+  assert.equal(page.window.document.querySelector('#group-g7, #group-g8'), null);
+  assert.deepEqual(all(page.window, '#group-g5 [role="tab"]'), ['Knowledge', 'Runs', 'Activity']);
+  assert.equal(text(page.window, '#panels'), 'Panels');
   assert.equal(needed(page.window, '#shelf').children.length, 0);
 });

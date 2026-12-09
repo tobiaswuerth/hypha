@@ -44,6 +44,7 @@ function cleared(view, ids) {
  * @returns {Promise<{ ok: boolean, text: string }>}
  */
 async function attempt(view, verb, wanted) {
+  view.state.epoch += 1;
   try {
     const body = { folder: view.state.current, verb, arguments: wanted };
     const told = /** @type {Told} */ (await call(view, '/api/do', body));
@@ -65,32 +66,6 @@ async function attempt(view, verb, wanted) {
 async function perform(view, verb, wanted) {
   const done = await attempt(view, verb, wanted);
   return done.ok ? done.text : null;
-}
-
-/**
- * @param {View} view
- * @param {Given} more
- */
-async function drive(view, more) {
-  const settings = {
-    ...given({ command: typed(view, 'command') }),
-    model: typed(view, 'model'),
-    agents: Number(typed(view, 'agents')),
-    runs: Number(typed(view, 'runs')),
-  };
-  if ((await perform(view, 'drive', { ...settings, ...more })) !== null) {
-    view.state.filled = false;
-  }
-}
-
-/**
- * @param {View} view
- * @param {number} by
- */
-async function step(view, by) {
-  const agents = field(view.document, 'agents');
-  agents.value = String(Math.max(1, Number(agents.value) + by));
-  await drive(view, {});
 }
 
 /**
@@ -234,4 +209,4 @@ async function save(view, event) {
   });
 }
 
-export { answer, attempt, ask, drive, edit, enrol, enroll, keepRole, offer, perform, plan, save, step, unask, unedit };
+export { answer, attempt, ask, edit, enrol, enroll, given, keepRole, offer, perform, plan, save, typed, unask, unedit };

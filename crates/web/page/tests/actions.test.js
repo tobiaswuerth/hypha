@@ -117,6 +117,7 @@ test('an id shows its node in the side panel, whose ids lead on, and the panel c
   /** @type {Route} */
   const show = (body) => ({ body: { text: `${String(body['id'])} task claimed\nlinks out  part_of g-z88t` } });
   const page = await opened({ '/api/show': show });
+  await click(page.window, '#settings-close');
   await click(page.window, '#agents-body .claim .id');
   assert.ok(shown(page.window, '#detail'));
   assert.equal(text(page.window, '#detail-title'), 't-wy7d');

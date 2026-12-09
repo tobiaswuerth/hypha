@@ -23,6 +23,7 @@ const BADGE = 18;
 const TITLE_DROP = 17;
 const CAPTION_DROP = 32;
 const AROUND = 40;
+const CLICK_PX = 5;
 const RING = { class: 'ring', x: '-90', y: '-36', width: '180', height: '72', rx: '14' };
 const BADGE_AT = { x: '62', y: '-29' };
 const NO_GOAL =
@@ -91,7 +92,7 @@ function grab(view, event, id, at) {
   const pointer = /** @type {MouseEvent} */ (event);
   pointer.stopPropagation();
   pointer.preventDefault();
-  view.state.drag = { id, x: pointer.clientX, y: pointer.clientY, at, moved: false };
+  view.state.drag = { id, x: pointer.clientX, y: pointer.clientY, at, moved: false, travel: 0 };
 }
 
 /**
@@ -108,7 +109,8 @@ function move(view, event, frame) {
   const pointer = /** @type {MouseEvent} */ (event);
   const by = scale(view, frame);
   const [dx, dy] = [(pointer.clientX - drag.x) * by, (pointer.clientY - drag.y) * by];
-  Object.assign(drag, { x: pointer.clientX, y: pointer.clientY, moved: true });
+  const travel = drag.travel + Math.hypot(pointer.clientX - drag.x, pointer.clientY - drag.y);
+  Object.assign(drag, { x: pointer.clientX, y: pointer.clientY, moved: true, travel });
   if (drag.id === '' || drag.id.startsWith(`${GROUP}:`)) {
     state.frame = { ...frame, x: frame.x - dx, y: frame.y - dy };
   } else {
@@ -122,7 +124,13 @@ function move(view, event, frame) {
 async function drop(view) {
   const { drag } = view.state;
   view.state.drag = null;
-  if (drag === null || drag.id === '') {
+  if (drag === null) {
+    return;
+  }
+  if (drag.id === '') {
+    if (drag.travel < CLICK_PX) {
+      view.acts.unchoose();
+    }
     return;
   }
   const id = drag.id.slice(drag.id.indexOf(':') + 1);
@@ -133,6 +141,8 @@ async function drop(view) {
     }
   } else if (drag.moved) {
     keep(view);
+  } else if (view.state.chosen === id) {
+    view.acts.unchoose();
   } else if (view.state.snapshot?.nodes.some((node) => node.id === id)) {
     await view.acts.show(id);
   }

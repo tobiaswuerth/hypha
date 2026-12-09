@@ -5,7 +5,7 @@ import { click, needed, press, send, settle, shown, submit, tap, text, type } fr
 
 /** @typedef {import('./fake.js').Route} Route */
 
-const TABS = ['knowledge', 'shifts', 'activity', 'roles', 'detail'];
+const TABS = ['knowledge', 'shifts', 'activity', 'detail'];
 const SHOW = () => ({ body: { text: 't-wy7d task claimed' } });
 const DRIVEN = like({ drive: { ...sample.drive, command: 'agent {brief}' } });
 
@@ -16,7 +16,7 @@ function driven(routes = {}) {
 
 /** @param {import('happy-dom').Window} window */
 function selected(window) {
-  return TABS.filter((name) => needed(window, `#tab-${name}`).getAttribute('aria-selected') === 'true');
+  return TABS.filter((name) => window.document.querySelector(`#tab-${name}`)?.getAttribute('aria-selected') === 'true');
 }
 
 /** @param {import('happy-dom').Window} window */
@@ -44,7 +44,7 @@ function kept(page) {
 test('the side area opens on Knowledge, with tabs that name their panels and show one at a time', async () => {
   const page = await driven();
   assert.equal(needed(page.window, '#tab-knowledge').parentElement?.getAttribute('role'), 'tablist');
-  for (const name of TABS) {
+  for (const name of TABS.slice(0, -1)) {
     const tab = needed(page.window, `#tab-${name}`);
     assert.equal(tab.getAttribute('role'), 'tab');
     assert.equal(tab.getAttribute('aria-controls'), name);
@@ -54,12 +54,9 @@ test('the side area opens on Knowledge, with tabs that name their panels and sho
   assert.deepEqual(selected(page.window), ['knowledge']);
   assert.deepEqual(panels(page.window), ['knowledge']);
   assert.equal(text(page.window, '#tab-shifts'), 'Runs');
-  assert.equal(text(page.window, '#tab-drive'), 'Scheduler');
+  assert.equal(page.window.document.querySelector('#tab-detail'), null);
   await click(page.window, '#tab-activity');
   assert.deepEqual(selected(page.window), ['activity']);
-  assert.deepEqual(panels(page.window), ['activity']);
-  await click(page.window, '#tab-drive');
-  assert.ok(shown(page.window, '#drive'));
   assert.deepEqual(panels(page.window), ['activity']);
 });
 
@@ -84,17 +81,17 @@ test('the arrow keys, Home and End move from tab to tab and wrap around', async 
   assert.equal(page.window.document.activeElement?.id, 'tab-shifts');
   await keyed(page.window, '#tab-shifts', 'ArrowLeft');
   await keyed(page.window, '#tab-knowledge', 'ArrowLeft');
-  assert.deepEqual(selected(page.window), ['detail']);
-  await keyed(page.window, '#tab-detail', 'ArrowRight');
+  assert.deepEqual(selected(page.window), ['activity']);
+  await keyed(page.window, '#tab-activity', 'ArrowRight');
   assert.deepEqual(selected(page.window), ['knowledge']);
   await keyed(page.window, '#tab-knowledge', 'End');
-  assert.deepEqual(selected(page.window), ['detail']);
-  await keyed(page.window, '#tab-detail', 'Home');
+  assert.deepEqual(selected(page.window), ['activity']);
+  await keyed(page.window, '#tab-activity', 'Home');
   assert.deepEqual(selected(page.window), ['knowledge']);
   assert.equal(await keyed(page.window, '#tab-knowledge', 'a'), false);
   assert.deepEqual(selected(page.window), ['knowledge']);
   assert.equal(needed(page.window, '#tab-knowledge').getAttribute('tabindex'), '0');
-  assert.equal(needed(page.window, '#tab-roles').getAttribute('tabindex'), '-1');
+  assert.equal(needed(page.window, '#tab-activity').getAttribute('tabindex'), '-1');
   assert.equal(await keyed(page.window, '#goals-body', 'ArrowRight'), false);
   assert.deepEqual(selected(page.window), ['knowledge']);
 });
@@ -140,9 +137,9 @@ test('a clicked id opens the Node tab, also in a folded area, and its close retu
   assert.equal(text(page.window, '#detail-title'), '');
   assert.equal(text(page.window, '#detail-text'), '');
   await click(page.window, '#agents-body .claim .id');
-  await click(page.window, '#tab-roles');
+  await click(page.window, '#tab-shifts');
   await press(page.window, 'Escape');
-  assert.deepEqual(selected(page.window), ['roles']);
+  assert.deepEqual(selected(page.window), ['shifts']);
   assert.equal(text(page.window, '#detail-text'), '');
   const before = kept(page).length;
   await press(page.window, 'Escape');

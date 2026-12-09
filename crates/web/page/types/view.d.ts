@@ -1,4 +1,4 @@
-import type { Role, Snapshot, Spawned, Template } from './answers.js';
+import type { Defaulted, Role, Snapshot, Spawned, Template } from './answers.js';
 import type { Bound, Flowing } from './flowing.js';
 import type { Layout, Moving, Place, Sizing } from './layout.js';
 
@@ -34,6 +34,8 @@ export interface Drag {
   y: number;
   at: Place;
   moved: boolean;
+  /** How far the pointer went since the press, in pixels: under 5 a press is a click. */
+  travel: number;
 }
 
 export interface Mark {
@@ -79,11 +81,17 @@ export interface State {
   kind: string;
   stopped: boolean;
   goal: string;
-  filled: boolean;
-  folded: boolean;
+  /** Whether the first look at the current project was answered, so that the settings open once at most. */
+  greeted: boolean;
+  /** Counts the changes sent: a look that set out before the last of them is dropped. */
+  epoch: number;
   layout: Layout;
-  node: boolean;
+  /** The id of the node the Node tab shows, or '' while none is chosen. */
+  chosen: string;
   before: string;
+  /** The element the settings return the focus to when they close. */
+  opener: HTMLElement | null;
+  mine: Defaulted | null;
   tracing: boolean;
   arranged: string;
   saving: boolean;
@@ -131,10 +139,11 @@ export interface Acts {
   aim: (goal: string) => void;
   ask: (question: string) => void;
   edit: (role: Role) => void;
+  settings: (section: string) => void;
+  unchoose: () => void;
   trace: (run: number) => Promise<void>;
   remap: () => void;
   keep: () => Promise<void>;
-  panel: (name: string) => void;
   flow: (force?: boolean) => Promise<void>;
   limit: (editing: Editing, value: number) => Promise<void>;
   restore: (editing: Editing) => Promise<void>;

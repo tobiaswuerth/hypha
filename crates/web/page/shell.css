@@ -200,10 +200,6 @@ details.inner > summary {
   display: none;
 }
 
-.steer + .steer {
-  margin-top: 6px;
-}
-
 #panel-menu {
   position: relative;
 }
@@ -241,33 +237,6 @@ details.inner > summary {
 
 #panel-list button[aria-pressed="true"]::before {
   content: "☑ ";
-}
-
-#drive:not([hidden]) {
-  container-type: inline-size;
-}
-
-@container (min-width: 600px) {
-  #driving {
-    flex-wrap: nowrap;
-  }
-
-  #driving > label,
-  #driving > p {
-    flex: 0 1 10em;
-  }
-
-  #driving > .grow {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  #template-command {
-    margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }
 
 body.moving,

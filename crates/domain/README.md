@@ -164,6 +164,11 @@ store's health, and how answers and failures read.
   as `Finish`s with a count each, the mean and the median seconds of the ended ones) and the directly-follows `Follow`s, over
   the jobs ordered by start: for each role pair the count and the mean gap (the seconds from the end of the earlier job
   to the start of the next, 0 when they overlapped or the earlier lives).
+- `defaults`: your default scheduler setup as `Defaults` (command, model, agents, runs, check seconds, each optional),
+  read by `parse` from the `key = value` lines of `drive.txt` (a line it cannot hold is refused as `drive.txt line <n>:
+  <problem>: <fix>`, a command without `{brief}` or `{file}` too) and written by `written`; `kept` takes it whole from a
+  project's `Drive`, `missing` keeps what a project without a command has not set, `assignments` lists the settings to
+  write and `describe` says it in one line.
 - `playbook`: a project's setup without its graph as a `Playbook` (the policy keys it lists, the drive settings it
   lists but the command, and role files), read by `parse` from the text of a file `playbooks/<name>.txt` and written
   by `written`. The sections are `[policy]` (`key = value`), `[drive]` (`agents`, `runs`, `check_seconds`, `model`) and

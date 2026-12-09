@@ -77,7 +77,7 @@ test('given a folded area beside others in a row, it is a strip at its side with
     fold: 'Unfold this area',
     flex: '0 0 auto',
   });
-  assert.deepEqual(all(page.window, '#group-g5 [role="tab"]'), ['Knowledge', 'Runs', 'Activity', 'Roles', 'Node']);
+  assert.deepEqual(all(page.window, '#group-g5 [role="tab"]'), ['Knowledge', 'Runs', 'Activity']);
   assert.equal(needed(page.window, '#group-g4').style.flex, `${0.5 * GROW} 1 0px`);
 });
 
@@ -127,25 +127,25 @@ test('the tabs of a strip walk with the up and down keys and stay folded until o
   assert.deepEqual(reachable(), ['Runs']);
   assert.equal(await keyed(page.window, '#tab-shifts', 'ArrowUp'), true);
   assert.equal(await keyed(page.window, '#tab-knowledge', 'ArrowUp'), true);
-  assert.equal(focused(), 'tab-detail');
-  assert.equal(await keyed(page.window, '#tab-detail', 'Home'), true);
+  assert.equal(focused(), 'tab-activity');
+  assert.equal(await keyed(page.window, '#tab-activity', 'Home'), true);
   assert.equal(focused(), 'tab-knowledge');
   assert.equal(await keyed(page.window, '#tab-knowledge', 'End'), true);
-  assert.equal(focused(), 'tab-detail');
+  assert.equal(focused(), 'tab-activity');
   assert.deepEqual(drawn(page.window, 'g5').folded, true);
   assert.equal(needed(page.window, '#tab-knowledge').getAttribute('aria-selected'), 'true');
   assert.deepEqual(page.sent('/api/arrangement-keep'), []);
-  await click(page.window, '#tab-detail');
+  await click(page.window, '#tab-activity');
   assert.equal(drawn(page.window, 'g5').orientation, 'horizontal');
-  assert.equal(await keyed(page.window, '#tab-detail', 'ArrowDown'), false);
-  assert.equal(await keyed(page.window, '#tab-detail', 'ArrowRight'), true);
+  assert.equal(await keyed(page.window, '#tab-activity', 'ArrowDown'), false);
+  assert.equal(await keyed(page.window, '#tab-activity', 'ArrowRight'), true);
   assert.equal(needed(page.window, '#tab-knowledge').getAttribute('aria-selected'), 'true');
 });
 
 test('a splitter with a folded area on one side and no open area beyond it moves nothing, by key or by drag', async () => {
   const page = await stored(['g5']);
   assert.deepEqual(bar(page.window, 's2-1'), { disabled: 'true', tabindex: '-1', label: 'Resize Map and Knowledge' });
-  assert.deepEqual(bar(page.window, 's1-1'), {
+  assert.deepEqual(bar(page.window, 's1-0'), {
     disabled: 'true',
     tabindex: '-1',
     label: 'Resize Needs you and Traces',

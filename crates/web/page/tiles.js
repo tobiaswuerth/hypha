@@ -4,7 +4,7 @@
 /** @typedef {import('./types.js').Layout} Layout */
 /** @typedef {import('./types.js').Zone} Zone */
 /** @typedef {{ area: Area, size: number }} Entry */
-/** @typedef {{ name: string, title: string, edge: '' | 'top' | 'bottom' }} Panel */
+/** @typedef {{ name: string, title: string, edge: '' | 'bottom' }} Panel */
 
 const VERSION = 1;
 const ROOT = '';
@@ -16,8 +16,6 @@ const QUARTER = 0.25;
 const OF_WINDOW = QUARTER;
 const THREE_EIGHTHS = 0.375;
 const FIVE_EIGHTHS = 0.625;
-const STRIP = 0.12;
-const BESIDE = 0.4;
 const TOLERANCE = 1e-9;
 
 /** @type {Panel[]} */
@@ -30,11 +28,8 @@ const PANELS = [
   { name: 'knowledge', title: 'Knowledge', edge: '' },
   { name: 'shifts', title: 'Runs', edge: '' },
   { name: 'activity', title: 'Activity', edge: '' },
-  { name: 'drive', title: 'Scheduler', edge: '' },
-  { name: 'roles', title: 'Roles', edge: '' },
   { name: 'detail', title: 'Node', edge: '' },
   { name: 'traces', title: 'Traces', edge: 'bottom' },
-  { name: 'controls', title: 'Drive', edge: 'top' },
 ];
 const NAMES = PANELS.map(({ name }) => name);
 
@@ -100,12 +95,10 @@ function usual() {
     [THREE_EIGHTHS, THREE_EIGHTHS, QUARTER],
     [group('g1', ['needs']), group('g2', ['goals']), group('g3', ['workers'])],
   );
-  const side = group('g5', ['knowledge', 'shifts', 'activity', 'roles', 'detail']);
-  const strip = split('s4', ROW, [BESIDE, 1 - BESIDE], [group('g7', ['controls']), group('g8', ['drive'])]);
+  const side = group('g5', ['knowledge', 'shifts', 'activity', 'detail']);
   const middle = split('s2', ROW, [QUARTER, HALF, QUARTER], [rail, group('g4', ['map', 'flow']), side]);
   const traces = { ...group('g6', ['traces']), folded: true };
-  const sizes = [STRIP, (1 - STRIP) * FIVE_EIGHTHS, (1 - STRIP) * THREE_EIGHTHS];
-  return { version: VERSION, root: split('s1', COLUMN, sizes, [strip, middle, traces]) };
+  return { version: VERSION, root: split('s1', COLUMN, [FIVE_EIGHTHS, THREE_EIGHTHS], [middle, traces]) };
 }
 
 /**
@@ -277,6 +270,20 @@ function activate(layout, panel) {
 }
 
 /**
+ * @param {Group} one
+ * @param {string} absent
+ * @returns {{ panels: string[], active: string }}
+ */
+function present(one, absent) {
+  const panels = one.panels.filter((name) => name !== absent);
+  const [first = one.active] = panels;
+  if (panels.length === 0) {
+    return { panels: one.panels, active: one.active };
+  }
+  return { panels, active: panels.includes(one.active) ? one.active : first };
+}
+
+/**
  * @param {Layout} layout
  * @param {string} id
  */
@@ -309,9 +316,9 @@ export {
   OF_WINDOW,
   PANELS,
   panelOf,
+  present,
   ROOT,
   ROW,
-  STRIP,
   shown,
   split,
   THREE_EIGHTHS,

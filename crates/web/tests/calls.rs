@@ -24,7 +24,7 @@ fn a_project_is_listed_when_opened_and_unlisted_when_forgotten() -> Result<(), B
         Some(&json!([]))
     );
     let opened = answer(&respond(&post(OPEN, &asked), &door))?;
-    assert_eq!(opened, json!({ "project": shown, "projects": [shown] }));
+    assert_eq!(opened, json!({ "project": shown, "projects": [shown], "took": "" }));
     let again = answer(&respond(&post(OPEN, &asked), &door))?;
     assert_eq!(again.get("projects"), Some(&json!([shown])));
     assert_eq!(fs::read_to_string(folder.join(REGISTRY))?.trim(), shown);
