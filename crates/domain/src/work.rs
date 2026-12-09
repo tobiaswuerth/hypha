@@ -250,6 +250,12 @@ pub fn stated(kind: Kind, title: String) -> Result<String, Failure> {
 }
 
 pub fn finding_title(text: &str) -> Result<String, Failure> {
+    if !worded(text) {
+        return Err(Failure::new(
+            Code::Argument,
+            "a finding given with --finding needs a word: say in one line what the task found",
+        ));
+    }
     let kept = title(text).map_err(|_| {
         Failure::new(
             Code::Argument,

@@ -64,8 +64,16 @@ fn a_finding_given_inline_is_one_line_and_says_how_to_add_a_longer_one() {
     assert_eq!(finding_title(" Spans need lines "), Ok("Spans need lines".to_owned()));
     let longer = "a finding given with --finding is one line of 1 to 120 characters: shorten it, or add it with \
                   hypha add finding \"<title>\" --body \"<details>\" and pass --findings <id>";
-    for text in ["y".repeat(121), "two\nlines".to_owned(), String::new()] {
+    for text in ["y".repeat(121), "two\nlines".to_owned()] {
         assert_eq!(said(finding_title(&text)), Some((Code::Argument, longer.to_owned())));
+    }
+    let wordless = "a finding given with --finding needs a word: say in one line what the task found";
+    for text in ["", "!?", "\u{200B}", " --- "] {
+        assert_eq!(
+            said(finding_title(text)),
+            Some((Code::Argument, wordless.to_owned())),
+            "{text:?}"
+        );
     }
 }
 
