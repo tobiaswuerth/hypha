@@ -1,6 +1,6 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::kinds::Kind;
-use hypha_domain::obstacles::{obstructed, wholes};
+use hypha_domain::obstacles::{obstructed, served, wholes};
 use hypha_domain::relations::{Item, Relation};
 use hypha_domain::values::{Node, Operation};
 use hypha_store::Ledger;
@@ -8,9 +8,10 @@ use hypha_store::Ledger;
 use crate::Call;
 use crate::graph::create;
 use crate::links::connect;
-use crate::places::above;
+use crate::places::{above, chain};
 
 pub fn obstruct(ledger: &mut Ledger<'_>, call: &Call, task: &Node, draft: &Node) -> Result<String, Failure> {
+    served(task, &chain(ledger, task.clone())?)?;
     let goal = create(ledger, call, draft, Operation::Add, 0)?;
     let mut items = vec![
         Item::new(Relation::Blocks, &task.id),

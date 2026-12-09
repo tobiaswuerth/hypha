@@ -94,8 +94,11 @@ tasks or decisions. A worker does one task and leaves at least one finding. A re
 The tidier merges duplicates, drops tasks whose goal is over, settles contradictions and marks, and writes summaries.
 
 Only you set the goals at the top. Every goal and task an agent adds is part of a goal or task you added, through
-`--parent`: Hypha refuses one without, and an unlink that would take one out from under all of yours. You may still
-add goals and tasks of your own anywhere. A store written by an earlier version can hold goals and tasks that agents
+`--parent`, and of no goal that is met or dropped: Hypha refuses one without, one under a question or finding, and an
+unlink that would take a goal or task out from under all of yours. Only you place your own goals, and no goal is part
+of itself through others. A worker that hands back with `--blocked` a task whose goal is met or dropped is told to hand
+it back without. When Hypha tells an agent that no goal is open, it says that only you set goals and how to ask you for
+one. You may still add goals and tasks of your own anywhere. A store written by an earlier version can hold goals and tasks that agents
 left outside your goals; the tidier puts each under the goal it serves or drops it.
 
 A run may call only its role's actions: its MCP server lists no other tool, and the command line refuses the others and

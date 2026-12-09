@@ -186,3 +186,155 @@ fn a_task_of_no_goal_handed_back_as_blocked_holds_the_goal_it_waits_on() -> Resu
     assert!(shown(&folder, waits)?.contains(&format!("part_of {loose} task open")));
     Ok(())
 }
+
+fn placed(folder: &Path, kind: &str, title: &str, parent: &str) -> Result<String, Box<dyn Error>> {
+    let arguments = [
+        "add",
+        kind,
+        title,
+        "--parent",
+        parent,
+        "--from",
+        parent,
+        "--criterion",
+        "it is there",
+    ];
+    accepted(in_role(folder, "plan").args(arguments))
+}
+
+fn starts(answer: &str, expected: &str) {
+    assert!(answer.starts_with(&format!("error: {expected}")), "{answer}");
+}
+
+#[test]
+fn an_agent_hangs_goals_and_tasks_only_under_goals_and_tasks_and_strands_none_by_an_unlink()
+-> Result<(), Box<dyn Error>> {
+    let (folder, goal) = goal("places-strand")?;
+    let question = accepted(in_role(&folder, "plan").args(["add", "question", "Which tables?", "--parent", &goal]))?;
+    let under = [
+        "add",
+        "task",
+        "Count the tables",
+        "--parent",
+        &question,
+        "--from",
+        &question,
+        "--criterion",
+        "a count",
+    ];
+    let answer = refused(in_role(&folder, "plan").args(under))?;
+    starts(
+        &answer,
+        &format!("{question} is a question: a goal or task of an agent is part of a goal or task"),
+    );
+    let sub = placed(&folder, "goal", "Load the sample tables", &goal)?;
+    let part = placed(&folder, "task", "Copy the sample tables", &sub)?;
+    let piece = placed(&folder, "task", "Copy the first table", &part)?;
+    let unlink = format!("part_of:{goal}");
+    let answer = refused(in_role(&folder, "plan").args(["update", &sub, "--unlink", &unlink]))?;
+    starts(
+        &answer,
+        &format!("{sub}, {part}, {piece} would be part of no goal the human set: "),
+    );
+    let other = placed(&folder, "task", "Check the sample tables", &sub)?;
+    accepted(in_role(&folder, "plan").args(["update", &piece, "--link", &format!("part_of:{other}")]))?;
+    let twice = refused(in_role(&folder, "plan").args(["update", &sub, "--unlink", &unlink]))?;
+    let named = twice.lines().next().unwrap_or_default();
+    assert_eq!(named.matches(piece.as_str()).count(), 1, "{twice}");
+    assert!(named.contains(&other), "{twice}");
+    accepted(in_role(&folder, "plan").args(["update", &question, "--unlink", &unlink]))?;
+    Ok(())
+}
+
+#[test]
+fn no_goal_is_part_of_itself_and_only_the_human_places_a_goal_of_the_human() -> Result<(), Box<dyn Error>> {
+    let (folder, goal) = goal("places-circle")?;
+    let sub = placed(&folder, "goal", "Load the sample tables", &goal)?;
+    let deeper = placed(&folder, "goal", "Copy the sample tables", &sub)?;
+    let back = format!("part_of:{deeper}");
+    let answer = refused(in_role(&folder, "plan").args(["update", &sub, "--link", &back]))?;
+    starts(
+        &answer,
+        &format!("{sub} part_of {deeper} would close a circle: {deeper} is part of {sub} already"),
+    );
+    let mine = refused(hypha(&folder, None).args(["update", &goal, "--link", &back]))?;
+    starts(&mine, &format!("{goal} part_of {deeper} would close a circle"));
+    let other = added(
+        &folder,
+        &["goal", "Ship the docs", "--criterion", "the docs are online"],
+    )?;
+    let nested = added(
+        &folder,
+        &[
+            "goal",
+            "Write the docs",
+            "--criterion",
+            "they exist",
+            "--parent",
+            &other,
+        ],
+    )?;
+    let human = format!("{goal} is a goal the human set: only the human places it [refused]");
+    for (node, change, target) in [(&goal, "--link", &other), (&nested, "--unlink", &other)] {
+        let link = format!("part_of:{target}");
+        starts(
+            &refused(in_role(&folder, "plan").args(["update", node, change, &link]))?,
+            &human.replace(goal.as_str(), node),
+        );
+    }
+    accepted(hypha(&folder, None).args(["update", &nested, "--unlink", &format!("part_of:{other}")]))?;
+    Ok(())
+}
+
+#[test]
+fn an_agent_adds_work_only_under_open_goals_and_hands_back_no_block_under_a_closed_one() -> Result<(), Box<dyn Error>> {
+    let (folder, goal) = goal("places-closed")?;
+    let task = step(&folder, &goal)?;
+    let sub = placed(&folder, "goal", "Load the sample tables", &goal)?;
+    accepted(hypha(&folder, None).args(["update", &goal, "--status", "dropped", "--reason", "not needed"]))?;
+    let dead = [
+        "add",
+        "task",
+        "Copy the tables",
+        "--parent",
+        &goal,
+        "--from",
+        &goal,
+        "--criterion",
+        "copied",
+    ];
+    starts(
+        &refused(in_role(&folder, "plan").args(dead))?,
+        &format!("{goal} is dropped: "),
+    );
+    let deeper = [
+        "add",
+        "task",
+        "Copy the tables",
+        "--parent",
+        &sub,
+        "--from",
+        &sub,
+        "--criterion",
+        "copied",
+    ];
+    starts(
+        &refused(in_role(&folder, "plan").args(deeper))?,
+        &format!("{sub} is under {goal}, which is dropped: "),
+    );
+    let (claimed, _, complained) = said(&hypha(&folder, Some("w")).args(["next", "--task", &task]).output()?);
+    assert!(claimed, "{complained}");
+    let release = ["conclude", "--release", "--remaining", "profile it"];
+    let blocked = refused(
+        hypha(&folder, Some("w"))
+            .args(release)
+            .args(["--blocked", "The profiler is installed"]),
+    )?;
+    starts(
+        &blocked,
+        &format!("{task} serves {goal}, which is dropped: hand it back without --blocked"),
+    );
+    let (released, _, complained) = said(&hypha(&folder, Some("w")).args(release).output()?);
+    assert!(released, "{complained}");
+    Ok(())
+}

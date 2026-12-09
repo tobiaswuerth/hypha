@@ -58,12 +58,15 @@ store's health, and how answers and failures read.
   all settled, and `unplanned` one with no open task (a later task is not open).
 - `obstacles`: what a task waits on when it cannot go on. `blockable` lets only a hand-back name what blocks it,
   `obstacle` makes the goal for it from `conclude --blocked` (one line, its criterion the same, its body naming the
-  task), `wholes` says what it is part of (the goals above the task, else the task itself), and `obstructed` says
+  task), `served` refuses it while a goal at or above the task is met or dropped, `wholes` says what it is part of (the goals above the task, else the task itself), and `obstructed` says
   that the task waits on it.
 - `places`: where a goal or task an agent adds stands. Only the human sets the goals at the top: `anchored` is true
-  when a chain (a node and what it is part of) holds a goal or task the human made, `placed` refuses an agent's goal
-  or task whose parent's chain is not anchored, or that names no parent, with the fix, and `kept` refuses an agent's
-  unlink that leaves one unanchored. `loose` lists the goals and tasks an agent made that are part of no goal or task
+  when a chain (a node and what it is part of) holds a goal or task the human made, and `closed` finds a goal in it that
+  is met or dropped (`ended`). `placed` refuses an agent's goal or task that names no parent, with the fix. `nested`
+  refuses an agent's `part_of` of a goal the human set, and of a goal or task under what is no goal or task, under a
+  chain that is not anchored, or under a closed goal. `kept` refuses an agent's unlink of a goal the human set, or one
+  that leaves a goal or task unanchored that was anchored before, and `circular` refuses, for everyone, a `part_of`
+  that would make a node part of itself through others. `loose` lists the goals and tasks an agent made that are part of no goal or task
   (leaving out a goal that is met or dropped): the stores written before this rule hold such nodes, and the tidy role
   places them.
 - `stuck`: when a task is stuck. `reshaped` is the newest seq at which the task changed (its title, body or criterion
@@ -206,8 +209,9 @@ store's health, and how answers and failures read.
   agent), `HINTS`, `GOAL` (with its criterion and how many of its tasks are settled), `SINCE YOUR LAST CALL`,
   `OTHERS`, `READY`, `ATTENTION` (the count of each trouble of the audit, the stale claims by name), `MAP` (areas
   with the areas below them, their summary and how many nodes are newer) and `STORE` with its concerns. `HINTS`,
-  `OTHERS`, `ATTENTION` and `MAP` are left out when empty; an empty `GOAL` says how to add one, an empty `READY` that
-  `next --claim` plans, or while planning idles what starts the next round.
+  `OTHERS`, `ATTENTION` and `MAP` are left out when empty; an empty `GOAL` says how to add one to the human and, to an agent, that only the human
+  sets goals and how to ask for one (`agenda::ASK_FOR_GOAL`), an empty `READY` that `next --claim` plans, or while
+  planning idles what starts the next round.
   A claim of another process acting as the agent says how to take it over. Each list is cut at its `MOST_*` budget
   and names the call that shows the rest; `MAP` counts the areas it leaves out. A criterion and each checkpoint note
   read as their `brief`. `listed` says which hints to the agent `HINTS` shows, so that they are acknowledged.
@@ -216,14 +220,14 @@ store's health, and how answers and failures read.
   (`outside`); a claim with its fence and whom it was taken from, and the live claims that keep `next --claim` from
   taking a second, those of another process acting as the agent (`parted`) with how to take them over.
 - `render::agenda`: the answer when nothing is ready, or when a goal with no open task is planned first while
-  `ready` tasks wait: how to add a goal, every goal met, goals to check, live claims others hold that tasks wait on,
+  `ready` tasks wait: how to add a goal (to an agent, `human` being false, that only the human sets goals, `ASK_FOR_GOAL`), every goal met, goals to check, live claims others hold that tasks wait on,
   who plans, and for the planner first each `DEADLOCK` with the command that breaks it, then its goals with what is known of each (`MOST_KNOWN_CHARS` (600)), the tasks runs left
   unfinished (`Left`, with what the last checkpoint says remains, `MOST_LEFT_CHARS` (200)), open questions, untested
   hypotheses, blocked tasks, live claims, the later tasks and goals (`Later`, under `LATER`, with the goals a task
   serves and `hypha update <id> --status open` to take one up again; with no goal open they are all it lists), how to
   add a task (`MOST_PLANNED` (5) each) and `how`: each task as much
   as a worker carries through in the minutes of a run, work that builds on itself in one task, at most `tasks` (the policy's, 3)
-  at a time, unfinished tasks split into parts; `resting` says what starts the next planning round while it idles.
+  at a time, unfinished tasks split into parts; `resting` says what starts the next planning round while it idles, to the human or to an agent.
   A goal with a check shows it under the goal: not run yet, started with no outcome yet, passed, or failed with what
   it said; a goal with a check whose tasks are all settled waits for the check instead of naming
   `hypha update <goal> --status met`.

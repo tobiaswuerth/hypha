@@ -1,6 +1,7 @@
 use crate::answers::{Code, Failure};
 use crate::fields::{MOST_TITLE_CHARS, title};
 use crate::kinds::Kind;
+use crate::places::closed;
 use crate::values::Node;
 use crate::work::Ending;
 
@@ -39,6 +40,19 @@ pub fn obstructed(task: &str, goal: &Node) -> String {
         "{task} waits on {} \"{}\" now: a planner plans it, and {task} is ready again once it is met\n",
         goal.id, goal.title
     )
+}
+
+pub fn served(task: &Node, chain: &[Node]) -> Result<(), Failure> {
+    let Some(goal) = closed(chain) else {
+        return Ok(());
+    };
+    Err(Failure::new(
+        Code::Refused,
+        format!(
+            "{} serves {}, which is {}: hand it back without --blocked",
+            task.id, goal.id, goal.status
+        ),
+    ))
 }
 
 #[must_use]

@@ -4,7 +4,7 @@ use crate::audit::contradictions;
 use crate::kinds::Kind;
 use crate::limits::SUMMARY_AFTER;
 use crate::marks::gone;
-use crate::places::loose;
+use crate::places::{ended, loose};
 use crate::policy::Policy;
 use crate::profiles::TIDY;
 use crate::relations::Relation;
@@ -167,10 +167,6 @@ pub fn parked(nodes: &[Node], parts: &[Link]) -> Vec<Node> {
     of_goals(nodes, parts, |aims| {
         aims.contains(&Status::Later) && aims.iter().all(|aim| ended(*aim) || *aim == Status::Later)
     })
-}
-
-const fn ended(status: Status) -> bool {
-    matches!(status, Status::Met | Status::Dropped)
 }
 
 fn of_goals(nodes: &[Node], parts: &[Link], wanted: impl Fn(&[Status]) -> bool) -> Vec<Node> {

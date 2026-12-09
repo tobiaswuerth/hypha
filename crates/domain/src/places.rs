@@ -12,41 +12,120 @@ pub const fn placeable(kind: Kind) -> bool {
 }
 
 #[must_use]
+pub const fn ended(status: Status) -> bool {
+    matches!(status, Status::Met | Status::Dropped)
+}
+
+#[must_use]
 pub fn anchored(chain: &[Node]) -> bool {
     chain.iter().any(|node| node.author == HUMAN && placeable(node.kind))
 }
 
-fn free(actor: &str, kind: Kind, chain: &[Node]) -> bool {
-    actor == HUMAN || !placeable(kind) || anchored(chain)
+#[must_use]
+pub fn closed(chain: &[Node]) -> Option<&Node> {
+    chain.iter().find(|node| node.kind == Kind::Goal && ended(node.status))
 }
 
-pub fn placed(actor: &str, kind: Kind, parent: Option<&str>, chain: &[Node]) -> Result<(), Failure> {
-    if free(actor, kind, chain) {
+fn refused(message: String) -> Failure {
+    Failure::new(Code::Refused, message)
+}
+
+fn human_goal(node: &Node) -> bool {
+    node.kind == Kind::Goal && node.author == HUMAN
+}
+
+fn theirs(id: &str) -> Failure {
+    refused(format!("{id} is a goal the human set: only the human places it"))
+}
+
+pub fn placed(actor: &str, kind: Kind, parent: Option<&str>) -> Result<(), Failure> {
+    if actor == HUMAN || !placeable(kind) || parent.is_some() {
         return Ok(());
     }
-    let message = match parent {
-        None => format!(
-            "a {kind} an agent adds is part of a goal the human set: add --parent <goal>, or --parent <task> for a part \
-             of a task; hypha find --kind goal lists the goals"
-        ),
-        Some(id) => format!(
-            "{id} is part of no goal the human set, so a {kind} under it would be outside them all: name a goal the \
-             human set, or a task under one, with --parent; hypha find --kind goal lists the goals"
-        ),
+    Err(refused(format!(
+        "a {kind} an agent adds is part of a goal the human set: add --parent <goal>, or --parent <task> for a part of \
+         a task; hypha find --kind goal lists the goals"
+    )))
+}
+
+pub fn nested(actor: &str, part: &Node, whole: &Node, chain: &[Node]) -> Result<(), Failure> {
+    if actor == HUMAN || !placeable(part.kind) {
+        return Ok(());
+    }
+    if human_goal(part) {
+        return Err(theirs(&part.id));
+    }
+    if !placeable(whole.kind) {
+        return Err(refused(format!(
+            "{} is a {}: a goal or task of an agent is part of a goal or task",
+            whole.id, whole.kind
+        )));
+    }
+    if !anchored(chain) {
+        return Err(refused(format!(
+            "{} is part of no goal the human set, so a {} under it would be outside them all: name a goal the human \
+             set, or a task under one; hypha find --kind goal lists the goals",
+            whole.id, part.kind
+        )));
+    }
+    open(whole, chain)
+}
+
+fn open(whole: &Node, chain: &[Node]) -> Result<(), Failure> {
+    let Some(goal) = closed(chain) else {
+        return Ok(());
     };
-    Err(Failure::new(Code::Refused, message))
+    let place = if goal.id == whole.id {
+        format!("{} is {}", goal.id, goal.status)
+    } else {
+        format!("{} is under {}, which is {}", whole.id, goal.id, goal.status)
+    };
+    Err(refused(format!(
+        "{place}: an agent places goals and tasks only under open goals; hypha find --kind goal --status open lists them"
+    )))
 }
 
-pub fn kept(actor: &str, node: &Node, chain: &[Node]) -> Result<(), Failure> {
-    if free(actor, node.kind, chain) {
+pub fn kept(actor: &str, node: &Node, watched: &[(Node, bool, bool)]) -> Result<(), Failure> {
+    if actor == HUMAN {
         return Ok(());
     }
-    let message = format!(
-        "{} would be part of no goal the human set: put it under another in the same call with --link \
-         part_of:<goal>",
-        node.id
-    );
-    Err(Failure::new(Code::Refused, message))
+    if human_goal(node) {
+        return Err(theirs(&node.id));
+    }
+    let stranded: Vec<&str> = watched
+        .iter()
+        .filter(|(_, before, after)| *before && !*after)
+        .map(|(each, _, _)| each.id.as_str())
+        .collect();
+    if stranded.is_empty() {
+        return Ok(());
+    }
+    Err(refused(format!(
+        "{} would be part of no goal the human set: put it under another in the same call with --link part_of:<goal>",
+        stranded.join(", ")
+    )))
+}
+
+pub fn circular(parts: &[Link], new: &Link) -> Result<(), Failure> {
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    let mut open = vec![new.target.as_str()];
+    while let Some(at) = open.pop() {
+        if at == new.source {
+            return Err(refused(format!(
+                "{} part_of {} would close a circle: {} is part of {} already",
+                new.source, new.target, new.target, new.source
+            )));
+        }
+        if seen.insert(at) {
+            open.extend(
+                parts
+                    .iter()
+                    .filter(|link| link.relation == Relation::PartOf && link.source == at)
+                    .map(|link| link.target.as_str()),
+            );
+        }
+    }
+    Ok(())
 }
 
 #[must_use]
@@ -64,8 +143,8 @@ pub fn loose(nodes: &[Node], links: &[Link]) -> Vec<Node> {
     nodes
         .iter()
         .filter(|node| {
-            let ended = node.kind == Kind::Goal && matches!(node.status, Status::Met | Status::Dropped);
-            node.author != HUMAN && placeable(node.kind) && !ended && !parts.contains(node.id.as_str())
+            let over = node.kind == Kind::Goal && ended(node.status);
+            node.author != HUMAN && placeable(node.kind) && !over && !parts.contains(node.id.as_str())
         })
         .cloned()
         .collect()

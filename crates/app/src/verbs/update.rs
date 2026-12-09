@@ -2,7 +2,7 @@ use hypha_domain::answers::{Code, Failure};
 use hypha_domain::fields::{
     FIELDS, Field, acknowledging, area, awaited, body, changeable, criterion, priority, recipient, refs, tags, title,
 };
-use hypha_domain::places::kept;
+use hypha_domain::places::{kept, placeable};
 use hypha_domain::relations::{Relation, item};
 use hypha_domain::render::delta::freed;
 use hypha_domain::render::outcomes::{Outcome, freed_from, linked, outcome, was_retracted};
@@ -15,7 +15,7 @@ use hypha_store::Ledger;
 
 use crate::graph::{known, last_checkpoint, log, recipients};
 use crate::links::{connect, disconnect, mark};
-use crate::places::above;
+use crate::places::{anchors, below};
 use crate::proofs::{asked, guarded};
 use crate::table::{Context, Opening, Parameter, Tail, Verb};
 use crate::{Call, HUMAN};
@@ -108,23 +108,32 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         answer.effects.extend(shift(ledger, call, &node, to)?);
         answer.notes.push(format!("moved {}", moved(node.status, to)));
     }
+    let unplacing = unlinks
+        .iter()
+        .any(|text| item(text).is_ok_and(|each| each.relation == Relation::PartOf));
+    let watched = if unplacing { watch(ledger, &node)? } else { Vec::new() };
     let current = known(ledger, &node.id)?;
     for text in links {
         let item = item(text)?;
         answer.effects.extend(connect(ledger, call, &current, &item)?);
         answer.links.push(linked(item.relation, &item.id, &item.label));
     }
-    let mut unplaced = false;
     for text in unlinks {
         let item = item(text)?;
-        unplaced |= item.relation == Relation::PartOf;
         answer.effects.extend(disconnect(ledger, call, &current, &item)?);
         answer
             .notes
             .push(format!("unlinked {}", linked(item.relation, &item.id, "")));
     }
-    if unplaced {
-        kept(&call.actor, &current, &above(ledger, &current.id, |_| true)?)?;
+    if unplacing {
+        let (nodes, before): (Vec<Node>, Vec<bool>) = watched.into_iter().unzip();
+        let after = anchors(ledger, &nodes)?;
+        let changed: Vec<(Node, bool, bool)> = nodes
+            .into_iter()
+            .zip(before.into_iter().zip(after))
+            .map(|(each, (was, is))| (each, was, is))
+            .collect();
+        kept(&call.actor, &current, &changed)?;
     }
     if reviewed {
         clear(ledger, call, &node.id)?;
@@ -135,6 +144,14 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         answer.warnings.extend(awaited(&answer.node, &recipients(ledger)?));
     }
     Ok(outcome(&answer))
+}
+
+fn watch(ledger: &Ledger<'_>, node: &Node) -> Result<Vec<(Node, bool)>, Failure> {
+    let mut nodes = vec![node.clone()];
+    nodes.extend(below(ledger, &node.id)?);
+    nodes.retain(|each| placeable(each.kind));
+    let held = anchors(ledger, &nodes)?;
+    Ok(nodes.into_iter().zip(held).collect())
 }
 
 fn edited(ledger: &Ledger<'_>, node: &Node, call: &Call) -> Result<(Node, Vec<Field>), Failure> {

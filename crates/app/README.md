@@ -191,7 +191,8 @@ from or held to.
   after a checkpoint or parts added since the claim. A release with `--blocked` (refused otherwise, domain
   `blockable`) adds the goal for what must hold first (domain `obstacles::obstacle`), which blocks the task, derives
   from it and is part of the goals above it (`places::above`), or of the task itself when no goal is above it, and
-  says that the task waits on it. It answers with the findings, the tasks now ready (those it
+  says that the task waits on it; it is refused while a goal at or above the task is met or dropped (domain
+  `obstacles::served`). It answers with the findings, the tasks now ready (those it
   blocked, and the task it is part of), the hypotheses the task tests and the goals whose tasks are all settled. An
   `add` of a part of the actor's claimed task notes how to hand that task back. A
   refused call of an agent whose claim was taken over keeps its notes as a late checkpoint (`salvage`). Without
@@ -200,9 +201,9 @@ from or held to.
   last checkpoints, which domain `audit` turns into concerns; `status` adds the agents with their live claims (the
   caller only with its own), the planning lease, ready and blocked tasks, questions to the caller and the delivery of
   the caller's hints.
-- `add` checks the fields (a goal and a task need a criterion), refuses a goal or task of an agent whose `parent`
-  and what that is part of reach no goal or task of the human (`places::chain` reads them, domain `places::placed`
-  decides), takes the area from the parent, else from the actor's
+- `add` checks the fields (a goal and a task need a criterion), refuses a goal or task of an agent without a `parent`
+  (domain `places::placed`) or whose parent fails domain `places::nested` (`places::chain` reads the parent and what
+  it is part of), takes the area from the parent, else from the actor's
   one claimed task, when not given, and `from` from that claim for knowledge (not for a goal, task or hint), checks the
   recipient, refuses a strong similar node (domain `alike`), mints an id (the next attempt while one is taken), writes
   the node with its `add` change, and makes its links: `parent`, `from`, `blocks`, `supersedes`, `link` items, every
@@ -210,15 +211,17 @@ from or held to.
   similar nodes other than those it links to, and warnings, among them a recipient that has not called yet (domain
   `awaited`), as do `hint` and `update --to`, a task that serves no goal, and a task whose title joins steps (domain
   `joined`).
-- A link is checked by domain `admit` (and `closing` for `blocks` and `part_of`, over the waiting graph of `waits`), written with a `link` change, and has its
+- A link is checked by domain `admit` (and `closing` for `blocks` and `part_of`, over the waiting graph of `waits`; a `part_of` also by domain `places::circular` over every `part_of` link, and for an agent by `places::nested`), written with a `link` change, and has its
   effects, each with a change row of the node it touches: `supersedes` supersedes the target and marks what derives
   from it for review; `answers` answers an open question; `derived_from` into a superseded or retracted node marks the
   source for review and names the successor. Unlinking keeps `supersedes` and reopens a question with no answer left.
 - `update` checks the version for content (domain `versioned`), changes the fields a kind lets change (refs added,
   tags replaced), moves the status as domain `transition` allows (verify by rule 6, retract with a reason and mark
   what derives from it, free a claim as domain `seize` allows and tell its owner, acknowledge a hint only as its
-  recipient, domain `acknowledging`), makes and removes links, and clears the review mark. An agent's unlink of a
-  `part_of` that would leave a goal or task under no goal or task of the human is refused (domain `places::kept`).
+  recipient, domain `acknowledging`), makes and removes links, and clears the review mark. Before an unlink of a
+  `part_of` it notes, for the node and every goal or task under it (`places::below`), whether a goal or task of the
+  human is above it (`places::anchors`), and after it domain `places::kept` refuses an agent's call that strands one or
+  unlinks a goal the human set.
 - `show` reads a node with its links, history and checkpoints, and with `provenance` walks `derived_from` down to
   the budgets; `find` searches words or lists by filter and reads each hit's last checkpoint and sources; `hint`
   writes a hint by the caller (the human, unless `HYPHA_AGENT` names someone else) to an agent, all, or the owner of

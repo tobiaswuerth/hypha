@@ -5,7 +5,7 @@ use hypha_domain::fields::{
     DEFAULT_PRIORITY, area, awaited, body, criterion, joined, priority, recipient, refs, tags, title, within,
 };
 use hypha_domain::kinds::{KIND_NAMES, Kind, kind_of};
-use hypha_domain::places::placed;
+use hypha_domain::places::{nested, placed};
 use hypha_domain::planning::{room, sourced};
 use hypha_domain::policy::policy;
 use hypha_domain::profiles::profile;
@@ -97,7 +97,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     let given = &call.arguments;
     let addition = addition(ledger, call)?;
     let draft = &addition.draft;
-    fenced(ledger, call, draft.kind)?;
+    fenced(ledger, call, draft)?;
     let targets: Vec<String> = addition
         .items
         .iter()
@@ -142,13 +142,18 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     Ok(outcome(&answer))
 }
 
-fn fenced(ledger: &Ledger<'_>, call: &Call, kind: Kind) -> Result<(), Failure> {
+fn fenced(ledger: &Ledger<'_>, call: &Call, draft: &Node) -> Result<(), Failure> {
     let parent = call.arguments.text("parent");
-    let wholes = match parent {
-        Some(id) => chain(ledger, known(ledger, id)?)?,
-        None => Vec::new(),
+    placed(&call.actor, draft.kind, parent)?;
+    let Some(id) = parent else {
+        return Ok(());
     };
-    placed(&call.actor, kind, parent, &wholes)
+    let whole = known(ledger, id)?;
+    let part = Node {
+        author: call.actor.clone(),
+        ..draft.clone()
+    };
+    nested(&call.actor, &part, &whole, &chain(ledger, whole.clone())?)
 }
 
 fn sources(ledger: &Ledger<'_>, call: &Call) -> Result<(), Failure> {
