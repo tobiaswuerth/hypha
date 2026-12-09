@@ -1,5 +1,5 @@
 use hypha_domain::answers::Code;
-use hypha_domain::fields::plain;
+use hypha_domain::fields::{plain, title};
 
 #[test]
 fn plain_text_keeps_its_lines_and_tabs_and_ends_each_line_with_a_newline_alone() {
@@ -44,5 +44,16 @@ fn a_control_character_or_a_turn_of_the_writing_direction_is_refused_by_its_code
     }
     for kept in ["\u{2029}", "\u{2065}", "\u{206a}", "\u{2029}x"] {
         assert!(plain("title", kept).is_ok(), "{kept:?}");
+    }
+}
+
+#[test]
+fn a_title_is_one_line_whatever_character_would_break_it() {
+    for broken in ["one\u{2028}two", "one\u{2029}two", "one\ntwo", "one\rtwo"] {
+        assert_eq!(
+            title(broken).err().map(|failure| failure.message),
+            Some("a title is one line: put the rest in --body".to_owned()),
+            "{broken:?}"
+        );
     }
 }
