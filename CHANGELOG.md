@@ -4,6 +4,12 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.8.4 - 2026-12-09
+
+- A wire of the map no longer cuts through the boxes beside it. It crosses each row it passes straight down, leaves a
+  finding or another short box straight down to the foot of its row, and comes into one straight from the top of its
+  row, so it bends only in the gaps between rows.
+
 ## 1.8.3 - 2026-12-09
 
 - The wires of the map no longer swing away from their ends. A wire that passes rows could run hundreds of pixels to

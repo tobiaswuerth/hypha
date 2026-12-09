@@ -11,6 +11,7 @@ import { CLOSED, facts, lane, stateLabel, stateOf, tone } from './model.js';
 
 export const TASK = 'task';
 export const NOTE = 'note';
+export const ARROW = 7;
 export const GROUP = 'group';
 export const EMPTY = 'empty';
 export const FOLD = 'fold';

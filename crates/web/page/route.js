@@ -1,9 +1,8 @@
 import { cell } from './cells.js';
-import { NOTE } from './shapes.js';
+import { ARROW, NOTE } from './shapes.js';
 
 /** @typedef {import('./graph.js').Wire} Wire */
 
-export const ARROW = 7;
 const HALF = 2;
 
 /**
