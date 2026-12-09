@@ -364,7 +364,7 @@
             "editable": true,
             "key": "tasks",
             "least": 1,
-            "meaning": "tasks one plan run may add",
+            "meaning": "tasks one plan run may add, or as many as agents work at once",
             "most": 10,
             "source": "policy",
             "unit": "count",
@@ -788,7 +788,7 @@
       {
         "detail": [
           "a finding of a settled task is not verified yet",
-          "no review run is live and fewer finished runs than the policy allows left it open: it stays unverified then, and Needs you does not list it while the project is driven"
+          "no review run of its task is live and fewer finished runs than the policy allows left it open: it stays unverified then, and Needs you does not list it while the project is driven"
         ],
         "id": "state:unreviewed",
         "kind": "state",
@@ -912,7 +912,7 @@
       },
       {
         "detail": [
-          "nothing else is due, the agent is the only live run and the graph changed since the last tidy run",
+          "nothing else is due for the agent, no tidy run is live and the graph changed since the last tidy run",
           "duplicate findings, moot tasks, contradictions, nodes marked for review and areas behind their summary add up to the policy's count"
         ],
         "id": "state:messy",
@@ -1034,7 +1034,7 @@
       {
         "detail": [
           "Adds the next steps of the goals as tasks, checks the goals whose tasks are all settled and works on none of them",
-          "runs when a goal has no open task or all its tasks are settled, or nothing is ready and there is news",
+          "runs when a goal has no open task or all its tasks are settled, or nothing is ready and there is news, or an agent is free beside the other runs and there is news",
           "model: none named",
           "a job yields: planned, unplanned, silent, lost",
           "ends: planned: stop once the steps are added",
@@ -1086,7 +1086,7 @@
       {
         "detail": [
           "Checks the findings of other runs against their evidence",
-          "runs when a finding of a settled task is not verified yet, and fewer review runs than the policy allows (reviews) left it open",
+          "runs when a finding of a settled task is not verified yet, and fewer review runs than the policy allows (reviews) left it open; each such task gets a run of its own",
           "model: none named",
           "a job yields: reviewed, unreviewed, silent, lost",
           "ends: reviewed: stop once every finding above is verified or retracted"
@@ -1110,7 +1110,7 @@
       {
         "detail": [
           "Merges duplicate findings, drops moot tasks, settles contradictions, re-checks marked nodes and writes the summaries that areas are behind with when the graph gets messy",
-          "runs when the graph holds as many items to tidy as the policy asks (tidy_at), nothing else is due and the graph changed since the last tidy run; with twice that many items, or an area twice the summary threshold behind its summary, also while other runs live or tasks are ready, but never beside another tidy run",
+          "runs when the graph holds as many items to tidy as the policy asks (tidy_at), an agent is free beyond all other work and the graph changed since the last tidy run; with twice that many items, or an area twice the summary threshold behind its summary, also while other runs live or tasks are ready, but never beside another tidy run",
           "model: none named",
           "a job yields: tidied, untidied, silent, lost",
           "ends: tidied: stop once each set is merged, each moot task dropped, each loose goal and task placed or dropped, each contradiction settled or left, each marked node settled and each area behind its summary has a new one",
@@ -1284,7 +1284,7 @@
       "default": 3,
       "key": "tasks",
       "least": 1,
-      "meaning": "tasks one plan run may add",
+      "meaning": "tasks one plan run may add, or as many as agents work at once",
       "most": 10,
       "unit": "count",
       "value": 3

@@ -2,7 +2,7 @@ use hypha_domain::answers::Failure;
 use hypha_domain::jobs::told;
 use hypha_domain::kinds::Kind;
 use hypha_domain::limits::PLAN_SECONDS;
-use hypha_domain::planning::{PLAN, Turn, fresh, heard, rounds_since, turn, undecided};
+use hypha_domain::planning::{PLAN, Turn, fresh, heard, refill, rounds_since, turn, undecided};
 use hypha_domain::policy::Policy;
 use hypha_domain::proofs::failed_since;
 use hypha_domain::relations::Relation;
@@ -34,12 +34,19 @@ pub fn due(ledger: &Ledger<'_>, call: &Call) -> Result<bool, Failure> {
     Ok(wanted && matches!(round(ledger, call)?, Turn::Plan(_)))
 }
 
-pub fn plannable(ledger: &Ledger<'_>, call: &Call, busy: bool) -> Result<bool, Failure> {
-    if busy {
-        return due(ledger, call);
-    }
+pub fn replannable(ledger: &Ledger<'_>, call: &Call, busy: bool) -> Result<bool, Failure> {
     let open = ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?;
-    Ok(!open.is_empty() && matches!(round(ledger, call)?, Turn::Plan(_)))
+    if open.is_empty() || !matches!(round(ledger, call)?, Turn::Plan(_)) {
+        return Ok(false);
+    }
+    if !busy {
+        return Ok(true);
+    }
+    let since = match ledger.lease(PLAN)? {
+        Some(held) => ledger.changes(held.seq)?,
+        None => Vec::new(),
+    };
+    Ok(refill(&ledger.jobs_of(NO_NODE)?, &since))
 }
 
 pub struct Wanted {
@@ -47,6 +54,7 @@ pub struct Wanted {
     pub ready: usize,
     pub minutes: u32,
     pub policy: Policy,
+    pub agents: usize,
 }
 
 pub fn plan(ledger: &mut Ledger<'_>, call: &Call, asked: &Wanted) -> Result<String, Failure> {
@@ -55,6 +63,7 @@ pub fn plan(ledger: &mut Ledger<'_>, call: &Call, asked: &Wanted) -> Result<Stri
         ready,
         minutes,
         policy,
+        agents,
     } = *asked;
     let goals = ledger.nodes(&of_kind(Kind::Goal, None))?;
     let mut open = Vec::new();
@@ -92,6 +101,7 @@ pub fn plan(ledger: &mut Ledger<'_>, call: &Call, asked: &Wanted) -> Result<Stri
         ready,
         minutes,
         tasks: policy.tasks,
+        agents,
         human: call.actor == HUMAN,
         now: call.now,
     };

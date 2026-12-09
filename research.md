@@ -668,6 +668,32 @@ Finds that a single agent with a strong prompt matches the multi-agent discussio
 **Hypha:** the roles that only passed a conclusion on are folded into one: the plan role plans, checks a goal whose tasks
 are all settled and turns your answers into work, with one strong brief. Review stays, since it checks evidence.
 
+## Keeping the agents busy
+
+### Restrained utilization of idleness for transparent scheduling of background tasks (Mi et al., 2009)
+
+Low-priority background work scheduled into idle periods of a storage system leaves the foreground work's targets
+intact only when it is restrained to the idle time it can use. [doi:10.1145/1555349.1555373](https://doi.org/10.1145/1555349.1555373)
+
+**Hypha:** ready tasks and reviews take the free slots first; a planner beside busy runs and a tidy run below the
+crowded threshold take only the slots those leave free, so the background never displaces the work.
+
+### DynTaskMAS: a dynamic task graph-driven framework for asynchronous and parallel LLM-based multi-agent systems (Yu et al., 2025)
+
+A task graph that keeps independent subtasks available to agents that run in parallel raised resource utilization
+from 65% to 88% and scaled throughput nearly linearly to 16 agents. [doi:10.1609/icaps.v35i1.36130](https://doi.org/10.1609/icaps.v35i1.36130)
+
+**Hypha:** with N agents a planning round may add N tasks and is asked to keep N that can start across the goals, and
+a free slot calls a planner while there is news, so that the graph keeps work ready for every agent.
+
+### Claim-before-spawn: declared scope as the control point for parallel AI coding agents (Thakkar, 2026)
+
+Parallel coding agents that declare disjoint scopes before they start avoid overwriting each other at the cost of the
+planning that drafted the scopes. [doi:10.5281/zenodo.22670722](https://doi.org/10.5281/zenodo.22670722)
+
+**Hypha:** the planner's brief asks for tasks that run side by side to work on other files or another avenue, and lets
+work that needs another task's result wait with `--after`.
+
 ## Runs that Hypha drives
 
 ### LLMs get lost in multi-turn conversation (Laban et al., 2025)

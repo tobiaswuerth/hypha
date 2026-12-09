@@ -4,7 +4,7 @@ pub const REVIEW: Profile = Profile {
     name: "review",
     summary: "Checks the findings of other runs against their evidence",
     when: "a finding of a settled task is not verified yet, and fewer review runs than the policy allows (reviews) left \
-     it open",
+     it open; each such task gets a run of its own",
     doing: "reviews",
     heading: "WHAT TO REVIEW",
     rules: &[
@@ -23,8 +23,8 @@ pub const TIDY: Profile = Profile {
     name: "tidy",
     summary: "Merges duplicate findings, drops moot tasks, settles contradictions, re-checks marked nodes and writes the \
               summaries that areas are behind with when the graph gets messy",
-    when: "the graph holds as many items to tidy as the policy asks (tidy_at), nothing else is due and the graph changed \
-     since the last tidy run; with twice that many items, or an area twice the summary threshold behind its summary, \
+    when: "the graph holds as many items to tidy as the policy asks (tidy_at), an agent is free beyond all other work \
+     and the graph changed since the last tidy run; with twice that many items, or an area twice the summary threshold behind its summary, \
      also while other runs live or tasks are ready, but never beside another tidy run",
     doing: "tidies the graph",
     heading: "WHAT TO TIDY",

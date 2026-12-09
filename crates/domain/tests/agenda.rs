@@ -3,9 +3,10 @@ use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{PLAN, Turn};
 use hypha_domain::proofs::Proof;
 use hypha_domain::render::agenda::{
-    Agenda, Blocked, Later, Left, MOST_PLANNED, NEW_GOAL, Waiting, agenda, holder, how, resting, waits,
+    Agenda, Blocked, Later, Left, MOST_PLANNED, NEW_GOAL, Waiting, agenda, holder, resting, waits,
 };
 use hypha_domain::render::orient::Progress;
+use hypha_domain::render::pace::how;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Checkpoint, Claim, Lease, Node};
 
@@ -70,6 +71,7 @@ fn empty(turn: Turn, claim: bool) -> Agenda {
         ready: 0,
         minutes: 5,
         tasks: 3,
+        agents: 1,
         human: true,
         now: NOW,
     }
@@ -177,23 +179,8 @@ fn the_planner_gets_goals_questions_hypotheses_blocked_tasks_claims_and_how_to_a
     for part in expected {
         assert!(text.contains(part), "{part} in {text}");
     }
-    assert!(text.ends_with(&format!("HOW        {}\n", how(5, 3))), "{text}");
+    assert!(text.ends_with(&format!("HOW        {}\n", how(5, 3, 1))), "{text}");
     assert!(text.starts_with(expected.first().copied().unwrap_or_default()));
-}
-
-#[test]
-fn a_planner_sizes_a_task_to_fill_a_run_and_keeps_work_that_builds_on_itself_together() {
-    let told = how(5, 3);
-    assert!(how(5, 7).contains("Add at most 7 now"));
-    assert!(
-        told.starts_with(
-            "each task is as much as one worker carries through in 5 min: work that builds on what it \
-                          finds stays in one task, so that one agent keeps what it learned, and a small goal takes one \
-                          task."
-        ),
-        "{told}"
-    );
-    assert!(!told.contains("one step"), "{told}");
 }
 
 #[test]
@@ -281,7 +268,7 @@ fn a_planner_with_only_goals_gets_the_goals_and_how_to_add_a_task() {
          ADD        hypha add task \"<title>\" --parent g-1 --from <the findings and tasks it follows from, or g-1> \
          --criterion \"<how to tell>\"\n\
          HOW        {}\n",
-        how(5, 3)
+        how(5, 3, 1)
     );
     assert_eq!(agenda(&empty(Turn::Plan(lease("a")), true)), expected);
 }

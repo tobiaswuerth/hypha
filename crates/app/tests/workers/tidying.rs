@@ -131,14 +131,22 @@ fn a_ready_task_comes_before_a_tidy_run() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-fn another_live_run_holds_a_tidy_run_back() -> Result<(), Box<dyn Error>> {
+fn a_live_tidy_run_holds_another_back_and_another_live_run_does_not() -> Result<(), Box<dyn Error>> {
     let setting = project("tidy-alone")?;
     messy(&setting)?;
     begin(&setting, "b", "agent", NOW)?;
-    let hand = worker(&setting, Act::Tidies);
-    let said = work(&setting, &order("a"), &hand)?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| ledger.start_job(&Job::new("b", "tidy", "", NOW)))?;
+    let held = worker(&setting, Act::Tidies);
+    let said = work(&setting, &order("a"), &held)?;
     assert!(said.starts_with("nothing for a to do\n"), "{said}");
-    assert_eq!(hand.role.borrow().as_str(), "");
+    assert_eq!(held.role.borrow().as_str(), "");
+    let other = project("tidy-beside")?;
+    messy(&other)?;
+    begin(&other, "b", "agent", NOW)?;
+    let beside = worker(&other, Act::Leaves);
+    work(&other, &order("a"), &beside)?;
+    assert_eq!(beside.role.borrow().as_str(), "tidy");
     Ok(())
 }
 

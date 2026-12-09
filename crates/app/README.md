@@ -103,7 +103,7 @@ from or held to.
   (``review::pending``: a stated finding of a settled task that awaits review, domain ``awaits_review`` over the jobs
   of all its settled tasks and the live runs, given to a reviewer with the first of those tasks) unless the order names a task or the name holds a live claim, else the verb ``next``: the task given, the
   claim the name holds, the best ready task, or the planning lease, which makes a planning round (it also checks a goal whose tasks are all settled); a tidy run comes before them when ``tidy::crowded_wanted`` says the mess is large (twice the policy's ``tidy_at`` items or twice ``limits::SUMMARY_AFTER`` of lag, the graph changed since the last tidy run ended, and no tidy run lives); and when none of that is due, a tidy run if ``tidy::wanted`` says
-  so: the name is the only live run, the graph changed since the last tidy run ended and it holds the policy's ``tidy_at`` items to
+  so: no tidy run lives, the graph changed since the last tidy run ended and it holds the policy's ``tidy_at`` items to
   tidy (the store's check for similar nodes pairs the findings, domain ``tidy::mess`` decides), the brief's matter being
   domain ``render::tidy::matter``. When the name holds nothing, no command starts and the answer
   says why. It writes the brief and the tools file, fills the command (the order's, else the project's), starts it
@@ -133,17 +133,18 @@ from or held to.
   ``hypha work a<N>`` in the project's folder, saying who started and who did not; what it said is kept in the
   settings (``said``, ``said_at``). When nothing is due and nothing runs it says what holds the open goals (``holds``: each task of an open goal that is held, waits, is later or moot, and the planning turn), so that a scheduler that waits always says for what. ``tick`` reads the live runs, the ready tasks (``candidates`` leaves out a
   moot one, domain ``tidy::moot``: open, and part only of goals that are met or dropped, and a parked one, domain
-  ``tidy::parked``: part of a later goal; a later task is no candidate either), whether a review is pending, whether
-  planning is due (``plannable``: a goal without an open task, or, with nothing ready, no review pending and no run
-  live, news since the last round: a change that prompts planning, a goal's check that failed after the round
+  ``tidy::parked``: part of a later goal; a later task is no candidate either), the tasks whose findings await a review
+  (``review::awaiting_review``, each once, leaving out those a review run holds), whether
+  planning is due (``plan::due``: a goal without an open task) or welcome in a free slot (``plan::replannable``: an open
+  goal and the turn free, and, beside busy runs, domain ``planning::refill``: the last round added work, or news other
+  than findings came since it), news since the last round being: a change that prompts planning, a goal's check that failed after the round
   ended, domain ``failed_since``, a circle of waiting with a link newer than the round, domain ``unseen``, or an open
   question to the human or to all that no planning round has had yet, domain ``undecided``, or an open goal with all
   its tasks settled that exactly one planning round left as it was, ``plan::unmet``, so that one more round, which
   sees it under ``UNMET``, must act on it; the survey of a driven project gives a goal that two rounds left so to the
   human; with an
   open goal, a circle makes planning due beside busy workers too), the items to tidy and the largest lag of an area
-  behind its summary (``tidy::items``, counted while nothing else is due and nothing runs, and while an agent is free
-  and no tidy run lives), whether a tidy run lives (``tidy::running``) and the runs since the start, and lets domain
+  behind its summary (``tidy::items``, counted while an agent is free and no tidy run lives), whether a tidy run lives (``tidy::running``) and the runs since the start, and lets domain
   ``schedule`` decide.
 - ``proofs`` holds goals' checks. ``asked`` takes ``--check`` of ``add`` and ``update``: on a goal only, from the
   human only, one line (domain ``command``); the store's ``set_check`` keeps it. ``guarded`` refuses anyone but the

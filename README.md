@@ -83,13 +83,15 @@ the graph picks the role:
 
 | Role | Runs when | May call |
 |---|---|---|
-| plan | a goal has no open task or all its tasks are settled, or nothing is ready and there is news (a new goal, question, finding, decision, hint or answer of yours, a task handed back, or a failed check) | `show`, `find`, `add`, `update` |
+| plan | a goal has no open task or all its tasks are settled, or nothing is ready and there is news (a new goal, question, finding, decision, hint or answer of yours, a task handed back, or a failed check); beside other runs, also when an agent is free beyond the ready tasks and reviews and there is news, though after a round that added nothing a finding alone is not enough | `show`, `find`, `add`, `update` |
 | work | a task is ready | `show`, `find`, `add`, `conclude` |
-| review | a finding of a settled task is not verified yet, and fewer reviews than the policy allows (`reviews`) left it open | `show`, `find`, `update` |
-| tidy | the graph holds at least `tidy_at` items to tidy (duplicate findings, moot tasks, goals and tasks an agent left outside your goals, contradictions, nodes marked for review, areas behind their summary), nothing else is due and the graph changed since the last tidy run; with twice that many, or an area 20 nodes behind its summary, also beside other runs | `show`, `find`, `add`, `update` |
+| review | a finding of a settled task is not verified yet, and fewer reviews than the policy allows (`reviews`) left it open; each such task gets its own run, at the same time | `show`, `find`, `update` |
+| tidy | the graph holds at least `tidy_at` items to tidy (duplicate findings, moot tasks, goals and tasks an agent left outside your goals, contradictions, nodes marked for review, areas behind their summary), an agent is free beyond all other work and the graph changed since the last tidy run; with twice that many, or an area 20 nodes behind its summary, also beside other runs | `show`, `find`, `add`, `update` |
 
-The planner adds at most `tasks` tasks a round, each one run's work, and checks a goal whose tasks are all settled: it
-marks the goal met when its criterion holds, or adds the most promising way not tried yet. It turns your answers into
+The planner adds at most `tasks` tasks a round, or as many as agents work at once, each one run's work. With several
+agents it keeps as many tasks that can start across the goals, each on other files or another avenue, where the goals
+hold work that stands alone. It checks a goal whose tasks are all settled: it marks the goal met when its criterion
+holds, or adds the most promising ways not tried yet. It turns your answers into
 tasks or decisions. A worker does one task and leaves at least one finding. A reviewer verifies or retracts findings.
 The tidier merges duplicates, drops tasks whose goal is over, settles contradictions and marks, and writes summaries.
 
@@ -190,7 +192,7 @@ default. The Flow tab changes them too. A change holds from the next run on.
 | `attempts` | 2 | 1 to 10 | runs of a task that end without a result before it is stuck |
 | `silent` | 3 | 1 to 20 | runs in a row that never call Hypha before the scheduler stops |
 | `tidy_at` | 5 | 1 to 100 | items to tidy that make a tidy run due |
-| `tasks` | 3 | 1 to 10 | tasks one plan run may add |
+| `tasks` | 3 | 1 to 10 | tasks one plan run may add, or as many as agents work at once |
 
 The other limits are fixed; the Flow shows them with what they mean. Agents at once, runs per start, check seconds
 and the model are set with `hypha drive`.

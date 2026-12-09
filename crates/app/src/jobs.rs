@@ -1,7 +1,7 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::drive::{Drive, agent_name, drive, startable, words};
 use hypha_domain::jobs::{Yield, ending, judges, of_plan, of_review, of_task, of_tidy};
-use hypha_domain::planning::{PLAN, closed as rounded_off};
+use hypha_domain::planning::{PLAN, closed as rounded_off, widened};
 use hypha_domain::policy::{Policy, policy};
 use hypha_domain::profiles::{Occasion, Profile, TIDY, WORK, brief, briefed, filled, fitting, tools_file};
 use hypha_domain::ranking::live;
@@ -44,7 +44,9 @@ pub fn work<P: Process>(setting: &Setting, order: &Order, process: &P) -> Result
     let site = find(&setting.directory)?;
     let (mut driving, rules) = read(&site, |ledger| {
         let settings = ledger.settings()?;
-        Ok((drive(&settings), policy(&settings)))
+        let driving = drive(&settings);
+        let rules = widened(policy(&settings), driving.agents);
+        Ok((driving, rules))
     })?;
     if !order.command.is_empty() {
         driving.command = order.command.join(" ");

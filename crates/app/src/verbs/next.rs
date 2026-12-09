@@ -1,6 +1,7 @@
 use hypha_domain::answers::{Code, Failure};
+use hypha_domain::drive::drive;
 use hypha_domain::fields::{area, within};
-use hypha_domain::planning::PLAN;
+use hypha_domain::planning::{PLAN, widened};
 use hypha_domain::policy::policy;
 use hypha_domain::profiles::WORK;
 use hypha_domain::ranking::{Candidate, live};
@@ -67,7 +68,9 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
             return Ok(holding(&held, call.session, call.now));
         }
     }
-    let policy = policy(&ledger.settings()?);
+    let settings = ledger.settings()?;
+    let agents = drive(&settings).agents;
+    let policy = widened(policy(&settings), agents);
     let (inside, beyond): (Vec<Candidate>, Vec<Candidate>) = candidates(ledger, &call.actor, call.now, &policy)?
         .into_iter()
         .partition(|candidate| place.is_empty() || within(&candidate.task.area, &place));
@@ -78,6 +81,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
             ready: inside.len(),
             minutes,
             policy,
+            agents,
         };
         return plan(ledger, call, &asked);
     }
@@ -92,6 +96,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
                 ready: 0,
                 minutes,
                 policy,
+                agents,
             },
         ),
         None => Ok(outside(&place, beyond.len())),

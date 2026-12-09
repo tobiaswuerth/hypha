@@ -4,6 +4,14 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- More agents work at once when you let several: a slot that the ready tasks and reviews leave free starts a planner
+  when there is news, beside the other runs, and after a round that added nothing it waits for news beyond findings;
+  each task with findings to review gets its own reviewer at the same time; and a free slot tidies a mess of the
+  policy's `tidy_at` items beside other runs, not only when nothing else runs.
+- A planning round may add as many tasks as agents work at once when that is more than the policy's `tasks`, and its
+  brief asks for that many tasks that can start, each on other files or another avenue, where the goals hold work that
+  stands alone.
+
 - Only you set the goals at the top: a goal or task an agent adds must name, with `--parent`, a goal or task of yours
   or one under it, and Hypha refuses one without, with the fix. An agent's unlink that would take a goal or task out
   from under all of yours is refused too. The planner's brief says so, and a goal it adds for what a task waits on

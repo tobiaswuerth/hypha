@@ -105,6 +105,32 @@ fn a_planner_adds_as_many_tasks_in_one_run_as_the_policy_allows_and_its_brief_sa
 }
 
 #[test]
+fn a_planner_adds_as_many_tasks_as_agents_work_at_once_and_its_brief_asks_for_work_that_runs_side_by_side()
+-> Result<(), Box<dyn Error>> {
+    let setting = project("policy-tasks-agents")?;
+    goal_with_task(&setting)?;
+    limited(&setting, &["tasks=1"])?;
+    let wide = Arguments::default().with("agents", 4_i64);
+    hypha_app::perform(&hypha_app::DRIVE, &hypha_app::Call::new(setting.clone(), NOW, 3, wide))?;
+    work(&setting, &order("a"), &worker(&setting, Act::Adds))?;
+    let planning = worker(&setting, Act::Adds);
+    work(&setting, &order("b"), &planning)?;
+    assert_eq!(planning.role.borrow().as_str(), "plan");
+    assert_eq!(planning.refused.borrow().len(), 0, "{:?}", planning.refused.borrow());
+    let brief = planning.brief.borrow().clone();
+    assert!(brief.contains("can start now, at most 4; say"), "{brief}");
+    assert!(brief.contains("Add at most 4 now, the ones that can start"), "{brief}");
+    assert!(
+        brief.contains(
+            "4 agents work at once: where the goals hold work that stands alone, keep 4 tasks that can start across \
+             them, counting those that run, each on other files or another avenue, so that they run side by side"
+        ),
+        "{brief}"
+    );
+    Ok(())
+}
+
+#[test]
 fn a_graph_is_tidied_from_as_many_items_as_the_policy_asks_and_the_brief_names_how_many_nodes_may_change()
 -> Result<(), Box<dyn Error>> {
     let setting = project("policy-tidy-at")?;

@@ -20,21 +20,29 @@ pub struct Pending {
     pub findings: Vec<Node>,
 }
 
-pub fn pending(ledger: &Ledger<'_>, now: i64, policy: &Policy) -> Result<Option<Pending>, Failure> {
+pub fn awaiting_review(ledger: &Ledger<'_>, now: i64, policy: &Policy) -> Result<Vec<Node>, Failure> {
     let live = live(ledger, now)?;
+    let mut waiting: Vec<Node> = Vec::new();
     for finding in ledger.nodes(&of_kind(Kind::Finding, Some(Status::Stated)))? {
         let tasks = settled(ledger, &finding)?;
         let Some(task) = tasks.first().cloned() else {
             continue;
         };
-        if !awaits_review(&finding, &jobs(ledger, &tasks)?, &live, policy.reviews) {
-            continue;
+        let known = waiting.iter().any(|each| each.id == task.id);
+        if !known && awaits_review(&finding, &jobs(ledger, &tasks)?, &live, policy.reviews) {
+            waiting.push(task);
         }
-        let mut findings = inward(ledger, &task.id, Relation::DerivedFrom)?;
-        findings.retain(|each| each.kind == Kind::Finding && each.status == Status::Stated);
-        return Ok(Some(Pending { task, findings }));
     }
-    Ok(None)
+    Ok(waiting)
+}
+
+pub fn pending(ledger: &Ledger<'_>, now: i64, policy: &Policy) -> Result<Option<Pending>, Failure> {
+    let Some(task) = awaiting_review(ledger, now, policy)?.into_iter().next() else {
+        return Ok(None);
+    };
+    let mut findings = inward(ledger, &task.id, Relation::DerivedFrom)?;
+    findings.retain(|each| each.kind == Kind::Finding && each.status == Status::Stated);
+    Ok(Some(Pending { task, findings }))
 }
 
 pub fn awaiting(ledger: &Ledger<'_>, policy: &Policy) -> Result<BTreeMap<String, usize>, Failure> {

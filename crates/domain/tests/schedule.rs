@@ -11,7 +11,8 @@ fn picture(live: &[&str], ready: usize, plannable: bool, spent: usize) -> Pictur
         live: list(live),
         ready,
         plannable,
-        reviewable: false,
+        replannable: false,
+        reviews: 0,
         spent,
         jobs: 0,
         open: 1,
@@ -95,17 +96,53 @@ fn a_free_slot_starts_for_each_ready_task_and_for_a_plan_that_is_due() {
 }
 
 #[test]
-fn a_review_that_is_due_counts_as_demand() {
+fn each_task_awaiting_review_counts_as_demand_of_its_own() {
     let mut seen = picture(&[], 0, false, 0);
-    seen.reviewable = true;
+    seen.reviews = 1;
     assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
+    seen.reviews = 3;
+    assert_eq!(schedule(&seen, &THREE), Tick::Start(list(&["a1", "a2", "a3"])));
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1", "a2"])));
 }
 
 #[test]
-fn a_mess_calls_one_tidy_run_only_when_nothing_else_is_due_and_nobody_runs() {
+fn a_planner_takes_a_slot_only_while_the_ready_tasks_and_reviews_leave_one_free() {
+    let mut seen = picture(&["b"], 1, false, 0);
+    seen.replannable = true;
+    assert_eq!(schedule(&seen, &THREE), Tick::Start(list(&["a1", "a2"])));
+    assert_eq!(
+        schedule(&seen, &TWO),
+        Tick::Start(list(&["a1"])),
+        "the ready task fills the slot"
+    );
+    seen.reviews = 1;
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Start(list(&["a1", "a2"])),
+        "the review fills it"
+    );
+    seen.plannable = true;
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Start(list(&["a1", "a2"])),
+        "a plan that is due waits for no slot"
+    );
+    seen.reviews = 0;
+    seen.plannable = false;
+    seen.ready = 0;
+    seen.messy = USUAL.tidy_at;
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Start(list(&["a1", "a2"])),
+        "a planner and a tidy run share what is free"
+    );
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])), "the planner first");
+}
+
+#[test]
+fn a_mess_calls_one_tidy_run_into_a_slot_that_nothing_else_takes() {
     let mut seen = picture(&[], 0, false, 0);
     seen.messy = USUAL.tidy_at;
-    assert!(seen.quiet());
     assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
     seen.messy = USUAL.tidy_at - 1;
     assert_eq!(schedule(&seen, &TWO), Tick::Still(1));
@@ -121,40 +158,42 @@ fn a_mess_calls_one_tidy_run_only_when_nothing_else_is_due_and_nobody_runs() {
         "the policy tidies from four items"
     );
     seen.messy = USUAL.tidy_at;
-    seen.ready = 1;
-    assert!(!seen.quiet());
-    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
+    seen.ready = 2;
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1", "a2"])));
     seen.ready = 0;
     seen.plannable = true;
-    assert!(!seen.quiet());
-    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
+    seen.reviews = 1;
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1", "a2"])));
     seen.plannable = false;
-    seen.reviewable = true;
-    assert!(!seen.quiet());
-    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
-    seen.reviewable = false;
-    seen.live = list(&["a1"]);
-    assert!(!seen.quiet());
+    seen.reviews = 0;
+    seen.live = list(&["a1", "a2"]);
     assert_eq!(schedule(&seen, &TWO), Tick::Rest);
 }
 
 #[test]
-fn a_busy_project_does_not_tidy_a_small_mess_but_starts_one_tidy_run_beside_the_others_for_a_large_one() {
+fn a_busy_project_tidies_a_small_mess_in_a_spare_slot_and_a_large_one_beside_the_others() {
     let mut seen = picture(&["a1"], 1, false, 0);
     seen.messy = USUAL.tidy_at;
     assert_eq!(
         schedule(&seen, &THREE),
-        Tick::Start(list(&["a2"])),
-        "the ready task takes the slot"
+        Tick::Start(list(&["a2", "a3"])),
+        "the ready task takes one free slot and a tidy run the other"
     );
+    seen.ready = 2;
+    assert_eq!(
+        schedule(&seen, &THREE),
+        Tick::Start(list(&["a2", "a3"])),
+        "a small mess waits while the ready tasks take every free slot"
+    );
+    seen.messy = USUAL.tidy_at * 2 - 1;
+    assert_eq!(schedule(&seen, &THREE), Tick::Start(list(&["a2", "a3"])));
     seen.ready = 0;
+    seen.messy = USUAL.tidy_at - 1;
     assert_eq!(
         schedule(&seen, &THREE),
         Tick::Rest,
-        "a small mess waits until nothing else runs"
+        "too small a mess leaves the slots free"
     );
-    seen.messy = USUAL.tidy_at * 2 - 1;
-    assert_eq!(schedule(&seen, &THREE), Tick::Rest);
     seen.messy = USUAL.tidy_at * 2;
     assert_eq!(
         schedule(&seen, &THREE),
@@ -218,6 +257,20 @@ fn the_runs_of_one_start_are_counted_and_the_scheduler_pauses_when_they_are_spen
     assert_eq!(schedule(&picture(&[], 5, false, 10), &TWO), Tick::Paused);
     assert_eq!(schedule(&picture(&["a1"], 0, true, 12), &TWO), Tick::Paused);
     assert_eq!(schedule(&picture(&[], 0, false, 10), &TWO), Tick::Still(1));
+}
+
+#[test]
+fn a_planner_or_tidy_run_that_only_fills_free_slots_wants_none_while_every_agent_runs() {
+    let mut seen = picture(&["a1", "a2"], 0, false, 10);
+    seen.replannable = true;
+    seen.messy = USUAL.tidy_at;
+    assert_eq!(
+        schedule(&seen, &TWO),
+        Tick::Rest,
+        "nothing waits, so the spent runs do not pause it"
+    );
+    seen.ready = 1;
+    assert_eq!(schedule(&seen, &TWO), Tick::Paused);
 }
 
 #[test]

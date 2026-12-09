@@ -1,12 +1,14 @@
 use crate::answers::{Code, Failure};
 use crate::jobs::Yield;
 use crate::kinds::Kind;
+use crate::policy::Policy;
 use crate::profiles::{PLAN as PLANNER, Profile};
 use crate::statuses::Status;
 use crate::values::{Change, EVERYONE, HUMAN, Job, Lease, Node, Operation};
 
 pub const PLAN: &str = "plan";
 pub const PROMPTING: [Kind; 5] = [Kind::Goal, Kind::Question, Kind::Finding, Kind::Decision, Kind::Hint];
+pub const STIRRING: [Kind; 4] = [Kind::Goal, Kind::Question, Kind::Decision, Kind::Hint];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Turn {
@@ -37,13 +39,39 @@ pub fn abandoned(round: &Lease, since: &[Change]) -> bool {
     !since.iter().any(|change| change.actor == round.owner)
 }
 
-#[must_use]
-pub fn fresh(changes: &[Change]) -> bool {
+fn prompted(changes: &[Change], kinds: &[Kind]) -> bool {
     changes.iter().any(|change| {
         let added = matches!(change.operation, Operation::Add | Operation::Hint);
-        let prompting = added && Kind::of_id(&change.entity).is_some_and(|kind| PROMPTING.contains(&kind));
+        let prompting = added && Kind::of_id(&change.entity).is_some_and(|kind| kinds.contains(&kind));
         prompting || change.operation == Operation::Release
     })
+}
+
+#[must_use]
+pub fn fresh(changes: &[Change]) -> bool {
+    prompted(changes, &PROMPTING)
+}
+
+#[must_use]
+pub fn stirred(changes: &[Change]) -> bool {
+    prompted(changes, &STIRRING)
+}
+
+#[must_use]
+pub fn refill(rounds: &[Job], since: &[Change]) -> bool {
+    let last = rounds
+        .iter()
+        .filter(|round| round.profile == PLANNER.name && round.ended_at > 0)
+        .max_by_key(|round| round.n);
+    last.is_none_or(|round| round.result != Yield::Unplanned.name()) || stirred(since)
+}
+
+#[must_use]
+pub fn widened(policy: Policy, agents: usize) -> Policy {
+    Policy {
+        tasks: policy.tasks.max(agents),
+        ..policy
+    }
 }
 
 #[must_use]

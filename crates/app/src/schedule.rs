@@ -16,10 +16,10 @@ use hypha_store::{Ledger, delist, find, known, read, write};
 use crate::graph::of_kind;
 use crate::holds::held;
 use crate::lost::reclaimed;
-use crate::plan::plannable;
+use crate::plan::{due, replannable};
 use crate::proofs::{Check, Checked, proven};
 use crate::ready::{candidates, live};
-use crate::review::pending;
+use crate::review::awaiting_review;
 use crate::tidy::{Counted, items, running};
 use crate::{Arguments, CLI_LEASE_SECONDS, Call, Setting};
 
@@ -133,7 +133,8 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
             live: live(ledger, now)?,
             ready: 0,
             plannable: false,
-            reviewable: pending(ledger, now, policy)?.is_some(),
+            replannable: false,
+            reviews: awaiting_review(ledger, now, policy)?.len(),
             spent: ledger.jobs_since(since)?,
             jobs: ledger.newest_job()?,
             open: ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?.len(),
@@ -148,10 +149,11 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
         };
         let call = Call::new(scout, now, 0, Arguments::default());
         picture.ready = candidates(ledger, &call.actor, now, policy)?.len();
-        let busy = picture.ready > 0 || picture.reviewable || !picture.live.is_empty();
-        picture.plannable = plannable(ledger, &call, busy)?;
+        let busy = picture.ready > 0 || picture.reviews > 0 || !picture.live.is_empty();
+        picture.plannable = due(ledger, &call)?;
+        picture.replannable = replannable(ledger, &call, busy)?;
         let slot = picture.live.len() < limits.workers;
-        if picture.quiet() || (slot && !picture.tidying) {
+        if slot && !picture.tidying {
             (picture.messy, picture.lag) = items(ledger, counted)?;
         }
         Ok(schedule(&picture, limits))

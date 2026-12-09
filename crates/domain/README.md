@@ -77,9 +77,11 @@ store's health, and how answers and failures read.
 - `leases`: `lease_until` says when a claim or its renewal lapses: `lease` seconds after `now` for a call by hand, the end of the run it is made in and `RUN_GRACE_SECONDS` (60: time for the last beat and the release after the command ended, little enough that a dead run frees its task at once) for a call of a run; `run_end` reads the `HYPHA_RUN_END` the binary was given, refusing what is no positive whole number of seconds with the fix.
 - `planning`: the project's planning lease `PLAN` for the `seconds` it is given (`limits::PLAN_SECONDS`, 600). `turn` says whether the caller plans
   (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
-  last round (`Idle`); `fresh` says whether goals, questions, findings, decisions or hints were added since; `abandoned` says
+  last round (`Idle`); `fresh` says whether goals, questions, findings, decisions or hints were added since, `stirred` the
+  same without findings, and `refill` whether a round beside busy runs is welcome: no round ended yet, the last one
+  added work, or news since it `stirred`; `widened` raises the policy's `tasks` to the agents that work at once; `abandoned` says
   that a round's planner recorded nothing since it took the lease; `closed` ends a round at the latest change of its
-  planner that came before any change of another actor, so a task handed back while the round ran counts as new, `undecided` says that an open question to the human or to all waits for a planning round that began after it was asked (one round gets to decide it, `heard`), `rounds_since` counts the finished planning rounds that began at or after a change, and `extended` holds a round for another `seconds`. `room` refuses a task beyond `most` (the policy's `tasks`, 3) that a role may add
+  planner that came before any change of another actor, so a task handed back while the round ran counts as new, `undecided` says that an open question to the human or to all waits for a planning round that began after it was asked (one round gets to decide it, `heard`), `rounds_since` counts the finished planning rounds that began at or after a change, and `extended` holds a round for another `seconds`. `room` refuses a task beyond `most` (the policy's `tasks`, 3, `widened`) that a role may add
   in one run, and `sourced` a task of a role that plans which names neither what it follows from (`--from`: findings,
   tasks or the goal) nor a task as its parent.
 - `audit`: the concerns `review`, `status` and `ATTENTION` show, from a `Survey` of nodes, links, review causes,
@@ -225,9 +227,10 @@ store's health, and how answers and failures read.
   unfinished (`Left`, with what the last checkpoint says remains, `MOST_LEFT_CHARS` (200)), open questions, untested
   hypotheses, blocked tasks, live claims, the later tasks and goals (`Later`, under `LATER`, with the goals a task
   serves and `hypha update <id> --status open` to take one up again; with no goal open they are all it lists), how to
-  add a task (`MOST_PLANNED` (5) each) and `how`: each task as much
-  as a worker carries through in the minutes of a run, work that builds on itself in one task, at most `tasks` (the policy's, 3)
-  at a time, unfinished tasks split into parts; `resting` says what starts the next planning round while it idles, to the human or to an agent.
+  add a task (`MOST_PLANNED` (5) each) and `render::pace::how`: each task as much
+  as a worker carries through in the minutes of a run, work that builds on itself in one task, at most `tasks` (the policy's, 3,
+  or the `agents` that work at once) at a time, and with several agents as many tasks that can start, each on other
+  files or another avenue, where the goals hold work that stands alone; unfinished tasks split into parts; `resting` says what starts the next planning round while it idles, to the human or to an agent.
   A goal with a check shows it under the goal: not run yet, started with no outcome yet, passed, or failed with what
   it said; a goal with a check whose tasks are all settled waits for the check instead of naming
   `hypha update <goal> --status met`.
@@ -303,9 +306,12 @@ store's health, and how answers and failures read.
 - `render::tidy`: `matter` writes the brief's section: the items to tidy, then the sets of duplicates (each with the refs
   of its findings), the moot tasks, the loose goals and tasks, the contradictions, the marked nodes with the cause of their mark and the areas behind their summary, by id and title, at most `MOST_LISTED` (10) of each.
 - `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count
-  of ready tasks, whether planning or a review is due, the runs spent, the jobs so far, the open goals, the silent runs
-  in a row, the items to tidy, the largest lag of an area behind its summary and whether a tidy run lives; `quiet` is true when nothing else is due and nothing runs, and only then a tidy run
-  counts as demand, once `messy`; a tidy run counts as demand also beside other runs once `crowded`, twice the items or twice the lag, and while none lives) and the `Limits` (workers, runs, the `policy`): `Silenced` once the policy's `silent` (3) runs in a row never called Hypha,
+  of ready tasks, whether planning is due (`plannable`) or welcome in a free slot (`replannable`), how many tasks await
+  a review (`reviews`, one run each), the runs spent, the jobs so far, the open goals, the silent runs
+  in a row, the items to tidy, the largest lag of an area behind its summary and whether a tidy run lives; a
+  `replannable` planner counts as demand only while the free slots outnumber the ready tasks and reviews, and a tidy run
+  while no tidy run lives and either the slots left free beyond all that hold a run, once `messy`, or the mess is
+  `crowded`, twice the items or twice the lag) and the `Limits` (workers, runs, the `policy`): `Silenced` once the policy's `silent` (3) runs in a row never called Hypha,
   `Start` with the `names` (`a<N>`, counting on from the jobs so far, skipping live ones)
   that the work can fill and the runs left allow, `Paused` when work is left and the runs are spent, `Still` with the
   open goals when nothing is due and nothing runs, else `Rest`. `worker` builds the words of `hypha work <name>`, and
