@@ -195,6 +195,9 @@ impl Worker {
 
 impl Worker {
     pub fn summarises(&self, name: &str, role: &str) -> Result<u32, String> {
+        if self.act == Act::Overviews {
+            return self.overviews(name, role);
+        }
         let summary = Arguments::default()
             .with("kind", "summary")
             .with("title", "Where eval stands")

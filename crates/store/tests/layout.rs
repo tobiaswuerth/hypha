@@ -132,6 +132,26 @@ fn a_store_of_layout_seven_orders_its_job_starts_by_the_clock_and_counts_a_tie_a
 }
 
 #[test]
+fn a_store_of_layout_eight_keeps_its_runs_and_none_of_them_wrote_the_summary_of_the_project()
+-> Result<(), Box<dyn Error>> {
+    let project = scaffold("overview-upgrade")?;
+    let store = project.join(FOLDER).join(FILE);
+    let connection = Connection::open(&store)?;
+    for step in LAYOUT.iter().take(8) {
+        connection.execute_batch(step)?;
+    }
+    connection.execute_batch(
+        "INSERT INTO job (name, profile, node, started_at) VALUES ('a', 'tidy', '', 100), ('b', 'work', 't-0001', 160);",
+    )?;
+    connection.pragma_update(None, "user_version", 8)?;
+    drop(connection);
+    let site = find(&project)?;
+    assert_eq!(read(&site, |ledger| ledger.jobs_from(0, 0))?, 2);
+    assert_eq!(read(&site, |ledger| ledger.overview_job())?, 0);
+    Ok(())
+}
+
+#[test]
 fn opening_a_store_of_this_layout_writes_nothing() -> Result<(), Box<dyn Error>> {
     let site = create(&fresh!("current")?)?;
     let watcher = Connection::open(&site.store)?;

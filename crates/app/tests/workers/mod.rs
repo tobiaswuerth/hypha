@@ -6,6 +6,7 @@ mod leash;
 mod lost;
 mod marks;
 mod occasions;
+mod overview;
 mod planning;
 mod policy;
 mod reviews;
@@ -57,6 +58,7 @@ pub enum Act {
     Clears,
     Splits,
     Summarises,
+    Overviews,
     Asks,
 }
 
@@ -228,7 +230,7 @@ impl Process for Worker {
                     .with("refs", vec!["src/tables.rs".to_owned()]),
             ),
             Act::Tidies => self.tidies(name, role),
-            Act::Summarises => self.summarises(name, role),
+            Act::Summarises | Act::Overviews => self.summarises(name, role),
             Act::Clears => self.clears(name, role),
             Act::Splits => self.does(
                 name,

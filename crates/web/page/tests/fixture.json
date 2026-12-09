@@ -559,6 +559,15 @@
       "most": 10,
       "unit": "count",
       "value": 3
+    },
+    {
+      "default": 0,
+      "key": "overview",
+      "least": 0,
+      "meaning": "runs after which a tidy run writes the summary of the whole project anew; 0: never",
+      "most": 1000,
+      "unit": "count",
+      "value": 0
     }
   ],
   "project": "/home/me/shop",

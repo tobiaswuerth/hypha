@@ -66,6 +66,7 @@ fn a_tidy_brief_lists_each_set_each_moot_task_each_loose_node_each_contradiction
             },
         ],
         loose: vec![step("g-0001", Kind::Goal, Status::Open)],
+        project: None,
     };
     assert_eq!(
         matter(&found),

@@ -8,7 +8,7 @@ use hypha_domain::kinds::Kind;
 use hypha_domain::limits::PROOF_SECONDS;
 use hypha_domain::policy::policy;
 use hypha_domain::schedule::{
-    Limits, Picture, Tick, failed, names, paused, schedule, silenced, started, still, unstarted, worker,
+    Limits, Picture, Planning, Tick, failed, names, paused, schedule, silenced, started, still, unstarted, worker,
 };
 use hypha_domain::statuses::Status;
 use hypha_store::{Ledger, delist, find, known, read, write};
@@ -132,8 +132,7 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
         let mut picture = Picture {
             live: live(ledger, now)?,
             ready: 0,
-            plannable: false,
-            replannable: false,
+            planning: Planning::Not,
             reviews: awaiting_review(ledger, now, policy)?.len(),
             spent: ledger.jobs_since(since)?,
             jobs: ledger.newest_job()?,
@@ -141,6 +140,7 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
             silent: hushed(ledger, since, policy.silent)?,
             messy: 0,
             lag: 0,
+            overview: false,
             tidying: running(ledger, now)?,
             unheard: unheard(ledger, now)?,
         };
@@ -150,11 +150,16 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
         };
         let call = Call::new(scout, now, 0, Arguments::default());
         picture.ready = candidates(ledger, &call.actor, now, policy)?.len();
-        picture.plannable = due(ledger, &call)?;
-        picture.replannable = replannable(ledger, &call)?;
+        picture.planning = if due(ledger, &call)? {
+            Planning::Due
+        } else if replannable(ledger, &call)? {
+            Planning::Welcome
+        } else {
+            Planning::Not
+        };
         let slot = picture.live.len() < limits.workers;
         if slot && !picture.tidying {
-            (picture.messy, picture.lag) = items(ledger, counted)?;
+            (picture.messy, picture.lag, picture.overview) = items(ledger, counted, policy)?;
         }
         Ok(schedule(&picture, limits))
     })
