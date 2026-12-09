@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.8.6 - 2026-12-09
+
 - Text that you or an agent write, a title, body, tag, ref, note or any other argument, may no longer hold a control
   character other than newline and tab, nor a character that turns the writing direction. Such text was stored as
   it came and printed as it was, so an agent could set the title of your terminal, clear it or hide text in what
