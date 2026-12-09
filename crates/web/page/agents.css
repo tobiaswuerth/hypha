@@ -28,7 +28,6 @@
   font-size: 12px;
 }
 
-/* Agents: one colour for each live run, its card, its state icon and its mark on the map */
 :root {
   --agent-0: #0e7490;
   --agent-1: #be185d;

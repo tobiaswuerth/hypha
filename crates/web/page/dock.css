@@ -207,7 +207,6 @@ div.event::before,
   display: none;
 }
 
-/* Milestones: the summary of a pane */
 .event.mark.command {
   padding: 0 8px;
   background: none;
