@@ -56,7 +56,9 @@ store's health, and how answers and failures read.
   `ending` (`Done`, `Dropped`, `Released`, never drop and release), `grounded` (a finding or `--nothing`, never
   both), `citable` (a current finding, decision or summary), `resumable` (a release after a checkpoint, or parts
   added, since the claim) and `whole` (no open parts left, for done or dropped) check a conclusion; `finding_title`
-  and `no_result_title` hold `--finding` and `--nothing` to one title and say how to fit them; `last_checkpoint` (the
+  and `no_result_title` hold `--finding` and `--nothing` to one title and say how to fit them, `--nothing` with a
+  reason; `stated` refuses a finding whose title starts with `No result: `, which marks what `--nothing` records and
+  what the audits spare; `last_checkpoint` (the
   newest that is not late) and `claimed_since` (the seq of the last claim); `complete` tells a goal whose tasks are
   all settled, and `unplanned` one with no open task (a later task is not open).
 - `obstacles`: what a task waits on when it cannot go on. `blockable` lets only a hand-back name what blocks it,

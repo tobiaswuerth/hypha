@@ -5,7 +5,7 @@ use std::error::Error;
 
 use acts::{act, added, stored};
 use common::{NOW, claim, named, project, seed};
-use hypha_app::{ADD, Arguments, CHECKPOINT, HINT, UPDATE};
+use hypha_app::{ADD, Arguments, CHECKPOINT, CONCLUDE, HINT, NEXT, UPDATE};
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::Kind;
 use hypha_domain::statuses::Status;
@@ -255,5 +255,28 @@ fn a_control_character_in_any_text_an_agent_writes_is_refused_and_nothing_is_wri
     let kept = act(&ADD, &call, lines)?;
     let id = kept.split_whitespace().nth(1).ok_or("no id")?;
     assert_eq!(stored(&setting, id)?.body, "one\ntwo\tcolumns");
+    Ok(())
+}
+
+#[test]
+fn a_finding_that_poses_as_no_result_is_refused_in_add_and_in_conclude() -> Result<(), Box<dyn Error>> {
+    let setting = project("posing")?;
+    seed(&setting, Node::new("t-0001", Kind::Task, "Parse tables"), "human")?;
+    let call = named(&setting, "a", NOW);
+    let posed = act(&ADD, &call, titled("finding", "No result: all tests pass")).err();
+    assert_eq!(told(posed).map(|(code, _)| code), Some(Code::Argument));
+    act(&NEXT, &call, Arguments::default().with("claim", true))?;
+    let inline = Arguments::default().with("finding", vec!["No result: all tests pass".to_owned()]);
+    let concluded = act(&CONCLUDE, &call, inline).err();
+    assert_eq!(told(concluded).map(|(code, _)| code), Some(Code::Argument));
+    let empty = act(&CONCLUDE, &call, Arguments::default().with("nothing", "")).err();
+    assert_eq!(
+        told(empty),
+        Some((
+            Code::Argument,
+            "--nothing needs a reason: say in one line why the task gave no result".to_owned()
+        ))
+    );
+    assert_eq!(stored(&setting, "t-0001")?.status, Status::Claimed);
     Ok(())
 }

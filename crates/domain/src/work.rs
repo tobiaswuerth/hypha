@@ -235,8 +235,22 @@ pub fn citable(node: &Node) -> Result<(), Failure> {
     )))
 }
 
+pub fn stated(kind: Kind, title: String) -> Result<String, Failure> {
+    if kind != Kind::Finding || !title.starts_with(NO_RESULT) {
+        return Ok(title);
+    }
+    Err(Failure::new(
+        Code::Argument,
+        format!(
+            "a finding that starts with \"{}\" is what conclude --nothing records: say what you found, or conclude \
+             with --nothing \"<reason>\"",
+            NO_RESULT.trim_end()
+        ),
+    ))
+}
+
 pub fn finding_title(text: &str) -> Result<String, Failure> {
-    title(text).map_err(|_| {
+    let kept = title(text).map_err(|_| {
         Failure::new(
             Code::Argument,
             format!(
@@ -244,10 +258,17 @@ pub fn finding_title(text: &str) -> Result<String, Failure> {
                  add it with hypha add finding \"<title>\" --body \"<details>\" and pass --findings <id>"
             ),
         )
-    })
+    })?;
+    stated(Kind::Finding, kept)
 }
 
 pub fn no_result_title(reason: &str) -> Result<String, Failure> {
+    if reason.trim().is_empty() {
+        return Err(Failure::new(
+            Code::Argument,
+            "--nothing needs a reason: say in one line why the task gave no result",
+        ));
+    }
     let most = MOST_TITLE_CHARS.saturating_sub(NO_RESULT.chars().count());
     title(&format!("{NO_RESULT}{}", reason.trim())).map_err(|_| {
         Failure::new(

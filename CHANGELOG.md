@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A finding added with `add` or `conclude --finding` may no longer start with `No result: `. That title marks what
+  `conclude --nothing` records, which the audits spare from asking for evidence and review, so a finding written that
+  way escaped them. `conclude --nothing` now needs a reason that is not empty.
 - A run no longer ends its agent when one beat finds the store busy for 5 s. Such a beat is skipped while the last
   beat that landed is younger than 30 s, the life of the run's record; the agent ends only when no beat lands for that
   long.

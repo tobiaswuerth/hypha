@@ -2,7 +2,7 @@ use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::Kind;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Change, Checkpoint, Node, Operation};
-use hypha_domain::work::{NO_RESULT, citable, claimed_since, finding_title, last_checkpoint, no_result_title};
+use hypha_domain::work::{NO_RESULT, citable, claimed_since, finding_title, last_checkpoint, no_result_title, stated};
 
 fn said<T>(outcome: Result<T, Failure>) -> Option<(Code, String)> {
     outcome.err().map(|failure| (failure.code, failure.message))
@@ -98,4 +98,33 @@ fn the_last_checkpoint_is_the_newest_that_is_not_late_and_the_claim_is_the_newes
     ];
     assert_eq!(claimed_since(&history), 5);
     assert_eq!(claimed_since(&[change(7, Operation::Checkpoint)]), 0);
+}
+
+#[test]
+fn a_finding_may_not_pose_as_what_conclude_nothing_records_and_nothing_needs_a_reason() {
+    let posing = "a finding that starts with \"No result:\" is what conclude --nothing records: say what you found, or \
+                  conclude with --nothing \"<reason>\"";
+    assert_eq!(
+        said(finding_title("No result: all tests pass")),
+        Some((Code::Argument, posing.to_owned()))
+    );
+    assert_eq!(
+        said(stated(Kind::Finding, "No result: all tests pass".to_owned())),
+        Some((Code::Argument, posing.to_owned()))
+    );
+    assert_eq!(
+        stated(Kind::Task, "No result: rerun the samples".to_owned()),
+        Ok("No result: rerun the samples".to_owned())
+    );
+    assert_eq!(
+        stated(Kind::Finding, "No results in the samples".to_owned()),
+        Ok("No results in the samples".to_owned())
+    );
+    let reasonless = "--nothing needs a reason: say in one line why the task gave no result";
+    for reason in ["", "   "] {
+        assert_eq!(
+            said(no_result_title(reason)),
+            Some((Code::Argument, reasonless.to_owned()))
+        );
+    }
 }
