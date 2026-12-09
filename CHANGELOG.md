@@ -14,7 +14,8 @@ What changed for users, newest first.
 - An agent's goal or task is part of a goal or task, never of a question or finding, and only of goals that are open
   or later: one under a met or dropped goal is refused, as is `--blocked` on a task whose goal is met or dropped.
 - An agent's unlink is refused when it would leave any goal or task under it outside your goals, and only you link or
-  unlink your own goals. No `part_of` link may make a node part of itself through others, for you either.
+  unlink your own goals and reopen one of them that is met or dropped. No `part_of` link may make a node part of
+  itself through others, for you either.
 - When no goal is open, an agent's `orient` and `next` say that only you set goals and that it may ask you with a
   question or end, instead of telling it to add one. Your own answers are as before.
 - The map draws a met or dropped goal while a goal under it is open, so that the open sub-goal stays inside its

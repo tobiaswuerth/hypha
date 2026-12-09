@@ -66,7 +66,8 @@ store's health, and how answers and failures read.
   refuses an agent's `part_of` of a goal the human set, and of a goal or task under what is no goal or task, under a
   chain that is not anchored, or under a closed goal. `kept` refuses an agent's unlink of a goal the human set, or one
   that leaves a goal or task unanchored that was anchored before, and `circular` refuses, for everyone, a `part_of`
-  that would make a node part of itself through others. `loose` lists the goals and tasks an agent made that are part of no goal or task
+  that would make a node part of itself through others. `reopened` refuses an agent's change of the status of a goal
+  the human set once it is met or dropped. `loose` lists the goals and tasks an agent made that are part of no goal or task
   (leaving out a goal that is met or dropped): the stores written before this rule hold such nodes, and the tidy role
   places them.
 - `stuck`: when a task is stuck. `reshaped` is the newest seq at which the task changed (its title, body or criterion

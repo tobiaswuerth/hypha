@@ -30,6 +30,18 @@ fn refused(message: String) -> Failure {
     Failure::new(Code::Refused, message)
 }
 
+pub fn reopened(actor: &str, goal: &Node) -> Result<(), Failure> {
+    let theirs = goal.kind == Kind::Goal && goal.author == HUMAN;
+    if actor == HUMAN || !theirs || !ended(goal.status) {
+        return Ok(());
+    }
+    Err(refused(format!(
+        "{} is a goal the human set and is {}: only the human reopens it",
+        goal.id,
+        goal.status.name()
+    )))
+}
+
 fn human_goal(node: &Node) -> bool {
     node.kind == Kind::Goal && node.author == HUMAN
 }
