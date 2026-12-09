@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- `hypha drive --command` refuses a command of more than one line or one that opens a quote it does not close, and
+  `--model` a model of more than one line. Such a command was kept, but a default saved from it could not be read
+  back, and an open quote swallowed the rest of the command into one word.
 - A finding added with `add` or `conclude --finding` may no longer start with `No result: `. That title marks what
   `conclude --nothing` records, which the audits spare from asking for evidence and review, so a finding written that
   way escaped them. `conclude --nothing` now needs a reason that is not empty.

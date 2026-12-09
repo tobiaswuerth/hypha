@@ -1,7 +1,7 @@
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::drive::{
     AGENTS, CHECK_SECONDS, COMMAND, Drive, MODEL, MOST_AGENTS, MOST_CHECK_SECONDS, MOST_RUNS, NO, ON, RUNS, SINCE, YES,
-    count, drive, fits, startable, words,
+    count, drive, fits, one_line, startable, words,
 };
 use hypha_domain::planning::PLAN;
 use hypha_domain::profiles::briefed;
@@ -97,6 +97,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
         ledger.set(COMMAND, &wanted.command)?;
     }
     if let Some(model) = given.text(MODEL) {
+        one_line(MODEL, model)?;
         model.trim().clone_into(&mut wanted.model);
         ledger.set(MODEL, &wanted.model)?;
     }

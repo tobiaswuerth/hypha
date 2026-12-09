@@ -1,7 +1,7 @@
 use hypha_domain::answers::Code;
 use hypha_domain::drive::{
     AGENTS, CHECK_SECONDS, COMMAND, Drive, MODEL, MOST_AGENTS, MOST_NAME_CHARS, ON, RUNS, SAID, SAID_AT, SINCE,
-    USUAL_CHECK_SECONDS, agent_name, count, drive, startable, words,
+    USUAL_CHECK_SECONDS, agent_name, count, drive, fits, one_line, startable, words,
 };
 use hypha_domain::fields::caller;
 use hypha_domain::render::drive::{NO_COMMAND, NO_MODEL, OFF, driven};
@@ -175,4 +175,38 @@ fn a_name_to_act_under_is_a_plain_word_that_cannot_break_an_answer() {
             "{wrong:?}"
         );
     }
+}
+
+#[test]
+fn a_command_is_one_line_whose_quotes_close_and_a_model_is_one_line() {
+    let said = |outcome: Result<(), hypha_domain::answers::Failure>| {
+        outcome.err().map(|failure| (failure.code, failure.message))
+    };
+    let line = "the command is one line: join its words with spaces, or put them in a script that it runs";
+    for broken in ["agent {brief}\n--fast", "agent {brief}\r\n--fast", "agent\r{brief}"] {
+        assert_eq!(
+            said(fits(broken)),
+            Some((Code::Argument, line.to_owned())),
+            "{broken:?}"
+        );
+    }
+    let open = "the command opens a quote it does not close: close it with \", or leave the quote out";
+    for broken in ["agent \"{brief}", "\"", "agent \"a b\" \"c"] {
+        assert_eq!(
+            said(fits(broken)),
+            Some((Code::Argument, open.to_owned())),
+            "{broken:?}"
+        );
+    }
+    for kept in ["agent \"{brief}\"", "agent \"\" {file}", "agent {brief}"] {
+        assert_eq!(fits(kept), Ok(()), "{kept:?}");
+    }
+    assert_eq!(
+        said(one_line(MODEL, "fast\nslow")),
+        Some((
+            Code::Argument,
+            "--model is one line: write it as the command takes it".to_owned()
+        ))
+    );
+    assert_eq!(one_line(MODEL, "fast-2"), Ok(()));
 }

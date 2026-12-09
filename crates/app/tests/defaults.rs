@@ -268,3 +268,24 @@ fn a_command_longer_than_the_limit_is_refused_with_the_limit() -> Result<(), Box
     assert_eq!(stored(&long)?.command, "");
     Ok(())
 }
+
+#[test]
+fn a_command_or_model_of_two_lines_or_an_open_quote_is_refused_and_nothing_is_stored() -> Result<(), Box<dyn Error>> {
+    let home = home("mine-lines-home")?;
+    let lines = setting("mine-lines", &home)?;
+    init(&lines)?;
+    let cases = [
+        Arguments::default().with("command", "agent {brief}\n--fast"),
+        Arguments::default().with("command", "agent \"{brief}"),
+        Arguments::default().with("model", "fast\nslow"),
+    ];
+    for arguments in cases {
+        let refused = driven(&lines, arguments)
+            .err()
+            .ok_or("took a broken command or model")?;
+        assert_eq!(refused.code, Code::Argument, "{}", refused.message);
+    }
+    let kept = stored(&lines)?;
+    assert_eq!((kept.command.as_str(), kept.model.as_str()), ("", ""));
+    Ok(())
+}
