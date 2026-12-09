@@ -1,6 +1,12 @@
 [alias]
 xtask = "run --quiet --locked --package xtask --"
 
+# A call that waits for the store's write lock queues on a blocking lock of the operating system, which hands the lock
+# on in turn, where SQLite's busy handler would poll with sleeps growing to 100 ms and let newer calls overtake it past
+# the busy timeout. SQLite blocks on Windows; on other systems it polls as before.
+[env]
+LIBSQLITE3_FLAGS = "-DSQLITE_ENABLE_SETLK_TIMEOUT=1"
+
 # hypha.exe holds its C runtime, so that it starts on a Windows without the Visual C++ runtime. The entry changes only
 # with the maintainer's approval, together with its copy in xtask/src/pinned.rs, and stands directly under its header.
 [target.x86_64-pc-windows-msvc]

@@ -4,6 +4,12 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.8.2 - 2026-12-09
+
+- On Windows, calls that wait for the store take it in turn. Before, a waiting call polled with growing pauses and
+  calls that came later could take the store first, again and again, so that with several agents calling at once one
+  call could be refused with `stayed busy with other calls for 5 s` while the store was free most of the time.
+
 ## 1.8.1 - 2026-12-09
 
 - Claiming, concluding and orienting read the store a fixed number of times instead of several times per task, so they
