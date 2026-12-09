@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { chart } from '../graph.js';
 import { focused, shownOf } from '../folds.js';
 import { SHOWS } from '../map.js';
-import { like, opened, SHOP, sample } from './fake.js';
+import { opened, SHOP, sample } from './fake.js';
 import { all, click, mouse, needed } from './dom.js';
 import { JOB, nested, RUN, SHOW, spotOf } from './nested.js';
 
@@ -247,15 +247,6 @@ test('Fit shows the whole map again after a zoom', async () => {
   assert.notDeepEqual(viewBox(page.window), whole);
   await click(page.window, '#map-fit');
   assert.deepEqual(viewBox(page.window), whole);
-});
-
-test('Focus goal in a project without goals folds nothing and moves nothing', async () => {
-  const bare = like({ nodes: sample.nodes.filter((node) => node.kind !== 'goal') });
-  const page = await opened({ '/api/look': () => ({ body: bare }) });
-  const box = viewBox(page.window);
-  await click(page.window, '#map-focus');
-  assert.deepEqual(viewBox(page.window), box);
-  assert.equal(page.host.localStorage.getItem(KEPT), '{"folded":[],"notes":true,"packed":false}');
 });
 
 test('a node dragged to the side widens its frame in place, and the title of the frame shows more of itself', async () => {

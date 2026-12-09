@@ -1,4 +1,5 @@
 import { element, empty, shape, unchanged } from './draw.js';
+import { chosenGoal, focusable } from './folds.js';
 import { framed, placeOf, refit, spotted, wired } from './glyphs.js';
 import { chart, room } from './graph.js';
 import { route } from './route.js';
@@ -25,6 +26,8 @@ const NO_GOAL =
   'No goal yet: add one under Goals, saying what to reach, how to tell that it is reached and where the project stands, then press Start.';
 const ALL_CLOSED =
   'Every goal is met or dropped: add the next one under Goals, saying what to reach, how to tell that it is reached and where the project stands.';
+const FOCUS = 'Fold every goal beside the chosen one and show the chosen one';
+const UNFOCUSED = 'The chosen goal is not on the map: choose an open goal under Goals to focus on it';
 /** @type {WeakMap<Element, Drawing>} */
 const drawings = new WeakMap();
 
@@ -222,11 +225,37 @@ function settle(view) {
   drawn.key = keyOf(sketch(view, /** @type {Snapshot} */ (view.state.snapshot)), drawn.near, drawn.window);
 }
 
-/** @param {View} view */
-function marks(view) {
+/**
+ * @param {View} view
+ * @param {boolean} off
+ */
+function tools(view, off) {
+  for (const button of view.document.querySelectorAll('#map-tools button')) {
+    /** @type {HTMLButtonElement} */ (button).disabled = off;
+  }
+}
+
+/**
+ * @param {View} view
+ * @param {Snapshot} seen
+ */
+function marks(view, seen) {
   const { document, state } = view;
+  tools(view, false);
   put(element(document, 'map-notes'), 'aria-pressed', String(state.shown.notes));
   put(element(document, 'map-packed'), 'aria-pressed', String(state.shown.packed));
+  const focus = /** @type {HTMLButtonElement} */ (element(document, 'map-focus'));
+  const can = focusable(seen, chosenGoal(seen, state.goal));
+  focus.disabled = !can;
+  put(focus, 'title', can ? FOCUS : UNFOCUSED);
+}
+
+/** @param {View} view */
+function clearMap(view) {
+  const body = element(view.document, 'map-body');
+  unchanged(body, '');
+  body.replaceChildren();
+  tools(view, true);
 }
 
 /**
@@ -301,7 +330,7 @@ function build(view, { made, usual, spots, chosen }, { near, window, key, frame 
 function drawMap(view, seen) {
   const { document, state } = view;
   const body = element(document, 'map-body');
-  marks(view);
+  marks(view, seen);
   const drawn = sketch(view, seen);
   if (drawn.made.spots.length === 0) {
     const told = seen.nodes.some((node) => node.kind === 'goal') ? ALL_CLOSED : NO_GOAL;
@@ -324,4 +353,4 @@ function drawMap(view, seen) {
   build(view, drawn, { near, window, key, frame });
 }
 
-export { bodySize, drawMap, PLACES, put, sketch };
+export { bodySize, clearMap, drawMap, PLACES, put, sketch };

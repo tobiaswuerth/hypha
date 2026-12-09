@@ -13,7 +13,8 @@ What changed for users, newest first.
   sub-goals and Unfold all fold and unfold every sub-goal at once, Focus goal folds every goal beside the chosen one,
   Notes hides the findings and other notes, Pack goals lays each top goal out on its own and packs them to the shape
   of the map, and Fit shows the whole map. The map keeps these choices for each project. The link of a task an agent
-  holds unfolds the goals around it.
+  holds unfolds the goals around it. The buttons are off while no project is open, and Focus goal says why it is off
+  while the chosen goal is not on the map.
 
 ## 1.2.2 - 2026-12-06
 

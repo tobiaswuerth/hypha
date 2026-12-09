@@ -1,4 +1,5 @@
 import { nesting } from './homes.js';
+import { aims } from './runs.js';
 
 /** @typedef {import('./types.js').Snapshot} Snapshot */
 /** @typedef {import('./types.js').GraphNode} GraphNode */
@@ -69,13 +70,29 @@ export function subgoals(snapshot) {
 
 /**
  * @param {Snapshot} snapshot
+ * @param {string} wanted
+ */
+export function chosenGoal(snapshot, wanted) {
+  return aims(snapshot, wanted).chosen?.id ?? '';
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @param {string} goal
+ */
+export function focusable(snapshot, goal) {
+  return nesting(snapshot).parent.has(goal);
+}
+
+/**
+ * @param {Snapshot} snapshot
  * @param {string} goal
  * @param {string[]} folded
  * @returns {string[]}
  */
 export function focused(snapshot, goal, folded) {
   const { goals, parent } = nesting(snapshot);
-  if (!parent.has(goal)) {
+  if (!focusable(snapshot, goal)) {
     return folded;
   }
   const chain = chainOf(parent, goal);

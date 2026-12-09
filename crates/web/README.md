@@ -231,7 +231,9 @@ projects through `app`.
   that follows a note then follows the node the note came from. Pack goals lays each top goal out on its own
   (`pack.js`) and puts them in rows, in their order, at the width that lets the whole map show at the largest size in
   the shape of its body; waits between two top goals are drawn straight, and a change inside one goal lays out that goal
-  alone again. These choices are kept per project in the browser (`hypha.map:<project>`). A pan or a wheel zoom only
+  alone again. These choices are kept per project in the browser (`hypha.map:<project>`). While no project is open,
+  and while one opens until its first look, the map is empty and its buttons are off; Focus goal is off while the
+  chosen goal is not on the map (met, dropped or none), and its hover text says to choose an open goal. A pan or a wheel zoom only
   moves the view of the drawing, and a drag moves its node, its wires and its frames in place, so none of them builds an
   element; the map is drawn again only when the view leaves the region drawn about it (the view and one more view on
   each side, `sight.js`) or crosses the scale at which text can be read. Above that scale, 2.5 units of the plan to a
