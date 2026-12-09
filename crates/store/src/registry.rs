@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use hypha_domain::answers::Failure;
 
 use crate::arrangements::homeless;
-use crate::files::put;
+use crate::files::placed;
 use crate::ledger::storage;
 
 pub fn known(registry: &Path) -> Result<Vec<PathBuf>, Failure> {
@@ -47,12 +47,9 @@ pub fn delist(registry: &Path, project: &Path) -> Result<Vec<PathBuf>, Failure> 
 }
 
 fn keep(registry: &Path, projects: &[PathBuf]) -> Result<(), Failure> {
-    if let Some(folder) = registry.parent() {
-        fs::create_dir_all(folder).map_err(storage(folder))?;
-    }
     let lines: Vec<String> = projects
         .iter()
         .map(|project| project.display().to_string() + "\n")
         .collect();
-    put(registry, &lines.concat())
+    placed(registry, &lines.concat())
 }
