@@ -10,7 +10,6 @@ use crate::values::HUMAN;
 
 pub const AGENT: &str = "a";
 pub const WORK: &str = "work";
-pub const AFTER: &str = "--";
 pub const MOST_HELD: usize = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

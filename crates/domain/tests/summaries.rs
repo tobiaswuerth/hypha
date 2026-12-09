@@ -3,7 +3,7 @@ use std::error::Error;
 use hypha_domain::audit::{Survey, Trouble, audit};
 use hypha_domain::kinds::Kind;
 use hypha_domain::statuses::Status;
-use hypha_domain::summaries::{lag, lagging};
+use hypha_domain::summaries::{lag, overdue};
 
 const BEHIND_NODES: usize = 10;
 use hypha_domain::values::Node;
@@ -109,10 +109,11 @@ fn an_area_far_behind_its_summary_is_named_until_the_policy_asks_for_more() {
         .map(|at| placed(&format!("f-e{at}"), "eval"))
         .collect();
     nodes.push(placed("f-x1", "load"));
-    assert_eq!(lagging(&nodes, BEHIND_NODES), ["eval"]);
+    assert_eq!(overdue(&nodes, "eval", BEHIND_NODES), Some((None, BEHIND_NODES)));
+    assert_eq!(overdue(&nodes, "load", BEHIND_NODES), None);
     assert_eq!(
-        lagging(&nodes, BEHIND_NODES + 1),
-        Vec::<String>::new(),
+        overdue(&nodes, "eval", BEHIND_NODES + 1),
+        None,
         "the policy waits for one more"
     );
 }
