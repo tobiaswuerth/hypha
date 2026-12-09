@@ -86,7 +86,7 @@ the graph picks the role:
 | plan | a goal has no open task or all its tasks are settled, or nothing is ready and there is news (a new goal, question, finding, decision, hint or answer of yours, a task handed back, or a failed check); beside other runs, also when an agent is free beyond the ready tasks and reviews and there is news, though after a round that added nothing a finding alone is not enough | `show`, `find`, `add`, `update` |
 | work | a task is ready | `show`, `find`, `add`, `conclude` |
 | review | a finding of a settled task is not verified yet, and fewer reviews than the policy allows (`reviews`) left it open; each such task gets its own run, at the same time | `show`, `find`, `update` |
-| tidy | the graph holds at least `tidy_at` items to tidy (duplicate findings, moot tasks, goals and tasks an agent left outside your goals, contradictions, nodes marked for review, areas behind their summary), an agent is free beyond all other work and the graph changed since the last tidy run; with twice that many, or an area 20 nodes behind its summary, also beside other runs; and before any other run once `overview` runs ran since the last summary of the whole project | `show`, `find`, `add`, `update` |
+| tidy | the graph holds at least `tidy_at` items to tidy (duplicate findings, moot tasks, goals and tasks an agent left outside your goals, contradictions, nodes marked for review, areas behind their summary), an agent is free beyond all other work and the graph changed since the last tidy run; with twice that many, or an area 20 nodes behind its summary, also beside other runs; and before any other run once `overview` runs ran since the last summary of the whole project and since the last run that was to write it | `show`, `find`, `add`, `update` |
 
 The planner adds at most `tasks` tasks a round, or as many as agents work at once, each one run's work. With several
 agents it keeps as many tasks that can start across the goals, each on other files or another avenue, where the goals
@@ -100,7 +100,8 @@ area, one line per goal (met or open, what holds and on which verified findings,
 at risk) and one for what waits on you, each line naming the ids of the nodes it rests on, which Hypha checks for
 agents; a summary you add yourself is free of that check. It starts from the one before and supersedes it. Every brief
 then names it with its age and the runs since, as the entry point, and says that the graph holds where the two disagree.
-It is off unless set, until trials show what it is worth.
+A run that ends without it does not make the next one come sooner: that waits another `overview` runs, and the other
+items get the tidy runs meanwhile. It is off unless set, until trials show what it is worth.
 
 Only you set the goals at the top. Every goal and task an agent adds is part of a goal or task you added, through
 `--parent`, and of no goal that is met or dropped: Hypha refuses one without, one under a question or finding, and an

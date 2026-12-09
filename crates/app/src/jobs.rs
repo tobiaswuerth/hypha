@@ -8,7 +8,7 @@ use hypha_domain::ranking::live;
 use hypha_domain::render::jobs::{assigned, idle, planned, reviewed, settled, silent, taken_back, tidied, traced};
 use hypha_domain::render::runs::deadline;
 use hypha_domain::render::tidy::matter as tidy_matter;
-use hypha_domain::tidy::tidies;
+use hypha_domain::tidy::{Mess, tidies};
 use hypha_domain::values::{Job, Node, Operation};
 use hypha_store::{Ledger, Site, Trace, drop_brief, find, keep_brief, keep_tools, open_trace, read, write};
 
@@ -179,8 +179,7 @@ fn assign(
     if wanted.is_none()
         && let Some(mess) = crowded_wanted(ledger, call, &rules)?
     {
-        let assignment = begun(ledger, call, Occasion::Tidy, None, seq)?;
-        return Ok((tidy_matter(&mess), Some(assignment)));
+        return tidy_run(ledger, call, &mess, seq);
     }
     let arguments = match &wanted {
         Some(id) => Arguments::default().with("task", id.as_str()),
@@ -222,8 +221,20 @@ fn tidying(
     let Some(mess) = tidy_wanted(ledger, call, rules)? else {
         return Ok((matter, None));
     };
+    tidy_run(ledger, call, &mess, seq)
+}
+
+fn tidy_run(
+    ledger: &mut Ledger<'_>,
+    call: &Call,
+    mess: &Mess,
+    seq: i64,
+) -> Result<(String, Option<Assignment>), Failure> {
     let assignment = begun(ledger, call, Occasion::Tidy, None, seq)?;
-    Ok((tidy_matter(&mess), Some(assignment)))
+    if mess.project.is_some() {
+        ledger.mark_overview(assignment.job.n)?;
+    }
+    Ok((tidy_matter(mess), Some(assignment)))
 }
 
 fn begun(

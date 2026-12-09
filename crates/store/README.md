@@ -76,7 +76,7 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
 - `LAYOUT` step 3: the table `job`, one row per run of `hypha work`: its number, the worker's name, the profile, the
   task (empty for a planning run), start and end, how the command ended and what the run yielded. `start_job` adds a
   row and returns its number, `end_job` closes a row that is still open, and `jobs_of` lists the rows of one task,
-  oldest first, `jobs_since` counts the rows started at or after a moment, `jobs_from` those started at or after a change seq, `jobs_recent` lists the newest rows first,
+  oldest first, `jobs_since` counts the rows started at or after a moment, `jobs_from` those started at or after a change seq and after a job number, `jobs_recent` lists the newest rows first,
   `numbered_job` finds one by its number, and `newest_job` gives the highest number (0 before any).
 - `LAYOUT` step 4: the table `setting`, a name and a value. `settings` lists them by name, `set` writes one, in
   place when the name is there, and `unset` removes one (nothing happens when the name is not there).
@@ -95,6 +95,9 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
 - `LAYOUT` step 8: the column `started_seq` of `job`, the newest change when the job started, which `start_job`
   records itself whatever it is given. A node made after the start has a higher `created_seq`. The step fills it for
   jobs that started before it by the clock, counting what shares the second of the start as after it.
+- `LAYOUT` step 9: the column `overview` of `job`, 1 for a tidy run that was given the summary of the whole project
+  to write, else 0. `mark_overview` sets it for a job by its number and `overview_job` gives the highest number of
+  such a job (0 before any). The step leaves it 0 for the jobs before it.
 - `write` runs its closure in `BEGIN IMMEDIATE` and commits on `Ok`; an `Err` rolls everything back. `read` runs a
   deferred transaction on a connection that cannot write. `Ledger::begun` is the newest change when the transaction
   began: what has a higher seq was written by this call and vanishes with a rollback.

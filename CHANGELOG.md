@@ -8,7 +8,7 @@ What changed for users, newest first.
   that many runs, ahead of other runs, from the one before and what changed since. Each of its lines names the nodes it
   rests on, and Hypha refuses an agent's line that names none or an unknown id; yours it takes as you write it. Every
   brief then names it as the entry point, with when it was written and how many runs ago, and says that the graph holds
-  where they disagree.
+  where they disagree. A run that ends without the summary makes the next one wait another `overview` runs.
 
 - More agents work at once when you let several: a slot that the ready tasks and reviews leave free starts a planner
   when there is news, beside the other runs, and after a round that added nothing it waits for news beyond findings;

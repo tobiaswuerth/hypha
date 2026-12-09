@@ -760,7 +760,9 @@ A retry that keeps the failed attempt in its context fails about seven times mor
 restart. [doi:10.48550/arXiv.2605.08563](https://doi.org/10.48550/arXiv.2605.08563)
 
 **Hypha:** a run that ends without a result hands its task back with a checkpoint, and the next attempt is a new
-process with a new brief.
+process with a new brief. A summary run that ends without the summary of the project is not tried again on the next
+change: the next one waits another `overview` runs, so that it starts on a graph that has moved, and the ordinary tidy
+items get the tidy runs in between.
 
 ### Learning what to investigate next: meta-reasoning for long-horizon research agents (Samanta et al., 2026)
 

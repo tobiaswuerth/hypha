@@ -17,16 +17,17 @@ fn latest(ledger: &Ledger<'_>) -> Result<Option<Node>, Failure> {
     Ok(current(&summaries).cloned())
 }
 
-fn runs_since(ledger: &Ledger<'_>, summary: Option<&Node>) -> Result<usize, Failure> {
-    ledger.jobs_from(summary.map_or(0, |node| node.created_seq))
+fn runs_since(ledger: &Ledger<'_>, summary: Option<&Node>, after: i64) -> Result<usize, Failure> {
+    ledger.jobs_from(summary.map_or(0, |node| node.created_seq), after)
 }
 
 pub fn project(ledger: &Ledger<'_>, policy: &Policy) -> Result<Option<Project>, Failure> {
     let previous = latest(ledger)?;
-    let runs = runs_since(ledger, previous.as_ref())?;
-    if !due(policy.overview, runs) {
+    let tried = runs_since(ledger, previous.as_ref(), ledger.overview_job()?)?;
+    if !due(policy.overview, tried) {
         return Ok(None);
     }
+    let runs = runs_since(ledger, previous.as_ref(), 0)?;
     let goals = ledger.nodes(&of_kind(Kind::Goal, None))?;
     Ok(Some(Project { previous, runs, goals }))
 }
@@ -35,7 +36,7 @@ pub fn introduced(ledger: &Ledger<'_>, now: i64) -> Result<Option<String>, Failu
     let Some(summary) = latest(ledger)? else {
         return Ok(None);
     };
-    let runs = runs_since(ledger, Some(&summary))?.saturating_sub(1);
+    let runs = runs_since(ledger, Some(&summary), 0)?.saturating_sub(1);
     Ok(Some(entry(&summary, runs, &since(summary.created_at, now))))
 }
 
