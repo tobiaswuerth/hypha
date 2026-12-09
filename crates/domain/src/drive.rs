@@ -79,7 +79,29 @@ pub fn count(name: &str, given: i64, most: usize) -> Result<usize, Failure> {
     })
 }
 
+pub fn one_line(name: &str, value: &str) -> Result<(), Failure> {
+    if value.contains(['\n', '\r']) {
+        return Err(Failure::new(
+            Code::Argument,
+            format!("--{name} is one line: write it as the command takes it"),
+        ));
+    }
+    Ok(())
+}
+
 pub fn fits(command: &str) -> Result<(), Failure> {
+    if command.contains(['\n', '\r']) {
+        return Err(Failure::new(
+            Code::Argument,
+            "the command is one line: join its words with spaces, or put them in a script that it runs",
+        ));
+    }
+    if command.chars().filter(|character| *character == QUOTE).count() % 2 == 1 {
+        return Err(Failure::new(
+            Code::Argument,
+            "the command opens a quote it does not close: close it with \", or leave the quote out",
+        ));
+    }
     let length = command.chars().count();
     if length <= MOST_COMMAND_CHARS {
         return Ok(());

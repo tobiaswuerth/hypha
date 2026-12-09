@@ -159,8 +159,9 @@ store's health, and how answers and failures read.
 - `drive`: how a project is driven. The settings `ON`, `AGENTS`, `RUNS`, `SINCE`, `COMMAND`, `MODEL`, `SAID` and
   `SAID_AT` make a `Drive` (`drive`; a missing or non-numeric one takes the usual: off, 1 agent, 30 runs). `count`
   holds `--agents` and `--runs` to 1 up to a most (`MOST_AGENTS` 16, `MOST_RUNS` 10,000). `words` splits a command at
-  blanks, a double quote grouping what it holds, and `fits` holds a command to `MOST_COMMAND_CHARS` (4,000) with a
-  message that names the limit. `agent_name` takes 1 to `MOST_NAME_CHARS` (32) letters, digits, `-`
+  blanks, a double quote grouping what it holds, and `fits` holds a command to one line whose quotes close and to `MOST_COMMAND_CHARS`
+  (4,000), with a message that names the limit; `one_line` holds the model to one line, so that a saved default and a
+  playbook read back what they wrote. `agent_name` takes 1 to `MOST_NAME_CHARS` (32) letters, digits, `-`
   and `_`, and not `all`, so that a name reaches no shell unquoted; `startable` refuses a drive without a command.
   `CHECK_SECONDS` holds the seconds a goal's check may run, 120 unless set, at most 3,600.
 - `limits`: the limits that were keys once and are fixed now, each a `Fixed` (name, value, `Unit`, meaning, and
