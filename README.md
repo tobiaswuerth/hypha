@@ -302,8 +302,9 @@ and the hints sent to it.
 
 ## Failure codes
 
-A command that fails writes `error: <message> [<code>]` to stderr and exits with 1; an MCP tool answers with the same
-text, marked as an error. The message names the fix, the code the kind of failure.
+A command that fails writes `error: <message> [<code>]` to stderr and exits with 1, or with 2 when a rule refused it
+(`refused`), so that a harness tells a refusal apart from a failure; an MCP tool answers with the same text, marked as
+an error. The message names the fix, the code the kind of failure.
 
 | Code | Means |
 |---|---|
