@@ -194,6 +194,12 @@ fn dropped(path: &Path) -> Result<(), Failure> {
     Ok(())
 }
 
+pub fn placed(path: &Path, content: &str) -> Result<(), Failure> {
+    let folder = path.parent().unwrap_or(Path::new(""));
+    fs::create_dir_all(folder).map_err(storage(folder))?;
+    put(path, content)
+}
+
 pub fn put(path: &Path, content: &str) -> Result<(), Failure> {
     let staged = path.with_extension(NEW);
     fs::write(&staged, content).map_err(storage(path))?;

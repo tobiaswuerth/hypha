@@ -4,7 +4,7 @@ use std::path::Path;
 use hypha_domain::answers::{Code, Failure};
 
 use crate::Site;
-use crate::files::put;
+use crate::files::{placed, put};
 use crate::ledger::storage;
 
 pub const ARRANGEMENT: &str = "layout.json";
@@ -27,10 +27,7 @@ pub fn keep_default_arrangement(registry: &Path, text: &str) -> Result<(), Failu
     if registry.as_os_str().is_empty() {
         return Err(homeless("your default layout"));
     }
-    let path = registry.with_file_name(ARRANGEMENT);
-    let folder = path.parent().unwrap_or(Path::new(""));
-    fs::create_dir_all(folder).map_err(storage(folder))?;
-    put(&path, text)
+    placed(&registry.with_file_name(ARRANGEMENT), text)
 }
 
 pub fn project_arrangement(site: &Site) -> Result<Option<String>, Failure> {
