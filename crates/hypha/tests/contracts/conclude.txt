@@ -1,5 +1,5 @@
 verb conclude
-summary: Finish my claimed task with its findings, or hand it back
+summary: Finish my claimed task with its findings or hand it back, or give back my planning turn
 agents: true
 tail: Appended
 opening: Find

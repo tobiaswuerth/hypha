@@ -8,10 +8,10 @@ use hypha_domain::schedule::{Hold, QuietRuns, holding, holds, planning_hold};
 use hypha_domain::statuses::Status;
 use hypha_store::{Ledger, find, read};
 
+use crate::Setting;
 use crate::graph::of_kind;
-use crate::plan::round;
+use crate::plan::onlooker;
 use crate::states::states;
-use crate::{Arguments, Call, Setting};
 
 pub fn held(setting: &Setting, now: i64, policy: &Policy) -> Result<Vec<Hold>, Failure> {
     let site = find(&setting.directory)?;
@@ -33,8 +33,8 @@ pub fn held(setting: &Setting, now: i64, policy: &Policy) -> Result<Vec<Hold>, F
             .iter()
             .filter_map(|id| states.get(id).and_then(|state| holds(id, state, &quiet)))
             .collect();
-        let call = Call::new(setting.clone(), now, 0, Arguments::default());
-        Ok(holding(tasks, planning_hold(&round(ledger, &call)?, &quiet)))
+        let planning = onlooker(ledger, now)?.and_then(|turn| planning_hold(&turn, &quiet));
+        Ok(holding(tasks, planning))
     })
 }
 

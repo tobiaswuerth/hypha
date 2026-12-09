@@ -4,11 +4,22 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.8.0 - 2026-12-09
+
 - A summary of the whole project, off by default: `hypha policy --set overview=<runs>` has a tidy run write it every
   that many runs, ahead of other runs, from the one before and what changed since. Each of its lines names the nodes it
   rests on, and Hypha refuses an agent's line that names none or an unknown id; yours it takes as you write it. Every
   brief then names it as the entry point, with when it was written and how many runs ago, and says that the graph holds
   where they disagree. A run that ends without the summary makes the next one wait another `overview` runs.
+
+## 1.7.1 - 2026-12-09
+
+- The processes that a trace lists under a run no longer take in system processes whose long-gone parent had an id
+  that the run's command holds now: a process that has run longer than the one its parent id names is no child of it.
+- `hypha conclude` with no task claimed gives back a planning turn that `hypha next --claim` gave you, so that the
+  scheduler plans on at once instead of waiting up to 10 minutes for it to lapse; with a finding or a reason it is
+  refused with the fix. While you hold the planning turn, `hypha serve` says that it waits for you and how to give the
+  turn back, where it called that a fault of Hypha, and `hypha status` and `hypha next --claim` say how too.
 
 ## 1.7.0 - 2026-12-09
 

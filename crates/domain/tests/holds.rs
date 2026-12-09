@@ -43,10 +43,10 @@ fn a_scheduler_that_waits_says_what_holds_the_open_goals() {
         ),
         "waits on work in progress, with nothing for you to do: t-0002 is held by a1, planning is held by a2"
     );
-    let fault = still(2, &[]);
-    assert!(
-        fault.starts_with("waits, though nothing holds the open goals: that is a fault of Hypha"),
-        "{fault}"
+    assert_eq!(
+        still(2, &[]),
+        "waits, though nothing holds the open goals: that is a fault of Hypha, not of your project. Report it with \
+         the output of hypha status"
     );
 }
 
@@ -116,6 +116,23 @@ fn the_planning_turn_is_named_when_it_holds_the_scheduler_back_with_no_countdown
         Some(hold("planning has nothing new since its last round", false))
     );
     assert_eq!(planning_hold(&Turn::Plan(lease), &QuietRuns::new()), None);
+}
+
+#[test]
+fn a_planning_turn_the_human_holds_waits_for_the_human_and_says_how_to_give_it_back() {
+    let lease = Lease {
+        name: PLAN.to_owned(),
+        owner: "human".to_owned(),
+        until: 700,
+        seq: 3,
+    };
+    assert_eq!(
+        planning_hold(&Turn::Busy(lease), &QuietRuns::new()),
+        Some(hold(
+            "planning is held by human, who plans by hand: HYPHA_AGENT=human hypha conclude gives it back",
+            false
+        ))
+    );
 }
 
 #[test]

@@ -1,11 +1,12 @@
 use std::collections::BTreeSet;
 
 use crate::kinds::Kind;
-use crate::planning::Turn;
+use crate::planning::{GIVE_BACK, Turn};
 use crate::policy::Policy;
 use crate::render::runs::{LOST_AFTER_SECONDS, RUN_SECONDS};
 use crate::states::TaskState;
 use crate::tidy::{crowded, messy};
+use crate::values::HUMAN;
 
 pub const AGENT: &str = "a";
 pub const WORK: &str = "work";
@@ -140,7 +141,8 @@ pub fn still(open: usize, holding: &[Hold]) -> String {
         return "no goal is open: add the next one in the view, or with hypha add goal".to_owned();
     }
     if holding.is_empty() {
-        return "waits, though nothing holds the open goals: that is a fault of Hypha, not of your project. Report it                 with the output of hypha status"
+        return "waits, though nothing holds the open goals: that is a fault of Hypha, not of your project. Report it with \
+             the output of hypha status"
             .to_owned();
     }
     let said: Vec<&str> = holding.iter().map(|hold| hold.said.as_str()).collect();
@@ -198,6 +200,9 @@ pub fn holds(id: &str, state: &TaskState, quiet: &QuietRuns) -> Option<Hold> {
 #[must_use]
 pub fn planning_hold(turn: &Turn, quiet: &QuietRuns) -> Option<Hold> {
     match turn {
+        Turn::Busy(held) if held.owner == HUMAN => Some(yours(format!(
+            "planning is held by {HUMAN}, who plans by hand: {GIVE_BACK}"
+        ))),
         Turn::Busy(held) => Some(passing(format!("planning is {}", held_by(&held.owner, quiet)))),
         Turn::Idle(_) => Some(yours("planning has nothing new since its last round".to_owned())),
         Turn::Plan(_) => None,

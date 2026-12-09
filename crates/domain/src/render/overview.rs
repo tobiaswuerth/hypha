@@ -1,12 +1,13 @@
 use crate::ago::{lease, since};
 use crate::audit::Concern;
+use crate::planning::GIVE_BACK;
 use crate::ranking::Candidate;
 use crate::render::agenda::{Blocked, resting, waits};
 use crate::render::delta::recent;
 use crate::render::lists::{DOT, cut, number, section};
 use crate::render::next::{ranked, rest};
 use crate::render::orient::Busy;
-use crate::values::{Agent, EVERYONE, Lease, Node};
+use crate::values::{Agent, EVERYONE, HUMAN, Lease, Node};
 
 pub const MOST_STATUS: usize = 8;
 pub const NOBODY: &str = "none yet: an agent shows here after its first call";
@@ -107,6 +108,10 @@ fn agents(view: &Overview) -> String {
 fn planner(view: &Overview) -> String {
     let live = view.lease.as_ref().filter(|held| held.until > view.now);
     let text = match (live, &view.idle) {
+        (Some(held), _) if held.owner == HUMAN => format!(
+            "{HUMAN} plans what comes next ({}): {GIVE_BACK}",
+            lease(held.until, view.now)
+        ),
         (Some(held), _) => format!("{} plans what comes next ({})", held.owner, lease(held.until, view.now)),
         (None, Some(held)) => format!(
             "idle since {}'s round, until new goals, questions, findings or hints",

@@ -1,8 +1,8 @@
 use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{
-    PLAN, Turn, abandoned, closed, extended, fresh, heard, heeded, owed, rounds_since, stirred, turn, undecided,
-    widened,
+    PLAN, Turn, abandoned, closed, extended, fresh, heard, heeded, onlooked, owed, rounds_since, stirred, turn,
+    undecided, widened,
 };
 use hypha_domain::policy::{Key, USUAL};
 use hypha_domain::statuses::Status;
@@ -69,6 +69,16 @@ fn a_held_lease_is_busy_and_an_expired_one_is_offered_again_only_after_news() {
         turn(Some(&expired), "b", NOW, 12, false, PLAN_SECONDS),
         Turn::Idle(expired)
     );
+}
+
+#[test]
+fn an_onlooker_sees_a_live_lease_as_busy_whoever_holds_it_and_a_lapsed_one_as_idle_until_news() {
+    let human = lease(HUMAN, NOW + 60, 5);
+    assert_eq!(onlooked(Some(&human), NOW, true), Some(Turn::Busy(human)));
+    let lapsed = lease("b", NOW, 5);
+    assert_eq!(onlooked(Some(&lapsed), NOW, false), Some(Turn::Idle(lapsed.clone())));
+    assert_eq!(onlooked(Some(&lapsed), NOW, true), None);
+    assert_eq!(onlooked(None, NOW, false), None);
 }
 
 #[test]

@@ -9,6 +9,10 @@ use crate::values::{Change, EVERYONE, HUMAN, Job, Lease, Node, Operation};
 pub const PLAN: &str = "plan";
 pub const PROMPTING: [Kind; 5] = [Kind::Goal, Kind::Question, Kind::Finding, Kind::Decision, Kind::Hint];
 pub const STIRRING: [Kind; 4] = [Kind::Goal, Kind::Question, Kind::Decision, Kind::Hint];
+pub const GIVE_BACK: &str = "HYPHA_AGENT=human hypha conclude gives it back";
+pub const GIVEN_BACK: &str =
+    "planning turn given back: the scheduler, or the next hypha next --claim, plans on from here
+";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Turn {
@@ -25,12 +29,19 @@ pub fn turn(lease: Option<&Lease>, actor: &str, now: i64, newest: i64, fresh: bo
         until: now.saturating_add(seconds),
         seq: newest,
     };
-    match lease {
+    match onlooked(lease, now, fresh) {
+        Some(Turn::Busy(held)) if held.owner == actor => Turn::Plan(Lease { seq: held.seq, ..taken }),
+        Some(seen) => seen,
         None => Turn::Plan(taken),
-        Some(held) if held.until > now && held.owner == actor => Turn::Plan(Lease { seq: held.seq, ..taken }),
-        Some(held) if held.until > now => Turn::Busy(held.clone()),
-        Some(_) if fresh => Turn::Plan(taken),
-        Some(held) => Turn::Idle(held.clone()),
+    }
+}
+
+#[must_use]
+pub fn onlooked(lease: Option<&Lease>, now: i64, fresh: bool) -> Option<Turn> {
+    match lease {
+        Some(held) if held.until > now => Some(Turn::Busy(held.clone())),
+        Some(held) if !fresh => Some(Turn::Idle(held.clone())),
+        _ => None,
     }
 }
 
@@ -138,6 +149,15 @@ pub fn extended(held: &Lease, now: i64, seconds: i64) -> Lease {
         until: now.saturating_add(seconds),
         ..held.clone()
     }
+}
+
+pub fn bare(given: bool) -> Result<(), Failure> {
+    if !given {
+        return Ok(());
+    }
+    let message = "you hold the planning turn, not a task: end it with hypha conclude and nothing else, after you record \
+                   what you found with hypha add finding";
+    Err(Failure::new(Code::Refused, message.to_owned()))
 }
 
 pub fn sourced(profile: &Profile, parent: Option<Kind>, from: &[String]) -> Result<(), Failure> {
