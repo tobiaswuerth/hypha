@@ -7,20 +7,41 @@ use hypha_domain::templates::FILE;
 use hypha_testkit::fresh;
 
 #[test]
-fn the_templates_come_from_the_file_beside_the_registry() -> Result<(), Box<dyn Error>> {
+fn the_built_in_templates_are_offered_beside_the_users_file() -> Result<(), Box<dyn Error>> {
     let home = fresh!("offered")?;
     let registry = home.join("projects");
     let first = offered(&registry)?;
-    assert_eq!(first.len(), 4);
+    assert_eq!(first.len(), 10);
     assert!(first.iter().all(|each| each.command.contains("{brief}")));
-    fs::write(home.join(FILE), "[mine]\nagent {brief}\n")?;
-    assert_eq!(
-        offered(&registry)?,
-        [Template {
-            name: "mine".to_owned(),
-            command: "agent {brief}".to_owned()
-        }]
+    assert!(!home.join(FILE).exists());
+    let taken = first.first().ok_or("no built-in template")?.name.clone();
+    let text = format!(
+        "[mine]
+agent {{brief}}
+
+[{taken}]
+replaced {{brief}}
+"
     );
+    fs::write(home.join(FILE), &text)?;
+    let merged = offered(&registry)?;
+    assert_eq!(merged.len(), 11);
+    assert_eq!(
+        merged.iter().take(2).cloned().collect::<Vec<Template>>(),
+        [
+            Template {
+                name: "mine".to_owned(),
+                command: "agent {brief}".to_owned()
+            },
+            Template {
+                name: taken.clone(),
+                command: "replaced {brief}".to_owned()
+            }
+        ]
+    );
+    assert_eq!(merged.iter().filter(|each| each.name == taken).count(), 1);
+    assert_eq!(merged.last(), first.last());
+    assert_eq!(fs::read_to_string(home.join(FILE))?, text);
     Ok(())
 }
 

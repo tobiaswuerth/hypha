@@ -1,7 +1,7 @@
 use std::error::Error;
 
 use hypha_domain::answers::Code;
-use hypha_domain::templates::{Template, templates};
+use hypha_domain::templates::{Template, merged, templates};
 
 fn template(name: &str, command: &str) -> Template {
     Template {
@@ -64,4 +64,20 @@ fn a_malformed_file_is_refused_with_the_line_and_the_fix() -> Result<(), Box<dyn
         assert_eq!(refused.message, said, "{text:?}");
     }
     Ok(())
+}
+
+#[test]
+fn the_users_entries_come_first_and_win_by_name_over_the_built_in_ones() {
+    let user = [template("alpha", "mine {brief}"), template("extra", "x {brief}")];
+    let built_in = [template("beta", "b {brief}"), template("alpha", "b2 {brief}")];
+    assert_eq!(
+        merged(&user, &built_in),
+        [
+            template("alpha", "mine {brief}"),
+            template("extra", "x {brief}"),
+            template("beta", "b {brief}")
+        ]
+    );
+    assert_eq!(merged(&[], &built_in), built_in);
+    assert_eq!(merged(&user, &[]), user);
 }

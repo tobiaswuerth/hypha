@@ -4,6 +4,11 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- Setup offers command templates for ten agent harnesses instead of four. The built-in templates now come with the
+  program, so new ones reach existing installs: Hypha no longer creates `templates.txt` in its home folder. Write one
+  there to add a template or to replace a built-in one of the same name; an existing file, a full copy of the old
+  defaults, keeps working and its entries win. Delete its entries to get the built-in ones as each release brings them.
+
 ## 1.2.2 - 2026-12-06
 
 - `hypha serve` no longer repeats a line every second while a run that went quiet waits to be taken back: the line

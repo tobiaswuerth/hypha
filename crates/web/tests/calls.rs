@@ -228,7 +228,7 @@ fn the_templates_are_listed_from_the_file_beside_the_registry() -> Result<(), Bo
         .get("templates")
         .and_then(Value::as_array)
         .ok_or("no templates")?;
-    assert_eq!(templates.len(), 4);
+    assert_eq!(templates.len(), 10);
     assert!(templates.iter().all(|each| text(each, "/command").contains("{brief}")));
     fs::write(
         folder.join("templates.txt"),
@@ -237,10 +237,15 @@ agent {brief}
 ",
     )?;
     let edited = answer(&respond(&post(TEMPLATES, &json!({})), &door))?;
-    assert_eq!(
-        edited,
-        json!({ "templates": [{ "name": "mine", "command": "agent {brief}" }] })
-    );
+    let names: Vec<&str> = edited
+        .get("templates")
+        .and_then(Value::as_array)
+        .ok_or("no templates")?
+        .iter()
+        .map(|each| text(each, "/name"))
+        .collect();
+    assert_eq!(names.first(), Some(&"mine"));
+    assert_eq!(names.len(), 11);
     fs::write(
         folder.join("templates.txt"),
         "agent {brief}

@@ -90,3 +90,11 @@ pub fn templates(text: &str) -> Result<Vec<Template>, Failure> {
     }
     entries.into_iter().map(complete).collect()
 }
+
+#[must_use]
+pub fn merged(user: &[Template], built_in: &[Template]) -> Vec<Template> {
+    let kept = built_in
+        .iter()
+        .filter(|each| user.iter().all(|mine| mine.name != each.name));
+    user.iter().chain(kept).cloned().collect()
+}

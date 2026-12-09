@@ -74,8 +74,10 @@ from or held to.
   fixed intervals (`BEAT_MILLISECONDS`, `MCP_LEASE_SECONDS`), the `history` of the newest `MOST_HISTORY` (1,000) jobs
   with the runs that live, the policy, the drive with the runs spent since its start, and the playbooks of the home
   as `Shelved` (each read, or marked with the problem of its file).
-- ``offered`` gives the command templates of the user's file in Hypha's home (store ``templates_file``, which creates
-  it with the defaults when missing), parsed by domain ``templates``; a malformed file is refused with its line and fix.
+- ``offered`` gives the built-in command templates (store ``DEFAULT_TEMPLATES``) beside those of the user's file in
+  Hypha's home (store ``templates_file``, empty while there is none), both parsed by domain ``templates``: the user's
+  entries first, and an entry of the file replaces a built-in one of the same name (domain ``merged``). A malformed user
+  file is refused with its line and fix.
 - ``arranged`` gives the text of a project's own layout of the view (``.hypha/layout.json``) and of the default one
   beside the registry file, each ``None`` while there is none; ``arrange`` and ``unarrange`` write and remove the
   project's, ``arrange_default`` writes the default (store ``project_arrangement`` and the others). The text is kept

@@ -49,7 +49,7 @@ projects through `app`.
     ended and its run lives (pid, parent, name and the seconds it has run, the command first), else an empty list.
   - `/api/roles` with `folder`: the four roles of the project, and `ignored`, a line for the file of a role that was taken out, which says to delete it. `/api/role` with `folder`, `name` and the fields of a
     role keeps its file; with `reset: true` it drops the file.
-  - `/api/templates`: the command templates of the file `templates.txt` beside the registry file, as `templates`, a
+  - `/api/templates`: the built-in command templates and those of the file `templates.txt` beside the registry file, as `templates`, a
     list of `name` and `command`, through app `offered`; a malformed file is refused with its line and the fix.
     The page's select of Setup is built from them, with other for a free command.
   - `/api/arrangement` with `folder`: the layout of the view for that project, as `layout` (the JSON tree the page
