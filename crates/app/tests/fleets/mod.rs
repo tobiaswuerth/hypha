@@ -1,6 +1,7 @@
 mod cycles;
 mod filling;
 mod lost;
+mod pacing;
 mod policy;
 mod proofs;
 mod rounds;

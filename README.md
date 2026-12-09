@@ -83,9 +83,9 @@ the graph picks the role:
 
 | Role | Runs when | May call |
 |---|---|---|
-| plan | a goal has no open task or all its tasks are settled, or nothing is ready and there is news (a new goal, question, finding, decision, hint or answer of yours, a task handed back, or a failed check); beside other runs, also when an agent is free beyond the ready tasks and reviews and there is news, though after a round that added nothing a finding alone is not enough | `show`, `find`, `add`, `update` |
-| work | a task is ready | `show`, `find`, `add`, `conclude` |
-| review | a finding of a settled task is not verified yet, and fewer reviews than the policy allows (`reviews`) left it open; each such task gets its own run, at the same time | `show`, `find`, `update` |
+| plan | a goal has no open task or all its tasks are settled, or an agent is free beyond the ready tasks and reviews and the last round added work or there is news since it (a new goal, question, finding, decision, hint or answer of yours, a task handed back, a failed check, or a goal whose tasks all settled); after a round that added nothing, findings and verifications are no news | `show`, `find`, `add`, `update` |
+| work | a task is ready; with fewer agents or runs left than work is due, before a review | `show`, `find`, `add`, `conclude` |
+| review | a finding of a settled task is not verified yet, the task serves an open or later goal or none, and fewer reviews than the policy allows (`reviews`) left it open; each such task gets its own run, at the same time | `show`, `find`, `update` |
 | tidy | the graph holds at least `tidy_at` items to tidy (duplicate findings, moot tasks, goals and tasks an agent left outside your goals, contradictions, nodes marked for review, areas behind their summary), an agent is free beyond all other work and the graph changed since the last tidy run; with twice that many, or an area 20 nodes behind its summary, also beside other runs | `show`, `find`, `add`, `update` |
 
 The planner adds at most `tasks` tasks a round, or as many as agents work at once, each one run's work. With several
@@ -128,7 +128,10 @@ When runs go wrong, Hypha stops rather than spends:
   it, changes it, parks it or drops it.
 - A goal whose tasks are all settled but that is not met, and that a planning round left as it was, gets one more round
   that must act on it: mark it met, add a way not tried yet, park it or drop it.
-- After `silent` runs in a row whose agent never called Hypha, the scheduler stops and says what to check.
+- After `silent` runs in a row whose agent never called Hypha, the scheduler stops and says what to check. Until a live
+  run has called Hypha, it starts no more runs than could still end so, whatever the number of agents.
+- A planning round that added nothing is not repeated on findings alone: it waits for a goal, question, decision, hint
+  or answer, a task handed back, a failed check, or a goal whose tasks all settled since.
 
 ### Goal checks and review
 

@@ -5,9 +5,14 @@ What changed for users, newest first.
 ## Unreleased
 
 - More agents work at once when you let several: a slot that the ready tasks and reviews leave free starts a planner
-  when there is news, beside the other runs, and after a round that added nothing it waits for news beyond findings;
-  each task with findings to review gets its own reviewer at the same time; and a free slot tidies a mess of the
-  policy's `tidy_at` items beside other runs, not only when nothing else runs.
+  beside the other runs, at once after a round that added work and on news otherwise; each task with findings to
+  review gets its own reviewer at the same time; and a free slot tidies a mess of the policy's `tidy_at` items beside
+  other runs, not only when nothing else runs. When fewer agents or runs are left than work is due, ready tasks take
+  them before reviews. A round that added nothing is not repeated on findings or verifications alone, by any path:
+  only a new goal, question, decision, hint or answer, a task handed back, a failed check, a goal whose tasks all
+  settled since, or the one more round of an unmet goal starts the next. Findings of tasks whose goals are all met or
+  dropped get no reviewer. No more runs start than the `silent` limit still allows while the live ones have not called
+  Hypha yet, so a broken command stops after `silent` runs, not after as many as agents run at once.
 - A planning round may add as many tasks as agents work at once when that is more than the policy's `tasks`, and its
   brief asks for that many tasks that can start, each on other files or another avenue, where the goals hold work that
   stands alone.

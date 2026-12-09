@@ -100,9 +100,10 @@ from or held to.
 - ``work`` runs one job for ``hypha work``, from an ``Order`` (name, task, command, the binary's path, entropy). It
   refuses a name that cannot name a file, a command without ``{brief}`` or ``{file}``, and a command that a role
   cannot fill, then takes the name as ``begin`` does. In one write transaction it assigns the job: a pending review
-  (``review::pending``: a stated finding of a settled task that awaits review, domain ``awaits_review`` over the jobs
-  of all its settled tasks and the live runs, given to a reviewer with the first of those tasks) unless the order names a task or the name holds a live claim, else the verb ``next``: the task given, the
-  claim the name holds, the best ready task, or the planning lease, which makes a planning round (it also checks a goal whose tasks are all settled); a tidy run comes before them when ``tidy::crowded_wanted`` says the mess is large (twice the policy's ``tidy_at`` items or twice ``limits::SUMMARY_AFTER`` of lag, the graph changed since the last tidy run ended, and no tidy run lives); and when none of that is due, a tidy run if ``tidy::wanted`` says
+  (``review::pending``: a stated finding of a settled task that serves an open or later goal or none, domain
+  ``tidy::outlived``, and awaits review, domain ``awaits_review`` over the jobs
+  of all its settled tasks and the live runs, given to a reviewer with the first of those tasks) unless the order names a task, the name holds a live claim or a task is ready (``ready::candidates``), so that ready work takes the agents first when they are fewer than what is due, else the verb ``next``: the task given, the
+  claim the name holds, the best ready task, or the planning lease, which makes a planning round (it also checks a goal whose tasks are all settled); a tidy run comes before all of them but a named or held task when ``tidy::crowded_wanted`` says the mess is large (twice the policy's ``tidy_at`` items or twice ``limits::SUMMARY_AFTER`` of lag, the graph changed since the last tidy run ended, and no tidy run lives); and when none of that is due, a tidy run if ``tidy::wanted`` says
   so: no tidy run lives, the graph changed since the last tidy run ended and it holds the policy's ``tidy_at`` items to
   tidy (the store's check for similar nodes pairs the findings, domain ``tidy::mess`` decides), the brief's matter being
   domain ``render::tidy::matter``. When the name holds nothing, no command starts and the answer
@@ -136,15 +137,16 @@ from or held to.
   ``tidy::parked``: part of a later goal; a later task is no candidate either), the tasks whose findings await a review
   (``review::awaiting_review``, each once, leaving out those a review run holds), whether
   planning is due (``plan::due``: a goal without an open task) or welcome in a free slot (``plan::replannable``: an open
-  goal and the turn free, and, beside busy runs, domain ``planning::refill``: the last round added work, or news other
-  than findings came since it), news since the last round being: a change that prompts planning, a goal's check that failed after the round
-  ended, domain ``failed_since``, a circle of waiting with a link newer than the round, domain ``unseen``, or an open
+  goal and the turn free), the turn being free (``plan::round``) when no round holds it and domain ``planning::heeded``
+  says the last round is worth another: the last round added work, or weighty news came, or, unless the last round
+  added nothing, a finding (domain ``fresh``), else only news domain ``stirred`` names; weighty news being a goal's check that failed after the round
+  ended, domain ``failed_since``, a circle of waiting with a link newer than the round, domain ``unseen``, an open
   question to the human or to all that no planning round has had yet, domain ``undecided``, or an open goal with all
-  its tasks settled that exactly one planning round left as it was, ``plan::unmet``, so that one more round, which
-  sees it under ``UNMET``, must act on it; the survey of a driven project gives a goal that two rounds left so to the
+  its tasks settled (``plan::settling``) that changed after the last round saw the graph or that exactly one planning round left as it was, domain ``owed``, so that one more round, which
+  sees it under ``UNMET`` (``plan::unmet``), must act on it; the survey of a driven project gives a goal that two rounds left so to the
   human; with an
   open goal, a circle makes planning due beside busy workers too), the items to tidy and the largest lag of an area
-  behind its summary (``tidy::items``, counted while an agent is free and no tidy run lives), whether a tidy run lives (``tidy::running``) and the runs since the start, and lets domain
+  behind its summary (``tidy::items``, counted while an agent is free and no tidy run lives), whether a tidy run lives (``tidy::running``), the live runs whose agent has not called Hypha since the run began and the runs since the start, and lets domain
   ``schedule`` decide.
 - ``proofs`` holds goals' checks. ``asked`` takes ``--check`` of ``add`` and ``update``: on a goal only, from the
   human only, one line (domain ``command``); the store's ``set_check`` keeps it. ``guarded`` refuses anyone but the

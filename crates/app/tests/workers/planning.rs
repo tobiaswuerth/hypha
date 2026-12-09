@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use hypha_app::{ADD, Arguments, Call, Counted, STATUS, perform, tick, work};
+use hypha_app::{ADD, Arguments, Call, Counted, NEXT, STATUS, perform, tick, work};
 use hypha_domain::kinds::Kind;
 use hypha_domain::policy::USUAL;
 use hypha_domain::relations::Relation;
@@ -11,7 +11,7 @@ use hypha_store::{find, write};
 
 use super::{Act, driven, order, worker};
 use super::{free, kept, lease};
-use crate::common::{NOW, named, project, seed};
+use crate::common::{NOW, claim, named, project, seed};
 
 fn goal(setting: &hypha_app::Setting) -> Result<(), Box<dyn Error>> {
     seed(setting, Node::new("g-0001", Kind::Goal, "Cut the import time"), "human")
@@ -93,6 +93,53 @@ fn a_round_that_added_nothing_is_not_repeated_until_there_is_news() -> Result<()
         Tick::Start(vec!["a2".to_owned()])
     );
     free(&setting, &hand)
+}
+
+fn held(setting: &hypha_app::Setting) -> Result<(), Box<dyn Error>> {
+    seed(setting, Node::new("t-0001", Kind::Task, "Parse tables"), "human")?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.insert_link(&Link::new("t-0001", Relation::PartOf, "g-0001"))
+    })?;
+    claim(setting, "t-0001", "z", 0, NOW + 900)
+}
+
+#[test]
+fn after_a_round_that_added_nothing_a_finding_alone_gives_no_run_the_planning_turn() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-plans-finding")?;
+    goal(&setting)?;
+    held(&setting)?;
+    let first = worker(&setting, Act::Leaves);
+    work(&setting, &order("a"), &first)?;
+    assert_eq!(first.role.borrow().as_str(), "plan");
+    let found = Node {
+        refs: vec!["src/rows.rs#L1".to_owned()],
+        ..Node::new("f-0001", Kind::Finding, "Rows load slowly")
+    };
+    seed(&setting, found, "z")?;
+    let said = work(&setting, &order("b"), &worker(&setting, Act::Leaves))?;
+    assert!(said.starts_with("nothing for b to do"), "{said}");
+    Ok(())
+}
+
+#[test]
+fn a_round_that_added_work_is_followed_by_another_without_news() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-plans-on")?;
+    goal(&setting)?;
+    let first = worker(&setting, Act::Plans);
+    work(&setting, &order("a"), &first)?;
+    assert_eq!(first.role.borrow().as_str(), "plan");
+    let taking = Call {
+        arguments: Arguments::default().with("claim", true),
+        ..named(&setting, "z", NOW)
+    };
+    perform(&NEXT, &taking)?;
+    let second = worker(&setting, Act::Leaves);
+    work(&setting, &order("b"), &second)?;
+    assert_eq!(second.role.borrow().as_str(), "plan");
+    let said = work(&setting, &order("c"), &worker(&setting, Act::Leaves))?;
+    assert!(said.starts_with("nothing for c to do"), "{said}");
+    Ok(())
 }
 
 #[test]

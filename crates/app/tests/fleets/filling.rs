@@ -13,7 +13,7 @@ use super::{goal, limits, start, task};
 use crate::common::{NOW, claim, project, seed};
 use crate::mess::messy;
 
-fn planned(setting: &hypha_app::Setting) -> Result<(), Box<dyn Error>> {
+pub(super) fn planned(setting: &hypha_app::Setting) -> Result<(), Box<dyn Error>> {
     goal(setting, "g-0001")?;
     task(setting, "t-0001")?;
     let site = find(&setting.directory)?;
@@ -23,7 +23,7 @@ fn planned(setting: &hypha_app::Setting) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn rounded(setting: &hypha_app::Setting, result: &str, at: i64) -> Result<(), Box<dyn Error>> {
+pub(super) fn rounded(setting: &hypha_app::Setting, result: &str, at: i64) -> Result<(), Box<dyn Error>> {
     let site = find(&setting.directory)?;
     write(&site, |ledger| {
         let mut job = Job::new("p", PLAN, "", at - 1);

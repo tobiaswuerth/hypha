@@ -694,6 +694,42 @@ planning that drafted the scopes. [doi:10.5281/zenodo.22670722](https://doi.org/
 **Hypha:** the planner's brief asks for tasks that run side by side to work on other files or another avenue, and lets
 work that needs another task's result wait with `--after`.
 
+### Evaluating the performability of systems with background jobs (Zhang et al., 2006)
+
+A model of storage systems shows that background work, even at low priority, slows the foreground work when it cannot
+be preempted, the more so under load. [doi:10.1109/dsn.2006.33](https://doi.org/10.1109/dsn.2006.33)
+
+**Hypha:** a run cannot be taken back once it reviews, so when fewer agents or runs are left than work is due, a run
+takes a ready task before a review: the scheduler counts both, and the job assigns them in that order.
+
+### When to explicitly replan paths for mobile robots (Murphy et al., 1997)
+
+Compares replanning after every move, every n moves and only on a significant deviation, and finds planning as often
+as resources permit fastest, but the event-driven trigger better when the new information is unreliable.
+[doi:10.1109/robot.1997.606880](https://doi.org/10.1109/robot.1997.606880)
+
+**Hypha:** a free slot plans on at once after a round that added work; after a round that added nothing, only news
+that can change the plan starts the next (a goal, question, decision, hint, task handed back, failed check or a goal
+whose tasks all settled), not findings or verifications alone.
+
+### The theory and practice of intention reconsideration (Schut, Wooldridge and Parsons, 2004)
+
+Studies when a BDI agent should reconsider its intentions, among them when an intention can no longer be realized or
+another goal is more fruitful, and how that policy depends on how fast the world changes.
+[doi:10.1080/09528130412331309277](https://doi.org/10.1080/09528130412331309277)
+
+**Hypha:** a goal met or dropped ends the effort spent on it: the findings of tasks whose goals are all met or dropped
+get no reviewer, as their open tasks are no ready tasks.
+
+### Using Circuit Breaker in software with microservice architecture (Tushych, 2022)
+
+Describes the circuit breaker that keeps failing calls to a dependency below a threshold and then stops sending them,
+since a call like the one that failed most likely fails again.
+[doi:10.31673/2412-9070.2022.013133](https://doi.org/10.31673/2412-9070.2022.013133)
+
+**Hypha:** the scheduler stops after `silent` runs in a row that never called Hypha, and starts no more runs than could
+still end so while the live ones have not called Hypha yet, so a broken command never costs more than `silent` runs.
+
 ## Runs that Hypha drives
 
 ### LLMs get lost in multi-turn conversation (Laban et al., 2025)

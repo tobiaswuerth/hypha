@@ -14,6 +14,7 @@ use hypha_store::{Ledger, Site, Trace, drop_brief, find, keep_brief, keep_tools,
 
 use crate::graph::known;
 use crate::lost::release;
+use crate::ready::candidates;
 use crate::review::{matter, pending};
 use crate::roles::{fillable, filling, role_of};
 use crate::runs::{Process, Watch, attach, begin, finish, unwatched, watch};
@@ -167,17 +168,18 @@ fn assign(
     let seq = ledger.newest()?;
     let rules = policy(&ledger.settings()?);
     if wanted.is_none()
+        && let Some(mess) = crowded_wanted(ledger, call, &rules)?
+    {
+        let assignment = begun(ledger, call, Occasion::Tidy, None, seq)?;
+        return Ok((tidy_matter(&mess), Some(assignment)));
+    }
+    if wanted.is_none()
+        && !productive(ledger, call, &rules)?
         && let Some(found) = pending(ledger, call.now, &rules)?
     {
         let shown = matter(ledger, &found, call.now)?;
         let assignment = begun(ledger, call, Occasion::Review, Some(found.task), seq)?;
         return Ok((shown, Some(assignment)));
-    }
-    if wanted.is_none()
-        && let Some(mess) = crowded_wanted(ledger, call, &rules)?
-    {
-        let assignment = begun(ledger, call, Occasion::Tidy, None, seq)?;
-        return Ok((tidy_matter(&mess), Some(assignment)));
     }
     let arguments = match &wanted {
         Some(id) => Arguments::default().with("task", id.as_str()),
@@ -207,6 +209,10 @@ fn assign(
     };
     let assignment = begun(ledger, call, occasion, task, seq)?;
     Ok((matter, Some(assignment)))
+}
+
+fn productive(ledger: &Ledger<'_>, call: &Call, rules: &Policy) -> Result<bool, Failure> {
+    Ok(!candidates(ledger, &call.actor, call.now, rules)?.is_empty())
 }
 
 fn tidying(

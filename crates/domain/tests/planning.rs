@@ -1,7 +1,8 @@
 use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::{
-    PLAN, Turn, abandoned, closed, extended, fresh, heard, refill, rounds_since, stirred, turn, undecided, widened,
+    PLAN, Turn, abandoned, closed, extended, fresh, heard, heeded, owed, rounds_since, stirred, turn, undecided,
+    widened,
 };
 use hypha_domain::policy::{Key, USUAL};
 use hypha_domain::statuses::Status;
@@ -220,27 +221,41 @@ fn rounds_since_counts_the_planning_rounds_that_began_at_or_after_a_change_and_e
 }
 
 #[test]
-fn a_round_beside_other_runs_follows_one_that_added_nothing_only_after_news_beyond_findings() {
+fn a_round_that_added_work_calls_the_next_without_news_and_one_that_added_nothing_only_news_beyond_findings() {
     let found = [change("f-0001", Operation::Add)];
-    assert!(refill(&[], &[]), "no round ran yet");
+    assert!(!heeded(&[], &[], false), "no round ran yet, and nothing happened");
+    assert!(heeded(&[], &found, false), "no round ran yet, and a finding came");
     let empty = round("plan", 1, 160, Yield::Unplanned);
     let mut newer = round("plan", 2, 170, Yield::Planned);
     newer.n = 2;
-    assert!(!refill(core::slice::from_ref(&empty), &found));
+    assert!(!heeded(core::slice::from_ref(&empty), &found, false));
+    assert!(heeded(core::slice::from_ref(&empty), &[], true), "weighty news");
     assert!(
-        refill(&[empty.clone(), newer.clone()], &[]),
+        heeded(&[empty.clone(), newer.clone()], &[], false),
         "the newest round added work"
     );
     newer.n = 0;
     let mut older = empty.clone();
     older.n = 1;
     assert!(
-        !refill(&[older, newer], &found),
+        !heeded(&[older, newer], &found, false),
         "the newest round is the one that added nothing"
     );
-    let live = round("plan", 3, 0, Yield::Unplanned);
-    assert!(refill(&[live], &[]), "a round that has not ended says nothing yet");
-    assert!(!refill(&[round("tidy", 1, 160, Yield::Unplanned), empty.clone()], &[]));
+    let live = round("plan", 3, 0, Yield::Planned);
+    assert!(
+        !heeded(core::slice::from_ref(&live), &[], false),
+        "a round that has not ended says nothing yet"
+    );
+    assert!(heeded(&[live], &found, false));
+    let silent = round("plan", 4, 160, Yield::Silent);
+    assert!(heeded(core::slice::from_ref(&silent), &found, false));
+    assert!(!heeded(core::slice::from_ref(&silent), &[], false));
+    assert!(heeded(&[silent], &[], true));
+    assert!(!heeded(
+        &[round("tidy", 1, 160, Yield::Planned), empty.clone()],
+        &[],
+        false
+    ));
     for (id, operation) in [
         ("q-0001", Operation::Add),
         ("g-0001", Operation::Add),
@@ -250,11 +265,24 @@ fn a_round_beside_other_runs_follows_one_that_added_nothing_only_after_news_beyo
     ] {
         let news = [change(id, operation)];
         assert!(stirred(&news), "{id}");
-        assert!(refill(core::slice::from_ref(&empty), &news), "{id}");
+        assert!(heeded(core::slice::from_ref(&empty), &news, false), "{id}");
     }
     assert!(!stirred(&found));
     assert!(fresh(&found));
     assert!(!stirred(&[change("t-0001", Operation::Add)]));
+}
+
+#[test]
+fn a_settled_goal_is_owed_a_round_when_it_changed_after_the_last_round_saw_it_and_one_more_after_that() {
+    let first = round("plan", 12, 160, Yield::Unplanned);
+    let second = round("plan", 14, 170, Yield::Unplanned);
+    assert!(owed(11, 10, &[]), "it settled after the last round saw the graph");
+    assert!(!owed(10, 10, &[]), "the last round saw it settled");
+    assert!(
+        owed(11, 13, core::slice::from_ref(&first)),
+        "one round left it as it was"
+    );
+    assert!(!owed(11, 15, &[first, second]), "two rounds left it");
 }
 
 #[test]

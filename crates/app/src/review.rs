@@ -7,6 +7,7 @@ use hypha_domain::policy::Policy;
 use hypha_domain::relations::Relation;
 use hypha_domain::render::jobs::under_review;
 use hypha_domain::statuses::Status;
+use hypha_domain::tidy::outlived;
 use hypha_domain::values::{Job, Node};
 use hypha_store::Ledger;
 
@@ -79,5 +80,16 @@ pub fn matter(ledger: &Ledger<'_>, pending: &Pending, now: i64) -> Result<String
 fn settled(ledger: &Ledger<'_>, finding: &Node) -> Result<Vec<Node>, Failure> {
     let mut sources = outward(ledger, &finding.id, Relation::DerivedFrom)?;
     sources.retain(|source| source.kind == Kind::Task && source.status.settled());
-    Ok(sources)
+    let mut serving = Vec::new();
+    for task in sources {
+        let aims: Vec<Status> = outward(ledger, &task.id, Relation::PartOf)?
+            .into_iter()
+            .filter(|aim| aim.kind == Kind::Goal)
+            .map(|aim| aim.status)
+            .collect();
+        if !outlived(&aims) {
+            serving.push(task);
+        }
+    }
+    Ok(serving)
 }

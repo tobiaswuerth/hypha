@@ -73,7 +73,7 @@ pub const STATES: &[Place] = &[
         "state:unreviewed",
         "A finding awaits review",
         &[
-            "a finding of a settled task is not verified yet",
+            "a finding of a settled task is not verified yet, and the task serves an open goal, a later one or none",
             "no review run of its task is live and fewer finished runs than the policy allows left it open: it stays unverified \
              then, and Needs you does not list it while the project is driven",
         ],
@@ -94,14 +94,18 @@ pub const STATES: &[Place] = &[
         &[
             "an open goal has no open task, or all its tasks are settled: the planner plans it, or checks it against its criterion",
             "the planning turn is free: the planner's lease is free, its own or expired with news",
-            "tried before a ready task, so a goal is planned while tasks are ready",
+            "tried before a ready task, so a goal is planned while tasks are ready; with no task ready, after the reviews, \
+             so that a goal is checked on verified findings",
         ],
         &[Gauge::Fixed(PLAN_SECONDS)],
     ),
     place!(
         "state:ready",
         "A task is ready",
-        &["an open task that nothing blocks, ranked best first"],
+        &[
+            "an open task that nothing blocks, ranked best first",
+            "tried before a review, so that ready work takes the agents first when they are fewer than what is due",
+        ],
         &[],
     ),
     place!(
@@ -117,8 +121,10 @@ pub const STATES: &[Place] = &[
         "state:news",
         "News since the last planning round",
         &[
-            "nothing is ready and a goal is open",
-            "a goal, question, finding, decision (also your answer to a question) or hint was added since the last round, or a check failed",
+            "a goal is open, and nothing is ready or an agent is free beyond the ready tasks and reviews",
+            "the last round added work, or since it a goal, question, decision (also your answer to a question) or hint \
+             was added, a task was handed back, a check failed or the tasks of a goal all settled",
+            "a finding counts as news too, unless the last round added nothing",
         ],
         &[Gauge::Fixed(PLAN_SECONDS)],
     ),
