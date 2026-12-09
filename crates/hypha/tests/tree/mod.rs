@@ -15,20 +15,24 @@ pub struct Tree {
 }
 
 #[cfg(windows)]
-fn scripted(folder: &Path, port: u16) -> Result<Vec<String>, Box<dyn Error>> {
+fn scripted(folder: &Path, port: u16, waits: bool) -> Result<Vec<String>, Box<dyn Error>> {
     let child = format!(
         "$client = New-Object System.Net.Sockets.TcpClient('127.0.0.1', {port})\n\
          $writer = New-Object System.IO.StreamWriter($client.GetStream())\n\
          $writer.AutoFlush = $true\n\
          $writer.WriteLine('ready')\n\
+         Set-Content -Path ready.txt -Value ready\n\
          Start-Sleep -Seconds 20\n\
          $writer.WriteLine('survived')\n"
     );
     fs::write(folder.join("child.ps1"), child)?;
-    fs::write(
-        folder.join("parent.ps1"),
-        "& powershell -NoProfile -ExecutionPolicy Bypass -File child.ps1\n",
-    )?;
+    let parent = if waits {
+        "& powershell -NoProfile -ExecutionPolicy Bypass -File child.ps1\n"
+    } else {
+        "Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','child.ps1'\n\
+         while (-not (Test-Path ready.txt)) { Start-Sleep -Milliseconds 50 }\n"
+    };
+    fs::write(folder.join("parent.ps1"), parent)?;
     let words = [
         "powershell",
         "-NoProfile",
@@ -42,16 +46,22 @@ fn scripted(folder: &Path, port: u16) -> Result<Vec<String>, Box<dyn Error>> {
 }
 
 #[cfg(not(windows))]
-fn scripted(folder: &Path, port: u16) -> Result<Vec<String>, Box<dyn Error>> {
-    let parent =
-        format!("exec 3<>/dev/tcp/127.0.0.1/{port}\n( echo ready >&3; sleep 20; echo survived >&3 ) &\nwait\n");
+fn scripted(folder: &Path, port: u16, waits: bool) -> Result<Vec<String>, Box<dyn Error>> {
+    let end = if waits {
+        "wait"
+    } else {
+        "while [ ! -e ready.txt ]; do sleep 0.05; done"
+    };
+    let parent = format!(
+        "exec 3<>/dev/tcp/127.0.0.1/{port}\n( echo ready >&3; touch ready.txt; sleep 20; echo survived >&3 ) &\n{end}\n"
+    );
     fs::write(folder.join("parent.sh"), parent)?;
     Ok(["bash", "parent.sh", "{file}"].map(str::to_owned).to_vec())
 }
 
-pub fn called(folder: &Path) -> Result<(TcpListener, Vec<String>), Box<dyn Error>> {
+pub fn called(folder: &Path, waits: bool) -> Result<(TcpListener, Vec<String>), Box<dyn Error>> {
     let listener = TcpListener::bind(("127.0.0.1", 0))?;
-    let words = scripted(folder, listener.local_addr()?.port())?;
+    let words = scripted(folder, listener.local_addr()?.port(), waits)?;
     Ok((listener, words))
 }
 
@@ -68,8 +78,8 @@ pub fn left(told: &mut Heard) -> Result<Vec<String>, Box<dyn Error>> {
 }
 
 impl Tree {
-    pub fn start(folder: &Path) -> Result<Self, Box<dyn Error>> {
-        let (listener, words) = called(folder)?;
+    pub fn start(folder: &Path, waits: bool) -> Result<Self, Box<dyn Error>> {
+        let (listener, words) = called(folder, waits)?;
         let mut work = hypha(folder, None)
             .args(["work", "a", "--"])
             .args(words)

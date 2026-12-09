@@ -39,7 +39,9 @@ MCP server, one job or the server of the view and the scheduler, writes the answ
   starts with `std::process` and `process-wrap`, and one entropy value; without a command the project's own is used.
   The command gets `HYPHA_AGENT` set to the name, `HYPHA_ROLE` to the role of the job and `HYPHA_RUN_END` to the second its minutes end (the tools file of `{tools}` carries all three to `hypha mcp`), its output goes to
   `.hypha/runs/<job number>.log`, `Os` polls it, kills it and every process it started, at once, and reaps them when
-  the run is asked to stop, and sleeps `BEAT_MILLISECONDS` between beats. The command starts in a job object on
+  the run is asked to stop, and sleeps `BEAT_MILLISECONDS` between beats. The run ends when the command itself ends,
+  and the processes it left behind end with it: `Os` asks the command's own process, not the job object or group,
+  which on Windows would wait for every process in it. The command starts in a job object on
   Windows and in a process group of its own elsewhere, and is killed when `Os` drops it, so that a `hypha work` that
   dies takes the processes of its command with it on Windows however it dies, and on Unix when it returns or
   unwinds, not when it is killed. Its process id is recorded in the run once it started. It refuses to run inside a run of a role.

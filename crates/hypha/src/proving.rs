@@ -4,7 +4,7 @@ use std::process::{Command, Stdio};
 use hypha_app::{Check, Checked, Halt};
 use process_wrap::std::{ChildWrapper, CommandWrap, KillOnDrop};
 
-use crate::launch::{told, windowless};
+use crate::launch::{leader, told, windowless};
 use crate::supervise::contain;
 use crate::{AGENT, ROLE, RUN_END, now};
 
@@ -100,22 +100,4 @@ fn looked(check: &mut Proving) -> Result<State, String> {
     }
     check.child.kill().map_err(told())?;
     Ok(State::Late)
-}
-
-fn depth(child: &dyn ChildWrapper) -> usize {
-    let mut level = child;
-    let mut depth = 0;
-    while !std::ptr::addr_eq(level.inner(), level) {
-        level = level.inner();
-        depth += 1;
-    }
-    depth
-}
-
-fn leader(child: &mut dyn ChildWrapper) -> &mut dyn ChildWrapper {
-    let mut level = child;
-    for _ in 0..depth(level) {
-        level = level.inner_mut();
-    }
-    level
 }

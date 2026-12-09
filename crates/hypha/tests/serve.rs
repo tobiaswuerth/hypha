@@ -160,7 +160,7 @@ fn serve_starts_nobody_for_a_project_whose_scheduler_is_off() -> Result<(), Box<
 fn the_view_lists_the_processes_of_a_running_command_until_it_ends() -> Result<(), Box<dyn Error>> {
     let (folder, goal) = goal("serve-processes")?;
     step(&folder, &goal)?;
-    let mut tree = Tree::start(&folder)?;
+    let mut tree = Tree::start(&folder, true)?;
     let view = serve(&folder)?;
     let trace = || {
         call(
@@ -217,7 +217,7 @@ fn the_view_lists_the_processes_of_a_running_command_until_it_ends() -> Result<(
 fn a_serve_that_dies_takes_the_agents_it_started_with_it() -> Result<(), Box<dyn Error>> {
     let (folder, goal) = goal("serve-died")?;
     step(&folder, &goal)?;
-    let (listener, words) = called(&folder)?;
+    let (listener, words) = called(&folder, true)?;
     drive(&folder, &words.join(" "), "1")?;
     let mut view = serve(&folder)?;
     let mut told = answered(&listener)?;
