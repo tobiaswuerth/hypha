@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isSplit } from '../tiles.js';
-import { pair, portion, resize, zoneOf } from '../zones.js';
-import { THREE } from './tilekit.js';
+import { isSplit, toggled } from '../tiles.js';
+import { border, pair, portion, resize, zoneOf } from '../zones.js';
+import { group, split, THREE } from './tilekit.js';
+
+/** @typedef {import('../types.js').Split} Split */
 
 test('a resize moves the border between two areas and no other, and keeps each at its least', () => {
   const more = resize(THREE, { split: 's1', index: 0 }, 0.1, 0.05);
@@ -24,6 +26,22 @@ test('a resize moves the border between two areas and no other, and keeps each a
   assert.deepEqual(resize(THREE, { split: 's1', index: -1 }, 0.1, 0.05), THREE);
   assert.deepEqual(resize(THREE, { split: 'nowhere', index: 0 }, 0.1, 0.05), THREE);
   assert.deepEqual(resize(THREE, { split: 'g1', index: 0 }, 0.1, 0.05), THREE);
+});
+
+test('a resize beside a folded area moves the border between the nearest open areas and leaves the folded one its size', () => {
+  const folded = toggled(THREE, 'g2');
+  const rounded = (/** @type {import('../types.js').Layout} */ layout) =>
+    isSplit(layout.root) ? layout.root.sizes.map((size) => Math.round(size * 100) / 100) : [];
+  assert.deepEqual(rounded(resize(folded, { split: 's1', index: 0 }, 0.1, 0.05)), [0.3, 0.3, 0.4]);
+  assert.deepEqual(rounded(resize(folded, { split: 's1', index: 1 }, -0.1, 0.05)), [0.1, 0.3, 0.6]);
+  assert.deepEqual(border(/** @type {Split} */ (folded.root), 0), [0, 2]);
+  assert.deepEqual(border(/** @type {Split} */ (folded.root), 1), [0, 2]);
+  assert.deepEqual(border(/** @type {Split} */ (THREE.root), 1), [1, 2]);
+  const ends = toggled(toggled(THREE, 'g1'), 'g3');
+  assert.equal(border(/** @type {Split} */ (ends.root), 0), null);
+  assert.equal(border(/** @type {Split} */ (ends.root), 1), null);
+  assert.deepEqual(resize(ends, { split: 's1', index: 0 }, 0.1, 0.05), ends);
+  assert.deepEqual(resize(ends, { split: 's1', index: 1 }, 0.1, 0.05), ends);
 });
 
 test('a pair of sizes keeps its sum, and an area is never least smaller than half of the pair', () => {
@@ -54,4 +72,18 @@ test('the zone of a point is the middle, or the edge it is nearest to', () => {
   assert.equal(zoneOf(rect, 105, 56), 'left');
   assert.equal(zoneOf(rect, 300, 55, true), 'center');
   assert.equal(zoneOf({ left: 0, top: 0, width: 0, height: 0 }, 5, 5), 'center');
+});
+
+test('a split whose areas are all folded is no open area of the border beside it', () => {
+  const folded = (/** @type {string} */ id) => group(id, ['map'], { folded: true });
+  const rail = split('s2', 'column', [0.5, 0.5], [folded('g1'), folded('g2')]);
+  const mixed = split('s3', 'column', [0.5, 0.5], [folded('g4'), group('g5', ['flow'])]);
+  const row = split('s1', 'row', [0.25, 0.25, 0.25, 0.25], [rail, group('g3', ['goals']), mixed, folded('g6')]);
+  assert.equal(border(row, 0), null);
+  assert.deepEqual(border(row, 1), [1, 2]);
+  assert.equal(border(row, 2), null);
+  const layout = { version: 1, root: row };
+  assert.deepEqual(resize(layout, { split: 's1', index: 0 }, 0.1, 0.05), layout);
+  const shut = split('s4', 'row', [0.5, 0.5], [rail, folded('g7')]);
+  assert.equal(border(shut, 0), null);
 });

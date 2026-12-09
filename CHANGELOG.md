@@ -4,6 +4,17 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.3.1 - 2026-12-09
+
+- The view folds an area that stands beside others, such as the tabs on the right, to a narrow strip at its side with
+  its tab titles written down it, instead of a column as wide as its titles; pressing one of them unfolds the area on
+  that tab. An area in a column still folds to its heading. The up and down keys walk the tabs of a strip, and in a
+  folded area the arrow keys move the focus without unfolding it. A border next to a folded area moves the nearest open
+  areas around it, and one with no open area on a side no longer gives a folded area room. A column or row whose areas
+  are all folded counts as folded: it takes only the room its headings or strips need, and the border beside it moves
+  nothing. A strip with more tabs than it holds scrolls without a scrollbar, so that it keeps its width, and the
+  keyboard focus stays on the tab or fold button that unfolds or folds an area.
+
 ## 1.3.0 - 2026-12-09
 
 - Setup offers command templates for ten agent harnesses instead of four. The built-in templates now come with the

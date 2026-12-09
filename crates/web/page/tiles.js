@@ -126,6 +126,17 @@ function groupOf(layout, panel) {
   return groups(layout.root).find((one) => one.panels.includes(panel)) ?? null;
 }
 
+/** @param {Area} area */
+function shut(area) {
+  return groups(area).every((one) => one.folded);
+}
+
+/** @param {Area} area */
+function nameOf(area) {
+  const [first] = /** @type {[Group]} */ (groups(area));
+  return titleOf(first.active);
+}
+
 /** @param {number[]} sizes */
 function normal(sizes) {
   const sum = sizes.reduce((total, size) => total + size, 0);
@@ -305,6 +316,7 @@ export {
   layoutOf,
   move,
   NAMES,
+  nameOf,
   normal,
   OF_WINDOW,
   PANELS,
@@ -313,6 +325,7 @@ export {
   ROW,
   STRIP,
   shown,
+  shut,
   split,
   THREE_EIGHTHS,
   tidy,

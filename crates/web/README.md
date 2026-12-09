@@ -118,7 +118,9 @@ projects through `app`.
   Agents, the Map, and the tabs Knowledge, Runs, Activity, Roles and Node, over the folded Traces. `move` docks a panel
   into the middle of a group (as a tab), or at an edge of a group or of the window, drops the group it left if that is
   empty, and keeps every split at two areas or more and none inside a split of its own axis; `resize` (in `zones.js`)
-  moves the border between two areas only and keeps both at their least; `activate`, `reveal` and `toggled` select a
+  moves the border between the nearest open areas on either side of a splitter only, passing over folded ones, and
+  keeps both at their least; a split all of whose groups are folded (`shut`) counts as folded, and a splitter with no
+  open area on one side moves nothing; `activate`, `reveal` and `toggled` select a
   tab (`reveal`, in `hiding.js`, also unfolds its group, and shows a hidden panel again) and fold a group; `hide` takes
   a panel out of its group into `hidden`, but never the last that shows. A panel that comes back, shown again or missing from a stored
   layout, joins the group of the nearest of its neighbours in `usual` (its group mates first, then those of the split
@@ -128,16 +130,21 @@ projects through `app`.
   nothing for a tree that is none; a layout saved before Drive existed gets Drive across the top. Its tests hold the
   invariants over runs of random moves, folds, hidings and resizes under a fixed seed.
 - `frame.js` draws that tree: a split is a flex container, its areas take `flex: size 1 0` (a folded group, its
-  heading only), the outermost area `flex: 1 1 0` so that it fills the window whatever its panels hold, and a splitter
+  heading only; in a row, a narrow strip at its side with its tab titles written down it, its tab list
+  `aria-orientation="vertical"`, which scrolls by wheel and keys without a scrollbar so that the strip keeps its
+  width; a split all of whose groups are folded takes `flex: 0 1 auto`, only the room its folded groups need, and
+  gives the rest to the open areas), the outermost area `flex: 1 1 0` so that it fills the window whatever its panels hold, and a splitter
   stands between them; a group has a tab list (which wraps onto more rows rather than scroll), a fold button and a
   body. An area is
   found by its id and kept, and a panel is put in place only where it is not, so that a move of a panel moves its
   element and a redraw changes only what changed. `drag.js` moves a tab that the pointer carried 5 px: an outline
   shows what the drop covers (half of a group at its edge, a quarter of the window at its edge, a group's whole for a
-  tab) and the drop is one `move`; Escape ends the drag. A drag of a splitter changes the `flex-grow` of the two areas
-  beside it and nothing else, at most once for each animation frame, and ends in one `resize`, one redraw of the map
+  tab) and the drop is one `move`; Escape ends the drag. A drag of a splitter changes the `flex-grow` of the nearest open
+  area on each side and nothing else (a splitter with none on one side is `aria-disabled` and out of the tab order), at most once for each animation frame, and ends in one `resize`, one redraw of the map
   and one save. The arrow keys on a focused splitter move it by 2 % (10 % with Shift), and a tab list walks with the
-  arrow keys, Home and End. A change of layout is never animated.
+  arrow keys (up and down in a strip), Home and End; in a folded group they move the focus only, and a press of a tab
+  unfolds its group on it, with its titles across again. A redraw of a group's tabs and fold button gives the focus back
+  to the one that had it. A change of layout is never animated.
 - The layout is kept on the server: the page asks `/api/arrangement` when it opens a project and saves after each
   drop, resize, fold and tab; a save asked while another is under way is sent once more, last. A stored layout that
   the page cannot read falls back to the built-in one with a message. A first look at a project without a command
