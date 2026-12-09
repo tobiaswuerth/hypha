@@ -14,6 +14,7 @@ pub const JOINERS: [&str; 4] = [" and ", " & ", " + ", "; "];
 pub const HIGHEST_PRIORITY: i64 = 1;
 pub const DEFAULT_PRIORITY: i64 = 2;
 pub const LOWEST_PRIORITY: i64 = 3;
+pub const BREAKS: [char; 7] = ['\n', '\u{b}', '\u{c}', '\r', '\u{85}', '\u{2028}', '\u{2029}'];
 const DIRECTIONS: [(char, char); 2] = [('\u{202a}', '\u{202e}'), ('\u{2066}', '\u{2069}')];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -84,17 +85,22 @@ pub fn plain(name: &str, text: &str) -> Result<String, Failure> {
     }
 }
 
+#[must_use]
+pub fn worded(text: &str) -> bool {
+    text.chars().any(char::is_alphanumeric)
+}
+
 pub fn title(text: &str) -> Result<String, Failure> {
     let title = text.trim();
-    if title.contains(['\n', '\r', '\u{2028}', '\u{2029}']) {
+    if title.contains(BREAKS) {
         return Err(argument("a title is one line: put the rest in --body".to_owned()));
     }
-    let length = title.chars().count();
-    if length == 0 {
+    if !worded(title) {
         return Err(argument(
             "a title needs a word: say in one line what the node holds".to_owned(),
         ));
     }
+    let length = title.chars().count();
     if length > MOST_TITLE_CHARS {
         return Err(argument(format!(
             "the title has {length} characters, more than {MOST_TITLE_CHARS}: shorten it and put the rest in --body"

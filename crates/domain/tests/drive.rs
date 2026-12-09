@@ -183,7 +183,14 @@ fn a_command_is_one_line_whose_quotes_close_and_a_model_is_one_line() {
         outcome.err().map(|failure| (failure.code, failure.message))
     };
     let line = "the command is one line: join its words with spaces, or put them in a script that it runs";
-    for broken in ["agent {brief}\n--fast", "agent {brief}\r\n--fast", "agent\r{brief}"] {
+    for broken in [
+        "agent {brief}\n--fast",
+        "agent {brief}\r\n--fast",
+        "agent\r{brief}",
+        "agent\u{2028}{brief}",
+        "agent\u{2029}{brief}",
+        "agent\u{85}{brief}",
+    ] {
         assert_eq!(
             said(fits(broken)),
             Some((Code::Argument, line.to_owned())),
@@ -201,12 +208,15 @@ fn a_command_is_one_line_whose_quotes_close_and_a_model_is_one_line() {
     for kept in ["agent \"{brief}\"", "agent \"\" {file}", "agent {brief}"] {
         assert_eq!(fits(kept), Ok(()), "{kept:?}");
     }
-    assert_eq!(
-        said(one_line(MODEL, "fast\nslow")),
-        Some((
-            Code::Argument,
-            "--model is one line: write it as the command takes it".to_owned()
-        ))
-    );
+    for broken in ["fast\nslow", "fast\u{2028}slow", "fast\u{2029}slow"] {
+        assert_eq!(
+            said(one_line(MODEL, broken)),
+            Some((
+                Code::Argument,
+                "--model is one line: write it as the command takes it".to_owned()
+            )),
+            "{broken:?}"
+        );
+    }
     assert_eq!(one_line(MODEL, "fast-2"), Ok(()));
 }

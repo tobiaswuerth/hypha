@@ -121,7 +121,7 @@ fn a_finding_may_not_pose_as_what_conclude_nothing_records_and_nothing_needs_a_r
         Ok("No results in the samples".to_owned())
     );
     let reasonless = "--nothing needs a reason: say in one line why the task gave no result";
-    for reason in ["", "   "] {
+    for reason in ["", "   ", "\u{200B}", " \u{2060}\u{FEFF} ", "---"] {
         assert_eq!(
             said(no_result_title(reason)),
             Some((Code::Argument, reasonless.to_owned()))
