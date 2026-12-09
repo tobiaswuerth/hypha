@@ -26,7 +26,10 @@ store's health, and how answers and failures read.
   `supersedes` between two current findings, decisions or summaries, naming the successor of one already
   superseded); `detach`
   keeps `supersedes`; `item` reads a link written as `<relation>:<id>` or `relates:<id>:<label>`.
-- `fields`: checks and normalises title (one line, 1 to 120 characters), body (at most `MOST_BODY_CHARS`, 1,200),
+- `fields`: `plain` holds every text and list argument of a verb to plain text: it ends each line with a newline alone and
+  refuses any other control character than newline and tab, and the characters that turn the writing direction
+  (U+202A to U+202E, U+2066 to U+2069), so that nothing an agent writes moves a terminal's cursor, sets its title or
+  shows text in another order than it holds. It checks and normalises title (one line, 1 to 120 characters), body (at most `MOST_BODY_CHARS`, 1,200),
   criterion (at most `MOST_CRITERION_CHARS`, 240, and needed by goals and tasks), a checkpoint note (at most
   `MOST_NOTE_CHARS`, 500), area (lower-case path), tags, refs and priority (1 to 3, default 2); `joined` names the
   word (`and`, `&`, `+`, `;`) by which a title joins steps; `changeable` says which field a kind lets change (content

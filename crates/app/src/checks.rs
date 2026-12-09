@@ -1,4 +1,5 @@
 use hypha_domain::answers::{Code, Failure};
+use hypha_domain::fields::plain;
 
 use crate::given::{Arguments, Given};
 use crate::table::{Form, Parameter, Verb};
@@ -22,7 +23,9 @@ pub fn checked(verb: &Verb, given: &Arguments) -> Result<Arguments, Failure> {
 
 fn converted(parameter: &Parameter, given: &Given) -> Result<Given, Failure> {
     match (parameter.form, given) {
-        (Form::Text, Given::Text(_)) | (Form::Flag, Given::Flag(_)) | (Form::List, Given::List(_)) => Ok(given.clone()),
+        (Form::Text, Given::Text(text)) => Ok(Given::Text(plain(parameter.name, text)?)),
+        (Form::List, Given::List(items)) => listed(parameter, items),
+        (Form::Flag, Given::Flag(_)) => Ok(given.clone()),
         (Form::Choice(choices), Given::Text(text)) if choices.contains(&text.as_str()) => Ok(given.clone()),
         (Form::Number, Given::Number(number)) => counted(parameter, given, *number),
         (Form::Number, Given::Text(text)) => match text.trim().parse() {
@@ -34,9 +37,17 @@ fn converted(parameter: &Parameter, given: &Given) -> Result<Given, Failure> {
             "false" => Ok(Given::Flag(false)),
             _ => Err(wrong(parameter, given)),
         },
-        (Form::List, Given::Text(text)) => Ok(Given::List(vec![text.clone()])),
+        (Form::List, Given::Text(text)) => listed(parameter, core::slice::from_ref(text)),
         _ => Err(wrong(parameter, given)),
     }
+}
+
+fn listed(parameter: &Parameter, items: &[String]) -> Result<Given, Failure> {
+    items
+        .iter()
+        .map(|item| plain(parameter.name, item))
+        .collect::<Result<Vec<String>, Failure>>()
+        .map(Given::List)
 }
 
 fn counted(parameter: &Parameter, given: &Given, number: i64) -> Result<Given, Failure> {

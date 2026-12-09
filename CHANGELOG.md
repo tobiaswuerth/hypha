@@ -4,6 +4,12 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- Text that you or an agent write, a title, body, tag, ref, note or any other argument, may no longer hold a control
+  character other than newline and tab, nor a character that turns the writing direction. Such text was stored as
+  it came and printed as it was, so an agent could set the title of your terminal, clear it or hide text in what
+  `hypha status` or `show` print. A line that ends with a carriage return and a newline is kept with the newline
+  alone.
+
 ## 1.8.5 - 2026-12-09
 
 - A call that only reads no longer locks the store as it closes. When it closed last, it took the store's exclusive

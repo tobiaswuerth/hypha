@@ -14,6 +14,7 @@ pub const JOINERS: [&str; 4] = [" and ", " & ", " + ", "; "];
 pub const HIGHEST_PRIORITY: i64 = 1;
 pub const DEFAULT_PRIORITY: i64 = 2;
 pub const LOWEST_PRIORITY: i64 = 3;
+const DIRECTIONS: [(char, char); 2] = [('\u{202a}', '\u{202e}'), ('\u{2066}', '\u{2069}')];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Field {
@@ -62,6 +63,24 @@ impl Field {
 impl Display for Field {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         formatter.write_str(self.name())
+    }
+}
+
+fn hidden(character: char) -> bool {
+    (character.is_control() && character != '\n' && character != '\t')
+        || DIRECTIONS
+            .iter()
+            .any(|(first, last)| (*first..=*last).contains(&character))
+}
+
+pub fn plain(name: &str, text: &str) -> Result<String, Failure> {
+    let lines = text.replace("\r\n", "\n");
+    match lines.chars().find(|character| hidden(*character)) {
+        None => Ok(lines),
+        Some(found) => Err(argument(format!(
+            "--{name} holds the control character U+{:04X}: write it without control characters",
+            u32::from(found)
+        ))),
     }
 }
 
