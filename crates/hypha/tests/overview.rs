@@ -11,7 +11,7 @@ fn told(folder: &Path, agent: Option<&str>, arguments: &[&str]) -> Result<(bool,
 }
 
 #[test]
-fn the_summary_of_the_project_cites_a_node_on_each_line_and_the_policy_says_how_often_it_comes()
+fn an_agent_s_summary_of_the_project_cites_a_node_on_each_line_and_the_policy_says_how_often_it_comes()
 -> Result<(), Box<dyn Error>> {
     let folder = fresh!("overview-cli")?;
     assert!(told(&folder, None, &["init"])?.0);
@@ -42,6 +42,9 @@ fn the_summary_of_the_project_cites_a_node_on_each_line_and_the_policy_says_how_
     let (done, added, complained) = told(&folder, Some("a"), &cited)?;
     assert!(done, "{complained}");
     assert!(added.starts_with("added s-"), "{added}");
+    let (done, own, complained) = told(&folder, None, &bare)?;
+    assert!(done, "{complained}");
+    assert!(own.starts_with("added s-"), "{own}");
     let (set, _, complained) = told(&folder, None, &["policy", "--set", "overview=50"])?;
     assert!(set, "{complained}");
     let (_, listed, _) = told(&folder, None, &["policy"])?;

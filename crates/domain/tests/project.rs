@@ -2,11 +2,11 @@ use std::collections::BTreeSet;
 
 use hypha_domain::answers::Code;
 use hypha_domain::kinds::Kind;
-use hypha_domain::overview::{cited, current, due, entry, of_project, sourced};
+use hypha_domain::overview::{binds, cited, current, due, entry, of_project, sourced};
 use hypha_domain::render::tidy::matter;
 use hypha_domain::statuses::Status;
 use hypha_domain::tidy::{Mess, Project};
-use hypha_domain::values::Node;
+use hypha_domain::values::{HUMAN, Node};
 
 fn summary(id: &str, area: &str, seq: i64, status: Status) -> Node {
     Node {
@@ -41,6 +41,16 @@ fn the_summary_of_the_project_is_the_newest_current_summary_without_an_area() {
     assert!(!of_project(&nodes[3]));
     assert!(!of_project(&nodes[4]));
     assert_eq!(current(&nodes[3..]), None);
+}
+
+#[test]
+fn the_sources_bind_an_agent_s_summary_of_the_project_and_leave_the_human_and_the_areas_free() {
+    let whole = summary("s-0001", "", 1, Status::Current);
+    let area = summary("s-0002", "ingest", 2, Status::Current);
+    assert!(binds("a", &whole));
+    assert!(!binds(HUMAN, &whole));
+    assert!(!binds("a", &area));
+    assert!(!binds(HUMAN, &area));
 }
 
 #[test]

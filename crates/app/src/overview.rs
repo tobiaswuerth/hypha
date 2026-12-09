@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use hypha_domain::ago::since;
 use hypha_domain::answers::Failure;
 use hypha_domain::kinds::Kind;
-use hypha_domain::overview::{cited, current, due, entry, of_project, sourced};
+use hypha_domain::overview::{binds, cited, current, due, entry, sourced};
 use hypha_domain::policy::Policy;
 use hypha_domain::statuses::Status;
 use hypha_domain::tidy::Project;
@@ -39,8 +39,8 @@ pub fn introduced(ledger: &Ledger<'_>, now: i64) -> Result<Option<String>, Failu
     Ok(Some(entry(&summary, runs, &since(summary.created_at, now))))
 }
 
-pub fn grounded(ledger: &Ledger<'_>, draft: &Node) -> Result<(), Failure> {
-    if !of_project(draft) {
+pub fn grounded(ledger: &Ledger<'_>, actor: &str, draft: &Node) -> Result<(), Failure> {
+    if !binds(actor, draft) {
         return Ok(());
     }
     let mut known = BTreeSet::new();

@@ -4,7 +4,7 @@ use crate::answers::{Code, Failure};
 use crate::kinds::Kind;
 use crate::render::lists::number;
 use crate::statuses::Status;
-use crate::values::Node;
+use crate::values::{HUMAN, Node};
 
 #[must_use]
 pub const fn due(every: usize, runs: usize) -> bool {
@@ -14,6 +14,11 @@ pub const fn due(every: usize, runs: usize) -> bool {
 #[must_use]
 pub fn of_project(node: &Node) -> bool {
     node.kind == Kind::Summary && node.area.is_empty()
+}
+
+#[must_use]
+pub fn binds(actor: &str, node: &Node) -> bool {
+    actor != HUMAN && of_project(node)
 }
 
 #[must_use]

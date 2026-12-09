@@ -100,7 +100,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     let addition = addition(ledger, call)?;
     let draft = &addition.draft;
     fenced(ledger, call, draft)?;
-    grounded(ledger, draft)?;
+    grounded(ledger, &call.actor, draft)?;
     let targets: Vec<String> = addition
         .items
         .iter()

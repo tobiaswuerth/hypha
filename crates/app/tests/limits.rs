@@ -167,7 +167,7 @@ fn summary(body: &str) -> Arguments {
 }
 
 #[test]
-fn a_summary_of_the_whole_project_names_the_nodes_each_of_its_lines_rests_on() -> Result<(), Box<dyn Error>> {
+fn an_agent_s_summary_of_the_whole_project_names_the_nodes_each_of_its_lines_rests_on() -> Result<(), Box<dyn Error>> {
     let setting = project("overview-cited")?;
     seed(
         &setting,
@@ -175,32 +175,26 @@ fn a_summary_of_the_whole_project_names_the_nodes_each_of_its_lines_rests_on() -
         "human",
     )?;
     seed(&setting, Node::new("f-0001", Kind::Finding, "Inserts are slow"), "a")?;
-    for caller in ["a", "human"] {
-        let call = named(&setting, caller, NOW);
-        let bare = act(&ADD, &call, summary("g-0001 is open (g-0001)\nThe inserts are slow")).err();
-        assert_eq!(
-            bare.map(|failure| (failure.code, failure.message.lines().next().map(str::to_owned))),
-            Some((
-                Code::Argument,
-                Some(
-                    "line 2 of the summary of the project names no node: end it with the ids it rests on, like \
-                     (g-1a2b, f-31cq), or leave the claim out"
-                        .to_owned()
-                )
-            )),
-            "{caller}"
-        );
-        let unknown = act(&ADD, &call, summary("g-0001 waits on t-zzzz")).err();
-        assert_eq!(
-            unknown.map(|failure| failure.message.lines().next().map(str::to_owned)),
-            Some(Some(
-                "the summary of the project names t-zzzz, which is no node: hypha find finds the id it means"
-                    .to_owned()
-            )),
-            "{caller}"
-        );
-    }
     let call = named(&setting, "a", NOW);
+    let bare = act(&ADD, &call, summary("g-0001 is open (g-0001)\nThe inserts are slow")).err();
+    assert_eq!(
+        bare.map(|failure| (failure.code, failure.message.lines().next().map(str::to_owned))),
+        Some((
+            Code::Argument,
+            Some(
+                "line 2 of the summary of the project names no node: end it with the ids it rests on, like \
+                 (g-1a2b, f-31cq), or leave the claim out"
+                    .to_owned()
+            )
+        ))
+    );
+    let unknown = act(&ADD, &call, summary("g-0001 waits on t-zzzz")).err();
+    assert_eq!(
+        unknown.map(|failure| failure.message.lines().next().map(str::to_owned)),
+        Some(Some(
+            "the summary of the project names t-zzzz, which is no node: hypha find finds the id it means".to_owned()
+        ))
+    );
     let first = added(
         &call,
         "summary",
@@ -219,5 +213,14 @@ fn a_summary_of_the_whole_project_names_the_nodes_each_of_its_lines_rests_on() -
         .with("area", "ingest")
         .with("body", "inserts are slow");
     added(&call, "summary", "Where ingest stands", area)?;
+    let human = named(&setting, "human", NOW);
+    let own = added(
+        &human,
+        "summary",
+        "Where the import stands, as I see it",
+        Arguments::default().with("body", "The inserts are slow\nNothing waits on me"),
+    )?;
+    assert_eq!(stored(&setting, &second)?.status, Status::Superseded);
+    assert_eq!(stored(&setting, &own)?.status, Status::Current);
     Ok(())
 }

@@ -60,11 +60,12 @@ store's health, and how answers and failures read.
   `obstacle` makes the goal for it from `conclude --blocked` (one line, its criterion the same, its body naming the
   task), `served` refuses it while a goal at or above the task is met or dropped, `wholes` says what it is part of (the goals above the task, else the task itself), and `obstructed` says
   that the task waits on it.
-- `overview`: the summary of the whole project, the current summary without an area (`of_project`, `current`). It
-  is `due` once as many runs as the policy's `overview` started since the last one (0: never); `cited` lists the node
-  ids a text names and `sourced` refuses a body with a line that names none or one that is no node; `entry` is the line
-  every brief carries about it: its id and title, when it was written and how many runs ago, and that the graph holds
-  where the two disagree.
+- `overview`: the summary of the whole project, the current summary without an area (`of_project`, `current`). It is
+  `due` once as many runs as the policy's `overview` started since the last one (0: never); `binds` says that the
+  sources bind an agent's summary of the whole project, not the human's; `cited` lists the node ids a text names and
+  `sourced` refuses a body with a line that names none or one that is no node; `entry` is the line every brief carries
+  about it: its id and title, when it was written and how many runs ago, and that the graph holds where the two
+  disagree.
 - `places`: where a goal or task an agent adds stands. Only the human sets the goals at the top: `anchored` is true
   when a chain (a node and what it is part of) holds a goal or task the human made, and `closed` finds a goal in it that
   is met or dropped (`ended`). `placed` refuses an agent's goal or task that names no parent, with the fix. `nested`

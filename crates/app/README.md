@@ -204,10 +204,10 @@ from or held to.
   caller only with its own), the planning lease, ready and blocked tasks, questions to the caller and the delivery of
   the caller's hints.
 - `add` checks the fields (a goal and a task need a criterion, and the summary of the whole project, a summary
-  without an area, names on each line the ids of the nodes it rests on, all of them known: ``overview::grounded``,
-  domain ``overview::sourced``), refuses a goal or task of an agent without a `parent`
-  (domain `places::placed`) or whose parent fails domain `places::nested` (`places::chain` reads the parent and what
-  it is part of), takes the area from the parent, else from the actor's
+  without an area that an agent adds, names on each line the ids of the nodes it rests on, all of them known:
+  ``overview::grounded``, domain ``overview::binds`` and ``overview::sourced``), refuses a goal or task of an agent
+  without a `parent` (domain `places::placed`) or whose parent fails domain `places::nested` (`places::chain` reads
+  the parent and what it is part of), takes the area from the parent, else from the actor's
   one claimed task, when not given, and `from` from that claim for knowledge (not for a goal, task or hint), checks the
   recipient, refuses a strong similar node (domain `alike`), mints an id (the next attempt while one is taken), writes
   the node with its `add` change, and makes its links: `parent`, `from`, `blocks`, `supersedes`, `link` items, every
