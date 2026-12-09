@@ -105,6 +105,12 @@ marker path {
   stroke-dasharray: 5 3;
 }
 
+.map.plain .wire,
+.map.plain .spot rect,
+.map.plain .spot circle {
+  stroke-dasharray: none;
+}
+
 .spot.dropped,
 .spot.retracted,
 .frame.dropped {
@@ -213,4 +219,77 @@ marker path {
   fill: none;
   stroke: var(--hue);
   stroke-width: 3;
+}
+
+.tools {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 0;
+  padding: 2px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.frame .toggle {
+  cursor: pointer;
+}
+
+.map .frame .toggle rect {
+  fill: var(--panel);
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+
+.frame .toggle path {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.spot.fold rect.behind {
+  fill: var(--panel);
+  stroke-opacity: 0.6;
+}
+
+.spot .share {
+  stroke: none;
+}
+
+.share.ready {
+  fill: var(--ready);
+}
+
+.share.working {
+  fill: var(--working);
+}
+
+.share.waiting {
+  fill: var(--waiting);
+}
+
+.share.stuck {
+  fill: var(--trouble);
+}
+
+.share.review {
+  fill: var(--review);
+}
+
+.share.done {
+  fill: var(--done);
+}
+
+.share.later,
+.share.dropped {
+  fill: var(--settled);
+}
+
+.spot.fold:focus-visible,
+.frame .toggle:focus-visible {
+  outline: 2px solid var(--working);
 }

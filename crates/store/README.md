@@ -37,11 +37,11 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
 - `open_proof_log` creates `.hypha/checks/<goal>.log` anew, where a goal's check writes its output each time it runs,
   and `read_proof_log` reads its last `MOST_PROOF_BYTES` (8,192), from the first whole character on (empty while
   there is none). The file belongs to the scheduler, which writes it over at every run of the check.
-- `templates_file` reads `templates.txt`, the file of command templates, beside the registry file, and creates it from
-  `DEFAULT_TEMPLATES` (the data file `src/templates.txt`, which holds the defaults of well-known harnesses and is
-  the only file of the repository that names any) when it is missing: it writes a sibling `templates.hypha-new` and
-  renames it. It belongs to the user, who edits it by hand: Hypha never rewrites or removes it, and a file the user
-  emptied stays empty. Domain `templates` parses it.
+- `templates_file` reads `templates.txt`, the user's file of command templates, beside the registry file, and gives
+  empty text while there is none, and a message that names the file and says it must be a readable UTF-8 text file when
+  it cannot be read: Hypha never creates, rewrites or removes it, the user writes it by hand.
+  `DEFAULT_TEMPLATES` is the data file `src/templates.txt` with the built-in templates of well-known harnesses, the
+  only file of the repository that names any; each new release may add some. Domain `templates` parses both.
 - `playbook_names`, `playbook_file`, `playbook_exists`, `keep_playbook`, `default_playbook` and `set_default` keep
   the playbooks in the `playbooks` folder of Hypha's home (the folder beside the registry file): `<name>.txt` for each,
   written whole through a sibling file, and `default`, which holds the name of the default. They belong to the user,

@@ -165,6 +165,7 @@ export interface Template {
 
 export interface Templates {
   templates: Template[];
+  problem: string | null;
 }
 
 export interface Spawned {

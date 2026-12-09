@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CURRENT } from '../projects.js';
-import { PLACES } from '../map.js';
+import { PLACES, SHOWS } from '../map.js';
 import { clock } from '../model.js';
 import { BARN, HERE, like, looking, opened, SHOP, sample } from './fake.js';
 import { all, click, hide, settle, shown, text } from './dom.js';
@@ -41,13 +41,15 @@ test('a project tab opens its project, and forgetting the open one opens the nex
   assert.equal(page.calls.length, calls);
 });
 
-test('forgetting a project that is not open keeps the open one, and drops where its nodes were put', async () => {
-  const page = await opened(both(), { stored: { [`${PLACES}${BARN}`]: '{"t-wy7d":[1,2]}' } });
+test('forgetting a project that is not open keeps the open one, and drops where its nodes were put and what its map folds', async () => {
+  const stored = { [`${PLACES}${BARN}`]: '{"t-wy7d":[1,2]}', [`${SHOWS}${BARN}`]: '{"folded":["g-z88t"]}' };
+  const page = await opened(both(), { stored });
   await click(page.window, '#projects .project:last-child button:last-child');
   assert.deepEqual(all(page.window, '#projects .project button:first-child'), ['shop']);
   assert.equal(page.window.document.title, 'hypha · shop');
   assert.ok(shown(page.window, '#view'));
   assert.equal(page.host.localStorage.getItem(`${PLACES}${BARN}`), null);
+  assert.equal(page.host.localStorage.getItem(`${SHOWS}${BARN}`), null);
 });
 
 test('a project that cannot be forgotten stays, and the page says why', async () => {

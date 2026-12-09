@@ -338,3 +338,30 @@ fn an_agent_adds_work_only_under_open_goals_and_hands_back_no_block_under_a_clos
     assert!(released, "{complained}");
     Ok(())
 }
+
+#[test]
+fn only_the_human_reopens_a_goal_the_human_closed() -> Result<(), Box<dyn Error>> {
+    let (folder, goal) = goal("places-reopen")?;
+    let task = step(&folder, &goal)?;
+    let sub = placed(&folder, "goal", "Load the sample tables", &goal)?;
+    let drop = ["--status", "dropped", "--reason", "not needed"];
+    for node in [&sub, &task] {
+        accepted(in_role(&folder, "plan").args(["update", node]).args(drop))?;
+        accepted(in_role(&folder, "plan").args(["update", node, "--status", "open"]))?;
+    }
+    accepted(in_role(&folder, "plan").args(["update", &goal, "--status", "later"]))?;
+    accepted(in_role(&folder, "plan").args(["update", &goal, "--status", "open"]))?;
+    accepted(hypha(&folder, None).args(["update", &goal]).args(drop))?;
+    let reopen = ["update", goal.as_str(), "--status", "open"];
+    starts(
+        &refused(in_role(&folder, "plan").args(reopen))?,
+        &format!("{goal} is a goal the human set and is dropped: only the human reopens it [refused]"),
+    );
+    accepted(hypha(&folder, None).args(reopen))?;
+    accepted(in_role(&folder, "plan").args(["update", &goal, "--status", "met"]))?;
+    starts(
+        &refused(in_role(&folder, "plan").args(["update", &goal, "--status", "later"]))?,
+        &format!("{goal} is a goal the human set and is met: only the human reopens it"),
+    );
+    Ok(())
+}

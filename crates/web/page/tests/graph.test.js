@@ -113,7 +113,7 @@ test('a goal without tasks is a frame that says so, and says where its project s
     'g-wy7d · open\nDocument the importer for every operator who runs it at night\nno tasks yet: a planner adds them',
   );
   assert.match(group(made, 'group:g-wy7d').hint, STARTED);
-  assert.equal(group(made, 'group:g-wy7d').label, 'Document the importer f…');
+  assert.equal(group(made, 'group:g-wy7d').label, 'Document the importe…');
   assert.match(group(made, 'group:g-wy7d').hint, NIGHT);
 });
 

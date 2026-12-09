@@ -17,6 +17,22 @@ What changed for users, newest first.
   brief asks for that many tasks that can start, each on other files or another avenue, where the goals hold work that
   stands alone.
 
+## 1.5.0 - 2026-12-09
+
+- A large map is quick again: a pan, a wheel zoom or a drag no longer draws the map anew. On a map of 1,500 tasks with
+  their findings in 40 goals, a step of a pan, a zoom or a drag took 0.5 to 0.9 s in Chrome and now takes about 25 ms.
+  Zoomed out until no text can be read, a node is drawn as its shape alone and no wire is dashed; zoomed in, the map
+  draws what lies about the view.
+- The map has controls in its top corner: the − in a goal's frame folds the goal into one node that counts its tasks
+  and their states and carries the ring and sign of a run at work inside it (a click or Enter unfolds it), Fold
+  sub-goals and Unfold all fold and unfold every sub-goal at once, Focus goal folds every goal beside the chosen one,
+  Notes hides the findings and other notes, Pack goals lays each top goal out on its own and packs them to the shape
+  of the map, and Fit shows the whole map. The map keeps these choices for each project. The link of a task an agent
+  holds unfolds the goals around it. The buttons are off while no project is open, and Focus goal says why it is off
+  while the chosen goal is not on the map.
+
+## 1.4.0 - 2026-12-09
+
 - Only you set the goals at the top: a goal or task an agent adds must name, with `--parent`, a goal or task of yours
   or one under it, and Hypha refuses one without, with the fix. An agent's unlink that would take a goal or task out
   from under all of yours is refused too. The planner's brief says so, and a goal it adds for what a task waits on
@@ -27,11 +43,39 @@ What changed for users, newest first.
 - An agent's goal or task is part of a goal or task, never of a question or finding, and only of goals that are open
   or later: one under a met or dropped goal is refused, as is `--blocked` on a task whose goal is met or dropped.
 - An agent's unlink is refused when it would leave any goal or task under it outside your goals, and only you link or
-  unlink your own goals. No `part_of` link may make a node part of itself through others, for you either.
+  unlink your own goals and reopen one of them that is met or dropped. No `part_of` link may make a node part of
+  itself through others, for you either.
 - When no goal is open, an agent's `orient` and `next` say that only you set goals and that it may ask you with a
   question or end, instead of telling it to add one. Your own answers are as before.
 - The map draws a met or dropped goal while a goal under it is open, so that the open sub-goal stays inside its
   parent's frame instead of standing on its own.
+
+## 1.3.1 - 2026-12-09
+
+- The view folds an area that stands beside others, such as the tabs on the right, to a narrow strip at its side with
+  its tab titles written down it, instead of a column as wide as its titles; pressing one of them unfolds the area on
+  that tab. An area in a column still folds to its heading. The up and down keys walk the tabs of a strip, and in a
+  folded area the arrow keys move the focus without unfolding it. A border next to a folded area moves the nearest open
+  areas around it, and one with no open area on a side no longer gives a folded area room. A column or row whose areas
+  are all folded counts as folded: it takes only the room its headings or strips need, and the border beside it moves
+  nothing. A strip with more tabs than it holds scrolls without a scrollbar, so that it keeps its width, and the
+  keyboard focus stays on the tab or fold button that unfolds or folds an area.
+
+## 1.3.0 - 2026-12-09
+
+- Setup offers command templates for ten agent harnesses instead of four. The built-in templates now come with the
+  program, so new ones reach existing installs: Hypha no longer creates `templates.txt` in its home folder. Write one
+  there to add a template or to replace a built-in one of the same name; an existing file, a full copy of the old
+  defaults, keeps working and its entries win. Delete its entries to get the built-in ones as each release brings them.
+- A malformed `templates.txt` no longer empties the list of templates: the built-in ones stay, and the view says what
+  is wrong with the file and how to fix it. A byte order mark at its start is skipped.
+
+## 1.2.3 - 2026-12-09
+
+- The JSON that the view, the MCP server and the command line read is parsed with serde_json 1.0.157, which fixes two
+  advisories of 1.0.154 (RUSTSEC-2026-0649, a `RawValue` read from a map without validation, and RUSTSEC-2026-0650, a
+  stack overflow on deeply nested input). Crates that were yanked move to releases that are not: serde 1.0.228, and
+  pin-project-lite 0.2.19 and sha2 0.11.3, which the MCP server builds on.
 
 ## 1.2.2 - 2026-12-06
 
