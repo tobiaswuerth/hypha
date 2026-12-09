@@ -4,6 +4,12 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.8.5 - 2026-12-09
+
+- A long wait of the map that gets no dummy points, such as one of many from a finding with a dozen followers, no longer
+  runs straight through the boxes between its ends. It passes each row through a gap beside the boxes there, on one line
+  where it can.
+
 ## 1.8.4 - 2026-12-09
 
 - A wire of the map no longer cuts through the boxes beside it. It crosses each row it passes straight down, leaves a

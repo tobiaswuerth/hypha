@@ -127,6 +127,13 @@ test('a packed plan keeps the routes inside a block, leaves an arc between block
   assert.ok(by.some((each) => each > 0));
   const [ax = 0, ay = 0] = alone.routes[2]?.[0] ?? [];
   assert.deepEqual(apartLaid.routes[2]?.[0], [ax + Number(by[0]), ay + Number(by[1])]);
+  /** @type {typeof layout} */
+  const passing = (boxes, wired, budget, inner) => ({
+    ...layout(boxes, wired, budget, inner),
+    passes: wired.map(() => [[ax, ay]]),
+  });
+  const passed = packed([BOX, BOX, BOX, BOX], chain, { budget: 950, nest: pair, aspect: 1, lay: passing });
+  assert.deepEqual(passed.passes[2], [[ax + Number(by[0]), ay + Number(by[1])]]);
   const long = packed(
     [BOX, BOX, BOX],
     [

@@ -52,8 +52,9 @@ function routedThrough(wire, spots) {
 function entered({ spots, wires }) {
   const found = new Set();
   for (const wire of wires.filter((each) => routedThrough(each, spots))) {
+    const near = spots.filter((spot) => spot.y + spot.tall > wire.from.y && spot.y - spot.tall < wire.to.y);
     for (const [x, y] of sampled(route(wire))) {
-      const hit = spots.find(
+      const hit = near.find(
         (spot) =>
           spot.key !== wire.from.key &&
           spot.key !== wire.to.key &&
@@ -90,5 +91,20 @@ test('in many random projects no wire enters a box on its way down, as it bends 
   for (let seed = 1; seed <= 12; seed += 1) {
     const made = chart(sprawl({ goals: 3 + (seed % 4), tasks: 30 + seed * 4, seed, running: 2 }), {}, room(ACROSS));
     assert.deepEqual(entered(made), [], `seed ${seed}`);
+  }
+});
+
+test('in projects with more long waits than dummy points every wire that goes down past rows has a point in each row it passes, clear of the boxes', () => {
+  for (let seed = 1; seed <= 6; seed += 1) {
+    const made = chart(sprawl({ goals: 2, tasks: 120 + seed * 20, seed, running: 2 }), {}, room(ACROSS));
+    const { spots, wires } = made;
+    const keys = new Set(spots.map((spot) => spot.key));
+    const unrouted = wires
+      .filter((wire) => keys.has(wire.from.key) && keys.has(wire.to.key) && wire.to.y > wire.from.y)
+      .filter((wire) => !routedThrough(wire, spots))
+      .map((wire) => `${wire.from.key}->${wire.to.key}`);
+    assert.deepEqual(unrouted, [], `seed ${seed}`);
+    assert.deepEqual(entered(made), [], `seed ${seed}`);
+    assert.deepEqual(rising(made), [], `seed ${seed}`);
   }
 });
