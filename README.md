@@ -64,6 +64,8 @@ The same steps work without the view: `hypha drive --command "<command>" --start
 ### The graph
 
 The store, the SQLite file `.hypha/store.db`, is the one place where state lives; every process opens it directly.
+Its write-ahead log, `store.db-wal` and `store.db-shm` beside it, can hold the latest writes: copy the whole `.hypha`
+folder, not `store.db` alone.
 
 | Node | Holds |
 |---|---|
@@ -275,6 +277,7 @@ changes it again unless you ask.
 | `layout.json` | the layout Save as default stored |
 | `playbooks/` | the playbooks, and in `default` the name of the default one |
 | `.hypha/store.db` | the project's graph, policy and history |
+| `.hypha/store.db-wal`, `.hypha/store.db-shm` | SQLite's write-ahead log of the store and its index, part of the store; SQLite deletes them when the last call that writes closes |
 | `.hypha/roles/`, `.hypha/layout.json` | the project's edited roles and layout |
 | `.hypha/briefs/`, `.hypha/runs/`, `.hypha/checks/` | the brief of each live run, the output of the last 200 runs, the output of each goal's check |
 

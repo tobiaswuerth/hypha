@@ -21,6 +21,7 @@ use std::path::{Path, PathBuf};
 
 use hypha_domain::answers::{Code, Failure};
 use rusqlite::TransactionBehavior;
+use rusqlite::config::DbConfig;
 
 pub use arrangements::{
     ARRANGEMENT, default_arrangement, drop_project_arrangement, keep_default_arrangement, keep_project_arrangement,
@@ -109,6 +110,9 @@ pub fn read<T>(site: &Site, work: impl FnOnce(&mut Ledger<'_>) -> Result<T, Fail
     let mut connection = connect(&site.store)?;
     connection
         .pragma_update(None, "query_only", true)
+        .map_err(failed(&site.store))?;
+    connection
+        .set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true)
         .map_err(failed(&site.store))?;
     let mut ledger = begin(&mut connection, &site.store, TransactionBehavior::Deferred)?;
     work(&mut ledger)
