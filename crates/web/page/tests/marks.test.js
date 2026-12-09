@@ -98,7 +98,7 @@ test('a command is a line with its result: passed, or failed with its exit code'
     call('shell', { command: 'echo hi' }),
     result('Process exited with code 2'),
     call('shell', { command: 'grep x f' }),
-    result('a.c: retry exit 7 times'),
+    result('a.c: retry exit 7 times\nb.c: stop at exit 3\nexit 2 retries left'),
   ]).marks;
   assert.deepEqual(
     [one, two, three, four, five].map((each) => [each?.kind, each?.label, each?.status]),
