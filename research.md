@@ -165,6 +165,14 @@ the latency of writes. [doi:10.1109/ICPADS60453.2023.00179](https://doi.org/10.1
 
 **Hypha:** a call that only reads takes no checkpoint as it closes, where the last to close took the store's exclusive
 lock for one, so that a reader never holds off a writer; a call that writes and closes last still folds the log in.
+### Trojan Source: invisible vulnerabilities (Boucher and Anderson, 2021)
+
+Characters that turn the writing direction, and other characters that print nothing, let a text show one thing on
+screen and hold another. [doi:10.48550/arXiv.2111.00169](https://doi.org/10.48550/arXiv.2111.00169)
+
+**Hypha:** every text argument is held to plain text: no control character but newline and tab, and none of the
+characters that turn the writing direction, so that what an agent writes cannot move a terminal's cursor, set its
+title or show in another order than it is stored.
 ### The Ethernet capture effect: analysis and solution (Ramakrishnan and Yang, 1994)
 
 With binary exponential backoff, a station that has just sent starts its next attempt with a short wait and keeps

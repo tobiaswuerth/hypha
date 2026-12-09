@@ -10,6 +10,7 @@ use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::Kind;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::Node;
+use hypha_store::{Filter, find, read};
 
 fn titled(kind: &str, title: &str) -> Arguments {
     Arguments::default().with("kind", kind).with("title", title)
@@ -222,5 +223,37 @@ fn an_agent_s_summary_of_the_whole_project_names_the_nodes_each_of_its_lines_res
     )?;
     assert_eq!(stored(&setting, &second)?.status, Status::Superseded);
     assert_eq!(stored(&setting, &own)?.status, Status::Current);
+    Ok(())
+}
+
+#[test]
+fn a_control_character_in_any_text_an_agent_writes_is_refused_and_nothing_is_written() -> Result<(), Box<dyn Error>> {
+    let setting = project("plain")?;
+    let call = named(&setting, "a", NOW);
+    let site = find(&setting.directory)?;
+    let before = read(&site, |ledger| ledger.newest())?;
+    let tagged = titled("finding", "Tagged").with("tags", vec!["ok".to_owned(), "bad\u{7}".to_owned()]);
+    let cases = [
+        (
+            titled("finding", "Fix it\u{1b}[2J"),
+            "--title holds the control character U+001B",
+        ),
+        (tagged, "--tags holds the control character U+0007"),
+        (
+            titled("finding", "Bodied").with("body", "fine\n\u{202e}reversed"),
+            "--body holds the control character U+202E",
+        ),
+    ];
+    for (arguments, said) in cases {
+        let failure = act(&ADD, &call, arguments).err().ok_or("added a control character")?;
+        assert_eq!(failure.code, Code::Argument);
+        assert!(failure.message.starts_with(said), "{}", failure.message);
+    }
+    assert_eq!(read(&site, |ledger| ledger.newest())?, before);
+    assert_eq!(read(&site, |ledger| ledger.nodes(&Filter::default()))?.len(), 0);
+    let lines = titled("finding", "Lines kept").with("body", "one\r\ntwo\tcolumns");
+    let kept = act(&ADD, &call, lines)?;
+    let id = kept.split_whitespace().nth(1).ok_or("no id")?;
+    assert_eq!(stored(&setting, id)?.body, "one\ntwo\tcolumns");
     Ok(())
 }
