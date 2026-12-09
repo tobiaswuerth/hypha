@@ -15,6 +15,7 @@ export const MOST_HEAD_CHARS = 160;
 export const MOST_BODY_CHARS = 4000;
 export const INDENT = 2;
 export const MOST_DEPTH = 32;
+export const PRUNED = '…';
 export const HEADED = ['command', 'description', 'file_path', 'path', 'url', 'query', 'pattern'];
 export const TOLD = ['text', 'content', 'output', 'result', 'message', 'error'];
 const RESULT = /result$/u;
@@ -90,12 +91,31 @@ export function firstText(value) {
 }
 
 /**
+ * @param {unknown} value
+ * @param {number} [depth]
+ * @returns {unknown}
+ */
+function pruned(value, depth = 0) {
+  if (typeof value !== 'object' || value === null) {
+    return value;
+  }
+  if (depth >= MOST_DEPTH) {
+    return PRUNED;
+  }
+  if (Array.isArray(value)) {
+    return value.map((each) => pruned(each, depth + 1));
+  }
+  return Object.fromEntries(Object.entries(value).map(([key, each]) => [key, pruned(each, depth + 1)]));
+}
+
+/**
  * @param {string} name
- * @param {Arguments} input
+ * @param {Arguments} given
  * @param {unknown} id
  * @returns {Entry}
  */
-function called(name, input, id) {
+function called(name, given, id) {
+  const input = /** @type {Arguments} */ (pruned(given));
   const found = HEADED.map((key) => input[key]).find((value) => typeof value === 'string' && value !== '');
   const said = typeof found === 'string' ? found : JSON.stringify(input);
   const head = clip(`${name}: ${said}`.replace(SPACES, ' '), MOST_HEAD_CHARS);

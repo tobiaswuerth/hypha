@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clip, events, MOST_BODY_CHARS, MOST_DEPTH, MOST_HEAD_CHARS, split } from '../events.js';
+import { clip, events, MOST_BODY_CHARS, MOST_DEPTH, MOST_HEAD_CHARS, PRUNED, split } from '../events.js';
 
 const NONE = { source: '', ref: '', input: {}, user: false };
 
 /** @param {unknown} value */
 const line = (value) => JSON.stringify(value);
+
+/**
+ * @param {number} levels
+ * @param {unknown} inner
+ */
+const nest = (levels, inner) => Array.from({ length: levels }).reduce((value) => [value], inner);
 
 /** @param {string} text */
 const heads = (text) => events(text, false).map((one) => `${one.kind}${one.error ? '!' : ''} ${one.head}`);
@@ -141,8 +147,6 @@ test('a read splits into whole lines, and what has no end yet waits for the next
 test('a line nested deeper than any agent writes is read only to the most depth, and never breaks the dock', () => {
   const deep = `${'['.repeat(20000)}${']'.repeat(20000)}`;
   assert.deepEqual(events(deep, false), []);
-  /** @param {number} levels @param {unknown} inner */
-  const nest = (levels, inner) => Array.from({ length: levels }).reduce((value) => [value], inner);
   const near = JSON.stringify(nest(MOST_DEPTH - 1, { type: 'text', text: 'found' }));
   assert.deepEqual(
     events(near, false).map((each) => each.head),
@@ -170,4 +174,27 @@ test('a cut never splits a character that takes two units', () => {
   assert.ok(cut.isWellFormed(), JSON.stringify(cut));
   assert.equal(cut, `${'a'.repeat(158)}…`);
   assert.equal(clip(`${'a'.repeat(157)}\u{1f600}\u{1f600}`, MOST_HEAD_CHARS), `${'a'.repeat(157)}\u{1f600}…`);
+});
+
+test('a tool call whose input is nested deeper than any agent writes never throws, and shows its input to the most depth', () => {
+  const deep = `${'['.repeat(20000)}${']'.repeat(20000)}`;
+  const objects = `${'{"a":'.repeat(20000)}1${'}'.repeat(20000)}`;
+  const nested = `{"type":"tool_use","name":"Bash","input":{"command":${deep},"x":${objects},"y":null}}`;
+  const [one, ...rest] = events(nested, false);
+  assert.deepEqual(rest, []);
+  assert.equal(one?.kind, 'call');
+  assert.ok(one?.head.startsWith('Bash: {"command":[[['), one?.head);
+  assert.ok(one?.body.includes(JSON.stringify(PRUNED)), one?.body);
+  /** @param {number} levels */
+  const shell = (levels) =>
+    JSON.stringify({ type: 'tool_use', name: 'Bash', input: { command: nest(levels, 'kept') } });
+  assert.deepEqual(
+    [MOST_DEPTH - 1, MOST_DEPTH].map((levels) => events(shell(levels), false)[0]?.body.includes('"kept"')),
+    [true, false],
+  );
+  const envelope = `{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":${deep}}}]}}`;
+  assert.deepEqual(
+    events(envelope, false).map((each) => each.kind),
+    ['call'],
+  );
 });
