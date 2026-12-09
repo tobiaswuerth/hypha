@@ -76,8 +76,9 @@ from or held to.
   as `Shelved` (each read, or marked with the problem of its file).
 - ``offered`` gives the built-in command templates (store ``DEFAULT_TEMPLATES``) beside those of the user's file in
   Hypha's home (store ``templates_file``, empty while there is none), both parsed by domain ``templates``: the user's
-  entries first, and an entry of the file replaces a built-in one of the same name (domain ``merged``). A malformed user
-  file is refused with its line and fix.
+  entries first, and an entry of the file replaces a built-in one of the same name (domain ``merged``). A user file that cannot be read
+  or is malformed does not hide them: ``Offered`` holds the built-in ones and, in ``problem``, the message with the file,
+  its line and the fix.
 - ``arranged`` gives the text of a project's own layout of the view (``.hypha/layout.json``) and of the default one
   beside the registry file, each ``None`` while there is none; ``arrange`` and ``unarrange`` write and remove the
   project's, ``arrange_default`` writes the default (store ``project_arrangement`` and the others). The text is kept

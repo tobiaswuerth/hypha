@@ -38,7 +38,8 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   and `read_proof_log` reads its last `MOST_PROOF_BYTES` (8,192), from the first whole character on (empty while
   there is none). The file belongs to the scheduler, which writes it over at every run of the check.
 - `templates_file` reads `templates.txt`, the user's file of command templates, beside the registry file, and gives
-  empty text while there is none: Hypha never creates, rewrites or removes it, the user writes it by hand.
+  empty text while there is none, and a message that names the file and says it must be a readable UTF-8 text file when
+  it cannot be read: Hypha never creates, rewrites or removes it, the user writes it by hand.
   `DEFAULT_TEMPLATES` is the data file `src/templates.txt` with the built-in templates of well-known harnesses, the
   only file of the repository that names any; each new release may add some. Domain `templates` parses both.
 - `playbook_names`, `playbook_file`, `playbook_exists`, `keep_playbook`, `default_playbook` and `set_default` keep

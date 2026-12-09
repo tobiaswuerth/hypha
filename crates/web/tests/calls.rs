@@ -251,7 +251,11 @@ agent {brief}
         "agent {brief}
 ",
     )?;
-    let refused = respond(&post(TEMPLATES, &json!({})), &door);
-    assert_eq!(refused.status, 422);
+    let refused = answer(&respond(&post(TEMPLATES, &json!({})), &door))?;
+    assert_eq!(
+        refused.get("templates").and_then(Value::as_array).map(Vec::len),
+        Some(10)
+    );
+    assert!(text(&refused, "/problem").starts_with("templates.txt line 1:"));
     Ok(())
 }

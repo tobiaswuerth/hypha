@@ -39,10 +39,25 @@ fn an_existing_file_is_read_and_never_rewritten() -> Result<(), Box<dyn Error>> 
 }
 
 #[test]
-fn a_file_that_cannot_be_read_fails_with_its_path() -> Result<(), Box<dyn Error>> {
+fn a_file_that_cannot_be_read_fails_with_its_path_and_the_fix() -> Result<(), Box<dyn Error>> {
     let home = fresh!("templates-blocked")?;
     fs::create_dir(home.join(FILE))?;
     let unread = templates_file(&home.join("projects")).err().ok_or("read a folder")?;
     assert_eq!(unread.code, Code::Storage);
+    assert!(unread.message.contains(FILE), "{}", unread.message);
+    assert!(
+        unread.message.contains("must be a readable UTF-8 text file"),
+        "{}",
+        unread.message
+    );
+    let bytes = fresh!("templates-bytes")?;
+    fs::write(bytes.join(FILE), [0xff, 0xfe, 0x41])?;
+    let odd = templates_file(&bytes.join("projects")).err().ok_or("read bytes")?;
+    assert_eq!(odd.code, Code::Storage);
+    assert!(
+        odd.message.contains("must be a readable UTF-8 text file"),
+        "{}",
+        odd.message
+    );
     Ok(())
 }
