@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The trace of a run reads `hypha add --kind finding --title "<title>"` as the finding it added, where it said "added a
+  node", and no longer marks a command that passed as failed because its output mentions an exit, like "retry exit 7
+  times": it reads an exit code only from a line that says nothing else.
 - A title holding the Unicode line or paragraph separator (U+2028, U+2029) is refused like one that holds a line
   break, since it is shown over two lines.
 - An empty `HYPHA_HOME` counts as unset, so Hypha falls back to `.config/hypha` in your home folder. Without any

@@ -9,7 +9,7 @@ export const SHOWN_FILES = 3;
 const HYPHA_TOOL = /(?:^|[^a-z])hypha[^a-z]+([a-z]+)$/iu;
 const HYPHA_COMMAND = /^\s*(?:\S*[\\/])?hypha(?:\.exe)?\s+([a-z]+)\s*(.*)$/isu;
 const WORDS = /"([^"]*)"|'([^']*)'|(\S+)/gu;
-const EXIT = /exit(?:ed)?(?: with)?(?: status| code)?[ :=]+(-?\d+)/iu;
+const EXIT = /^\s*(?:process\s+)?exit(?:ed)?(?: with)?(?: status| code)?[ :=]+(-?\d+)\s*$/imu;
 const PLACES = ['file_path', 'path', 'filename', 'file'];
 const QUERIES = ['pattern', 'query', 'path'];
 /** @type {[Mark['kind'], RegExp, string[]][]} */
@@ -79,7 +79,7 @@ function shell(rest) {
     }
     at += Number(valued);
   }
-  return { ...given, kind: loose[0], title: loose[1] };
+  return { kind: loose[0], title: loose[1], ...given };
 }
 
 /**

@@ -76,13 +76,19 @@ test('a call to hypha is a milestone that says what it did, whether it came by a
       call('shell', { command: 'C:\\bin\\hypha.exe add task "Profile the importer" --parent g-1' }),
       call('shell', { command: "hypha conclude --finding 'It is the lexer' --release --blocked" }),
       call('shell', { command: 'hypha show t-1' }),
+      call('shell', { command: 'hypha add --kind finding --title "Slow lexer"' }),
     ]),
-    ['hypha claimed a task', 'hypha added task: Profile the importer', 'hypha handed the task back'],
+    [
+      'hypha claimed a task',
+      'hypha added task: Profile the importer',
+      'hypha handed the task back',
+      'hypha added finding: Slow lexer',
+    ],
   );
 });
 
 test('a command is a line with its result: passed, or failed with its exit code', () => {
-  const [one, two, three, four] = feed([
+  const [one, two, three, four, five] = feed([
     call('shell', { command: 'cargo test --all' }, 'x1'),
     result('ok', 'x1'),
     call('shell', { command: 'cargo clippy' }, 'x2'),
@@ -91,14 +97,17 @@ test('a command is a line with its result: passed, or failed with its exit code'
     result('', 'x3', true),
     call('shell', { command: 'echo hi' }),
     result('Process exited with code 2'),
+    call('shell', { command: 'grep x f' }),
+    result('a.c: retry exit 7 times'),
   ]).marks;
   assert.deepEqual(
-    [one, two, three, four].map((each) => [each?.kind, each?.label, each?.status]),
+    [one, two, three, four, five].map((each) => [each?.kind, each?.label, each?.status]),
     [
       ['command', 'ran cargo test --all: passed', 'passed'],
       ['command', 'ran cargo clippy: failed with exit code 101', 'failed'],
       ['command', 'ran false: failed', 'failed'],
       ['command', 'ran echo hi: failed with exit code 2', 'failed'],
+      ['command', 'ran grep x f: passed', 'passed'],
     ],
   );
   assert.equal(one?.body, '$ cargo test --all\n\nok');
