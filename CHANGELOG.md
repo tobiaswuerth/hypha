@@ -4,6 +4,12 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.8.3 - 2026-12-09
+
+- The wires of the map no longer swing away from their ends. A wire that passes rows could run hundreds of pixels to
+  the side, towards the middle of the map or against the border of a goal, and cross the wire beside it; its points now
+  stand between its ends, on one line where the rows have room, and the boxes stand where they did.
+
 ## 1.8.2 - 2026-12-09
 
 - On Windows, calls that wait for the store take it in turn. Before, a waiting call polled with growing pauses and

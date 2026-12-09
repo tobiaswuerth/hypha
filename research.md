@@ -1061,8 +1061,8 @@ pass, not network simplex); the order is by weighted medians, 12 sweeps at most;
 Aligns each node with a median neighbour in four directions and balances the four layouts; the erratum shows two flaws.
 [doi:10.48550/arXiv.2008.01252](https://doi.org/10.48550/arXiv.2008.01252)
 
-**Hypha:** keeps its aim, parents over their children and long wires straight, with a fit that holds the order of each
-row by construction, so the flaws cannot occur.
+**Hypha:** keeps its aim, parents over their children and long wires straight, by a fit that holds the order of each
+row, so the flaws cannot occur; the dummy points are fitted last, boxes held, to the middle of their wire's ends.
 
 ### A note on the median heuristic for drawing bipartite graphs (Mäkinen, 1989)
 

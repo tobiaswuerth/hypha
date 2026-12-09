@@ -102,6 +102,9 @@ export function chained(arcs, rowOf, cells, count) {
       links.push({ from: cell(ends, step), to: cell(ends, step + 1), weight: arc.weight * cell(WEIGHTS, thin) });
     }
   }
-  const chains = plan.filter((middle) => middle !== null && middle.length > 1);
-  return { links, chains: /** @type {number[][]} */ (chains), plan };
+  const courses = arcs.flatMap((arc, at) => {
+    const middle = cell(plan, at);
+    return middle === null ? [] : [{ from: arc.from, to: arc.to, middle }];
+  });
+  return { links, courses, plan };
 }

@@ -3,6 +3,10 @@ import { cell, meter } from './cells.js';
 /** @typedef {import('./cells.js').Arc} Arc */
 /** @typedef {{ total: number, mass: number, count: number }} Block */
 /** @typedef {{ bound: import('./nest.js').Chain[], least: { left: number, right: number, gap: number }[] }} Fence */
+/** @typedef {{ from: number, to: number, middle: number[] }} Course */
+/** @typedef {{ cells: number[], x: number[], near: Arc[][] }} Held */
+/** @typedef {{ mass: number, at: (node: number) => number, low: number, high: number }} Rest */
+/** @typedef {{ nodes: number[], left: number | undefined, right: number | undefined }} Run */
 
 export const SWEEPS = 10;
 export const PLACE_WORK = 20_000;
@@ -44,59 +48,108 @@ function pooled(blocks, next) {
 }
 
 /**
- * @param {number[]} row
- * @param {{ cells: number[], x: number[], near: Arc[][] }} held
- * @param {number} centre
+ * @param {number} value
+ * @param {number} low
+ * @param {number} high
  */
-function squeeze(row, { cells, x, near }, centre) {
-  const shifts = offsets(row, cells);
-  meter.units += row.length;
+function between(value, low, high) {
+  return Math.min(Math.max(value, low), high);
+}
+
+/**
+ * @param {number[]} run
+ * @param {Held} held
+ * @param {Rest} rest
+ */
+function fitted(run, { cells, x, near }, rest) {
+  const shifts = offsets(run, cells);
+  meter.units += run.length;
   /** @type {Block[]} */
   const blocks = [];
-  for (const [at, node] of row.entries()) {
+  for (const [at, node] of run.entries()) {
     const pulls = cell(near, node);
     meter.units += pulls.length;
-    const mass = pulls.reduce((sum, arc) => sum + arc.weight, centre);
-    const pulled = pulls.reduce((sum, arc) => sum + arc.weight * cell(x, arc.from === node ? arc.to : arc.from), 0);
+    const mass = pulls.reduce((sum, arc) => sum + arc.weight, rest.mass);
+    const pulled = pulls.reduce(
+      (sum, arc) => sum + arc.weight * cell(x, arc.from === node ? arc.to : arc.from),
+      rest.mass * rest.at(node),
+    );
     pooled(blocks, { total: pulled - mass * cell(shifts, at), mass, count: 1 });
   }
+  const top = rest.high - cell(shifts, run.length - 1);
   let at = 0;
   for (const block of blocks) {
+    const place = between(block.total / block.mass, rest.low, top);
     for (let each = 0; each < block.count; each += 1) {
-      x[cell(row, at)] = block.total / block.mass + cell(shifts, at);
+      x[cell(run, at)] = place + cell(shifts, at);
       at += 1;
     }
   }
 }
 
 /**
+ * @param {number[]} row
+ * @param {Held} held
+ * @param {number} centre
+ */
+function squeeze(row, held, centre) {
+  fitted(row, held, { mass: centre, at: () => 0, low: -Infinity, high: Infinity });
+}
+
+/**
+ * @param {number[]} row
+ * @param {Set<number>} free
+ * @returns {Run[]}
+ */
+function runs(row, free) {
+  const found = /** @type {Run[]} */ ([]);
+  let start = 0;
+  while (start < row.length) {
+    let end = start;
+    while (end < row.length && free.has(cell(row, end))) {
+      end += 1;
+    }
+    if (end > start) {
+      found.push({ nodes: row.slice(start, end), left: row[start - 1], right: row[end] });
+    }
+    start = end + 1;
+  }
+  return found;
+}
+/**
  * @param {number[][]} rows
  * @param {number[]} cells
  * @param {number[]} x
- * @param {number[][]} chains
+ * @param {Course[]} courses
  */
-function straightened(rows, cells, x, chains) {
-  const where = /** @type {[number, number][]} */ ([]);
-  for (const [at, row] of rows.entries()) {
-    for (const [place, node] of row.entries()) {
-      where[node] = [at, place];
+function aimed(rows, cells, x, courses) {
+  const target = [...x];
+  for (const { from, to, middle } of courses) {
+    for (const node of middle) {
+      target[node] = (cell(x, from) + cell(x, to)) / HALF;
     }
   }
-  const room = (/** @type {number} */ node, /** @type {number} */ aim) => {
-    const [at, place] = cell(where, node);
-    const row = cell(rows, at);
-    const [left, right] = [row[place - 1], row[place + 1]];
-    const fits = (/** @type {number | undefined} */ other, /** @type {number} */ side) =>
-      other === undefined || side * (cell(x, other) - aim) >= (cell(cells, other) + cell(cells, node)) / HALF;
-    return fits(left, -1) && fits(right, 1);
-  };
-  for (const chain of chains) {
-    const aim = chain.reduce((sum, node) => sum + cell(x, node), 0) / chain.length;
-    if (chain.every((node) => room(node, aim))) {
-      for (const node of chain) {
-        x[node] = aim;
-      }
+  const free = new Set(courses.flatMap((course) => course.middle));
+  const none = cells.map(() => /** @type {Arc[]} */ ([]));
+  const gap = (/** @type {number} */ one, /** @type {number} */ other) =>
+    Math.ceil((cell(cells, one) + cell(cells, other)) / HALF);
+  for (const row of rows) {
+    for (const { nodes, left, right } of runs(row, free)) {
+      const [first, last] = [cell(nodes, 0), cell(nodes, nodes.length - 1)];
+      fitted(
+        nodes,
+        { cells, x, near: none },
+        {
+          mass: 1,
+          at: (node) => cell(target, node),
+          low: left === undefined ? -Infinity : cell(x, left) + gap(left, first),
+          high: right === undefined ? Infinity : cell(x, right) - gap(right, last),
+        },
+      );
     }
+  }
+  for (const node of free) {
+    x[node] = Math.round(cell(x, node));
   }
 }
 
@@ -151,11 +204,11 @@ function settled(rows, cells, x, { bound, least }) {
 }
 
 /**
- * @param {{ rows: number[][], arcs: Arc[], cells: number[], chains: number[][], fence: Fence }} plan
+ * @param {{ rows: number[][], arcs: Arc[], cells: number[], courses: Course[], fence: Fence }} plan
  * @param {number} centre
  * @returns {number[]}
  */
-export function placed({ rows, arcs, cells, chains, fence }, centre) {
+export function placed({ rows, arcs, cells, courses, fence }, centre) {
   const near = cells.map(() => /** @type {Arc[]} */ ([]));
   for (const arc of arcs) {
     cell(near, arc.from).push(arc);
@@ -168,16 +221,17 @@ export function placed({ rows, arcs, cells, chains, fence }, centre) {
       x[node] = cell(shifts, at) - cell(shifts, row.length - 1) / HALF;
     }
   }
+  const held = { cells, x, near };
   const stop = meter.units + PLACE_WORK;
   for (let sweep = 0; sweep < SWEEPS && (sweep === 0 || meter.units < stop); sweep += 1) {
     for (const row of rows) {
-      squeeze(row, { cells, x, near }, centre);
+      squeeze(row, held, centre);
     }
     for (const row of [...rows].reverse()) {
-      squeeze(row, { cells, x, near }, centre);
+      squeeze(row, held, centre);
     }
   }
-  straightened(rows, cells, x, chains);
   settled(rows, cells, x, fence);
+  aimed(rows, cells, x, courses);
   return x;
 }
