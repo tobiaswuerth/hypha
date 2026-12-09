@@ -7,14 +7,16 @@ import { listenDrag } from './drag.js';
 import { element, live, say, tune } from './draw.js';
 import { drawFlow, listenFlow } from './flow.js';
 import { flow, limit, restore, shelve } from './flowacts.js';
+import { SHOWN } from './folds.js';
 import { arrange, listenFrame } from './frame.js';
 import { draw, drawProjects } from './lists.js';
-import { drawMap, tidy } from './map.js';
+import { focusGoal, fold, foldAll, seeAll, tidy, toggleNotes, togglePacked, unfold, unfoldAll } from './map.js';
 import { clock, signature } from './model.js';
 import { closeNode, show } from './nodetab.js';
 import { drawPanels } from './panels.js';
 import { choose, create, forget, greet, listenProjects, open } from './projects.js';
 import { closeSettings, drawRoles, isOpen, listenSettings, openSettings } from './settings.js';
+import { drawMap } from './sheet.js';
 import { follow, followKept, pull, showFollow, toggleFollow, trace } from './traces.js';
 import { usual } from './tiles.js';
 
@@ -136,6 +138,12 @@ function listen(view) {
     tidy(view);
     paint(view);
   });
+  on('map-fit', 'click', () => seeAll(view));
+  on('map-focus', 'click', () => focusGoal(view));
+  on('fold-all', 'click', () => foldAll(view));
+  on('unfold-all', 'click', () => unfoldAll(view));
+  on('map-notes', 'click', () => toggleNotes(view));
+  on('map-packed', 'click', () => togglePacked(view));
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || view.state.moving !== null || view.state.sizing !== null) {
       return;
@@ -217,6 +225,7 @@ function start(host) {
       hues: {},
       sizing: null,
       places: {},
+      shown: { ...SHOWN },
       frame: null,
       drag: null,
       flowing: null,
@@ -260,6 +269,8 @@ function start(host) {
       limit: (editing, value) => limit(view, editing, value),
       restore: (editing) => restore(view, editing),
       shelve: (verb, name, replace) => shelve(view, verb, name, replace),
+      fold: (goal) => fold(view, goal),
+      unfold: (goal) => unfold(view, goal),
     },
   };
   return begin(view);

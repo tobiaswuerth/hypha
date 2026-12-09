@@ -92,6 +92,7 @@ pub fn plan(ledger: &mut Ledger<'_>, call: &Call, asked: &Wanted) -> Result<Stri
         ready,
         minutes,
         tasks: policy.tasks,
+        human: call.actor == HUMAN,
         now: call.now,
     };
     Ok(agenda(&view))

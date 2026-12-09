@@ -16,6 +16,26 @@ fn connect(folder: &Path, agent: Option<&str>) -> Result<Client, Box<dyn Error>>
     connect_as(folder, agent, None)
 }
 
+fn aimed(folder: &Path) -> Result<String, Box<dyn Error>> {
+    let (made, told, complained) = said(
+        &hypha(folder, None)
+            .args([
+                "add",
+                "goal",
+                "Ship the importer",
+                "--criterion",
+                "the importer is released",
+            ])
+            .output()?,
+    );
+    assert!(made, "{complained}");
+    let id = told
+        .strip_prefix("added ")
+        .and_then(|rest| rest.split_whitespace().next())
+        .ok_or("add named no id")?;
+    Ok(id.to_owned())
+}
+
 #[test]
 fn the_server_names_itself_and_lists_the_agents_verbs_with_their_schemas() -> Result<(), Box<dyn Error>> {
     let mut client = connect(&fresh!("listing")?, Some("a"))?;
@@ -76,6 +96,7 @@ fn orient_fails_without_a_project_and_briefs_the_agent_once_there_is_one() -> Re
 fn a_tool_takes_each_form_of_argument_and_shows_what_it_wrote() -> Result<(), Box<dyn Error>> {
     let folder = fresh!("forms")?;
     assert!(init(&folder)?);
+    let goal = aimed(&folder)?;
     let mut client = connect(&folder, Some("a"))?;
     greet(&mut client)?;
     let typed = json!({
@@ -87,6 +108,7 @@ fn a_tool_takes_each_form_of_argument_and_shows_what_it_wrote() -> Result<(), Bo
         "priority": 1,
         "distinct": true,
         "body": null,
+        "parent": goal,
     });
     let (failed, added) = call(&mut client, "add", &typed)?;
     assert!(!failed, "{added}");
@@ -97,7 +119,7 @@ fn a_tool_takes_each_form_of_argument_and_shows_what_it_wrote() -> Result<(), Bo
         .to_owned();
     let spelled = json!({
         "kind": "task", "title": "Parse cells", "criterion": "cells parse", "priority": "3", "distinct": "true",
-        "tags": "cells",
+        "tags": "cells", "parent": goal,
     });
     let (failed, again) = call(&mut client, "add", &spelled)?;
     assert!(!failed, "{again}");
@@ -194,9 +216,11 @@ fn a_client_that_leaves_before_greeting_fails_the_command() -> Result<(), Box<dy
 fn a_claim_made_through_the_server_holds_for_the_lease_of_the_server() -> Result<(), Box<dyn Error>> {
     let folder = fresh!("leasing")?;
     assert!(init(&folder)?);
+    let goal = aimed(&folder)?;
     let mut client = connect(&folder, Some("a"))?;
     greet(&mut client)?;
-    let parse = json!({"kind": "task", "title": "Parse tables", "criterion": "every sample table parses"});
+    let parse =
+        json!({"kind": "task", "title": "Parse tables", "criterion": "every sample table parses", "parent": goal});
     let (failed, added) = call(&mut client, "add", &parse)?;
     assert!(!failed, "{added}");
     let (failed, claimed) = call(&mut client, "next", &json!({"claim": true}))?;

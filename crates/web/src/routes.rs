@@ -14,10 +14,10 @@ use crate::json::{arguments, defaulted, pictured, role, stamped, template, trace
 use crate::layouts::{checked, chosen};
 use crate::page::{
     ACTS, AGENTS_STYLE, API, APP, ARRANGE, BAR, BOARD, BOXES, CELLS, DETAIL, DIGEST, DOCK, DOCK_STYLE, DRAG, DRAW,
-    DUMMIES, EVENTS, FIGURES, FLOW_STYLE, FLOWACTS, FLOWCHART, FLOWVIEW, FRAME, GRAPH, HIDING, HOMES, ICON, INDEX,
-    LANES, LAYERED, LISTS, LISTS_STYLE, MAIN, MAP, MODEL, NEST, NODE_STYLE, NODETAB, NOTES, ORDER, PANELS, PINNING,
-    PLACE, PROJECTS, RANK, ROUTE, ROWS, RUNS, SETTINGS, SETTINGS_STYLE, SHAPES, SHELL, STORED, STYLE, TILES, TRACES,
-    WIRE_STYLE, ZONES,
+    DUMMIES, EVENTS, FIGURES, FLOW_STYLE, FLOWACTS, FLOWCHART, FLOWVIEW, FOLDS, FRAME, GATHER, GLYPHS, GRAPH, HIDING,
+    HOMES, ICON, INDEX, LANES, LAYERED, LISTS, LISTS_STYLE, MAIN, MAP, MODEL, NEST, NODE_STYLE, NODETAB, NOTES, ORDER,
+    PACK, PANELS, PINNING, PLACE, PROJECTS, RANK, ROUTE, ROWS, RUNS, SETTINGS, SETTINGS_STYLE, SHAPES, SHEET, SHELL,
+    SIGHT, STORED, STYLE, TILES, TRACES, WIRE_STYLE, ZONES,
 };
 
 pub const LOOPBACK: &str = "127.0.0.1";
@@ -61,7 +61,7 @@ pub const HTML: &str = "text/html; charset=utf-8";
 pub const SCRIPT: &str = "text/javascript; charset=utf-8";
 pub const CSS: &str = "text/css; charset=utf-8";
 pub const SVG: &str = "image/svg+xml";
-pub const PAGES: [(&str, &str, &str); 58] = [
+pub const PAGES: [(&str, &str, &str); 64] = [
     ("/", HTML, INDEX),
     ("/main.js", SCRIPT, MAIN),
     ("/app.js", SCRIPT, APP),
@@ -100,6 +100,12 @@ pub const PAGES: [(&str, &str, &str); 58] = [
     ("/boxes.js", SCRIPT, BOXES),
     ("/lanes.js", SCRIPT, LANES),
     ("/map.js", SCRIPT, MAP),
+    ("/folds.js", SCRIPT, FOLDS),
+    ("/gather.js", SCRIPT, GATHER),
+    ("/pack.js", SCRIPT, PACK),
+    ("/sight.js", SCRIPT, SIGHT),
+    ("/glyphs.js", SCRIPT, GLYPHS),
+    ("/sheet.js", SCRIPT, SHEET),
     ("/panels.js", SCRIPT, PANELS),
     ("/digest.js", SCRIPT, DIGEST),
     ("/events.js", SCRIPT, EVENTS),

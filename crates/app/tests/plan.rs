@@ -67,14 +67,14 @@ fn without_an_open_goal_nothing_is_planned() -> Result<(), Box<dyn Error>> {
     let setting = project("goalless")?;
     let call = named(&setting, "a", NOW);
     let none = act(&NEXT, &call, planning())?;
-    assert!(none.starts_with("nothing ready, and no goal yet: hypha add goal \"<what success means>\""));
+    assert!(none.starts_with("nothing ready, and no goal yet: only the human sets goals: ask for one"));
     let met = Node {
         status: Status::Met,
         ..Node::new("g-0001", Kind::Goal, "Tables load")
     };
     seed(&setting, met, "human")?;
     let done = act(&NEXT, &call, planning())?;
-    assert!(done.starts_with("nothing ready: every goal is met or dropped; hypha add goal"));
+    assert!(done.starts_with("nothing ready: every goal is met or dropped; only the human sets goals: "));
     assert_eq!(lease(&setting)?, None);
     Ok(())
 }
@@ -113,9 +113,13 @@ fn while_planning_idles_orient_and_status_say_what_starts_the_next_round() -> Re
     graph(&setting)?;
     act(&NEXT, &named(&setting, "a", NOW), planning())?;
     let later = NOW + PLAN_SECONDS + 10;
-    let idle = format!("READY      {}\n", resting("a"));
+    let idle = format!("READY      {}\n", resting("a", true));
     let oriented = perform(&ORIENT, &named(&setting, "c", later))?;
-    assert!(oriented.contains(&idle), "{oriented}");
+    let asking = "READY      none, and nothing new since a's planning round: only the human starts the next one, with \
+                  a goal, a hint or an answer; ask with hypha add question \"<what you need>\" --to human, or end \
+                  here\n";
+    assert!(oriented.contains(asking), "{oriented}");
+    assert!(!oriented.contains("hypha add goal"), "{oriented}");
     let human = |now: i64, arguments: Arguments| Call::new(setting.clone(), now, 5, arguments);
     let watched = perform(&STATUS, &human(later, Arguments::default()))?;
     let planning = "PLANNING   idle since a's round, until new goals, questions, findings or hints\n";

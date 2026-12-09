@@ -71,12 +71,15 @@ test('the open goals are drawn, oldest first, each sub-goal inside its parent wh
       made('g-z88t', 'g-done', 3, 'met'),
       made('g-z88t', 'g-late', 4),
       made('t-tdsh', 't-gone', 5, 'done'),
+      made('g-z88t', 'g-past', 6, 'dropped'),
+      made('t-tdsh', 't-past', 7, 'done'),
     ],
     [
       ['g-sub1', 'part_of', 'g-z88t'],
       ['g-sub2', 'part_of', 'g-sub1'],
       ['g-late', 'part_of', 'g-done'],
       ['t-gone', 'part_of', 'g-done'],
+      ['t-past', 'part_of', 'g-past'],
     ],
   );
   assert.deepEqual(drawn(snapshot), [
@@ -84,9 +87,11 @@ test('the open goals are drawn, oldest first, each sub-goal inside its parent wh
     'g-wy7d in none',
     'g-sub1 in g-z88t',
     'g-sub2 in g-sub1',
-    'g-late in none',
+    'g-done in none',
+    'g-late in g-done',
   ]);
-  assert.equal(nesting(snapshot).home.has('t-gone'), false);
+  assert.equal(nesting(snapshot).home.get('t-gone'), 'g-done');
+  assert.equal(nesting(snapshot).home.has('t-past'), false);
 });
 
 test('goals that are part of each other in a loop each stand on their own, and do not hang the walk up', () => {

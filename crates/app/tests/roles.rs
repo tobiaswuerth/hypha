@@ -86,7 +86,7 @@ fn a_planner_names_what_each_task_it_adds_follows_from() -> Result<(), Box<dyn E
         refused.message
     );
     let loose = perform(&ADD, &call(&planner, task("Load rows")));
-    assert_eq!(loose.err().map(|failure| failure.code), Some(Code::Argument));
+    assert_eq!(loose.err().map(|failure| failure.code), Some(Code::Refused));
     let first = task("Parse tables")
         .with("parent", goal.as_str())
         .with("from", vec![goal.clone()]);

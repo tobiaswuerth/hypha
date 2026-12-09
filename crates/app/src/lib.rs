@@ -10,6 +10,7 @@ mod links;
 mod lost;
 mod obstacles;
 mod perform;
+mod places;
 mod plan;
 mod playbooks;
 mod processes;

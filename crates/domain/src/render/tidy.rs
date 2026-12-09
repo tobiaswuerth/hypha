@@ -7,6 +7,8 @@ pub const MOST_LISTED: usize = 10;
 const REST: &str = "the next tidy run lists them";
 const DUPLICATES: &str = "DUPLICATES  findings of one area that say the same: merge each set into one finding";
 const MOOT: &str = "MOOT TASKS  open tasks of a goal that is met or dropped";
+const LOOSE: &str = "LOOSE  goals and tasks an agent added outside every goal of the human: put each under the goal it \
+                     serves";
 const CONTRADICTED: &str = "CONTRADICTED  current nodes that current nodes both support and oppose";
 const BEHIND: &str = "BEHIND  areas that gained nodes since their summary: write a new summary that covers them";
 const MARKED: &str = "MARKED  nodes that rest on something that changed: read what it rests on, then settle the mark";
@@ -20,6 +22,7 @@ pub fn matter(mess: &Mess) -> String {
         .map(|(index, set)| set_text(index + 1, set))
         .collect();
     let moot: Vec<String> = mess.moot.iter().map(|node| row(node, false)).collect();
+    let loose: Vec<String> = mess.loose.iter().map(|node| row(node, false)).collect();
     let contradicted: Vec<String> = mess.contradicted.iter().map(|node| row(node, false)).collect();
     let marked: Vec<String> = mess.marked.iter().map(carried).collect();
     let behind: Vec<String> = mess.behind.iter().map(lagging).collect();
@@ -27,6 +30,7 @@ pub fn matter(mess: &Mess) -> String {
     for (label, rows) in [
         (DUPLICATES, sets),
         (MOOT, moot),
+        (LOOSE, loose),
         (CONTRADICTED, contradicted),
         (MARKED, marked),
         (BEHIND, behind),
