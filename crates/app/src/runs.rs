@@ -4,7 +4,7 @@ use hypha_domain::limits::PLAN_SECONDS;
 use hypha_domain::planning::{PLAN, extended};
 use hypha_domain::render::runs::{RUN_SECONDS, busy, deadline, ended, out_of_time, running, stopped};
 use hypha_domain::values::Run;
-use hypha_store::{Ledger, Trace, find, write};
+use hypha_store::{Ledger, Trace, busy as busy_store, find, write};
 
 use crate::Setting;
 
@@ -82,17 +82,25 @@ pub struct Watch<'a> {
 pub fn watch<P: Process>(watched: &Watch<'_>, child: &mut P::Child, process: &P) -> Result<String, Failure> {
     let Watch { setting, name, .. } = *watched;
     let until = deadline(watched.started_at, watched.minutes);
+    let site = find(&setting.directory)?;
+    let mut landed = process.now();
     loop {
         if let Some(code) = process.poll(child).map_err(unwatched)? {
             return Ok(ended(name, code));
         }
-        if process.now() >= until {
+        let now = process.now();
+        if now >= until {
             process.end(child).map_err(unwatched)?;
             return Ok(out_of_time(name, watched.minutes));
         }
-        if beat(setting, name, process.now())? {
-            process.end(child).map_err(unwatched)?;
-            return Ok(stopped(name));
+        let beaten = beat(setting, name, now);
+        let missed = |failure: &Failure| busy_store(&site, failure) && now < landed.saturating_add(RUN_SECONDS);
+        if !beaten.as_ref().is_err_and(missed) {
+            if beaten? {
+                process.end(child).map_err(unwatched)?;
+                return Ok(stopped(name));
+            }
+            landed = now;
         }
         process.pause();
     }

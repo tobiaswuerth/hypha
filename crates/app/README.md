@@ -106,6 +106,8 @@ from or held to.
   server already did), and a lost job is not counted among the runs spent since the start; and its settling finds the job ended and settles nothing a second time. The binary's ``Process`` starts the command (with the role and a ``Trace`` that
   keeps what it writes), says its process id, is polled, and ends it, and everything it started, when a beat says so
   or when the minutes of its role are up (``watch`` with a ``Watch``: domain ``deadline`` from the job's start).
+  A beat that finds the store busy is skipped while the last beat that landed is younger than ``RUN_SECONDS``, the
+  life of a run's record, so that one slow moment of the disk does not end a healthy agent; past that the watch fails.
   ``attach`` records that id in the run, once the command has started. The verb ``stop`` sets the flag of a live run.
 - Every answer to a caller with a role and a live job (store ``live_job``) ends with domain ``clock``: the time its
   run has left. ``add`` refuses a task past domain ``room`` of the caller's role, counting the tasks it added since its
