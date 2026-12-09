@@ -10,7 +10,7 @@ use hypha_app::{
 use hypha_domain::answers::{Code, Failure};
 use hypha_domain::kinds::{KIND_NAMES, Kind};
 use hypha_domain::values::{Change, Node, Operation};
-use hypha_store::{Filter, Ledger, Site, find, read, write};
+use hypha_store::{Filter, Ledger, Site, busy, find, read, write};
 use hypha_testkit::fresh;
 
 const NOW: i64 = 10_000;
@@ -157,10 +157,24 @@ fn unregistered(site: &Site) -> Result<Vec<String>, Failure> {
     })
 }
 
+fn authors(site: &Site) -> Result<Vec<String>, Failure> {
+    read(site, |ledger| {
+        Ok(ledger
+            .nodes(&Filter::default())?
+            .into_iter()
+            .map(|node| node.author)
+            .collect())
+    })
+}
+
 fn watch(site: &Site, done: &AtomicBool) -> Result<Vec<String>, Failure> {
     let mut seen = Vec::new();
     while !done.load(Ordering::Acquire) {
-        seen.extend(unregistered(site)?);
+        match unregistered(site) {
+            Ok(found) => seen.extend(found),
+            Err(failure) if busy(site, &failure) => {}
+            Err(failure) => return Err(failure),
+        }
     }
     Ok(seen)
 }
@@ -333,8 +347,19 @@ fn a_verb_and_its_tail_commit_together() -> Result<(), Box<dyn Error>> {
         done.store(true, Ordering::Release);
         (answers, watcher.join())
     });
-    for answer in answers {
-        assert!(answer?.contains("\nSINCE YOUR LAST CALL  first call of "));
+    let written = authors(&site)?;
+    for (writer, answer) in WRITERS.into_iter().zip(answers) {
+        let nodes = written.iter().filter(|author| *author == writer).count();
+        match answer {
+            Ok(text) => {
+                assert!(text.contains("\nSINCE YOUR LAST CALL  first call of "));
+                assert_eq!(nodes, 1, "{writer} was answered but its node is missing");
+            }
+            Err(failure) => {
+                assert!(busy(&site, &failure), "{failure:?}");
+                assert_eq!(nodes, 0, "{writer} was refused as busy but wrote");
+            }
+        }
     }
     let torn = watched.ok().ok_or("the watcher stopped")??;
     assert_eq!(torn, Vec::<String>::new());

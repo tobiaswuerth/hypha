@@ -6,6 +6,10 @@ What changed for users, newest first.
 
 ## 1.8.5 - 2026-12-09
 
+- A call that only reads no longer locks the store as it closes. When it closed last, it took the store's exclusive
+  lock to fold the write-ahead log into `store.db`, and a reader that kept opening the store could make a writer fail
+  with `stayed busy with other calls for 5 s` on a slow disk. A call that writes still folds the log in, so the log
+  stays bounded; after a read, `store.db-wal` and `store.db-shm` may stay beside `store.db` until the next write.
 - A long wait of the map that gets no dummy points, such as one of many from a finding with a dozen followers, no longer
   runs straight through the boxes between its ends. It passes each row through a gap beside the boxes there, on one line
   where it can.

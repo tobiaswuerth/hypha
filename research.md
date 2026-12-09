@@ -158,6 +158,13 @@ polls first, while a queue passes it to the next waiter in line. [doi:10.1109/71
 **Hypha:** SQLite is built with blocking locks, so that a call waiting for the store's write lock queues on a lock of
 the operating system and gets it in turn, instead of polling for it.
 
+### Asynchronous and adaptive checkpoint for WAL-based data storage systems (Zhu, Hu and Wang, 2023)
+
+SQLite in WAL mode checkpoints its log into the database file with an fsync, and these checkpoints make the spikes in
+the latency of writes. [doi:10.1109/ICPADS60453.2023.00179](https://doi.org/10.1109/ICPADS60453.2023.00179)
+
+**Hypha:** a call that only reads takes no checkpoint as it closes, where the last to close took the store's exclusive
+lock for one, so that a reader never holds off a writer; a call that writes and closes last still folds the log in.
 ### The Ethernet capture effect: analysis and solution (Ramakrishnan and Yang, 1994)
 
 With binary exponential backoff, a station that has just sent starts its next attempt with a short wait and keeps
