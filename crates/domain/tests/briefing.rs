@@ -82,6 +82,9 @@ fn nothing_ready_while_planning_idles_says_what_starts_the_next_round() {
         ..empty()
     };
     let text = orientation(&view);
-    assert!(text.contains(&format!("READY      {}\n", resting("a"))), "{text}");
+    assert!(
+        text.contains(&format!("READY      {}\n", resting("a", false))),
+        "{text}"
+    );
     assert!(orientation(&empty()).contains(&format!("READY      {NOTHING_READY}\n")));
 }

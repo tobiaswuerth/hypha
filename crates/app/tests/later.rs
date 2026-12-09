@@ -173,8 +173,8 @@ fn a_planner_with_no_open_goal_but_a_later_one_is_told_to_take_it_up() -> Result
     let planning = Arguments::default().with("claim", true);
     let answer = act(&NEXT, &named(&setting, "a", NOW + 2), planning)?;
     let expected = format!(
-        "nothing ready: no goal is open; take a later one up with hypha update <id> --status open, or hypha add goal \
-         \"<what success means>\" --criterion \"<how to tell>\" sets the next\n\
+        "nothing ready: no goal is open; take a later one up with hypha update <id> --status open, or only the human \
+         sets goals: ask for one with hypha add question \"<what you need>\" --to human, or end here\n\
          LATER      {goal} \"Tables load\" · hypha update {goal} --status open\n"
     );
     assert!(answer.starts_with(&expected), "{answer}");

@@ -62,7 +62,7 @@ fn a_body_past_the_limit_is_refused_with_where_the_rest_goes() -> Result<(), Box
         ))
     );
     let goal = added(
-        &call,
+        &named(&setting, "human", NOW),
         "goal",
         "Imports run fast",
         Arguments::default().with("criterion", "a 10k-row import takes under 2 s"),
@@ -84,7 +84,7 @@ fn a_body_past_the_limit_is_refused_with_where_the_rest_goes() -> Result<(), Box
 #[test]
 fn a_task_hears_when_it_serves_no_goal_or_joins_two_steps() -> Result<(), Box<dyn Error>> {
     let setting = project("loose")?;
-    let call = named(&setting, "a", NOW);
+    let call = named(&setting, "human", NOW);
     let joined = titled("task", "Parse tables and load the warehouse")
         .with("criterion", "the import test passes")
         .with("area", "ingest");

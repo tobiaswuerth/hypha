@@ -76,7 +76,7 @@ fn an_idle_planning_round_says_what_starts_the_next() {
     });
     let expected = format!(
         "PLANNING   idle since a's round, until new goals, questions, findings or hints\nREADY      {}\n",
-        resting("a")
+        resting("a", true)
     );
     assert!(text.contains(&expected), "{text}");
 }

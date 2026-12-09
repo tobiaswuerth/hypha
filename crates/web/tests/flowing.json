@@ -1113,7 +1113,7 @@
           "runs when the graph holds as many items to tidy as the policy asks (tidy_at), nothing else is due and the graph changed since the last tidy run; with twice that many items, or an area twice the summary threshold behind its summary, also while other runs live or tasks are ready, but never beside another tidy run",
           "model: none named",
           "a job yields: tidied, untidied, silent, lost",
-          "ends: tidied: stop once each set is merged, each moot task dropped, each contradiction settled or left, each marked node settled and each area behind its summary has a new one",
+          "ends: tidied: stop once each set is merged, each moot task dropped, each loose goal and task placed or dropped, each contradiction settled or left, each marked node settled and each area behind its summary has a new one",
           "ends: nothing to tidy: stop when none of the items listed holds up when you read it"
         ],
         "id": "role:tidy",

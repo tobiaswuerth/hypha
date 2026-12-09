@@ -103,7 +103,7 @@ fn with_no_goal_and_no_task_no_command_starts() -> Result<(), Box<dyn Error>> {
     let hand = worker(&setting, Act::Concludes);
     let answer = work(&setting, &order("a"), &hand)?;
     assert!(
-        answer.starts_with("nothing for a to do\nnothing ready, and no goal yet: hypha add goal "),
+        answer.starts_with("nothing for a to do\nnothing ready, and no goal yet: only the human sets goals: "),
         "{answer}"
     );
     assert_eq!(*hand.argv.borrow(), Vec::<String>::new());

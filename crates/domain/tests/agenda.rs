@@ -70,6 +70,7 @@ fn empty(turn: Turn, claim: bool) -> Agenda {
         ready: 0,
         minutes: 5,
         tasks: 3,
+        human: true,
         now: NOW,
     }
 }
@@ -266,7 +267,7 @@ fn goals_to_check_and_claims_tasks_wait_on_are_cut_at_the_budget() {
 #[test]
 fn an_idle_planning_round_names_its_planner_and_what_starts_the_next() {
     assert_eq!(
-        resting("a"),
+        resting("a", true),
         "none, and nothing new since a's planning round: hypha hint \"<what to plan>\", or hypha add goal or \
          question, starts the next one"
     );

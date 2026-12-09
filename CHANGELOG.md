@@ -4,6 +4,25 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.4.0 - 2026-12-09
+
+- Only you set the goals at the top: a goal or task an agent adds must name, with `--parent`, a goal or task of yours
+  or one under it, and Hypha refuses one without, with the fix. An agent's unlink that would take a goal or task out
+  from under all of yours is refused too. The planner's brief says so, and a goal it adds for what a task waits on
+  names the task's goal. So the map no longer shows an agent's tasks outside your goal, nor a goal of its own.
+- A goal a worker hands back with `--blocked` on a task of no goal is part of that task.
+- The tidier gets the goals and tasks that agents left outside your goals in a store written before, as items to
+  tidy, and puts each under the goal it serves or drops it.
+- An agent's goal or task is part of a goal or task, never of a question or finding, and only of goals that are open
+  or later: one under a met or dropped goal is refused, as is `--blocked` on a task whose goal is met or dropped.
+- An agent's unlink is refused when it would leave any goal or task under it outside your goals, and only you link or
+  unlink your own goals and reopen one of them that is met or dropped. No `part_of` link may make a node part of
+  itself through others, for you either.
+- When no goal is open, an agent's `orient` and `next` say that only you set goals and that it may ask you with a
+  question or end, instead of telling it to add one. Your own answers are as before.
+- The map draws a met or dropped goal while a goal under it is open, so that the open sub-goal stays inside its
+  parent's frame instead of standing on its own.
+
 ## 1.3.1 - 2026-12-09
 
 - The view folds an area that stands beside others, such as the tabs on the right, to a narrow strip at its side with

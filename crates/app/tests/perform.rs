@@ -139,9 +139,8 @@ fn added(setting: &Setting, writer: &str, entropy: u64) -> Result<String, Failur
         ..setting.clone()
     };
     let given = Arguments::default()
-        .with("kind", "task")
+        .with("kind", "finding")
         .with("title", format!("Write topic {writer}"))
-        .with("criterion", "the topic is written")
         .with("distinct", true);
     perform(&ADD, &Call::new(named, NOW, entropy, given))
 }
