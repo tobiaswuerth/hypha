@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.7.1 - 2026-12-09
+
 - `hypha conclude` with no task claimed gives back a planning turn that `hypha next --claim` gave you, so that the
   scheduler plans on at once instead of waiting up to 10 minutes for it to lapse; with a finding or a reason it is
   refused with the fix. While you hold the planning turn, `hypha serve` says that it waits for you and how to give the
