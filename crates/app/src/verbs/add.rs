@@ -17,6 +17,7 @@ use hypha_domain::render::show::unproven;
 use hypha_domain::rules::alike;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{EVERYONE, Node, Operation};
+use hypha_domain::work::stated;
 use hypha_store::{Filter, Ledger};
 
 use crate::Call;
@@ -233,7 +234,11 @@ fn addition(ledger: &Ledger<'_>, call: &Call) -> Result<Addition, Failure> {
             .map(priority)
             .transpose()?
             .unwrap_or(DEFAULT_PRIORITY),
-        ..Node::new("", kind, &title(given.text("title").unwrap_or_default())?)
+        ..Node::new(
+            "",
+            kind,
+            &stated(kind, title(given.text("title").unwrap_or_default())?)?,
+        )
     };
     let mut items: BTreeSet<Item> = BTreeSet::new();
     items.extend(given.text("parent").map(|id| Item::new(Relation::PartOf, id)));
