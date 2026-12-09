@@ -1,12 +1,18 @@
 use crate::answers::{Code, Failure};
 use crate::jobs::Yield;
 use crate::kinds::Kind;
+use crate::policy::Policy;
 use crate::profiles::{PLAN as PLANNER, Profile};
 use crate::statuses::Status;
 use crate::values::{Change, EVERYONE, HUMAN, Job, Lease, Node, Operation};
 
 pub const PLAN: &str = "plan";
 pub const PROMPTING: [Kind; 5] = [Kind::Goal, Kind::Question, Kind::Finding, Kind::Decision, Kind::Hint];
+pub const STIRRING: [Kind; 4] = [Kind::Goal, Kind::Question, Kind::Decision, Kind::Hint];
+pub const GIVE_BACK: &str = "HYPHA_AGENT=human hypha conclude gives it back";
+pub const GIVEN_BACK: &str =
+    "planning turn given back: the scheduler, or the next hypha next --claim, plans on from here
+";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Turn {
@@ -23,12 +29,19 @@ pub fn turn(lease: Option<&Lease>, actor: &str, now: i64, newest: i64, fresh: bo
         until: now.saturating_add(seconds),
         seq: newest,
     };
-    match lease {
+    match onlooked(lease, now, fresh) {
+        Some(Turn::Busy(held)) if held.owner == actor => Turn::Plan(Lease { seq: held.seq, ..taken }),
+        Some(seen) => seen,
         None => Turn::Plan(taken),
-        Some(held) if held.until > now && held.owner == actor => Turn::Plan(Lease { seq: held.seq, ..taken }),
-        Some(held) if held.until > now => Turn::Busy(held.clone()),
-        Some(_) if fresh => Turn::Plan(taken),
-        Some(held) => Turn::Idle(held.clone()),
+    }
+}
+
+#[must_use]
+pub fn onlooked(lease: Option<&Lease>, now: i64, fresh: bool) -> Option<Turn> {
+    match lease {
+        Some(held) if held.until > now => Some(Turn::Busy(held.clone())),
+        Some(held) if !fresh => Some(Turn::Idle(held.clone())),
+        _ => None,
     }
 }
 
@@ -37,13 +50,48 @@ pub fn abandoned(round: &Lease, since: &[Change]) -> bool {
     !since.iter().any(|change| change.actor == round.owner)
 }
 
-#[must_use]
-pub fn fresh(changes: &[Change]) -> bool {
+fn prompted(changes: &[Change], kinds: &[Kind]) -> bool {
     changes.iter().any(|change| {
         let added = matches!(change.operation, Operation::Add | Operation::Hint);
-        let prompting = added && Kind::of_id(&change.entity).is_some_and(|kind| PROMPTING.contains(&kind));
+        let prompting = added && Kind::of_id(&change.entity).is_some_and(|kind| kinds.contains(&kind));
         prompting || change.operation == Operation::Release
     })
+}
+
+#[must_use]
+pub fn fresh(changes: &[Change]) -> bool {
+    prompted(changes, &PROMPTING)
+}
+
+#[must_use]
+pub fn stirred(changes: &[Change]) -> bool {
+    prompted(changes, &STIRRING)
+}
+
+#[must_use]
+pub fn heeded(rounds: &[Job], since: &[Change], weighty: bool) -> bool {
+    let last = rounds
+        .iter()
+        .filter(|round| round.profile == PLANNER.name && round.ended_at > 0)
+        .max_by_key(|round| round.n);
+    match last.map(|round| round.result.as_str()) {
+        Some(result) if result == Yield::Planned.name() => true,
+        Some(result) if result == Yield::Unplanned.name() => weighty || stirred(since),
+        _ => weighty || fresh(since),
+    }
+}
+
+#[must_use]
+pub fn owed(changed: i64, seen: i64, rounds: &[Job]) -> bool {
+    changed > seen || rounds_since(changed, rounds) == 1
+}
+
+#[must_use]
+pub fn widened(policy: Policy, agents: usize) -> Policy {
+    Policy {
+        tasks: policy.tasks.max(agents),
+        ..policy
+    }
 }
 
 #[must_use]
@@ -101,6 +149,15 @@ pub fn extended(held: &Lease, now: i64, seconds: i64) -> Lease {
         until: now.saturating_add(seconds),
         ..held.clone()
     }
+}
+
+pub fn bare(given: bool) -> Result<(), Failure> {
+    if !given {
+        return Ok(());
+    }
+    let message = "you hold the planning turn, not a task: end it with hypha conclude and nothing else, after you record \
+                   what you found with hypha add finding";
+    Err(Failure::new(Code::Refused, message.to_owned()))
 }
 
 pub fn sourced(profile: &Profile, parent: Option<Kind>, from: &[String]) -> Result<(), Failure> {

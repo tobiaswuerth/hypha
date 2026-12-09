@@ -178,7 +178,10 @@ fn a_planner_turns_an_answer_of_the_human_into_work_and_checks_a_goal_whose_task
     );
     assert!(text.contains("hypha update <goal> --status met"), "{text}");
     assert!(
-        text.contains("name at least three different ways to get there that the settled tasks did not try"),
+        text.contains(
+            "name at least three different ways to get there that the settled tasks did not try, and add the most \
+             promising as tasks, several at once where they stand alone, as HOW says,"
+        ),
         "{text}"
     );
     assert!(text.contains("\n- reached: stop once the goal is marked met"), "{text}");

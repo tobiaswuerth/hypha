@@ -115,6 +115,15 @@ lock was lost. (no DOI) [USENIX OSDI 2006](https://www.usenix.org/legacy/event/o
 that lost its claim cannot overwrite its successor. As Chubby's locks end with their client's session, the planning
 lease ends with its MCP session, and a round that recorded nothing goes to the next agent at once.
 
+### Lease/Release: architectural support for scaling contended data structures (Haider, Hasenplaugh and Alistarh, 2016)
+
+A core leases a cache line for a short, bounded time and releases it explicitly once done, so that others wait for the
+work, not for the bound. [doi:10.1145/2851141.2851155](https://doi.org/10.1145/2851141.2851155)
+
+**Hypha:** the planning lease of one who plans by hand, the human included, has its release: `hypha conclude` with no
+task gives the turn back, so that the scheduler plans on at once instead of waiting out the 10 minutes, and while the
+human holds it the scheduler says that it waits for them and names that command.
+
 ### On optimistic methods for concurrency control (Kung and Robinson, 1981)
 
 Transactions run without locks and check before they commit that nothing they read changed, which pays off when
@@ -683,6 +692,68 @@ Finds that a single agent with a strong prompt matches the multi-agent discussio
 
 **Hypha:** the roles that only passed a conclusion on are folded into one: the plan role plans, checks a goal whose tasks
 are all settled and turns your answers into work, with one strong brief. Review stays, since it checks evidence.
+
+## Keeping the agents busy
+
+### Restrained utilization of idleness for transparent scheduling of background tasks (Mi et al., 2009)
+
+Low-priority background work scheduled into idle periods of a storage system leaves the foreground work's targets
+intact only when it is restrained to the idle time it can use. [doi:10.1145/1555349.1555373](https://doi.org/10.1145/1555349.1555373)
+
+**Hypha:** ready tasks and reviews take the free slots first; a planner beside busy runs and a tidy run below the
+crowded threshold take only the slots those leave free, so the background never displaces the work.
+
+### DynTaskMAS: a dynamic task graph-driven framework for asynchronous and parallel LLM-based multi-agent systems (Yu et al., 2025)
+
+A task graph that keeps independent subtasks available to agents that run in parallel raised resource utilization
+from 65% to 88% and scaled throughput nearly linearly to 16 agents. [doi:10.1609/icaps.v35i1.36130](https://doi.org/10.1609/icaps.v35i1.36130)
+
+**Hypha:** with N agents a planning round may add N tasks and is asked to keep N that can start across the goals, and
+a free slot calls a planner while there is news, so that the graph keeps work ready for every agent.
+
+### Claim-before-spawn: declared scope as the control point for parallel AI coding agents (Thakkar, 2026)
+
+Parallel coding agents that declare disjoint scopes before they start avoid overwriting each other at the cost of the
+planning that drafted the scopes. [doi:10.5281/zenodo.22670722](https://doi.org/10.5281/zenodo.22670722)
+
+**Hypha:** the planner's brief asks for tasks that run side by side to work on other files or another avenue, and lets
+work that needs another task's result wait with `--after`.
+
+### Evaluating the performability of systems with background jobs (Zhang et al., 2006)
+
+A model of storage systems shows that background work, even at low priority, slows the foreground work when it cannot
+be preempted, the more so under load. [doi:10.1109/dsn.2006.33](https://doi.org/10.1109/dsn.2006.33)
+
+**Hypha:** a run cannot be taken back once it reviews, so when fewer agents or runs are left than work is due, a run
+takes a ready task before a review: the scheduler counts both, and the job assigns them in that order.
+
+### When to explicitly replan paths for mobile robots (Murphy et al., 1997)
+
+Compares replanning after every move, every n moves and only on a significant deviation, and finds planning as often
+as resources permit fastest, but the event-driven trigger better when the new information is unreliable.
+[doi:10.1109/robot.1997.606880](https://doi.org/10.1109/robot.1997.606880)
+
+**Hypha:** a free slot plans on at once after a round that added work; after a round that added nothing, only news
+that can change the plan starts the next (a goal, question, decision, hint, task handed back, failed check or a goal
+whose tasks all settled), not findings or verifications alone.
+
+### The theory and practice of intention reconsideration (Schut, Wooldridge and Parsons, 2004)
+
+Studies when a BDI agent should reconsider its intentions, among them when an intention can no longer be realized or
+another goal is more fruitful, and how that policy depends on how fast the world changes.
+[doi:10.1080/09528130412331309277](https://doi.org/10.1080/09528130412331309277)
+
+**Hypha:** a goal met or dropped ends the effort spent on it: the findings of tasks whose goals are all met or dropped
+get no reviewer, as their open tasks are no ready tasks.
+
+### Using Circuit Breaker in software with microservice architecture (Tushych, 2022)
+
+Describes the circuit breaker that keeps failing calls to a dependency below a threshold and then stops sending them,
+since a call like the one that failed most likely fails again.
+[doi:10.31673/2412-9070.2022.013133](https://doi.org/10.31673/2412-9070.2022.013133)
+
+**Hypha:** the scheduler stops after `silent` runs in a row that never called Hypha, and starts no more runs than could
+still end so while the live ones have not called Hypha yet, so a broken command never costs more than `silent` runs.
 
 ## Runs that Hypha drives
 

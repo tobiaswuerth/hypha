@@ -16,10 +16,10 @@ use hypha_store::{Ledger, delist, find, known, read, write};
 use crate::graph::of_kind;
 use crate::holds::held;
 use crate::lost::reclaimed;
-use crate::plan::plannable;
+use crate::plan::{due, replannable};
 use crate::proofs::{Check, Checked, proven};
 use crate::ready::{candidates, live};
-use crate::review::pending;
+use crate::review::awaiting_review;
 use crate::tidy::{Counted, items, running};
 use crate::{Arguments, CLI_LEASE_SECONDS, Call, Setting};
 
@@ -133,7 +133,8 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
             live: live(ledger, now)?,
             ready: 0,
             plannable: false,
-            reviewable: pending(ledger, now, policy)?.is_some(),
+            replannable: false,
+            reviews: awaiting_review(ledger, now, policy)?.len(),
             spent: ledger.jobs_since(since)?,
             jobs: ledger.newest_job()?,
             open: ledger.nodes(&of_kind(Kind::Goal, Some(Status::Open)))?.len(),
@@ -141,6 +142,7 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
             messy: 0,
             lag: 0,
             tidying: running(ledger, now)?,
+            unheard: unheard(ledger, now)?,
         };
         let scout = Setting {
             agent: names(&picture, 1).into_iter().next(),
@@ -148,10 +150,10 @@ pub fn tick(setting: &Setting, now: i64, since: i64, limits: &Limits, counted: &
         };
         let call = Call::new(scout, now, 0, Arguments::default());
         picture.ready = candidates(ledger, &call.actor, now, policy)?.len();
-        let busy = picture.ready > 0 || picture.reviewable || !picture.live.is_empty();
-        picture.plannable = plannable(ledger, &call, busy)?;
+        picture.plannable = due(ledger, &call)?;
+        picture.replannable = replannable(ledger, &call)?;
         let slot = picture.live.len() < limits.workers;
-        if picture.quiet() || (slot && !picture.tidying) {
+        if slot && !picture.tidying {
             (picture.messy, picture.lag) = items(ledger, counted)?;
         }
         Ok(schedule(&picture, limits))
@@ -166,6 +168,17 @@ fn hushed(ledger: &Ledger<'_>, since: i64, silent: usize) -> Result<usize, Failu
         .filter(|job| job.started_at >= since)
         .take_while(|job| job.result == Yield::Silent.name())
         .count())
+}
+
+fn unheard(ledger: &Ledger<'_>, now: i64) -> Result<usize, Failure> {
+    let mut count = 0;
+    for run in ledger.runs(now)? {
+        let heard = ledger
+            .agent(&run.name)?
+            .is_some_and(|agent| agent.last_at >= run.started_at);
+        count += usize::from(!heard);
+    }
+    Ok(count)
 }
 
 fn launched<S: Starter>(setting: &Setting, hypha: &str, starter: &mut S, names: &[String]) -> String {

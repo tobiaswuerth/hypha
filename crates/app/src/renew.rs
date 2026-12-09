@@ -1,5 +1,6 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::planning::{PLAN, abandoned};
+use hypha_domain::values::Lease;
 use hypha_store::{Ledger, find, read, write};
 
 use crate::Setting;
@@ -26,11 +27,14 @@ pub fn integrity(setting: &Setting) -> Result<Vec<String>, Failure> {
     read(&site, |ledger| ledger.integrity())
 }
 
-pub fn hand_back(ledger: &mut Ledger<'_>, actor: &str, now: i64) -> Result<(), Failure> {
-    let Some(round) = ledger
+pub fn planning(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Option<Lease>, Failure> {
+    Ok(ledger
         .lease(PLAN)?
-        .filter(|held| held.owner == actor && held.until > now)
-    else {
+        .filter(|held| held.owner == actor && held.until > now))
+}
+
+pub fn hand_back(ledger: &mut Ledger<'_>, actor: &str, now: i64) -> Result<(), Failure> {
+    let Some(round) = planning(ledger, actor, now)? else {
         return Ok(());
     };
     if abandoned(&round, &ledger.changes(round.seq)?) {

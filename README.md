@@ -87,13 +87,15 @@ the graph picks the role:
 
 | Role | Runs when | May call |
 |---|---|---|
-| plan | a goal has no open task or all its tasks are settled, or nothing is ready and there is news (a new goal, question, finding, decision, hint or answer of yours, a task handed back, or a failed check) | `show`, `find`, `add`, `update` |
-| work | a task is ready | `show`, `find`, `add`, `conclude` |
-| review | a finding of a settled task is not verified yet, and fewer reviews than the policy allows (`reviews`) left it open | `show`, `find`, `update` |
-| tidy | the graph holds at least `tidy_at` items to tidy (duplicate findings, moot tasks, goals and tasks an agent left outside your goals, contradictions, nodes marked for review, areas behind their summary), nothing else is due and the graph changed since the last tidy run; with twice that many, or an area 20 nodes behind its summary, also beside other runs | `show`, `find`, `add`, `update` |
+| plan | a goal has no open task or all its tasks are settled, or an agent is free beyond the ready tasks and reviews and the last round added work or there is news since it (a new goal, question, finding, decision, hint or answer of yours, a task handed back, a failed check, or a goal whose tasks all settled); after a round that added nothing, findings and verifications are no news | `show`, `find`, `add`, `update` |
+| work | a task is ready; with fewer agents or runs left than work is due, before a review | `show`, `find`, `add`, `conclude` |
+| review | a finding of a settled task is not verified yet, the task serves an open or later goal or none, and fewer reviews than the policy allows (`reviews`) left it open; each such task gets its own run, at the same time | `show`, `find`, `update` |
+| tidy | the graph holds at least `tidy_at` items to tidy (duplicate findings, moot tasks, goals and tasks an agent left outside your goals, contradictions, nodes marked for review, areas behind their summary), an agent is free beyond all other work and the graph changed since the last tidy run; with twice that many, or an area 20 nodes behind its summary, also beside other runs | `show`, `find`, `add`, `update` |
 
-The planner adds at most `tasks` tasks a round, each one run's work, and checks a goal whose tasks are all settled: it
-marks the goal met when its criterion holds, or adds the most promising way not tried yet. It turns your answers into
+The planner adds at most `tasks` tasks a round, or as many as agents work at once, each one run's work. With several
+agents it keeps as many tasks that can start across the goals, each on other files or another avenue, where the goals
+hold work that stands alone. It checks a goal whose tasks are all settled: it marks the goal met when its criterion
+holds, or adds the most promising ways not tried yet. It turns your answers into
 tasks or decisions. A worker does one task and leaves at least one finding. A reviewer verifies or retracts findings.
 The tidier merges duplicates, drops tasks whose goal is over, settles contradictions and marks, and writes summaries.
 
@@ -130,7 +132,12 @@ When runs go wrong, Hypha stops rather than spends:
   it, changes it, parks it or drops it.
 - A goal whose tasks are all settled but that is not met, and that a planning round left as it was, gets one more round
   that must act on it: mark it met, add a way not tried yet, park it or drop it.
-- After `silent` runs in a row whose agent never called Hypha, the scheduler stops and says what to check.
+- After `silent` runs in a row whose agent never called Hypha, the scheduler stops and says what to check. Until a live
+  run has called Hypha, it starts no more runs than could still end so, whatever the number of agents. A call that
+  Hypha refuses, for the role or for its arguments, counts as a call; a command line that `hypha` rejects before it
+  opens the project does not.
+- A planning round that added nothing is not repeated on findings alone: it waits for a goal, question, decision, hint
+  or answer, a task handed back, a failed check, or a goal whose tasks all settled since.
 
 ### Goal checks and review
 
@@ -153,6 +160,11 @@ drives, they also list the findings to verify and the nodes marked for review. A
 planner turns the answer into tasks or a decision. Before a project rests on a question nobody answered, one planning
 round decides it itself where work waits on it, unless it needs what only you have (an account, money, a secret, a
 preference); you can still answer otherwise. `hypha hint` tells agents what to look at.
+
+When nothing is ready, `HYPHA_AGENT=human hypha next --claim` gives you the planning turn, so that you plan by hand:
+no planner starts until you give it back, and the scheduler waits for you and says so. Add the steps, then
+`HYPHA_AGENT=human hypha conclude` gives the turn back, and the scheduler plans on from there; a turn you never give back
+lapses after 10 minutes.
 
 ## The view
 
@@ -182,7 +194,8 @@ without their own.
 An agent in a session of its own reaches the graph through MCP. Register Hypha in its harness as an MCP server over
 stdio: command `hypha`, arguments `mcp`, a name of its own in `HYPHA_AGENT`, started in the project's folder. `hypha
 orient` then names it under `YOU`. It claims with `hypha next --claim`, saves where it stands with `hypha checkpoint` and
-finishes with `hypha conclude`, also when the task did not work. On the command line, `HYPHA_AGENT` names the caller;
+finishes with `hypha conclude`, also when the task did not work; with no task claimed, `hypha conclude` alone gives back
+a planning turn that `hypha next --claim` gave it. On the command line, `HYPHA_AGENT` names the caller;
 set `HYPHA_AGENT=human` to claim a task yourself. Such agents work beside the runs Hypha starts.
 
 ## Configuration
@@ -198,7 +211,7 @@ default. The Flow tab changes them too. A change holds from the next run on.
 | `attempts` | 2 | 1 to 10 | runs of a task that end without a result before it is stuck |
 | `silent` | 3 | 1 to 20 | runs in a row that never call Hypha before the scheduler stops |
 | `tidy_at` | 5 | 1 to 100 | items to tidy that make a tidy run due |
-| `tasks` | 3 | 1 to 10 | tasks one plan run may add |
+| `tasks` | 3 | 1 to 10 | tasks one plan run may add, or as many as agents work at once |
 
 The other limits are fixed; the Flow shows them with what they mean. Agents at once, runs per start, check seconds
 and the model are set with `hypha drive`.
@@ -267,7 +280,7 @@ changes it again unless you ask.
 | `hypha add` | Record a goal, task, question, hypothesis, finding, decision, hint or summary | agents and you |
 | `hypha update` | Change a node's fields, status or links | agents and you |
 | `hypha checkpoint` | Save where my claimed task stands, so that anyone can go on from here | agents and you |
-| `hypha conclude` | Finish my claimed task with its findings, or hand it back | agents and you |
+| `hypha conclude` | Finish my claimed task with its findings or hand it back, or give back my planning turn | agents and you |
 | `hypha review` | What in the graph needs checking or fixing? | agents and you |
 | `hypha status` | What are the agents doing, and what needs me? | you |
 | `hypha hint` | Tell one agent or all of them what to look at | you |
@@ -289,8 +302,9 @@ and the hints sent to it.
 
 ## Failure codes
 
-A command that fails writes `error: <message> [<code>]` to stderr and exits with 1; an MCP tool answers with the same
-text, marked as an error. The message names the fix, the code the kind of failure.
+A command that fails writes `error: <message> [<code>]` to stderr and exits with 1, or with 2 when a rule refused it
+(`refused`), so that a harness tells a refusal apart from a failure; an MCP tool answers with the same text, marked as
+an error. The message names the fix, the code the kind of failure.
 
 | Code | Means |
 |---|---|

@@ -9,6 +9,7 @@ pub mod next;
 pub mod orient;
 pub mod outcomes;
 pub mod overview;
+pub mod pace;
 pub mod playbooks;
 pub mod policy;
 pub mod proofs;

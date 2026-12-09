@@ -29,7 +29,6 @@ pub(super) fn settled(setting: &Setting) -> Result<(), Box<dyn Error>> {
     };
     seed(setting, done, "human")?;
     seed(setting, finding("f-0001", "Tables parse"), "c")?;
-    seed(setting, Node::new("t-0002", Kind::Task, "Parse lists"), "human")?;
     let site = find(&setting.directory)?;
     write(&site, |ledger| {
         ledger.insert_link(&Link::new("f-0001", Relation::DerivedFrom, "t-0001"))
@@ -37,8 +36,30 @@ pub(super) fn settled(setting: &Setting) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+pub(super) fn lists(setting: &Setting) -> Result<(), Box<dyn Error>> {
+    seed(setting, Node::new("t-0002", Kind::Task, "Parse lists"), "human")
+}
+
 #[test]
-fn a_finding_of_a_settled_task_is_reviewed_before_a_ready_task_is_worked() -> Result<(), Box<dyn Error>> {
+fn a_ready_task_is_worked_before_a_finding_of_a_settled_task_is_reviewed_and_the_review_comes_next()
+-> Result<(), Box<dyn Error>> {
+    let setting = project("job-work-first")?;
+    settled(&setting)?;
+    lists(&setting)?;
+    let first = worker(&setting, Act::Looks);
+    work(&setting, &order("a"), &first)?;
+    assert_eq!(first.role.borrow().as_str(), "work");
+    let said = first.said.borrow().concat();
+    assert!(said.contains("\na works on t-0002 \"Parse lists\"\n"), "{said}");
+    claim(&setting, "t-0002", "z", 0, NOW + 900)?;
+    let second = worker(&setting, Act::Verifies);
+    work(&setting, &order("b"), &second)?;
+    assert_eq!(second.role.borrow().as_str(), "review");
+    Ok(())
+}
+
+#[test]
+fn a_finding_of_a_settled_task_is_reviewed_when_no_task_is_ready() -> Result<(), Box<dyn Error>> {
     let setting = project("job-reviews")?;
     settled(&setting)?;
     let hand = worker(&setting, Act::Verifies);
@@ -60,7 +81,6 @@ fn a_finding_of_a_settled_task_is_reviewed_before_a_ready_task_is_worked() -> Re
         "{brief}"
     );
     assert_eq!(task(&setting, "f-0001")?.status, Status::Verified);
-    assert_eq!(task(&setting, "t-0002")?.claim, None);
     assert_eq!(
         kept(&setting, "t-0001")?,
         [["a", "review", "a ended with exit code 0", "reviewed"].map(str::to_owned)]
@@ -78,6 +98,62 @@ fn a_retracted_finding_counts_as_settled_too() -> Result<(), Box<dyn Error>> {
         "a ended with exit code 0\na reviewed: 1 finding settled\n"
     );
     assert_eq!(task(&setting, "f-0001")?.status, Status::Retracted);
+    Ok(())
+}
+
+fn parsed_lists(setting: &Setting) -> Result<(), Box<dyn Error>> {
+    let done = Node {
+        status: Status::Done,
+        ..Node::new("t-0002", Kind::Task, "Parse lists")
+    };
+    seed(setting, done, "human")
+}
+
+fn reviewed(setting: &Setting) -> Result<String, Box<dyn Error>> {
+    let hand = worker(setting, Act::Verifies);
+    work(setting, &order("a"), &hand)?;
+    let said = hand.said.borrow().concat();
+    Ok(said)
+}
+
+#[test]
+fn the_review_takes_the_task_of_the_newest_finding_first() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-review-newest")?;
+    settled(&setting)?;
+    parsed_lists(&setting)?;
+    seed(&setting, finding("f-0002", "Lists parse"), "c")?;
+    write(&find(&setting.directory)?, |ledger| {
+        ledger.insert_link(&Link::new("f-0002", Relation::DerivedFrom, "t-0002"))
+    })?;
+    let said = reviewed(&setting)?;
+    assert!(
+        said.contains(
+            "
+a reviews t-0002 \"Parse lists\"
+"
+        ),
+        "{said}"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_finding_of_two_settled_tasks_is_reviewed_with_the_first_it_derives_from() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-review-first-source")?;
+    settled(&setting)?;
+    parsed_lists(&setting)?;
+    write(&find(&setting.directory)?, |ledger| {
+        ledger.insert_link(&Link::new("f-0001", Relation::DerivedFrom, "t-0002"))
+    })?;
+    let said = reviewed(&setting)?;
+    assert!(
+        said.contains(
+            "
+a reviews t-0001 \"Parse tables\"
+"
+        ),
+        "{said}"
+    );
     Ok(())
 }
 
@@ -112,6 +188,7 @@ fn a_review_that_settles_nothing_is_tried_once_more_and_then_the_finding_stays_u
         assert_eq!(hand.role.borrow().as_str(), "review");
     }
     assert_eq!(task(&setting, "f-0001")?.status, Status::Stated);
+    lists(&setting)?;
     let next = worker(&setting, Act::Concludes);
     assert_eq!(
         work(&setting, &order("a"), &next)?,
@@ -150,6 +227,7 @@ fn a_finding_of_two_settled_tasks_gets_two_reviews_in_all() -> Result<(), Box<dy
         work(&setting, &order("a"), &hand)?;
         assert_eq!(hand.role.borrow().as_str(), "review");
     }
+    lists(&setting)?;
     let next = worker(&setting, Act::Concludes);
     work(&setting, &order("a"), &next)?;
     assert_eq!(next.role.borrow().as_str(), "work");
@@ -183,6 +261,7 @@ fn a_finding_written_after_the_reviews_began_awaits_a_review_of_its_own() -> Res
 fn a_named_task_or_a_claim_of_the_name_comes_before_a_review() -> Result<(), Box<dyn Error>> {
     let setting = project("job-first")?;
     settled(&setting)?;
+    lists(&setting)?;
     let wanted = Order {
         task: Some("t-0002".to_owned()),
         ..order("a")

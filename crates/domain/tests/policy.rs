@@ -159,7 +159,7 @@ fn the_list_shows_each_key_with_its_value_default_unit_bounds_and_meaning() -> R
     let last = lines.get(KEYS.len() - 1).ok_or("no last key")?;
     assert_eq!(
         *last,
-        "           tasks 3 count · default 3 · 1 to 10 · tasks one plan run may add"
+        "           tasks 3 count · default 3 · 1 to 10 · tasks one plan run may add, or as many as agents work at once"
     );
     assert_eq!(
         lines.last().copied(),

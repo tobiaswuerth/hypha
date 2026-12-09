@@ -81,7 +81,7 @@ test('a state to a role is numbered by its order, the others by none, and a long
   assert.ok(long);
   assert.ok(long.label.endsWith('…') && long.label.length <= 30);
   assert.equal(long.title, 'takes the planning lease and plans on from the news');
-  const otherwise = laid.wires.find((one) => one.from === 'state:held' && one.to === 'state:unreviewed');
+  const otherwise = laid.wires.find((one) => one.from === 'state:held' && one.to === 'state:heavy');
   assert.equal(otherwise?.kind, 'otherwise');
   assert.equal(otherwise?.label, '');
 });

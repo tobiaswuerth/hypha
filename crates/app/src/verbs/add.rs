@@ -1,12 +1,13 @@
 use std::collections::BTreeSet;
 
 use hypha_domain::answers::Failure;
+use hypha_domain::drive::drive;
 use hypha_domain::fields::{
     DEFAULT_PRIORITY, area, awaited, body, criterion, joined, priority, recipient, refs, tags, title, within,
 };
 use hypha_domain::kinds::{KIND_NAMES, Kind, kind_of};
 use hypha_domain::places::{nested, placed};
-use hypha_domain::planning::{room, sourced};
+use hypha_domain::planning::{room, sourced, widened};
 use hypha_domain::policy::policy;
 use hypha_domain::profiles::profile;
 use hypha_domain::relations::{Item, Relation, answering, item};
@@ -180,7 +181,12 @@ fn leashed(ledger: &Ledger<'_>, call: &Call) -> Result<(), Failure> {
         .iter()
         .filter(|task| task.author == call.actor && task.created_at >= job.started_at)
         .count();
-    room(profile(name)?, added, policy(&ledger.settings()?).tasks)
+    let settings = ledger.settings()?;
+    room(
+        profile(name)?,
+        added,
+        widened(policy(&settings), drive(&settings).agents).tasks,
+    )
 }
 
 fn addition(ledger: &Ledger<'_>, call: &Call) -> Result<Addition, Failure> {

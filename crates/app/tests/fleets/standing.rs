@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use hypha_app::Setting;
+use hypha_app::{Arguments, CONCLUDE, Call, NEXT, Setting, perform};
 use hypha_domain::kinds::Kind;
 use hypha_domain::planning::PLAN;
 use hypha_domain::relations::Relation;
@@ -10,7 +10,7 @@ use hypha_store::{find, write};
 
 use super::lost::{LOST_AT, cycled, held, rested, standing};
 use super::{Fleet, driven, goal, task};
-use crate::common::{NOW, project, seed};
+use crate::common::{NOW, named, project, seed};
 
 const TAIL: &str = ". Answer what the view lists under Needs you, give a hint, or press Start to plan anew";
 
@@ -133,5 +133,31 @@ fn only_the_first_few_tasks_are_named() -> Result<(), Box<dyn Error>> {
              since its last round{TAIL}"
         ))
     );
+    Ok(())
+}
+
+#[test]
+fn a_planning_turn_the_human_took_by_hand_waits_for_the_human_until_conclude_gives_it_back()
+-> Result<(), Box<dyn Error>> {
+    let setting = project("standing-human")?;
+    goal(&setting, "g-0001")?;
+    driven(&setting, NOW, 1, 10)?;
+    let human = named(&setting, HUMAN, NOW + 1);
+    let claiming = Call {
+        arguments: Arguments::default().with("claim", true),
+        ..human.clone()
+    };
+    perform(&NEXT, &claiming)?;
+    let mut fleet = Fleet::default();
+    assert_eq!(
+        cycled(&setting, NOW + 2, &mut fleet)?,
+        Some(format!(
+            "waits for you: planning is held by human, who plans by hand: HYPHA_AGENT=human hypha conclude gives it \
+             back{TAIL}"
+        ))
+    );
+    assert_eq!(fleet.started.len(), 0);
+    perform(&CONCLUDE, &Call { now: NOW + 3, ..human })?;
+    assert_eq!(cycled(&setting, NOW + 4, &mut fleet)?.as_deref(), Some("started a1"));
     Ok(())
 }

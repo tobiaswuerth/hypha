@@ -51,3 +51,29 @@ fn an_end_that_is_no_time_is_refused_with_the_fix() -> Result<(), Box<dyn Error>
     );
     Ok(())
 }
+
+#[test]
+fn the_human_gives_back_a_planning_turn_taken_by_hand_with_conclude() -> Result<(), Box<dyn Error>> {
+    let (folder, _) = goal("lease-planning")?;
+    let (taken, told, complained) = said(&hypha(&folder, Some("human")).args(["next", "--claim"]).output()?);
+    assert!(taken, "{complained}");
+    assert!(
+        told.contains("HYPHA_AGENT=human hypha conclude gives it back"),
+        "{told}"
+    );
+    let refused = hypha(&folder, Some("human"))
+        .args(["conclude", "--nothing", "x"])
+        .output()?;
+    assert_eq!(refused.status.code(), Some(2));
+    let (_, _, complained) = said(&refused);
+    assert!(
+        complained.starts_with("error: you hold the planning turn, not a task: end it with hypha conclude and nothing"),
+        "{complained}"
+    );
+    let (given, told, complained) = said(&hypha(&folder, Some("human")).arg("conclude").output()?);
+    assert!(given, "{complained}");
+    assert!(told.starts_with("planning turn given back: "), "{told}");
+    let (_, status, _) = said(&hypha(&folder, None).arg("status").output()?);
+    assert!(status.contains("PLANNING   nobody\n"), "{status}");
+    Ok(())
+}

@@ -68,11 +68,7 @@ pub fn running(ledger: &Ledger<'_>, now: i64) -> Result<bool, Failure> {
 }
 
 pub fn wanted(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<Option<Mess>, Failure> {
-    let alone = live(ledger, call.now)?.iter().all(|name| *name == call.actor);
-    if !alone {
-        return Ok(None);
-    }
-    if !due(ledger)? {
+    if running(ledger, call.now)? || !due(ledger)? {
         return Ok(None);
     }
     Ok(Some(scanned(ledger)?).filter(|found| messy(found.items(), policy.tidy_at)))

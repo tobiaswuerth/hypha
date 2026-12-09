@@ -7,6 +7,7 @@ use hypha_domain::policy::Policy;
 use hypha_domain::relations::Relation;
 use hypha_domain::render::jobs::under_review;
 use hypha_domain::statuses::Status;
+use hypha_domain::tidy::outlived;
 use hypha_domain::values::{Job, Node};
 use hypha_store::{Filter, Ledger};
 
@@ -33,10 +34,11 @@ impl Derived {
             relation: Some(Relation::DerivedFrom),
             ..Filter::default()
         };
+        let aims = aims(ledger)?;
         let tasks: BTreeMap<String, Node> = ledger
             .nodes(&derived)?
             .into_iter()
-            .filter(|task| task.status.settled())
+            .filter(|task| task.status.settled() && !outlived(aims.get(&task.id).map_or_default(Vec::as_slice)))
             .map(|task| (task.id.clone(), task))
             .collect();
         let mut sources: BTreeMap<String, Vec<Node>> = BTreeMap::new();
@@ -70,22 +72,45 @@ impl Derived {
     }
 }
 
-pub fn pending(ledger: &Ledger<'_>, now: i64, policy: &Policy) -> Result<Option<Pending>, Failure> {
+fn aims(ledger: &Ledger<'_>) -> Result<BTreeMap<String, Vec<Status>>, Failure> {
+    let goals: BTreeMap<String, Status> = ledger
+        .nodes(&of_kind(Kind::Goal, None))?
+        .into_iter()
+        .map(|goal| (goal.id, goal.status))
+        .collect();
+    let mut aims: BTreeMap<String, Vec<Status>> = BTreeMap::new();
+    for link in ledger.links_by(Relation::PartOf)? {
+        if let Some(status) = goals.get(&link.target) {
+            aims.entry(link.source).or_default().push(*status);
+        }
+    }
+    Ok(aims)
+}
+
+pub fn awaiting_review(ledger: &Ledger<'_>, now: i64, policy: &Policy) -> Result<Vec<Node>, Failure> {
     let live = live(ledger, now)?;
     let derived = Derived::read(ledger)?;
+    let mut waiting: Vec<Node> = Vec::new();
     for finding in &derived.findings {
         let tasks = derived.settled(finding);
-        let Some(task) = tasks.first().cloned() else {
+        let Some(task) = tasks.first() else {
             continue;
         };
-        if !awaits_review(finding, &derived.jobs(tasks), &live, policy.reviews) {
-            continue;
+        let known = waiting.iter().any(|each| each.id == task.id);
+        if !known && awaits_review(finding, &derived.jobs(tasks), &live, policy.reviews) {
+            waiting.push(task.clone());
         }
-        let mut findings = inward(ledger, &task.id, Relation::DerivedFrom)?;
-        findings.retain(|each| each.kind == Kind::Finding && each.status == Status::Stated);
-        return Ok(Some(Pending { task, findings }));
     }
-    Ok(None)
+    Ok(waiting)
+}
+
+pub fn pending(ledger: &Ledger<'_>, now: i64, policy: &Policy) -> Result<Option<Pending>, Failure> {
+    let Some(task) = awaiting_review(ledger, now, policy)?.into_iter().next() else {
+        return Ok(None);
+    };
+    let mut findings = inward(ledger, &task.id, Relation::DerivedFrom)?;
+    findings.retain(|each| each.kind == Kind::Finding && each.status == Status::Stated);
+    Ok(Some(Pending { task, findings }))
 }
 
 pub fn awaiting(ledger: &Ledger<'_>, policy: &Policy) -> Result<BTreeMap<String, usize>, Failure> {
