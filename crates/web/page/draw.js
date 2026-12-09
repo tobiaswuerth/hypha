@@ -63,6 +63,17 @@ function fold(document, id) {
 }
 
 /**
+ * @param {Document} document
+ * @param {Element} parent
+ * @param {Element[]} children
+ */
+function refill(document, parent, children) {
+  const lit = document.activeElement?.id ?? '';
+  parent.replaceChildren(...children);
+  document.getElementById(lit)?.focus();
+}
+
+/**
  * @template {Element} Made
  * @param {Made} made
  * @param {Props} props
@@ -325,6 +336,7 @@ export {
   keyed,
   linked,
   live,
+  refill,
   say,
   section,
   shape,

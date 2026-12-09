@@ -229,3 +229,62 @@ test('a layout stored with only one area, folded, keeps its heading, since no ro
   });
   assert.equal(drawn(page.window, 'g1').strip, false);
 });
+
+test('when a tab of a strip is pressed from the keyboard, the focus stays on that tab as the area unfolds', async () => {
+  const page = await stored(['g5']);
+  const focused = () => page.window.document.activeElement;
+  needed(page.window, '#tab-activity').focus();
+  await click(page.window, '#tab-activity');
+  assert.equal(focused()?.id, 'tab-activity');
+  assert.equal(focused()?.isConnected, true);
+  assert.equal(drawn(page.window, 'g5').strip, false);
+});
+
+test('when the fold button of an area is pressed from the keyboard, the focus stays on its button', async () => {
+  const page = await stored([]);
+  const focused = () => page.window.document.activeElement;
+  needed(page.window, '#group-g5 .group-fold').focus();
+  await click(page.window, '#group-g5 .group-fold');
+  assert.equal(drawn(page.window, 'g5').strip, true);
+  assert.equal(focused()?.isConnected, true);
+  assert.equal(focused()?.closest('.group')?.id, 'group-g5');
+  assert.equal(focused()?.classList.contains('group-fold'), true);
+  await click(page.window, '#group-g5 .group-fold');
+  assert.equal(focused()?.classList.contains('group-fold'), true);
+  assert.equal(focused()?.getAttribute('aria-expanded'), 'true');
+});
+
+test('when no element has the focus at all, a fold redraws the tabs and gives the focus to none', async () => {
+  const page = await stored([]);
+  Object.defineProperty(page.window.document, 'activeElement', { value: null, configurable: true });
+  await click(page.window, '#group-g5 .group-fold');
+  assert.equal(drawn(page.window, 'g5').strip, true);
+});
+
+test('a split whose areas are all folded counts as folded: its splitter moves nothing and it takes only the room it needs', async () => {
+  const page = await stored(['g1', 'g2', 'g3', 'g5']);
+  assert.equal(needed(page.window, '#split-s3').style.flex, '0 1 auto');
+  assert.equal(needed(page.window, '#group-g4').style.flex, `${0.5 * GROW} 1 0px`);
+  assert.deepEqual(bar(page.window, 's2-0'), { disabled: 'true', tabindex: '-1', label: 'Resize Needs you and Map' });
+  assert.deepEqual(bar(page.window, 's2-1'), { disabled: 'true', tabindex: '-1', label: 'Resize Map and Knowledge' });
+  assert.equal(await keyed(page.window, '#bar-s2-0', 'ArrowRight'), false);
+  measure(page.window, '#split-s3', { left: 0, top: 0, width: 324, height: 600 });
+  await pointer(page.window, '#bar-s2-0', 'pointerdown', { x: 327 });
+  await pointer(page.window, '#bar-s2-0', 'pointermove', { x: 600 });
+  assert.deepEqual(page.frames, []);
+  await pointer(page.window, '#bar-s2-0', 'pointerup', { x: 600 });
+  assert.deepEqual(page.sent('/api/arrangement-keep'), []);
+  await click(page.window, '#tab-goals');
+  assert.equal(needed(page.window, '#split-s3').style.flex, `${0.25 * GROW} 1 0px`);
+  assert.equal(bar(page.window, 's2-0').disabled, 'false');
+});
+
+test('a row whose areas are all folded takes only the room its strips need in the column that holds it', async () => {
+  const page = await stored(['g4', 'g5']);
+  assert.equal(needed(page.window, '#split-s2').style.flex, `${(1 - 0.12) * 0.625 * GROW} 1 0px`);
+  await click(page.window, '#group-g1 .group-fold');
+  await click(page.window, '#group-g2 .group-fold');
+  await click(page.window, '#group-g3 .group-fold');
+  assert.equal(needed(page.window, '#split-s2').style.flex, '0 1 auto');
+  assert.equal(needed(page.window, '#split-s1').style.flex, '1 1 0px');
+});

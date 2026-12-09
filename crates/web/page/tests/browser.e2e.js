@@ -14,6 +14,8 @@ import {
   middle,
   PATIENCE_MS,
   project,
+  rail,
+  scrolled,
   serve,
   spilled,
   stripped,
@@ -363,6 +365,7 @@ test('the view follows a project live in a real browser, creates another, drives
     assert.deepEqual(await toggled(page), { above: true, told: 'Panels · 1 hidden' });
     assert.deepEqual(await detailed(page), { title: PROFILED, chip: 'running: a', spilled: 0 });
     assert.deepEqual(await dragged(page), { moved: true, kept: 1, open: false });
+    assert.deepEqual(await rail(page), { small: true, still: true, told: { disabled: 'true', tabindex: '-1' } });
     assert.deepEqual(await arranged(page, place), {
       docked: true,
       narrowed: true,
@@ -372,7 +375,8 @@ test('the view follows a project live in a real browser, creates another, drives
       default: true,
     });
     assert.deepEqual(await filled(page), { wide: true, loaded: true, back: true });
-    assert.deepEqual(await stripped(page), { narrow: true, down: true, back: true });
+    assert.deepEqual(await stripped(page), { narrow: true, down: true, back: true, focus: 'tab-activity' });
+    assert.deepEqual(await scrolled(page), { overflows: true, bare: true, scrolls: true, same: true });
     assert.equal(await created(page, String(other)), 2);
     assert.equal((await geometry(page)).tall, true);
     const drove = await driven(page, agent);

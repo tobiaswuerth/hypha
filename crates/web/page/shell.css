@@ -140,6 +140,12 @@ main[hidden] {
   overflow-y: auto;
 }
 
+@supports (scrollbar-width: none) {
+  .group.strip .group-tabs {
+    scrollbar-width: none;
+  }
+}
+
 .group.strip [role="tab"] {
   writing-mode: vertical-rl;
   border-bottom: 0;

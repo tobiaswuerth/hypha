@@ -1,6 +1,6 @@
-import { el, element, field } from './draw.js';
+import { el, element, field, refill } from './draw.js';
 import { hide, reveal } from './hiding.js';
-import { activate, groupOf, groups, isSplit, NAMES, ROW, titleOf, toggled } from './tiles.js';
+import { activate, groupOf, isSplit, NAMES, nameOf, ROW, shut, titleOf, toggled } from './tiles.js';
 import { border } from './zones.js';
 
 /** @typedef {import('./types.js').View} View */
@@ -96,6 +96,7 @@ function heading(view, one, axis) {
   const props = {
     type: 'button',
     class: 'group-fold',
+    id: `fold-${one.id}`,
     'aria-expanded': String(!one.folded),
     title: one.folded ? 'Unfold this area' : FOLDS[axis],
     onclick: () => fold(view, one.id),
@@ -131,7 +132,7 @@ function drawGroup(view, one, held, axis) {
   const kept = JSON.stringify([one.panels, one.active, one.folded, axis]);
   if (made.getAttribute('data-kept') !== kept) {
     made.setAttribute('data-kept', kept);
-    made.firstElementChild?.replaceChildren(...heading(view, one, axis));
+    refill(document, /** @type {Element} */ (made.firstElementChild), heading(view, one, axis));
   }
   made.setAttribute('data-group', one.id);
   made.classList.toggle('folded', one.folded);
@@ -151,13 +152,10 @@ function drawGroup(view, one, held, axis) {
  * @param {number} size
  */
 function flexOf(area, size) {
-  return !isSplit(area) && area.folded ? '0 0 auto' : `${size * GROW} 1 0px`;
-}
-
-/** @param {Area} area */
-function nameOf(area) {
-  const [first] = /** @type {[Group]} */ (groups(area));
-  return titleOf(first.active);
+  if (!shut(area)) {
+    return `${size * GROW} 1 0px`;
+  }
+  return isSplit(area) ? '0 1 auto' : '0 0 auto';
 }
 
 /**
