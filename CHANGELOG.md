@@ -4,42 +4,37 @@ What changed for users, newest first.
 
 ## Unreleased
 
-- The trace of a run reads a word of a shell command as a shell does, quoted parts and all, and takes `--key=value`:
-  `hypha add --kind=finding --title="Slow parser"` reads as the finding it added.
-- A tool call in a trace whose input is nested thousands of levels deep no longer breaks the dock of traces: its input
-  is shown to 32 levels.
-- A title, `hypha drive --command` and `--model` are held to one line by every line break of Unicode: the line and
-  paragraph separators (U+2028, U+2029), the next line (U+0085), the vertical tab and the form feed as well. A title,
-  a finding given with `conclude --finding` and the reason of `conclude --nothing` need a letter or a digit: one of only invisible characters or marks, like a
-  zero-width space or "---", is refused.
-- One line of a trace nested thousands of levels deep, which an agent can print, no longer breaks the dock of traces:
-  a line is read to 32 levels. A line cut for its head or body is no longer cut inside a character such as an emoji.
-- The trace of a run reads `hypha add --kind finding --title "<title>"` as the finding it added, where it said "added a
-  node", and no longer marks a command that passed as failed because its output mentions an exit, like "retry exit 7
-  times": it reads an exit code only from a line that says nothing else.
-- A title holding the Unicode line or paragraph separator (U+2028, U+2029) is refused like one that holds a line
-  break, since it is shown over two lines.
-- An empty or blank `HYPHA_HOME` counts as unset, so Hypha falls back to `.config/hypha` in your home folder. Without any
-  home folder, `hypha serve` asks you to set `HYPHA_HOME` instead of keeping its list of projects in the working
-  folder, where it also read `templates.txt` and read and wrote `layout.json`.
-- `hypha drive --command` refuses a command of more than one line or one that opens a quote it does not close, and
-  `--model` a model of more than one line. Such a command was kept, but a default saved from it could not be read
-  back, and an open quote swallowed the rest of the command into one word.
+- Text that you or an agent write, a title, body, tag, ref, note or any other argument, may no longer hold a control
+  character other than newline and tab, nor a character that turns the writing direction. Such text was stored as
+  it came and printed as it was, so an agent could set the title of your terminal, clear it or hide text in what
+  `hypha status` or `show` print. A line that ends with a carriage return and a newline is kept with the newline
+  alone.
+- A title, `hypha drive --command` and `--model` are held to one line by every line break of Unicode: the line feed
+  and carriage return, the line and paragraph separators (U+2028, U+2029), the next line (U+0085), the vertical tab
+  and the form feed. A command or model of two lines was kept, but a default saved from it could not be read back.
+  `hypha drive --command` also refuses a command that opens a quote it does not close, whose rest was swallowed into
+  one word.
+- A title, a finding given with `conclude --finding` and the reason of `conclude --nothing` need a letter or a digit:
+  one of only invisible characters or marks, like a zero-width space or "---", is refused with the fix.
 - A finding added with `add` or `conclude --finding` may no longer start with `No result: `. That title marks what
   `conclude --nothing` records, which the audits spare from asking for evidence and review, so a finding written that
-  way escaped them. `conclude --nothing` now needs a reason that is not empty.
+  way escaped them.
 - A run no longer ends its agent when one beat finds the store busy for 5 s. Such a beat is skipped while the last
   beat that landed is younger than 30 s, the life of the run's record; the agent ends only when no beat lands for that
   long.
 - On Windows, a run no longer stays running after its agent's command has ended while a process that command
   started still runs, such as a helper or a server of the harness. The run ends with its command, and the processes it
   left behind end with it, as on Linux and macOS.
-- Text that you or an agent write, a title, body, tag, ref, note or any other argument, may no longer hold a control
-  character other than newline and tab, nor a character that turns the writing direction. Such text was stored as
-  it came and printed as it was, so an agent could set the title of your terminal, clear it or hide text in what
-  `hypha status` or `show` print. A line that ends with a carriage return and a newline is kept with the newline
-  alone.
-
+- An empty or blank `HYPHA_HOME` counts as unset, so Hypha falls back to `.config/hypha` in your home folder. Without
+  any home folder, `hypha serve` asks you to set `HYPHA_HOME` instead of keeping its list of projects in the working
+  folder, where it also read `templates.txt` and read and wrote `layout.json`.
+- One line of a trace nested thousands of levels deep, which an agent can print, no longer breaks the dock of traces,
+  a tool call's input included: a line is read and shown to 32 levels. A line cut for its head or body is no longer
+  cut inside a character such as an emoji.
+- The trace of a run reads a call to hypha on the command line as a shell reads its words, quoted parts and
+  `--key=value` included: `hypha add --kind finding --title "<title>"` reads as the finding it added, where it said
+  "added a node". It no longer marks a command that passed as failed because its output mentions an exit, like "retry
+  exit 7 times": it reads an exit code only from a line that says nothing else.
 ## 1.8.5 - 2026-12-09
 
 - A call that only reads no longer locks the store as it closes. When it closed last, it took the store's exclusive
