@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The trace of a run reads a word of a shell command as a shell does, quoted parts and all, and takes `--key=value`:
+  `hypha add --kind=finding --title="Slow parser"` reads as the finding it added.
 - A tool call in a trace whose input is nested thousands of levels deep no longer breaks the dock of traces: its input
   is shown to 32 levels.
 - A title, `hypha drive --command` and `--model` are held to one line by every line break of Unicode: the line and
