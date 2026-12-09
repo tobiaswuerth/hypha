@@ -1054,7 +1054,8 @@ Draws a directed graph in four passes: layers that keep edges short (network sim
 with transpositions, coordinates that straighten edges, and splines. [doi:10.1109/32.221135](https://doi.org/10.1109/32.221135)
 
 **Hypha:** the layers keep the wires short by moving a node and the nodes tight to it one layer at a time (a promotion
-pass, not network simplex); the order is by weighted medians, 12 sweeps at most; the places weigh edges 1, 2 and 8.
+pass, not network simplex); the order is by weighted medians, 12 sweeps at most; the places weigh edges 1, 2 and 8. A
+wire crosses each row it passes straight down through the band of its tallest box and bends only between rows.
 
 ### Horizontal coordinate assignment (Brandes and Köpf, 2001, with the erratum of Brandes, Walter and Zink, 2020)
 

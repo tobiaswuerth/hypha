@@ -240,7 +240,9 @@ projects through `app`.
   rows leave room above for the headers of the goals that start in them and below for the borders of those that end.
   A frame is drawn as the box the layout gave it, grown to hold any member or sub-goal dragged out of it.
   `graph.js` builds the nodes, the frames and the wires from a snapshot, `notes.js` says which notes become nodes and
-  which pile up, `shapes.js` how each is drawn and `route.js` the curve of a wire. Nothing random enters, so the same
+  which pile up, `shapes.js` how each is drawn and `route.js` the curve of a wire. A wire leaves a box shorter than its row straight down
+  to the foot of the row's tallest box, crosses each row it passes straight down through that band, and comes into a
+  short box straight from the top of its row's band, so it bends only in the gaps between rows and never through a box. Nothing random enters, so the same
   snapshot is drawn the same, and a task more moves few of the others. The least frame of the map is the size of its
   body, so a small plan is drawn at full size and a large one scales down; Tidy clears the places kept for the nodes so
   that this layout applies again. A drag on a node moves it, a drag on the background or on a frame pans the map, and a

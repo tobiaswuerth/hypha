@@ -6,7 +6,7 @@ import { HEADER, layout, MARGIN, PAD } from './layered.js';
 import { ancestry } from './nest.js';
 import { packed } from './pack.js';
 import { acyclic } from './rank.js';
-import { DERIVED, fitted, goalDrawn, NOTE } from './shapes.js';
+import { ARROW, DERIVED, fitted, goalDrawn, NOTE } from './shapes.js';
 
 /** @typedef {import('./types.js').Snapshot} Snapshot */
 /** @typedef {import('./types.js').GraphNode} GraphNode */
@@ -200,6 +200,35 @@ function framed({ heads, nest }, spots, laid) {
 }
 
 /**
+ * @param {Drawn[]} drawn
+ * @param {Laid} laid
+ * @returns {(y: number) => number}
+ */
+function bands(drawn, laid) {
+  const reach = new Map();
+  for (const [at, each] of drawn.entries()) {
+    const y = cell(laid.y, at) + TOP;
+    reach.set(y, Math.max(reach.get(y) ?? 0, each.tall));
+  }
+  return (y) => reach.get(y) ?? 0;
+}
+/**
+ * @param {Wire} wire
+ * @param {(y: number) => number} band
+ * @returns {Wire}
+ */
+function cleared(wire, band) {
+  const { from, to } = wire;
+  const head = band(from.y) > from.tall ? [[from.x, from.y + band(from.y)]] : [];
+  const tail = band(to.y) > to.tall + ARROW ? [[to.x, to.y - band(to.y)]] : [];
+  const passed = wire.via.flatMap(([x, y]) => [
+    [x, y - band(y)],
+    [x, y + band(y)],
+  ]);
+  return { ...wire, via: /** @type {[number, number][]} */ ([...head, ...passed, ...tail]) };
+}
+
+/**
  * @param {Snapshot} snapshot
  * @param {Record<string, Place>} places
  * @param {number} across
@@ -234,17 +263,21 @@ export function chart(snapshot, places, across, seen = WHOLE) {
     const x = Math.min(Math.max(toward, box.x + PAD), box.x + box.width - PAD);
     return { key: box.key, x, y: tail ? box.y + box.height : box.y, tall: 0 };
   };
+  const band = bands(drawn, laid);
   const routed = wired.flatMap((arc, at) => {
     const route = laid.routes[at];
     return route === null || route === undefined || arc.quiet === true
       ? []
       : [
-          {
-            from: cell(spots, arc.from),
-            to: cell(spots, arc.to),
-            tone: String(tones.get(arc)),
-            via: route.map(([x, y]) => /** @type {[number, number]} */ ([x, y + TOP])),
-          },
+          cleared(
+            {
+              from: cell(spots, arc.from),
+              to: cell(spots, arc.to),
+              tone: String(tones.get(arc)),
+              via: route.map(([x, y]) => /** @type {[number, number]} */ ([x, y + TOP])),
+            },
+            band,
+          ),
         ];
   });
   const straight = (/** @type {End} */ from, /** @type {End} */ to, /** @type {string} */ tone) => ({
