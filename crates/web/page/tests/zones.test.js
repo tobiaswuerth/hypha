@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isSplit } from '../tiles.js';
-import { pair, portion, resize, zoneOf } from '../zones.js';
+import { isSplit, toggled } from '../tiles.js';
+import { border, pair, portion, resize, zoneOf } from '../zones.js';
 import { THREE } from './tilekit.js';
+
+/** @typedef {import('../types.js').Split} Split */
 
 test('a resize moves the border between two areas and no other, and keeps each at its least', () => {
   const more = resize(THREE, { split: 's1', index: 0 }, 0.1, 0.05);
@@ -24,6 +26,22 @@ test('a resize moves the border between two areas and no other, and keeps each a
   assert.deepEqual(resize(THREE, { split: 's1', index: -1 }, 0.1, 0.05), THREE);
   assert.deepEqual(resize(THREE, { split: 'nowhere', index: 0 }, 0.1, 0.05), THREE);
   assert.deepEqual(resize(THREE, { split: 'g1', index: 0 }, 0.1, 0.05), THREE);
+});
+
+test('a resize beside a folded area moves the border between the nearest open areas and leaves the folded one its size', () => {
+  const folded = toggled(THREE, 'g2');
+  const rounded = (/** @type {import('../types.js').Layout} */ layout) =>
+    isSplit(layout.root) ? layout.root.sizes.map((size) => Math.round(size * 100) / 100) : [];
+  assert.deepEqual(rounded(resize(folded, { split: 's1', index: 0 }, 0.1, 0.05)), [0.3, 0.3, 0.4]);
+  assert.deepEqual(rounded(resize(folded, { split: 's1', index: 1 }, -0.1, 0.05)), [0.1, 0.3, 0.6]);
+  assert.deepEqual(border(/** @type {Split} */ (folded.root), 0), [0, 2]);
+  assert.deepEqual(border(/** @type {Split} */ (folded.root), 1), [0, 2]);
+  assert.deepEqual(border(/** @type {Split} */ (THREE.root), 1), [1, 2]);
+  const ends = toggled(toggled(THREE, 'g1'), 'g3');
+  assert.equal(border(/** @type {Split} */ (ends.root), 0), null);
+  assert.equal(border(/** @type {Split} */ (ends.root), 1), null);
+  assert.deepEqual(resize(ends, { split: 's1', index: 0 }, 0.1, 0.05), ends);
+  assert.deepEqual(resize(ends, { split: 's1', index: 1 }, 0.1, 0.05), ends);
 });
 
 test('a pair of sizes keeps its sum, and an area is never least smaller than half of the pair', () => {

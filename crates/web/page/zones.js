@@ -1,5 +1,7 @@
 import { areas, CENTER, HALF, isSplit, OF_WINDOW } from './tiles.js';
 
+/** @typedef {import('./types.js').Area} Area */
+/** @typedef {import('./types.js').Split} Split */
 /** @typedef {import('./types.js').Layout} Layout */
 /** @typedef {import('./types.js').Zone} Zone */
 /** @typedef {import('./types.js').Bounds} Bounds */
@@ -20,6 +22,23 @@ function pair(before, after, delta, least) {
   return [first, total - first];
 }
 
+/** @param {Area} area */
+function open(area) {
+  return isSplit(area) || !area.folded;
+}
+
+/**
+ * @param {Split} split
+ * @param {number} index
+ * @returns {[number, number] | null}
+ */
+function border(split, index) {
+  const { children } = split;
+  const before = children.findLastIndex((child, at) => at <= index && open(child));
+  const after = children.findIndex((child, at) => at > index && open(child));
+  return before < 0 || after < 0 ? null : [before, after];
+}
+
 /**
  * @param {Layout} layout
  * @param {{ split: string, index: number }} at
@@ -29,12 +48,15 @@ function pair(before, after, delta, least) {
 function resize(layout, at, delta, least) {
   const next = structuredClone(layout);
   const found = areas(next.root).find((area) => area.id === at.split);
-  const sizes = found !== undefined && isSplit(found) ? found.sizes : [];
-  const [before, after] = [sizes[at.index], sizes[at.index + 1]];
-  if (before === undefined || after === undefined) {
+  const ends = found !== undefined && isSplit(found) ? border(found, at.index) : null;
+  if (ends === null) {
     return layout;
   }
-  sizes.splice(at.index, 2, ...pair(before, after, delta, least));
+  const split = /** @type {Split} */ (found);
+  const [first, second] = ends;
+  const sizes = /** @type {[number, number]} */ ([split.sizes.at(first), split.sizes.at(second)]);
+  const [before, after] = pair(...sizes, delta, least);
+  split.sizes = split.sizes.with(first, before).with(second, after);
   return next;
 }
 
@@ -84,4 +106,4 @@ function zoneOf(bounds, x, y, onBar = false) {
   return near.reduce((best, each) => (each[1] < best[1] ? each : best))[0];
 }
 
-export { pair, portion, resize, zoneOf };
+export { border, pair, portion, resize, zoneOf };

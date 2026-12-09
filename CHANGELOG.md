@@ -4,6 +4,12 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- The view folds an area that stands beside others, such as the tabs on the right, to a narrow strip at its side with
+  its tab titles written down it, instead of a column as wide as its titles; pressing one of them unfolds the area on
+  that tab. An area in a column still folds to its heading. The up and down keys walk the tabs of a strip, and in a
+  folded area the arrow keys move the focus without unfolding it. A border next to a folded area moves the nearest open
+  areas around it, and one with no open area on a side no longer gives a folded area room.
+
 ## 1.2.2 - 2026-12-06
 
 - `hypha serve` no longer repeats a line every second while a run that went quiet waits to be taken back: the line

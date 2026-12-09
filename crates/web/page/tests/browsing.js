@@ -19,6 +19,7 @@ const FAILED = 400;
 const ONE_LINE = 1.5;
 const POLL_MS = 50;
 const WITHIN_PX = 1;
+const STRIP_PX = 40;
 
 /**
  * @param {string} home
@@ -173,6 +174,22 @@ async function middle(page, selector) {
   };
 }
 
+/** @param {Page} page */
+async function stripped(page) {
+  const width = async () => Number((await page.locator('#group-g5').boundingBox())?.width);
+  const wide = await width();
+  await page.locator('#group-g5 .group-fold').click();
+  const narrow = await width();
+  const tab = await page.locator('#tab-activity').boundingBox();
+  await page.locator('#tab-activity').click();
+  await page.locator('#activity').waitFor({ state: 'visible', timeout: PATIENCE_MS });
+  return {
+    narrow: narrow <= STRIP_PX,
+    down: Number(tab?.height) > Number(tab?.width),
+    back: Math.abs((await width()) - wide) <= WITHIN_PX,
+  };
+}
+
 /** @param {() => boolean} check */
 async function until(check) {
   const end = Date.now() + PATIENCE_MS;
@@ -184,4 +201,19 @@ async function until(check) {
   return check();
 }
 
-export { broken, CHANNELS, fills, HALF, hypha, launch, middle, PATIENCE_MS, project, serve, spilled, until, watched };
+export {
+  broken,
+  CHANNELS,
+  fills,
+  HALF,
+  hypha,
+  launch,
+  middle,
+  PATIENCE_MS,
+  project,
+  serve,
+  spilled,
+  stripped,
+  until,
+  watched,
+};

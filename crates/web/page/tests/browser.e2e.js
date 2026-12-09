@@ -16,6 +16,7 @@ import {
   project,
   serve,
   spilled,
+  stripped,
   until,
   watched,
 } from './browsing.js';
@@ -371,6 +372,7 @@ test('the view follows a project live in a real browser, creates another, drives
       default: true,
     });
     assert.deepEqual(await filled(page), { wide: true, loaded: true, back: true });
+    assert.deepEqual(await stripped(page), { narrow: true, down: true, back: true });
     assert.equal(await created(page, String(other)), 2);
     assert.equal((await geometry(page)).tall, true);
     const drove = await driven(page, agent);

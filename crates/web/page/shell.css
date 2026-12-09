@@ -65,6 +65,11 @@ main[hidden] {
   outline: none;
 }
 
+.split > .splitter[aria-disabled="true"] {
+  cursor: default;
+  background: none;
+}
+
 .group {
   display: flex;
   flex-direction: column;
@@ -119,6 +124,36 @@ main[hidden] {
 
 .group.folded .group-panels {
   display: none;
+}
+
+.group.strip .group-bar {
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.group.strip .group-tabs {
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  overflow-y: auto;
+}
+
+.group.strip [role="tab"] {
+  writing-mode: vertical-rl;
+  border-bottom: 0;
+  border-left: 2px solid transparent;
+  padding: 8px 3px;
+}
+
+.group.strip [role="tab"][aria-selected="true"] {
+  border-left-color: var(--accent);
+}
+
+.group.strip .group-fold {
+  order: -1;
+  padding: 4px 0;
 }
 
 .panel {
