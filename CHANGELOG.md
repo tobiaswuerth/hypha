@@ -4,10 +4,21 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.3.0 - 2026-12-09
+
 - Setup offers command templates for ten agent harnesses instead of four. The built-in templates now come with the
   program, so new ones reach existing installs: Hypha no longer creates `templates.txt` in its home folder. Write one
   there to add a template or to replace a built-in one of the same name; an existing file, a full copy of the old
   defaults, keeps working and its entries win. Delete its entries to get the built-in ones as each release brings them.
+- A malformed `templates.txt` no longer empties the list of templates: the built-in ones stay, and the view says what
+  is wrong with the file and how to fix it. A byte order mark at its start is skipped.
+
+## 1.2.3 - 2026-12-09
+
+- The JSON that the view, the MCP server and the command line read is parsed with serde_json 1.0.157, which fixes two
+  advisories of 1.0.154 (RUSTSEC-2026-0649, a `RawValue` read from a map without validation, and RUSTSEC-2026-0650, a
+  stack overflow on deeply nested input). Crates that were yanked move to releases that are not: serde 1.0.228, and
+  pin-project-lite 0.2.19 and sha2 0.11.3, which the MCP server builds on.
 
 ## 1.2.2 - 2026-12-06
 
