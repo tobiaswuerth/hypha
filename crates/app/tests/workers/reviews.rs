@@ -101,6 +101,62 @@ fn a_retracted_finding_counts_as_settled_too() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+fn parsed_lists(setting: &Setting) -> Result<(), Box<dyn Error>> {
+    let done = Node {
+        status: Status::Done,
+        ..Node::new("t-0002", Kind::Task, "Parse lists")
+    };
+    seed(setting, done, "human")
+}
+
+fn reviewed(setting: &Setting) -> Result<String, Box<dyn Error>> {
+    let hand = worker(setting, Act::Verifies);
+    work(setting, &order("a"), &hand)?;
+    let said = hand.said.borrow().concat();
+    Ok(said)
+}
+
+#[test]
+fn the_review_takes_the_task_of_the_newest_finding_first() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-review-newest")?;
+    settled(&setting)?;
+    parsed_lists(&setting)?;
+    seed(&setting, finding("f-0002", "Lists parse"), "c")?;
+    write(&find(&setting.directory)?, |ledger| {
+        ledger.insert_link(&Link::new("f-0002", Relation::DerivedFrom, "t-0002"))
+    })?;
+    let said = reviewed(&setting)?;
+    assert!(
+        said.contains(
+            "
+a reviews t-0002 \"Parse lists\"
+"
+        ),
+        "{said}"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_finding_of_two_settled_tasks_is_reviewed_with_the_first_it_derives_from() -> Result<(), Box<dyn Error>> {
+    let setting = project("job-review-first-source")?;
+    settled(&setting)?;
+    parsed_lists(&setting)?;
+    write(&find(&setting.directory)?, |ledger| {
+        ledger.insert_link(&Link::new("f-0001", Relation::DerivedFrom, "t-0002"))
+    })?;
+    let said = reviewed(&setting)?;
+    assert!(
+        said.contains(
+            "
+a reviews t-0001 \"Parse tables\"
+"
+        ),
+        "{said}"
+    );
+    Ok(())
+}
+
 pub(super) fn unverified(setting: &Setting) -> Result<Vec<(String, bool)>, Box<dyn Error>> {
     let concerns = snapshot(&setting.directory, NOW)?.concerns;
     Ok(concerns

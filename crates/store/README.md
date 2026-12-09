@@ -79,7 +79,8 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
 - `LAYOUT` step 3: the table `job`, one row per run of `hypha work`: its number, the worker's name, the profile, the
   task (empty for a planning run), start and end, how the command ended and what the run yielded. `start_job` adds a
   row and returns its number, `end_job` closes a row that is still open, and `jobs_of` lists the rows of one task,
-  oldest first, `jobs_since` counts the rows started at or after a moment, `jobs_from` those started at or after a change seq and after a job number, `jobs_recent` lists the newest rows first,
+  oldest first, `jobs_on` the rows of every node a `Filter` keeps, oldest first, `jobs_since` counts the rows started at or after a
+  moment, `jobs_from` those started at or after a change seq and after a job number, `jobs_recent` lists the newest rows first,
   `numbered_job` finds one by its number, and `newest_job` gives the highest number (0 before any).
 - `LAYOUT` step 4: the table `setting`, a name and a value. `settings` lists them by name, `set` writes one, in
   place when the name is there, and `unset` removes one (nothing happens when the name is not there).
@@ -108,7 +109,9 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   linked node and relation, changed after a seq; newest first), the areas in use, links of a node both ways with the
   node at the other end, links by relation, blockers of a task, every `blocks` link with its blocker, claims of an
   actor, live claims (domain `live`), checkpoints of a task (newest first), changes after a seq, the history of one
-  entity, the newest seq, agents, a lease, `integrity`.
+  entity, the histories of every node a `Filter` keeps (`histories`, by seq), the newest seq, agents, a lease,
+  `integrity`. `statements` counts the statements a `Ledger` has run since it began, so that a test can hold how often
+  a use case reads the store, whatever the size of the project.
 - `Ledger` writes that return `true` when they wrote a row: `insert_node` (`false` when the id is taken),
   `set_fields`, `set_status` (also frees a claim), `set_review` (only when the flag differs), `insert_link`,
   `delete_link`, `insert_checkpoint`, `register`, `record` and `advance` for agents (`advance` also when it keeps the

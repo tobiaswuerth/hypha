@@ -8,13 +8,13 @@ use hypha_domain::planning::PLAN;
 use hypha_domain::policy::policy;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
-use hypha_domain::values::{Change, Operation};
+use hypha_domain::values::Operation;
 use hypha_store::{Filter, Ledger};
 
 use crate::HUMAN;
 use crate::graph::last_checkpoint;
 use crate::plan::unmet;
-use crate::ready::stalled;
+use crate::records::Records;
 use crate::tidy::marking;
 
 pub const SURVEYED: [Relation; 6] = [
@@ -42,16 +42,18 @@ pub fn survey(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Survey, Fail
     let mut checkpoints = BTreeMap::new();
     let mut stuck = BTreeMap::new();
     let (driven, rules) = (drive(&settings).on, policy(&settings));
+    let records = Records::read(ledger)?;
+    let verifications = verifications(ledger)?;
     for node in &nodes {
         let id = node.id.clone();
         if node.review {
             causes.extend(marking(ledger, &id)?.map(|change| (id.clone(), change.detail)));
         }
         if node.status == Status::Verified {
-            verified.extend(last(ledger, &id, Operation::Verify)?.map(|detail| (id.clone(), detail)));
+            verified.extend(verifications.get(&id).map(|detail| (id.clone(), detail.clone())));
         }
         if node.kind == Kind::Task && node.status == Status::Open {
-            let stall = stalled(ledger, &id, rules.attempts)?;
+            let stall = records.stalled(&id, rules.attempts);
             stuck.extend(
                 stall
                     .filter(|stall| stall.seen || !driven)
@@ -86,11 +88,15 @@ pub fn survey(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Survey, Fail
     })
 }
 
-fn last(ledger: &Ledger<'_>, id: &str, operation: Operation) -> Result<Option<String>, Failure> {
-    let history: Vec<Change> = ledger.history(id)?;
-    Ok(history
+fn verifications(ledger: &Ledger<'_>) -> Result<BTreeMap<String, String>, Failure> {
+    let verified = Filter {
+        status: Some(Status::Verified),
+        ..Filter::default()
+    };
+    Ok(ledger
+        .histories(&verified)?
         .into_iter()
-        .rev()
-        .find(|change| change.operation == operation)
-        .map(|change| change.detail))
+        .filter(|change| change.operation == Operation::Verify)
+        .map(|change| (change.entity, change.detail))
+        .collect())
 }

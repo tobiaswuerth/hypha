@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use hypha_app::{Arguments, Order, Setting, snapshot, work};
+use hypha_app::{ADD, Arguments, Call, Order, Setting, perform, snapshot, work};
 use hypha_domain::states::TaskState;
 
 use super::leash::goal_with_task;
@@ -106,6 +106,21 @@ fn a_planning_round_that_split_the_stuck_task_frees_it_and_it_reaches_nobody() -
     stuck_task(&setting)?;
     work(&setting, &order("c"), &worker(&setting, Act::Splits))?;
     assert_ne!(state(&setting)?, Some(TaskState::Stuck(2)));
+    assert_eq!(needs(&setting)?, Vec::<String>::new());
+    Ok(())
+}
+
+#[test]
+fn a_blocker_linked_to_a_stuck_task_reshapes_it_and_it_is_stuck_no_longer() -> Result<(), Box<dyn Error>> {
+    let setting = project("stuck-blocked")?;
+    stuck_task(&setting)?;
+    assert_eq!(needs(&setting)?.len(), 1);
+    let blocker = Arguments::default()
+        .with("kind", "task")
+        .with("title", "Collect the samples first")
+        .with("criterion", "the samples are in")
+        .with("blocks", vec!["t-0001".to_owned()]);
+    perform(&ADD, &Call::new(setting.clone(), NOW, 77, blocker))?;
     assert_eq!(needs(&setting)?, Vec::<String>::new());
     Ok(())
 }

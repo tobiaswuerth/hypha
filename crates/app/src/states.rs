@@ -12,7 +12,8 @@ use hypha_domain::values::{Link, Node};
 use hypha_store::Ledger;
 
 use crate::graph::of_kind;
-use crate::ready::{holders, left_unfinished, live, stalled, unsettled};
+use crate::ready::{holders, live, unsettled};
+use crate::records::Records;
 use crate::review::awaiting;
 use crate::waits::cycles;
 
@@ -25,23 +26,24 @@ pub fn states(ledger: &Ledger<'_>, now: i64, policy: &Policy) -> Result<BTreeMap
     let (mooted, shelved) = standing(ledger, &tasks, &parts)?;
     let reviewing = awaiting(ledger, policy)?;
     let circles = circles(ledger)?;
+    let records = Records::read(ledger)?;
     let mut states = BTreeMap::new();
     for task in &tasks {
         let active = matches!(task.status, Status::Open | Status::Claimed);
-        let jobs = if active { ledger.jobs_of(&task.id)? } else { Vec::new() };
+        let jobs = records.jobs(&task.id);
         let blockers = holders.get(task.id.as_str()).map_or_default(Vec::as_slice);
         let stall = if active {
-            stalled(ledger, &task.id, policy.attempts)?
+            records.stalled(&task.id, policy.attempts)
         } else {
             None
         };
         let facts = Facts {
             blockers,
             circle: circles.get(task.id.as_str()).map_or_default(Vec::as_slice),
-            run: run_of(&task.id, &jobs, &live),
+            run: run_of(&task.id, jobs, &live),
             moot: mooted.contains(&task.id),
             parked: shelved.contains(&task.id),
-            unfinished: active && left_unfinished(ledger, &task.id)?,
+            unfinished: active && records.unfinished(&task.id),
             stuck: stall.map_or(0, |stall| stall.runs),
             findings: reviewing.get(&task.id).copied().unwrap_or_default(),
         };

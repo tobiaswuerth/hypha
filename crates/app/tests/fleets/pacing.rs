@@ -170,6 +170,21 @@ fn findings_of_tasks_whose_goals_are_all_met_or_dropped_call_no_reviewer_and_tho
 }
 
 #[test]
+fn two_findings_of_one_settled_task_call_one_reviewer() -> Result<(), Box<dyn Error>> {
+    let setting = project("pace-one-task")?;
+    reviewable(&setting, "t-0001", "f-0001")?;
+    found(&setting, "f-0002")?;
+    write(&find(&setting.directory)?, |ledger| {
+        ledger.insert_link(&Link::new("f-0002", Relation::DerivedFrom, "t-0001"))
+    })?;
+    assert_eq!(
+        tick(&setting, NOW, NOW, &limits(3, 10), &mut Counted::default())?,
+        start(&["a1"])
+    );
+    Ok(())
+}
+
+#[test]
 fn no_more_runs_start_than_the_silent_limit_allows_before_one_of_them_calls_hypha() -> Result<(), Box<dyn Error>> {
     let setting = project("pace-silent")?;
     for id in ["t-0001", "t-0002", "t-0003", "t-0004", "t-0005"] {

@@ -150,6 +150,22 @@ one graph: a link that would close a cycle in it is refused with the cycle named
 found by pruning nodes without a way in or out until none is left, shown as a state and a trouble, and broken by
 unlinking its newest link.
 
+### Detecting performance anti-patterns for applications developed using object-relational mapping (Chen et al., 2014)
+
+Code that reads the database once per object in a loop is a performance anti-pattern behind timeouts in large systems,
+and fixing such code cut response times by up to 98%. [doi:10.1145/2568225.2568259](https://doi.org/10.1145/2568225.2568259)
+
+**Hypha:** the states of the tasks, the stuck and unfinished tasks and the findings awaiting review are read with a
+fixed number of statements for the whole project, and a test counts the statements of a claim at two project sizes.
+
+### Rewriting procedures for batched bindings (Guravannavar and Sudarshan, 2008)
+
+A query called once per item of a loop is rewritten to take the whole batch of parameters in one set-oriented call.
+[doi:10.14778/1453856.1453975](https://doi.org/10.14778/1453856.1453975)
+
+**Hypha:** the store reads the jobs and histories of every node a filter keeps in one statement (`jobs_on`,
+`histories`) instead of one statement per task.
+
 ## Knowledge that stays correct
 
 ### The truth, the whole truth, and nothing but the truth (Martins, 1990)

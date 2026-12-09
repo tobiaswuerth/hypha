@@ -3,7 +3,7 @@ use hypha_domain::kinds::Kind;
 use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::Node;
-use rusqlite::{ToSql, named_params};
+use rusqlite::{Row, ToSql, named_params};
 
 use crate::ledger::{Ledger, node, signed};
 
@@ -73,19 +73,20 @@ impl Ledger<'_> {
 
     pub fn nodes(&self, filter: &Filter) -> Result<Vec<Node>, Failure> {
         let sql = format!("SELECT node.* FROM node WHERE {FILTERED} ORDER BY node.created_seq DESC, node.n DESC");
-        self.filtered(&sql, filter, &[])
+        self.filtered(&sql, filter, &[], node)
     }
 
     pub fn areas(&self) -> Result<Vec<String>, Failure> {
         self.all(AREAS, [], |row| row.get(0))
     }
 
-    pub(crate) fn filtered(
+    pub(crate) fn filtered<T>(
         &self,
         sql: &str,
         filter: &Filter,
         more: &[(&str, &dyn ToSql)],
-    ) -> Result<Vec<Node>, Failure> {
+        map: impl FnMut(&Row<'_>) -> rusqlite::Result<T>,
+    ) -> Result<Vec<T>, Failure> {
         let kind = filter.kind.map(Kind::name);
         let status = filter.status.map(Status::name);
         let relation = filter.relation.map(Relation::name);
@@ -101,7 +102,7 @@ impl Ledger<'_> {
             (":since", &filter.since),
         ];
         bound.extend_from_slice(more);
-        self.all(sql, bound.as_slice(), node)
+        self.all(sql, bound.as_slice(), map)
     }
 
     pub fn insert_node(&mut self, node: &Node) -> Result<bool, Failure> {

@@ -4,6 +4,11 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.8.1 - 2026-12-09
+
+- Claiming, concluding and orienting read the store a fixed number of times instead of several times per task, so they
+  hold the store's write lock about four times shorter in a project of 300 tasks, and other agents wait less for it.
+
 ## 1.8.0 - 2026-12-09
 
 - A summary of the whole project, off by default: `hypha policy --set overview=<runs>` has a tidy run write it every

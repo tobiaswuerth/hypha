@@ -16,7 +16,8 @@ use hypha_store::Ledger;
 
 use crate::Call;
 use crate::graph::{inward, of_kind, outward};
-use crate::ready::{NO_NODE, blocked, left_unfinished, others, stalled};
+use crate::ready::{NO_NODE, blocked, others};
+use crate::records::Records;
 use crate::waits::cycles;
 
 pub fn due(ledger: &Ledger<'_>, call: &Call) -> Result<bool, Failure> {
@@ -99,9 +100,10 @@ pub fn plan(ledger: &mut Ledger<'_>, call: &Call, asked: &Wanted) -> Result<Stri
 }
 
 fn unfinished(ledger: &Ledger<'_>, attempts: usize) -> Result<Vec<Left>, Failure> {
+    let records = Records::read(ledger)?;
     let mut left = Vec::new();
     for task in ledger.nodes(&of_kind(Kind::Task, Some(Status::Open)))? {
-        if stalled(ledger, &task.id, attempts)?.is_none() && left_unfinished(ledger, &task.id)? {
+        if records.stalled(&task.id, attempts).is_none() && records.unfinished(&task.id) {
             let notes = ledger.checkpoints(&task.id)?;
             let note = last_checkpoint(&notes).cloned();
             left.push(Left { task, note });
@@ -111,9 +113,10 @@ fn unfinished(ledger: &Ledger<'_>, attempts: usize) -> Result<Vec<Left>, Failure
 }
 
 fn stuck(ledger: &Ledger<'_>, attempts: usize) -> Result<Vec<Stuck>, Failure> {
+    let records = Records::read(ledger)?;
     let mut stuck = Vec::new();
     for task in ledger.nodes(&of_kind(Kind::Task, Some(Status::Open)))? {
-        let Some(stall) = stalled(ledger, &task.id, attempts)? else {
+        let Some(stall) = records.stalled(&task.id, attempts) else {
             continue;
         };
         let left = told(&ledger.checkpoints(&task.id)?, attempts)

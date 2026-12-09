@@ -3,6 +3,7 @@ use hypha_domain::values::Job;
 use rusqlite::{Params, named_params};
 
 use crate::ledger::{Ledger, job};
+use crate::nodes::{FILTERED, Filter};
 
 const START: &str = "INSERT INTO job (name, profile, node, started_at, started_seq)
   VALUES (:name, :profile, :node, :started_at, (SELECT coalesce(max(seq), 0) FROM change)) RETURNING n";
@@ -52,6 +53,11 @@ impl Ledger<'_> {
 
     pub fn jobs_of(&self, node: &str) -> Result<Vec<Job>, Failure> {
         self.all(OF, [node], job)
+    }
+
+    pub fn jobs_on(&self, filter: &Filter) -> Result<Vec<Job>, Failure> {
+        let sql = format!("SELECT job.* FROM job JOIN node ON node.id = job.node WHERE {FILTERED} ORDER BY job.n");
+        self.filtered(&sql, filter, &[], job)
     }
 
     pub fn numbered_job(&self, n: i64) -> Result<Option<Job>, Failure> {
