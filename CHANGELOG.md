@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A title holding the Unicode line or paragraph separator (U+2028, U+2029) is refused like one that holds a line
+  break, since it is shown over two lines.
 - An empty `HYPHA_HOME` counts as unset, so Hypha falls back to `.config/hypha` in your home folder. Without any
   home folder, `hypha serve` asks you to set `HYPHA_HOME` instead of keeping its list of projects in the working
   folder, where it also read `templates.txt` and read and wrote `layout.json`.

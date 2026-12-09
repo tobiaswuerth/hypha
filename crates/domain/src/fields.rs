@@ -86,7 +86,7 @@ pub fn plain(name: &str, text: &str) -> Result<String, Failure> {
 
 pub fn title(text: &str) -> Result<String, Failure> {
     let title = text.trim();
-    if title.contains(['\n', '\r']) {
+    if title.contains(['\n', '\r', '\u{2028}', '\u{2029}']) {
         return Err(argument("a title is one line: put the rest in --body".to_owned()));
     }
     let length = title.chars().count();
