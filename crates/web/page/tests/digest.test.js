@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { events, MOST_BODY_CHARS, MOST_HEAD_CHARS, split } from '../events.js';
+import { clip, events, MOST_BODY_CHARS, MOST_DEPTH, MOST_HEAD_CHARS, split } from '../events.js';
 
 const NONE = { source: '', ref: '', input: {}, user: false };
 
@@ -136,4 +136,30 @@ test('a read splits into whole lines, and what has no end yet waits for the next
   assert.deepEqual(split('thr', 'ee\nfour'), { lines: ['three'], pending: 'four' });
   assert.deepEqual(split('four', '\n'), { lines: ['four'], pending: '' });
   assert.deepEqual(split('', ''), { lines: [], pending: '' });
+});
+
+test('a line nested deeper than any agent writes is read only to the most depth, and never breaks the dock', () => {
+  const deep = `${'['.repeat(20000)}${']'.repeat(20000)}`;
+  assert.deepEqual(events(deep, false), []);
+  /** @param {number} levels @param {unknown} inner */
+  const nest = (levels, inner) => Array.from({ length: levels }).reduce((value) => [value], inner);
+  const near = JSON.stringify(nest(MOST_DEPTH - 1, { type: 'text', text: 'found' }));
+  assert.deepEqual(
+    events(near, false).map((each) => each.head),
+    ['found'],
+  );
+  const far = JSON.stringify(nest(MOST_DEPTH, { type: 'text', text: 'lost' }));
+  assert.deepEqual(events(far, false), []);
+  const told = `{"type":"tool_result","content":${'['.repeat(20000)}"buried"${']'.repeat(20000)}}`;
+  assert.deepEqual(
+    events(told, false).map((each) => [each.kind, each.head]),
+    [['result', '']],
+  );
+});
+
+test('a cut never splits a character that takes two units', () => {
+  const cut = clip(`${'a'.repeat(158)}\u{1f600}\u{1f600}`, MOST_HEAD_CHARS);
+  assert.ok(cut.isWellFormed(), JSON.stringify(cut));
+  assert.equal(cut, `${'a'.repeat(158)}…`);
+  assert.equal(clip(`${'a'.repeat(157)}\u{1f600}\u{1f600}`, MOST_HEAD_CHARS), `${'a'.repeat(157)}\u{1f600}…`);
 });

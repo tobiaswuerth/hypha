@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- One line of a trace nested thousands of levels deep, which an agent can print, no longer breaks the dock of traces:
+  a line is read to 32 levels. A line cut for its head or body is no longer cut inside a character such as an emoji.
 - The trace of a run reads `hypha add --kind finding --title "<title>"` as the finding it added, where it said "added a
   node", and no longer marks a command that passed as failed because its output mentions an exit, like "retry exit 7
   times": it reads an exit code only from a line that says nothing else.
