@@ -12,8 +12,8 @@ use hypha_testkit::fresh;
 
 type Failed = Box<dyn Error + Send + Sync>;
 
-const AGENTS: [&str; 5] = ["ash", "birch", "cedar", "elm", "fir"];
-const TASKS: usize = 30;
+const AGENTS: [&str; 8] = ["ash", "birch", "cedar", "elm", "fir", "hazel", "larch", "oak"];
+const TASKS: usize = 48;
 const NOTHING_READY: &str = "nothing ready";
 const PLANNER: &str = "the planning lease is yours";
 
@@ -100,7 +100,7 @@ fn prepare(folder: &Path) -> Result<(), Failed> {
 }
 
 #[test]
-fn five_agents_racing_for_thirty_tasks_claim_each_exactly_once() -> Result<(), Failed> {
+fn eight_agents_racing_for_forty_eight_tasks_claim_each_exactly_once() -> Result<(), Failed> {
     let folder = fresh!("race")?;
     prepare(&folder)?;
     let start = Barrier::new(AGENTS.len());

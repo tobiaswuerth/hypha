@@ -141,6 +141,24 @@ one graph: a link that would close a cycle in it is refused with the cycle named
 found by pruning nodes without a way in or out until none is left, shown as a state and a trouble, and broken by
 unlinking its newest link.
 
+### The performance of spin lock alternatives for shared-memory multiprocessors (Anderson, 1990)
+
+Waiting for a lock is arbitration like that for a network, and waiters that poll with backoff hand the lock to whoever
+polls first, while a queue passes it to the next waiter in line. [doi:10.1109/71.80120](https://doi.org/10.1109/71.80120)
+
+**Hypha:** SQLite is built with blocking locks, so that a call waiting for the store's write lock queues on a lock of
+the operating system and gets it in turn, instead of polling for it.
+
+### The Ethernet capture effect: analysis and solution (Ramakrishnan and Yang, 1994)
+
+With binary exponential backoff, a station that has just sent starts its next attempt with a short wait and keeps
+winning the channel, while stations that backed off further lose again and again.
+[doi:10.1109/lcn.1994.386597](https://doi.org/10.1109/lcn.1994.386597)
+
+**Hypha:** SQLite's busy handler backs off the same way, to sleeps of 100 ms, while each new call starts with short
+ones, so the call that waited longest kept losing the store until the busy timeout refused it. So waiting moved to a
+queue, not to a longer timeout.
+
 ## Knowledge that stays correct
 
 ### The truth, the whole truth, and nothing but the truth (Martins, 1990)

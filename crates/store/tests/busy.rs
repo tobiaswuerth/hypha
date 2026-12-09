@@ -30,3 +30,15 @@ fn a_store_busy_past_the_timeout_says_to_try_again() -> Result<(), Box<dyn Error
     assert_eq!(write(&site, |ledger| ledger.newest())?, 0);
     Ok(())
 }
+
+#[test]
+fn a_call_waiting_for_the_store_queues_on_a_blocking_lock() -> Result<(), Box<dyn Error>> {
+    let site = create(&fresh!("queue")?)?;
+    let connection = Connection::open(&site.store)?;
+    let blocking: bool =
+        connection.query_row("SELECT sqlite_compileoption_used('ENABLE_SETLK_TIMEOUT')", [], |row| {
+            row.get(0)
+        })?;
+    assert!(blocking);
+    Ok(())
+}

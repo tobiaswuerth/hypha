@@ -67,6 +67,10 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   current store writes nothing. A store with more steps than this binary knows is refused (`upgrade hypha`). A test
   holds each step to its copy in `tests/layouts`, byte for byte: a released step is never edited, and what the store
   needs next is a new step with its copy there.
+- SQLite is built with `SQLITE_ENABLE_SETLK_TIMEOUT` (`.cargo/config.toml`), so that on Windows a call waiting for the
+  write lock blocks on a lock of the operating system for at most the busy timeout and gets it in turn when it frees.
+  Elsewhere SQLite's busy handler polls with sleeps that grow to 100 ms, which lets calls that came later take the lock
+  first; under a load that keeps the lock held most of the time, a call can wait out the busy timeout there.
 - `LAYOUT` step 1: the tables `node`, `link`, `change` (with `seq`), `checkpoint`, `agent` and `lease`, and the
   full-text index `node_text` over title and body, kept by triggers.
 - `LAYOUT` step 2: the table `run`, one row per agent that `hypha work` watches: name, command, start, the time its
