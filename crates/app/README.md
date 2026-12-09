@@ -125,7 +125,7 @@ from or held to.
   planning lease at the planner's own last change; a tidy run counts the nodes its name retired (domain ``tidies``); The brief and tools files go once the job is settled. Each job is
   kept in the store from its assignment (``start_job``) and closed with how the command ended and what the run yielded
   (``end_job``, domain ``jobs``). Settling a job adds no goal and no question: a task whose runs left no result is
-  stuck by what ``ready::stalled`` reads from the jobs, the history and the links of the task (domain ``stuck``), and
+  stuck by what ``Records::stalled`` reads from the jobs, the history and the links of the task (domain ``stuck``), and
   the planner's agenda lists it. Settling a job that was reclaimed meanwhile does nothing (``taken_back``). A run
   whose agent never called Hypha (no call of the name since the job started) yields ``silent``: its task is handed
   back but not counted as tried, and a silent planning round drops its lease so the next run plans again. ``tick``
@@ -173,14 +173,17 @@ from or held to.
   their last checkpoint, the ranked ready tasks, the audit for `ATTENTION` and every node for the map, and has domain
   render them. When it hears the delta, it acknowledges the hints to the actor that `HINTS` lists (domain `listed`).
 - A task is held by its unsettled blockers and by its unsettled parts (tasks `part_of` it, a later one too): `candidates`, `blocked`
-  and `holders_of` read both. A task a run left unfinished (domain `unfinished`, `left_unfinished`) is no candidate
+  and `holders_of` read both. A task a run left unfinished (domain `unfinished`, `Records::unfinished`) is no candidate
   until a planning round that started after that run has ended (the store's jobs without a node): the planner's
   agenda lists it under `UNFINISHED` with what the last checkpoint left, and a handed-back task is news that starts a
   planning round. Nor is a task while a work run on it lives (domain `run_of`, over the store's live
   runs): an agent that hands its task back while its command still runs keeps it from others until the run settles.
 - `states` names the state of each task once (domain `state`): it reads the tasks, the `blocks` and `part_of` links, the
-  goals, the live runs, each open or claimed task's jobs (`run_of`, `left_unfinished`) and, for findings that are not
-  verified, the reviews they had (`awaiting`), and answers a map of task id to `TaskState`. `candidates` keeps the tasks
+  goals, the live runs, each open or claimed task's jobs (`run_of`, `Records::unfinished`) and, for findings that are not
+  verified, the reviews they had (`awaiting`), and answers a map of task id to `TaskState`. `Records` reads the jobs,
+  histories and shaping links of all open and claimed tasks at once, and `awaiting` and `pending` the findings with the
+  settled tasks they derive from and those tasks' jobs, so that the statements a claim, a conclusion or an orientation
+  runs do not grow with the project (`tests/costs.rs`). `candidates` keeps the tasks
   that are `Ready` (but the actor's own lapsed claim), and `conclude` lists what a conclusion made ready from the same
   map, so that no rule of readiness is written twice. A task in a circle of waiting that an older store holds (domain
   `deadlocks`, read by `waits::cycles`) is `Deadlocked`.

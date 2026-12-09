@@ -1,3 +1,4 @@
+use core::cell::Cell;
 use core::fmt::Display;
 use core::time::Duration;
 use std::path::Path;
@@ -8,7 +9,9 @@ use hypha_domain::relations::Relation;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Agent, Change, Checkpoint, Claim, Job, Lease, Link, Node, Operation, Run};
 use rusqlite::types::Type;
-use rusqlite::{Connection, ErrorCode, OpenFlags, OptionalExtension, Params, Row, Transaction, TransactionBehavior};
+use rusqlite::{
+    CachedStatement, Connection, ErrorCode, OpenFlags, OptionalExtension, Params, Row, Transaction, TransactionBehavior,
+};
 
 use crate::BUSY_MILLISECONDS;
 
@@ -16,6 +19,7 @@ pub struct Ledger<'a> {
     transaction: Transaction<'a>,
     store: &'a Path,
     begun: i64,
+    statements: Cell<usize>,
 }
 
 pub fn storage<E: Display>(path: &Path) -> impl Fn(E) -> Failure + '_ {
@@ -77,6 +81,7 @@ pub fn begin<'a>(
         transaction,
         store,
         begun: 0,
+        statements: Cell::new(0),
     };
     ledger.begun = ledger.newest()?;
     Ok(ledger)
@@ -86,6 +91,16 @@ impl Ledger<'_> {
     #[must_use]
     pub const fn begun(&self) -> i64 {
         self.begun
+    }
+
+    #[must_use]
+    pub fn statements(&self) -> usize {
+        self.statements.get()
+    }
+
+    fn prepared(&self, sql: &str) -> Result<CachedStatement<'_>, Failure> {
+        self.statements.set(self.statements.get() + 1);
+        self.transaction.prepare_cached(sql).map_err(failed(self.store))
     }
 
     pub(crate) fn commit(self) -> Result<(), Failure> {
@@ -98,7 +113,7 @@ impl Ledger<'_> {
         params: P,
         map: impl FnMut(&Row<'_>) -> rusqlite::Result<T>,
     ) -> Result<Vec<T>, Failure> {
-        let mut statement = self.transaction.prepare_cached(sql).map_err(failed(self.store))?;
+        let mut statement = self.prepared(sql)?;
         let rows = statement.query_map(params, map).map_err(failed(self.store))?;
         rows.collect::<rusqlite::Result<Vec<T>>>().map_err(failed(self.store))
     }
@@ -109,12 +124,12 @@ impl Ledger<'_> {
         params: P,
         map: impl FnOnce(&Row<'_>) -> rusqlite::Result<T>,
     ) -> Result<Option<T>, Failure> {
-        let mut statement = self.transaction.prepare_cached(sql).map_err(failed(self.store))?;
+        let mut statement = self.prepared(sql)?;
         statement.query_row(params, map).optional().map_err(failed(self.store))
     }
 
     pub(crate) fn run<P: Params>(&self, sql: &str, params: P) -> Result<usize, Failure> {
-        let mut statement = self.transaction.prepare_cached(sql).map_err(failed(self.store))?;
+        let mut statement = self.prepared(sql)?;
         statement.execute(params).map_err(failed(self.store))
     }
 

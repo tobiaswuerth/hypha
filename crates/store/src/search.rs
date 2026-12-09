@@ -111,6 +111,6 @@ impl Ledger<'_> {
             "SELECT node.* FROM node_text JOIN node ON node.n = node_text.rowid
             WHERE node_text MATCH :query AND {FILTERED} ORDER BY bm25(node_text), node.n"
         );
-        self.filtered(&sql, filter, &[(":query", &query)])
+        self.filtered(&sql, filter, &[(":query", &query)], node)
     }
 }

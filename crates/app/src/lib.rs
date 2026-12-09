@@ -16,6 +16,7 @@ mod playbooks;
 mod processes;
 mod proofs;
 mod ready;
+mod records;
 mod renew;
 mod review;
 mod roles;
