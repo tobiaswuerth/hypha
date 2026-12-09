@@ -8,8 +8,8 @@ What changed for users, newest first.
 
 - The JSON that the view, the MCP server and the command line read is parsed with serde_json 1.0.157, which fixes two
   advisories of 1.0.154 (RUSTSEC-2026-0649, a `RawValue` read from a map without validation, and RUSTSEC-2026-0650, a
-  stack overflow on deeply nested input). Two crates that the MCP server builds on move off yanked releases:
-  pin-project-lite 0.2.19 and sha2 0.11.3.
+  stack overflow on deeply nested input). Crates that were yanked move to releases that are not: serde 1.0.228, and
+  pin-project-lite 0.2.19 and sha2 0.11.3, which the MCP server builds on.
 
 ## 1.2.2 - 2026-12-06
 
