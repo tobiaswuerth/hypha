@@ -77,14 +77,21 @@ fn hosted(hosting: &Hosting) -> Result<String, Failure> {
     web.pulsed(pulse(hosting, registry))
 }
 
+fn variable(name: &str) -> Option<PathBuf> {
+    env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from)
+}
+
 fn home() -> PathBuf {
-    let given = env::var_os(HOME).map(PathBuf::from);
-    let usual = env::var_os(USER).map(|home| PathBuf::from(home).join(".config").join("hypha"));
-    given.or(usual).unwrap_or_default()
+    let usual = variable(USER).map(|home| home.join(".config").join("hypha"));
+    variable(HOME).or(usual).unwrap_or_default()
 }
 
 fn registry() -> PathBuf {
-    home().join(PROJECTS)
+    let home = home();
+    if home.as_os_str().is_empty() {
+        return home;
+    }
+    home.join(PROJECTS)
 }
 
 fn announce(text: &str) {

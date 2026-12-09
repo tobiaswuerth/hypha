@@ -266,8 +266,9 @@ stops `hypha init` or the opening of a project: the built-in setup applies, and 
 
 ### Files
 
-Hypha's home folder is `HYPHA_HOME`, else `.config/hypha` in your home folder. Hypha creates a file there once and never
-changes it again unless you ask.
+Hypha's home folder is `HYPHA_HOME`, else `.config/hypha` in your home folder; an empty variable counts as unset, and
+without either `hypha serve` asks you to set `HYPHA_HOME` rather than keep its files in the working folder. Hypha
+creates a file there once and never changes it again unless you ask.
 
 | File | Holds |
 |---|---|
