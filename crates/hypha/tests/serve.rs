@@ -79,14 +79,19 @@ fn serve_puts_the_folder_it_starts_in_on_the_list_of_projects() -> Result<(), Bo
 }
 
 #[test]
-fn without_hypha_home_or_with_it_empty_the_list_is_in_the_config_folder_of_the_user() -> Result<(), Box<dyn Error>> {
+fn without_hypha_home_or_with_it_blank_the_list_is_in_the_config_folder_of_the_user() -> Result<(), Box<dyn Error>> {
     let (folder, _) = goal("serve-usual")?;
     let variable = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
-    for (name, empty) in [("serve-usual-user", false), ("serve-usual-empty", true)] {
+    let cases = [
+        ("serve-usual-user", None),
+        ("serve-usual-empty", Some("")),
+        ("serve-usual-blank", Some("  ")),
+    ];
+    for (name, given) in cases {
         let user = fresh!(name)?;
         let mut command = hypha(&folder, None);
-        if empty {
-            command.env("HYPHA_HOME", "");
+        if let Some(home) = given {
+            command.env("HYPHA_HOME", home);
         } else {
             command.env_remove("HYPHA_HOME");
         }

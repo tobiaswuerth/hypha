@@ -19,7 +19,7 @@ What changed for users, newest first.
   times": it reads an exit code only from a line that says nothing else.
 - A title holding the Unicode line or paragraph separator (U+2028, U+2029) is refused like one that holds a line
   break, since it is shown over two lines.
-- An empty `HYPHA_HOME` counts as unset, so Hypha falls back to `.config/hypha` in your home folder. Without any
+- An empty or blank `HYPHA_HOME` counts as unset, so Hypha falls back to `.config/hypha` in your home folder. Without any
   home folder, `hypha serve` asks you to set `HYPHA_HOME` instead of keeping its list of projects in the working
   folder, where it also read `templates.txt` and read and wrote `layout.json`.
 - `hypha drive --command` refuses a command of more than one line or one that opens a quote it does not close, and
