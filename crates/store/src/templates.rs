@@ -19,7 +19,7 @@ fn unreadable<E: Display>(path: &Path) -> impl Fn(E) -> Failure + '_ {
 
 pub fn templates_file(registry: &Path) -> Result<String, Failure> {
     let path = registry.with_file_name(FILE);
-    if !path.exists() {
+    if registry.as_os_str().is_empty() || !path.exists() {
         return Ok(String::new());
     }
     fs::read_to_string(&path).map_err(unreadable(&path))

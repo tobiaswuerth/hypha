@@ -11,11 +11,14 @@ use std::fs;
 use std::net::TcpListener;
 use std::path::Path;
 use std::process::Stdio;
+use std::sync::mpsc;
+use std::thread;
 
 use calls::{call, exchange};
 use common::{home, hypha, said};
+use hearing::DEADLINE;
 #[cfg(windows)]
-use hearing::{DEADLINE, Heard};
+use hearing::Heard;
 use hypha_testkit::fresh;
 #[cfg(windows)]
 use listening::accepted;
@@ -76,20 +79,30 @@ fn serve_puts_the_folder_it_starts_in_on_the_list_of_projects() -> Result<(), Bo
 }
 
 #[test]
-fn without_hypha_home_the_list_is_in_the_config_folder_of_the_user() -> Result<(), Box<dyn Error>> {
+fn without_hypha_home_or_with_it_empty_the_list_is_in_the_config_folder_of_the_user() -> Result<(), Box<dyn Error>> {
     let (folder, _) = goal("serve-usual")?;
-    let user = fresh!("serve-usual-user")?;
     let variable = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
-    let view = view(
-        hypha(&folder, None)
-            .env_remove("HYPHA_HOME")
-            .env(variable, &user)
-            .args(["serve", "--every", "1"])
-            .stdout(Stdio::piped())
-            .spawn()?,
-    )?;
-    quit(view)?;
-    assert!(lists(&user.join(".config").join("hypha").join(PROJECTS), &folder)?);
+    for (name, empty) in [("serve-usual-user", false), ("serve-usual-empty", true)] {
+        let user = fresh!(name)?;
+        let mut command = hypha(&folder, None);
+        if empty {
+            command.env("HYPHA_HOME", "");
+        } else {
+            command.env_remove("HYPHA_HOME");
+        }
+        let view = view(
+            command
+                .env(variable, &user)
+                .args(["serve", "--every", "1"])
+                .stdout(Stdio::piped())
+                .spawn()?,
+        )?;
+        quit(view)?;
+        assert!(
+            lists(&user.join(".config").join("hypha").join(PROJECTS), &folder)?,
+            "{name}"
+        );
+    }
     Ok(())
 }
 
@@ -293,5 +306,35 @@ fn serve_on_a_port_in_use_fails_and_says_how_to_choose_another() -> Result<(), B
             .ends_with("pass another --port, or 0 for any free one [protocol]")
     );
     drop(taken);
+    Ok(())
+}
+
+#[test]
+fn serve_without_any_home_says_how_to_set_one_and_writes_nothing_into_its_folder() -> Result<(), Box<dyn Error>> {
+    let (folder, _) = goal("serve-homeless")?;
+    let before: Vec<_> = fs::read_dir(&folder)?
+        .flatten()
+        .map(|entry| entry.file_name())
+        .collect();
+    let variable = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    let mut command = hypha(&folder, None);
+    command
+        .env("HYPHA_HOME", "")
+        .env_remove(variable)
+        .args(["serve", "--port", "0"]);
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || sender.send(command.output()));
+    let output = receiver.recv_timeout(DEADLINE)??;
+    let (served, _, complained) = said(&output);
+    assert!(!served, "{complained}");
+    assert!(
+        complained.contains("no home folder keeps the projects hypha serve lists: set HYPHA_HOME to a folder"),
+        "{complained}"
+    );
+    let after: Vec<_> = fs::read_dir(&folder)?
+        .flatten()
+        .map(|entry| entry.file_name())
+        .collect();
+    assert_eq!(after, before);
     Ok(())
 }

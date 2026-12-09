@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use hypha_domain::answers::Failure;
 
+use crate::arrangements::homeless;
 use crate::files::put;
 use crate::ledger::storage;
 
@@ -19,6 +20,9 @@ pub fn known(registry: &Path) -> Result<Vec<PathBuf>, Failure> {
 }
 
 pub fn enlist(registry: &Path, project: &Path) -> Result<Vec<PathBuf>, Failure> {
+    if registry.as_os_str().is_empty() {
+        return Err(homeless("the projects hypha serve lists"));
+    }
     let mut projects = known(registry)?;
     if !projects.iter().any(|listed| same(listed, project)) {
         projects.push(project.to_path_buf());

@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use hypha_domain::answers::Code;
-use hypha_store::{delist, enlist, known};
+use hypha_store::{default_arrangement, delist, enlist, keep_default_arrangement, known, templates_file};
 use hypha_testkit::fresh;
 
 fn project(name: &str) -> PathBuf {
@@ -89,10 +89,26 @@ fn a_registry_that_cannot_be_read_or_written_fails_with_its_path() -> Result<(),
 }
 
 #[test]
-fn a_registry_without_a_place_fails_instead_of_writing_into_the_working_folder() -> Result<(), Box<dyn Error>> {
-    let failure = enlist(Path::new(""), &project("shop"))
+fn without_a_home_nothing_beside_the_registry_is_read_or_written_in_the_working_folder() -> Result<(), Box<dyn Error>> {
+    let homeless = Path::new("");
+    assert_eq!(known(homeless)?, Vec::<PathBuf>::new());
+    assert_eq!(default_arrangement(homeless)?, None);
+    assert_eq!(templates_file(homeless)?, "");
+    let listed = enlist(homeless, &project("shop"))
         .err()
-        .ok_or("wrote a registry without a place")?;
-    assert_eq!(failure.code, Code::Storage);
+        .ok_or("listed a project without a home")?;
+    let kept = keep_default_arrangement(homeless, "{}")
+        .err()
+        .ok_or("kept a default layout without a home")?;
+    for (failure, what) in [
+        (listed, "the projects hypha serve lists"),
+        (kept, "your default layout"),
+    ] {
+        assert_eq!(failure.code, Code::Missing);
+        assert_eq!(
+            failure.message,
+            format!("no home folder keeps {what}: set HYPHA_HOME to a folder")
+        );
+    }
     Ok(())
 }

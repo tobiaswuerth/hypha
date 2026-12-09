@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- An empty `HYPHA_HOME` counts as unset, so Hypha falls back to `.config/hypha` in your home folder. Without any
+  home folder, `hypha serve` asks you to set `HYPHA_HOME` instead of keeping its list of projects in the working
+  folder, where it also read `templates.txt` and read and wrote `layout.json`.
 - `hypha drive --command` refuses a command of more than one line or one that opens a quote it does not close, and
   `--model` a model of more than one line. Such a command was kept, but a default saved from it could not be read
   back, and an open quote swallowed the rest of the command into one word.

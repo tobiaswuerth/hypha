@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use hypha_domain::answers::Failure;
+use hypha_domain::answers::{Code, Failure};
 
 use crate::Site;
 use crate::files::put;
@@ -9,11 +9,24 @@ use crate::ledger::storage;
 
 pub const ARRANGEMENT: &str = "layout.json";
 
+pub fn homeless(what: &str) -> Failure {
+    Failure::new(
+        Code::Missing,
+        format!("no home folder keeps {what}: set HYPHA_HOME to a folder"),
+    )
+}
+
 pub fn default_arrangement(registry: &Path) -> Result<Option<String>, Failure> {
+    if registry.as_os_str().is_empty() {
+        return Ok(None);
+    }
     read(&registry.with_file_name(ARRANGEMENT))
 }
 
 pub fn keep_default_arrangement(registry: &Path, text: &str) -> Result<(), Failure> {
+    if registry.as_os_str().is_empty() {
+        return Err(homeless("your default layout"));
+    }
     let path = registry.with_file_name(ARRANGEMENT);
     let folder = path.parent().unwrap_or(Path::new(""));
     fs::create_dir_all(folder).map_err(storage(folder))?;
