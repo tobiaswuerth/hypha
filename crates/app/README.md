@@ -46,7 +46,10 @@ from or held to.
   start may spend (``--runs``), the ``--command`` that starts an agent for one job (it needs ``{brief}`` or
   ``{file}``), the ``--model`` for ``{model}`` and the ``--check-seconds`` a goal's check may run. ``--start`` needs a command that every role can fill, drops a
   lapsed planning lease and starts the count of runs afresh; ``--pause`` stops further starts; both together are
-  refused. The answer is the state, the command, the model and what the scheduler said last.
+  refused. ``--use-default`` first writes your default scheduler setup over the project's own, so that what else the
+  call sets wins; ``--save-default`` last keeps the project's command, model, agents, runs and check seconds as your
+  default (store `keep_default_drive`, domain `defaults`). The answer is the state, the command, the model and what the
+  scheduler said last, and a line for each default taken or kept.
 - ``policy`` keeps the project's policy (domain ``policy``) in the settings of the store, under ``policy.<key>``, and
   only the keys whose value differs from the default: ``--set key=value`` (a list) changes keys, ``--reset key`` (a
   list) removes them, and a value equal to the default is removed too. Every item is parsed and checked before any is
@@ -67,8 +70,13 @@ from or held to.
   through `store_limit`), the drive settings and the role files it lists, and nothing else; ``--default <name>`` makes
   a playbook that exists the default. The three exclude each other, ``--replace`` wants ``--export``, and the verb is
   not for agents. ``init`` ends by applying the default playbook, when the home has one, in its own transaction, and
-  says so; a default that is missing or broken stops it with the fix, and the project it created stays, without the
-  setup.
+  says so; a default that is missing, broken, or names roles with actions no agent has is read and checked before
+  anything is written, and `init` takes the project without it and says what is wrong and that `hypha playbook
+  --apply <name>` takes it up once fixed. Then `adopted` (module `defaults`) gives the project what your default scheduler setup holds and the project
+  has not set, while it has no command, and says what it took; a default that cannot be read is passed over with a
+  line that says what is wrong and how to fix it, so that it never stops `init`, and a project with its own command
+  never reads it. `adopt` does the same for a project the view opens, `scheduler` reads the default, a broken file
+  refused with the fix, and `saved` refuses a project without a command.
 - ``flowing`` reads, for the route of the view that draws the flow, one `Flowing` in one read-only transaction: the
   `flow` of domain over the project's policy, drive and roles, with the scheduler's beat the caller gives and the
   fixed intervals (`BEAT_MILLISECONDS`, `MCP_LEASE_SECONDS`), the `history` of the newest `MOST_HISTORY` (1,000) jobs

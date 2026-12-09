@@ -1147,6 +1147,30 @@ and task time against overlapping windows. [doi:10.1002/(sici)1097-024x(199803)2
 **Hypha:** the areas of the view fill the window at every size and after a layout loads, and every panel, the drive
 controls too, moves, docks and hides as a tile.
 
+### Split menus (Sears and Shneiderman, 1994)
+
+Puts the few items chosen most often at the top of a menu and measures selection 17 to 58 % faster in the field and
+faster than alphabetic menus in an experiment. [doi:10.1145/174630.174632](https://doi.org/10.1145/174630.174632)
+
+**Hypha:** what is used while agents run (Start, Pause, the agents at once, the runs spent, the scheduler's state)
+sits in the bar, always in reach, and what is set up once sits behind Settings.
+
+### Designing for learnability: improvement through layered interfaces (2024)
+
+Proposes progressive disclosure through layered interfaces, a subset of the functions first and the rest on demand,
+and finds in a study that it shortens the time to learn a system. [doi:10.1177/10648046241273291](https://doi.org/10.1177/10648046241273291)
+
+**Hypha:** the view shows the project and the controls of a run; the setup (scheduler, your default, roles, layout,
+server) is one layer down, in a Settings dialog, which opens by itself only while a project has no command yet.
+
+### Training wheels in a user interface (Carroll and Carrithers, 1984)
+
+Makes the error states new users fall into unreachable and finds faster learning, while a control group spent almost a
+quarter of its time recovering from them. [doi:10.1145/358198.358218](https://doi.org/10.1145/358198.358218)
+
+**Hypha:** Stop, which ends the server and may end running agents, left the bar for the Server section of Settings and
+still asks first, so a stray click cannot reach it; Use my default asks before it writes over a project's setup.
+
 ## Releases
 
 ### Why software signing (still) matters: trust boundaries in the software supply chain (Kalu and Davis, 2025)

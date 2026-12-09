@@ -78,7 +78,7 @@ function entering(projects) {
   return (body) => {
     const folder = String(body['folder']);
     const project = projects.find((each) => folder.startsWith(each));
-    return project === undefined ? MISSING : { body: { project, projects } };
+    return project === undefined ? MISSING : { body: { project, projects, took: '' } };
   };
 }
 
@@ -228,6 +228,7 @@ async function opened(routes = {}, options = {}) {
       '/api/templates': () => ({ body: { templates: structuredClone(TEMPLATES), problem: null } }),
       '/api/arrangement': () => ({ body: { layout: null, source: 'none', message: '' } }),
       '/api/arrangement-keep': () => ({ body: { text: 'kept' } }),
+      '/api/drive-default': () => ({ body: { default: null } }),
       ...routes,
     },
   });

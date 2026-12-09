@@ -38,6 +38,16 @@ pub fn initial(name: &str, book: &Playbook) -> String {
 }
 
 #[must_use]
+pub fn unapplied(name: &str, problem: &str) -> String {
+    format!("the default playbook {name} was not applied: {problem}: fix it, then run hypha playbook --apply {name}\n")
+}
+
+#[must_use]
+pub fn unread(problem: &str) -> String {
+    format!("the default playbook was not applied: {problem}: set it with hypha playbook --default <name>\n")
+}
+
+#[must_use]
 pub fn defaulted(name: &str) -> String {
     format!("playbook {name} is now the default: hypha init applies it to a new project\n")
 }

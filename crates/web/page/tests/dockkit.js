@@ -6,6 +6,7 @@ import { needed, tap } from './dom.js';
 
 export const JOB = { n: 3, name: 'a', role: 'work', node: 't-wy7d', endedAt: 0, ending: '', result: '' };
 export const RUNNING = like({
+  drive: { ...sample.drive, command: 'agent {brief}' },
   runs: [{ name: 'a', command: 'agent', startedAt: sample.now - 60, stop: false, minutes: 5 }],
   jobs: [{ ...JOB, startedAt: sample.now - 60 }],
 });

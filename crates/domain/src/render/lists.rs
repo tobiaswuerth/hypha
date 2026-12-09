@@ -68,3 +68,13 @@ pub fn tally(kinds: &[Kind]) -> String {
         .collect();
     parts.join(", ")
 }
+
+#[must_use]
+pub fn one_line(text: &str, most: usize) -> String {
+    let flat = text.split_whitespace().collect::<Vec<&str>>().join(" ");
+    if flat.chars().count() <= most {
+        return flat;
+    }
+    let kept: String = flat.chars().take(most).collect();
+    format!("{}…", kept.trim_end())
+}
