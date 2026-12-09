@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use hypha_store::{Filter, Ledger};
 
 use crate::Call;
+use crate::overview::project;
 use crate::ready::{NO_NODE, live};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -26,7 +27,7 @@ fn due(ledger: &Ledger<'_>) -> Result<bool, Failure> {
     Ok(changed(&ledger.jobs_of(NO_NODE)?, ledger.newest()?))
 }
 
-fn scanned(ledger: &Ledger<'_>) -> Result<Mess, Failure> {
+fn scanned(ledger: &Ledger<'_>, policy: &Policy) -> Result<Mess, Failure> {
     let mut nodes = ledger.nodes(&Filter::default())?;
     nodes.sort_by_key(|node| node.created_seq);
     let mut links = Vec::new();
@@ -38,24 +39,28 @@ fn scanned(ledger: &Ledger<'_>) -> Result<Mess, Failure> {
     for node in nodes.iter().filter(|node| node.review) {
         causes.extend(marking(ledger, &node.id)?.map(|change| (node.id.clone(), change.detail)));
     }
-    Ok(mess(&nodes, &links, &similar, &causes, SUMMARY_AFTER.value))
+    Ok(Mess {
+        project: project(ledger, policy)?,
+        ..mess(&nodes, &links, &similar, &causes, SUMMARY_AFTER.value)
+    })
 }
 
-pub fn items(ledger: &Ledger<'_>, counted: &mut Counted) -> Result<(usize, usize), Failure> {
+pub fn items(ledger: &Ledger<'_>, counted: &mut Counted, policy: &Policy) -> Result<(usize, usize, bool), Failure> {
     if !due(ledger)? {
-        return Ok((0, 0));
+        return Ok((0, 0, false));
     }
+    let overview = project(ledger, policy)?.is_some();
     let seq = ledger.newest()?;
     if counted.at == Some(seq) {
-        return Ok((counted.items, counted.lag));
+        return Ok((counted.items, counted.lag, overview));
     }
-    let found = scanned(ledger)?;
+    let found = scanned(ledger, policy)?;
     *counted = Counted {
         at: Some(seq),
         items: found.items(),
         lag: found.lag(),
     };
-    Ok((counted.items, counted.lag))
+    Ok((counted.items, counted.lag, overview))
 }
 
 pub fn running(ledger: &Ledger<'_>, now: i64) -> Result<bool, Failure> {
@@ -71,14 +76,15 @@ pub fn wanted(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<Optio
     if running(ledger, call.now)? || !due(ledger)? {
         return Ok(None);
     }
-    Ok(Some(scanned(ledger)?).filter(|found| messy(found.items(), policy.tidy_at)))
+    Ok(Some(scanned(ledger, policy)?).filter(|found| messy(found.items(), policy.tidy_at)))
 }
 
 pub fn crowded_wanted(ledger: &Ledger<'_>, call: &Call, policy: &Policy) -> Result<Option<Mess>, Failure> {
     if running(ledger, call.now)? || !due(ledger)? {
         return Ok(None);
     }
-    Ok(Some(scanned(ledger)?).filter(|found| crowded(found.items(), found.lag(), policy)))
+    Ok(Some(scanned(ledger, policy)?)
+        .filter(|found| found.project.is_some() || crowded(found.items(), found.lag(), policy)))
 }
 
 fn similar(ledger: &Ledger<'_>, nodes: &[Node]) -> Result<Vec<(String, String)>, Failure> {

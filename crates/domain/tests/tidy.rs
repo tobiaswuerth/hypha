@@ -201,6 +201,7 @@ fn the_mess_counts_each_set_each_moot_task_each_contradicted_node_each_marked_no
             newer: 12,
         }],
         loose: vec![step("t-0002", Kind::Task, Status::Open)],
+        project: None,
     };
     assert_eq!((found.items(), found.lag()), (6, 12));
     assert_eq!(Mess::default().items(), 0);

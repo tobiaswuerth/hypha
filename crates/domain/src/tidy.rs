@@ -27,6 +27,13 @@ pub struct Behind {
     pub newer: usize,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Project {
+    pub previous: Option<Node>,
+    pub runs: usize,
+    pub goals: Vec<Node>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Mess {
     pub duplicates: Vec<Vec<Node>>,
@@ -35,6 +42,7 @@ pub struct Mess {
     pub marked: Vec<Marked>,
     pub behind: Vec<Behind>,
     pub loose: Vec<Node>,
+    pub project: Option<Project>,
 }
 
 impl Mess {
@@ -83,6 +91,7 @@ pub fn mess(
         marked: marked(nodes, causes),
         behind: behind(nodes, after),
         loose: loose(nodes, links),
+        project: None,
     }
 }
 

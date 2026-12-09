@@ -22,6 +22,7 @@ use hypha_store::{Filter, Ledger};
 use crate::Call;
 use crate::graph::{create, derived, known, recipients};
 use crate::links::connect;
+use crate::overview::grounded;
 use crate::places::chain;
 use crate::proofs::asked;
 use crate::table::{Context, Opening, Parameter, Tail, Verb};
@@ -99,6 +100,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     let addition = addition(ledger, call)?;
     let draft = &addition.draft;
     fenced(ledger, call, draft)?;
+    grounded(ledger, draft)?;
     let targets: Vec<String> = addition
         .items
         .iter()

@@ -61,7 +61,8 @@ pub const CALLS: &[Lane] = &[
     lane!(
         "state:heavy",
         "role:tidy",
-        "tidies the items it lists, beside the runs that are live or the tasks that are ready",
+        "tidies the items it lists, or writes the summary of the whole project, beside the runs that are live or \
+         the tasks that are ready",
         3,
         HEAVY,
     ),
@@ -224,9 +225,9 @@ pub const WRITES: &[Lane] = &[
     lane!(
         "role:tidy",
         "effect:summary",
-        "writes the summary of an area that is behind it",
+        "writes the summary of an area that is behind it, or of the whole project when it is due",
         0,
-        &[Gauge::Fixed(SUMMARY_AFTER)],
+        &[Gauge::Fixed(SUMMARY_AFTER), Gauge::Policy(Key::Overview)],
     ),
     lane!(
         "role:tidy",

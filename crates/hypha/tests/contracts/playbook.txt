@@ -15,7 +15,7 @@ CHANGE     hypha playbook --export <name> saves this project's setup, --apply <n
 
 call as the human: playbook --export "lean"
 answer:
-saved this project's setup as playbook lean: 5 limits, drive agents = 1, runs = 30, check_seconds = 120, model =
+saved this project's setup as playbook lean: 6 limits, drive agents = 1, runs = 30, check_seconds = 120, model =
 
 call as the human: playbook --export "lean"
 refused:
@@ -23,16 +23,16 @@ playbook lean exists already: pass --replace to overwrite it, or use another nam
 
 call as the human: playbook --export "lean" --replace true
 answer:
-saved this project's setup as playbook lean: 5 limits, drive agents = 1, runs = 30, check_seconds = 120, model =
+saved this project's setup as playbook lean: 6 limits, drive agents = 1, runs = 30, check_seconds = 120, model =
 
 call as the human: playbook
 answer:
-PLAYBOOKS  lean · 5 limits, drive agents = 1, runs = 30, check_seconds = 120, model =
+PLAYBOOKS  lean · 6 limits, drive agents = 1, runs = 30, check_seconds = 120, model =
 CHANGE     hypha playbook --export <name> saves this project's setup, --apply <name> applies one to it, --default <name> makes one the default that hypha init applies to a new project
 
 call as the human: playbook --apply "lean"
 answer:
-applied playbook lean: 5 limits, drive agents = 1, runs = 30, check_seconds = 120, model =
+applied playbook lean: 6 limits, drive agents = 1, runs = 30, check_seconds = 120, model =
 
 call as the human: playbook --default "lean"
 answer:

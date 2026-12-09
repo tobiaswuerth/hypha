@@ -399,7 +399,8 @@ When every progress claim must carry evidence pointers, its verification status 
 fall from 12.7% to 6.9%. [doi:10.18653/2026.aacl-short.22](https://doi.org/10.18653/2026.aacl-short.22)
 
 **Hypha:** a checkpoint records what is done, what remains, what was decided and what is uncertain, and a conclusion
-needs a finding.
+needs a finding. The summary of the whole project gives each goal a line: met or open, the verified findings it rests
+on, what is not verified yet, and what is open or at risk.
 
 ### When may an agent stop? Evidence-carrying termination for tool-using LLMs (Liu, 2026)
 
@@ -667,6 +668,48 @@ Finds that a single agent with a strong prompt matches the multi-agent discussio
 
 **Hypha:** the roles that only passed a conclusion on are folded into one: the plan role plans, checks a goal whose tasks
 are all settled and turns your answers into work, with one strong brief. Review stays, since it checks evidence.
+
+## The summary of the whole project
+
+### Prune the summary, not the history: source-judged compaction for long-horizon agents (Min and Chen, 2026)
+
+Compaction summaries mix facts with the summariser's own reasoning, and most failed runs trace to an entry that no
+source supports; removing the unsupported entries made runs more reliable. [doi:10.48550/arXiv.2610.20927](https://doi.org/10.48550/arXiv.2610.20927)
+
+**Hypha:** every line of the summary of the project names the ids of the nodes it rests on, Hypha refuses a line
+without one or with an unknown id, and the rule asks for no plans and no advice.
+
+### Recursively summarizing enables long-term dialogue memory in large language models (Wang et al., 2023)
+
+A model keeps a long history consistent by writing each new memory from the previous one and what followed it.
+[doi:10.48550/arXiv.2308.15022](https://doi.org/10.48550/arXiv.2308.15022)
+
+**Hypha:** the tidy run that writes the summary of the project gets the one before in its brief, writes from it and
+what changed since, and its summary supersedes the old one.
+
+### ChurnBench: refresh scheduling, not cache age, governs staleness in agentic AI (Singh et al., 2026)
+
+Freshness errors follow from how a cache is refreshed against the rate of change of its data, not from its age.
+[doi:10.48550/arXiv.2609.11515](https://doi.org/10.48550/arXiv.2609.11515)
+
+**Hypha:** the summary of the project is due after a number of runs, the policy's `overview`, rather than after a
+time, since runs are what change the graph.
+
+### When stale constraints go unchecked: budgeted verification failures in inherited agent memory (Nakayashiki, 2026)
+
+Agents that inherit a consolidated memory seldom check where a claim came from, and act on superseded claims unless
+pointed at the record that replaced them. [doi:10.5281/zenodo.22108557](https://doi.org/10.5281/zenodo.22108557)
+
+**Hypha:** a brief names the summary of the project with its age and the runs since it, and says that the graph holds
+where the two disagree.
+
+### Context length alone hurts LLM performance despite perfect retrieval (Du et al., 2025)
+
+Performance falls by 13.9% to 85% as input grows, even when every relevant passage is found and the rest is blank.
+[doi:10.48550/arXiv.2510.05381](https://doi.org/10.48550/arXiv.2510.05381)
+
+**Hypha:** a brief carries one line about the summary of the project, not its text; an agent opens it with `hypha
+show` when it needs it, and the summary stays within the body's 1200 characters.
 
 ## Keeping the agents busy
 

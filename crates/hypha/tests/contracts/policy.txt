@@ -13,6 +13,7 @@ POLICY     reviews 2 count · default 2 · 0 to 10 · review runs a finding gets
            silent 3 count · default 3 · 1 to 20 · runs in a row that never call Hypha before the scheduler stops
            tidy_at 5 count · default 5 · 1 to 100 · items to tidy that make a tidy run due
            tasks 3 count · default 3 · 1 to 10 · tasks one plan run may add, or as many as agents work at once
+           overview 0 count · default 0 · 0 to 1000 · runs after which a tidy run writes the summary of the whole project anew; 0: never
 CHANGE     hypha policy --set <key>=<value> changes a limit, hypha policy --reset <key> returns it to its default
 
 call as the human: policy --set a list of 1
@@ -22,6 +23,7 @@ POLICY     reviews 3 count · default 2 · 0 to 10 · review runs a finding gets
            silent 3 count · default 3 · 1 to 20 · runs in a row that never call Hypha before the scheduler stops
            tidy_at 5 count · default 5 · 1 to 100 · items to tidy that make a tidy run due
            tasks 3 count · default 3 · 1 to 10 · tasks one plan run may add, or as many as agents work at once
+           overview 0 count · default 0 · 0 to 1000 · runs after which a tidy run writes the summary of the whole project anew; 0: never
 CHANGE     hypha policy --set <key>=<value> changes a limit, hypha policy --reset <key> returns it to its default
 
 call as the human: policy --reset a list of 1
@@ -31,11 +33,12 @@ POLICY     reviews 2 count · default 2 · 0 to 10 · review runs a finding gets
            silent 3 count · default 3 · 1 to 20 · runs in a row that never call Hypha before the scheduler stops
            tidy_at 5 count · default 5 · 1 to 100 · items to tidy that make a tidy run due
            tasks 3 count · default 3 · 1 to 10 · tasks one plan run may add, or as many as agents work at once
+           overview 0 count · default 0 · 0 to 1000 · runs after which a tidy run writes the summary of the whole project anew; 0: never
 CHANGE     hypha policy --set <key>=<value> changes a limit, hypha policy --reset <key> returns it to its default
 
 call as the human: policy --set a list of 1
 refused:
-no policy key "bogus": use one of reviews, attempts, silent, tidy_at, tasks [argument]
+no policy key "bogus": use one of reviews, attempts, silent, tidy_at, tasks, overview [argument]
 
 call as the human: policy --reset a list of 1 --set a list of 1
 refused:

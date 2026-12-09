@@ -14,6 +14,7 @@ use hypha_store::{Ledger, Site, Trace, drop_brief, find, keep_brief, keep_tools,
 
 use crate::graph::known;
 use crate::lost::release;
+use crate::overview::introduced;
 use crate::review::{matter, pending};
 use crate::roles::{fillable, filling, role_of};
 use crate::runs::{Process, Watch, attach, begin, finish, unwatched, watch};
@@ -143,7 +144,9 @@ impl Shift<'_> {
     fn launched(&self, assignment: &Assignment, matter: &str) -> Result<(Vec<String>, Trace, u32), Failure> {
         let (site, name) = (self.site, self.order.name.as_str());
         let role = role_of(site, assignment.profile.name)?;
-        let text = brief(&role, self.policy, name, matter);
+        let about = read(site, |ledger| introduced(ledger, assignment.job.started_at))?;
+        let matter = about.map_or_else(|| matter.to_owned(), |entry| format!("{}\n{entry}", matter.trim_end()));
+        let text = brief(&role, self.policy, name, &matter);
         let file = keep_brief(site, name, &text)?.display().to_string();
         let ends = deadline(assignment.job.started_at, role.minutes);
         let tools = tools_file(&self.order.hypha, name, role.profile.name, ends);

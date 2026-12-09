@@ -16,6 +16,7 @@ const OF: &str = "SELECT * FROM job WHERE node = ?1 ORDER BY n";
 const NUMBERED: &str = "SELECT * FROM job WHERE n = ?1";
 
 const SINCE: &str = "SELECT count(*) FROM job WHERE started_at >= ?1 AND result != 'lost'";
+const FROM: &str = "SELECT count(*) FROM job WHERE started_seq >= ?1 AND result != 'lost'";
 
 const RECENT: &str = "SELECT * FROM job ORDER BY n DESC LIMIT ?1";
 
@@ -54,7 +55,15 @@ impl Ledger<'_> {
     }
 
     pub fn jobs_since(&self, at: i64) -> Result<usize, Failure> {
-        let count: Option<i64> = self.one(SINCE, [at], |row| row.get(0))?;
+        self.counted(SINCE, at)
+    }
+
+    pub fn jobs_from(&self, seq: i64) -> Result<usize, Failure> {
+        self.counted(FROM, seq)
+    }
+
+    fn counted(&self, query: &str, from: i64) -> Result<usize, Failure> {
+        let count: Option<i64> = self.one(query, [from], |row| row.get(0))?;
         Ok(usize::try_from(count.unwrap_or_default()).unwrap_or_default())
     }
 

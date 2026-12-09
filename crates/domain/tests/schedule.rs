@@ -1,6 +1,8 @@
 use hypha_domain::limits::SUMMARY_AFTER;
 use hypha_domain::policy::{Key, USUAL};
-use hypha_domain::schedule::{Limits, Picture, Tick, names, paused, schedule, silenced, started, unstarted, worker};
+use hypha_domain::schedule::{
+    Limits, Picture, Planning, Tick, names, paused, schedule, silenced, started, unstarted, worker,
+};
 
 fn list(items: &[&str]) -> Vec<String> {
     items.iter().map(|name| (*name).to_owned()).collect()
@@ -10,8 +12,7 @@ fn picture(live: &[&str], ready: usize, plannable: bool, spent: usize) -> Pictur
     Picture {
         live: list(live),
         ready,
-        plannable,
-        replannable: false,
+        planning: if plannable { Planning::Due } else { Planning::Not },
         reviews: 0,
         spent,
         jobs: 0,
@@ -19,6 +20,7 @@ fn picture(live: &[&str], ready: usize, plannable: bool, spent: usize) -> Pictur
         silent: 0,
         messy: 0,
         lag: 0,
+        overview: false,
         tidying: false,
     }
 }
@@ -108,7 +110,7 @@ fn each_task_awaiting_review_counts_as_demand_of_its_own() {
 #[test]
 fn a_planner_takes_a_slot_only_while_the_ready_tasks_and_reviews_leave_one_free() {
     let mut seen = picture(&["b"], 1, false, 0);
-    seen.replannable = true;
+    seen.planning = Planning::Welcome;
     assert_eq!(schedule(&seen, &THREE), Tick::Start(list(&["a1", "a2"])));
     assert_eq!(
         schedule(&seen, &TWO),
@@ -121,14 +123,14 @@ fn a_planner_takes_a_slot_only_while_the_ready_tasks_and_reviews_leave_one_free(
         Tick::Start(list(&["a1", "a2"])),
         "the review fills it"
     );
-    seen.plannable = true;
+    seen.planning = Planning::Due;
     assert_eq!(
         schedule(&seen, &THREE),
         Tick::Start(list(&["a1", "a2"])),
         "a plan that is due waits for no slot"
     );
     seen.reviews = 0;
-    seen.plannable = false;
+    seen.planning = Planning::Welcome;
     seen.ready = 0;
     seen.messy = USUAL.tidy_at;
     assert_eq!(
@@ -161,10 +163,10 @@ fn a_mess_calls_one_tidy_run_into_a_slot_that_nothing_else_takes() {
     seen.ready = 2;
     assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1", "a2"])));
     seen.ready = 0;
-    seen.plannable = true;
+    seen.planning = Planning::Due;
     seen.reviews = 1;
     assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1", "a2"])));
-    seen.plannable = false;
+    seen.planning = Planning::Not;
     seen.reviews = 0;
     seen.live = list(&["a1", "a2"]);
     assert_eq!(schedule(&seen, &TWO), Tick::Rest);
@@ -262,7 +264,7 @@ fn the_runs_of_one_start_are_counted_and_the_scheduler_pauses_when_they_are_spen
 #[test]
 fn a_planner_or_tidy_run_that_only_fills_free_slots_wants_none_while_every_agent_runs() {
     let mut seen = picture(&["a1", "a2"], 0, false, 10);
-    seen.replannable = true;
+    seen.planning = Planning::Welcome;
     seen.messy = USUAL.tidy_at;
     assert_eq!(
         schedule(&seen, &TWO),
@@ -271,6 +273,20 @@ fn a_planner_or_tidy_run_that_only_fills_free_slots_wants_none_while_every_agent
     );
     seen.ready = 1;
     assert_eq!(schedule(&seen, &TWO), Tick::Paused);
+}
+
+#[test]
+fn a_summary_of_the_project_that_is_due_calls_a_tidy_run_ahead_of_the_spare_slots_but_not_beside_another() {
+    let mut seen = picture(&[], 0, false, 0);
+    seen.overview = true;
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1"])));
+    seen.ready = 1;
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a1", "a2"])));
+    seen.tidying = true;
+    seen.live = list(&["a1"]);
+    assert_eq!(schedule(&seen, &TWO), Tick::Start(list(&["a2"])));
+    seen.ready = 0;
+    assert_eq!(schedule(&seen, &TWO), Tick::Rest);
 }
 
 #[test]

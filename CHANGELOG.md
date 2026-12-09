@@ -4,6 +4,11 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- A summary of the whole project, off by default: `hypha policy --set overview=<runs>` has a tidy run write it every
+  that many runs, ahead of other runs, from the one before and what changed since. Each of its lines names the nodes
+  it rests on, and Hypha refuses a line that names none or an unknown id. Every brief then names it as the entry point,
+  with when it was written and how many runs ago, and says that the graph holds where they disagree.
+
 - More agents work at once when you let several: a slot that the ready tasks and reviews leave free starts a planner
   when there is news, beside the other runs, and after a round that added nothing it waits for news beyond findings;
   each task with findings to review gets its own reviewer at the same time; and a free slot tidies a mess of the

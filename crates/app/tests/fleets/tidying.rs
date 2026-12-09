@@ -3,11 +3,11 @@ use std::error::Error;
 use hypha_app::{Counted, begin, cycle, tick};
 use hypha_domain::kinds::Kind;
 use hypha_domain::policy::{Key, USUAL};
-use hypha_domain::schedule::Limits;
+use hypha_domain::schedule::{Limits, Tick};
 use hypha_domain::values::{Job, Node};
 use hypha_store::{find, write};
 
-use super::{Fleet, driven, start, task};
+use super::{Fleet, driven, ran, start, task};
 use crate::common::{NOW, project, seed};
 use crate::limited::limited;
 use crate::mess::messy;
@@ -107,5 +107,41 @@ fn an_area_is_tidied_once_it_is_as_far_behind_its_summary_as_the_fixed_threshold
     seed(&setting, tenth, "a")?;
     cycle(&setting, NOW + 2, "/bin/hypha", &mut fleet, &mut Counted::default())?;
     assert_eq!(fleet.started.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn the_runs_the_policy_names_since_the_last_summary_of_the_project_call_a_tidy_run_for_the_next()
+-> Result<(), Box<dyn Error>> {
+    let setting = project("tidy-overview")?;
+    for at in [NOW - 3, NOW - 2, NOW - 1] {
+        ran(&setting, at)?;
+    }
+    let every = |runs: usize| Limits {
+        policy: USUAL.with(Key::Overview, runs),
+        ..eager(5)
+    };
+    assert_eq!(
+        tick(&setting, NOW, NOW, &every(0), &mut Counted::default())?,
+        Tick::Still(0)
+    );
+    assert_eq!(
+        tick(&setting, NOW, NOW, &every(4), &mut Counted::default())?,
+        Tick::Still(0)
+    );
+    assert_eq!(
+        tick(&setting, NOW, NOW, &every(3), &mut Counted::default())?,
+        start(&["a4"])
+    );
+    let made = Node {
+        created_at: NOW,
+        body: "nothing yet".to_owned(),
+        ..Node::new("s-0001", Kind::Summary, "Nothing is planned yet")
+    };
+    seed(&setting, made, "a1")?;
+    assert_eq!(
+        tick(&setting, NOW, NOW, &every(3), &mut Counted::default())?,
+        Tick::Still(0)
+    );
     Ok(())
 }

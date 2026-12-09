@@ -76,7 +76,7 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
 - `LAYOUT` step 3: the table `job`, one row per run of `hypha work`: its number, the worker's name, the profile, the
   task (empty for a planning run), start and end, how the command ended and what the run yielded. `start_job` adds a
   row and returns its number, `end_job` closes a row that is still open, and `jobs_of` lists the rows of one task,
-  oldest first, `jobs_since` counts the rows started at or after a moment, `jobs_recent` lists the newest rows first,
+  oldest first, `jobs_since` counts the rows started at or after a moment, `jobs_from` those started at or after a change seq, `jobs_recent` lists the newest rows first,
   `numbered_job` finds one by its number, and `newest_job` gives the highest number (0 before any).
 - `LAYOUT` step 4: the table `setting`, a name and a value. `settings` lists them by name, `set` writes one, in
   place when the name is there, and `unset` removes one (nothing happens when the name is not there).
