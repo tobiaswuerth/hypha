@@ -111,7 +111,13 @@ impl Key {
                 Unit::Count,
                 (1, 100),
             ),
-            Self::Tasks => Limit::new(self, "tasks", "tasks one plan run may add", Unit::Count, (1, 10)),
+            Self::Tasks => Limit::new(
+                self,
+                "tasks",
+                "tasks one plan run may add, or as many as agents work at once",
+                Unit::Count,
+                (1, 10),
+            ),
         }
     }
 }

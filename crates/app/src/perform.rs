@@ -13,13 +13,10 @@ use crate::{Call, Setting};
 
 pub fn perform(verb: &Verb, call: &Call) -> Result<String, Failure> {
     caller(&call.actor)?;
-    if let Err(refused) = admitted(verb, call) {
-        if call.named || call.session != 0 {
-            write(&find(&call.setting.directory)?, |ledger| met(ledger, call))?;
-        }
-        return Err(refused);
-    }
-    let arguments = checked(verb, &call.arguments)?;
+    let arguments = match admitted(verb, call).and_then(|()| checked(verb, &call.arguments)) {
+        Ok(arguments) => arguments,
+        Err(refused) => return refuse(call, refused),
+    };
     let call = Call {
         arguments,
         ..call.clone()
@@ -35,6 +32,13 @@ pub fn perform(verb: &Verb, call: &Call) -> Result<String, Failure> {
         }
         done => done,
     }
+}
+
+fn refuse(call: &Call, refused: Failure) -> Result<String, Failure> {
+    if call.named || call.session != 0 {
+        write(&find(&call.setting.directory)?, |ledger| met(ledger, call))?;
+    }
+    Err(refused)
 }
 
 pub fn admitted(verb: &Verb, call: &Call) -> Result<(), Failure> {

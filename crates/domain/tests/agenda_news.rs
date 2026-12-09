@@ -48,6 +48,7 @@ fn empty(turn: Turn) -> Agenda {
         ready: 0,
         minutes: 5,
         tasks: 3,
+        agents: 1,
         human: true,
         now: NOW,
     }

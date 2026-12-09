@@ -1,6 +1,10 @@
 use hypha_domain::jobs::Yield;
 use hypha_domain::kinds::Kind;
-use hypha_domain::planning::{PLAN, Turn, abandoned, closed, extended, fresh, heard, rounds_since, turn, undecided};
+use hypha_domain::planning::{
+    PLAN, Turn, abandoned, closed, extended, fresh, heard, heeded, owed, rounds_since, stirred, turn, undecided,
+    widened,
+};
+use hypha_domain::policy::{Key, USUAL};
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Change, EVERYONE, HUMAN, Job, Lease, Node, Operation};
 
@@ -214,4 +218,77 @@ fn rounds_since_counts_the_planning_rounds_that_began_at_or_after_a_change_and_e
     ];
     assert_eq!(rounds_since(10, &rounds), 2);
     assert_eq!(rounds_since(13, &rounds), 0);
+}
+
+#[test]
+fn a_round_that_added_work_calls_the_next_without_news_and_one_that_added_nothing_only_news_beyond_findings() {
+    let found = [change("f-0001", Operation::Add)];
+    assert!(!heeded(&[], &[], false), "no round ran yet, and nothing happened");
+    assert!(heeded(&[], &found, false), "no round ran yet, and a finding came");
+    let empty = round("plan", 1, 160, Yield::Unplanned);
+    let mut newer = round("plan", 2, 170, Yield::Planned);
+    newer.n = 2;
+    assert!(!heeded(core::slice::from_ref(&empty), &found, false));
+    assert!(heeded(core::slice::from_ref(&empty), &[], true), "weighty news");
+    assert!(
+        heeded(&[empty.clone(), newer.clone()], &[], false),
+        "the newest round added work"
+    );
+    newer.n = 0;
+    let mut older = empty.clone();
+    older.n = 1;
+    assert!(
+        !heeded(&[older, newer], &found, false),
+        "the newest round is the one that added nothing"
+    );
+    let live = round("plan", 3, 0, Yield::Planned);
+    assert!(
+        !heeded(core::slice::from_ref(&live), &[], false),
+        "a round that has not ended says nothing yet"
+    );
+    assert!(heeded(&[live], &found, false));
+    let silent = round("plan", 4, 160, Yield::Silent);
+    assert!(heeded(core::slice::from_ref(&silent), &found, false));
+    assert!(!heeded(core::slice::from_ref(&silent), &[], false));
+    assert!(heeded(&[silent], &[], true));
+    assert!(!heeded(
+        &[round("tidy", 1, 160, Yield::Planned), empty.clone()],
+        &[],
+        false
+    ));
+    for (id, operation) in [
+        ("q-0001", Operation::Add),
+        ("g-0001", Operation::Add),
+        ("d-0001", Operation::Add),
+        ("h-0001", Operation::Hint),
+        ("t-0001", Operation::Release),
+    ] {
+        let news = [change(id, operation)];
+        assert!(stirred(&news), "{id}");
+        assert!(heeded(core::slice::from_ref(&empty), &news, false), "{id}");
+    }
+    assert!(!stirred(&found));
+    assert!(fresh(&found));
+    assert!(!stirred(&[change("t-0001", Operation::Add)]));
+}
+
+#[test]
+fn a_settled_goal_is_owed_a_round_when_it_changed_after_the_last_round_saw_it_and_one_more_after_that() {
+    let first = round("plan", 12, 160, Yield::Unplanned);
+    let second = round("plan", 14, 170, Yield::Unplanned);
+    assert!(owed(11, 10, &[]), "it settled after the last round saw the graph");
+    assert!(!owed(10, 10, &[]), "the last round saw it settled");
+    assert!(
+        owed(11, 13, core::slice::from_ref(&first)),
+        "one round left it as it was"
+    );
+    assert!(!owed(11, 15, &[first, second]), "two rounds left it");
+}
+
+#[test]
+fn a_round_may_add_as_many_tasks_as_agents_work_at_once_when_that_is_more_than_the_policy_says() {
+    assert_eq!(widened(USUAL, 5).tasks, 5);
+    assert_eq!(widened(USUAL, 1).tasks, USUAL.tasks);
+    let wide = USUAL.with(Key::Tasks, 8);
+    assert_eq!(widened(wide, 5), wide);
 }

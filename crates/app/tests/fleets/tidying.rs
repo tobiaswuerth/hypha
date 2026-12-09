@@ -21,15 +21,22 @@ fn eager(tidy_at: usize) -> Limits {
 }
 
 #[test]
-fn a_busy_project_tidies_a_small_mess_never_and_a_large_one_beside_its_workers() -> Result<(), Box<dyn Error>> {
+fn a_busy_project_tidies_a_small_mess_in_a_spare_slot_and_a_large_one_beside_its_workers() -> Result<(), Box<dyn Error>>
+{
     let setting = project("tidy-busy")?;
     messy(&setting)?;
     task(&setting, "t-0009")?;
     let mut counted = Counted::default();
+    let single = Limits { workers: 1, ..eager(6) };
+    assert_eq!(
+        tick(&setting, NOW, NOW, &single, &mut counted)?,
+        start(&["a1"]),
+        "six items are the count of the policy, and the ready task keeps the only slot"
+    );
     assert_eq!(
         tick(&setting, NOW, NOW, &eager(6), &mut counted)?,
-        start(&["a1"]),
-        "six items are the count of the policy, and a ready task keeps the slot"
+        start(&["a1", "a2"]),
+        "a slot the ready task leaves free tidies a mess of the policy's count"
     );
     assert_eq!(
         tick(&setting, NOW, NOW, &eager(3), &mut counted)?,

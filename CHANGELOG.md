@@ -4,6 +4,24 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.7.0 - 2026-12-09
+
+- A run whose agent called Hypha with arguments it refuses, such as an unknown parameter over MCP, no longer counts as
+  a run that never called Hypha, so it no longer moves the scheduler toward its `silent` stop. A command line that
+  `hypha` rejects before it opens the project still counts as no call.
+- More agents work at once when you let several: a slot that the ready tasks and reviews leave free starts a planner
+  beside the other runs, at once after a round that added work and on news otherwise; each task with findings to
+  review gets its own reviewer at the same time; and a free slot tidies a mess of the policy's `tidy_at` items beside
+  other runs, not only when nothing else runs. When fewer agents or runs are left than work is due, ready tasks take
+  them before reviews. A round that added nothing is not repeated on findings or verifications alone, by any path:
+  only a new goal, question, decision, hint or answer, a task handed back, a failed check, a goal whose tasks all
+  settled since, or the one more round of an unmet goal starts the next. Findings of tasks whose goals are all met or
+  dropped get no reviewer. No more runs start than the `silent` limit still allows while the live ones have not called
+  Hypha yet, so a broken command stops after `silent` runs, not after as many as agents run at once.
+- A planning round may add as many tasks as agents work at once when that is more than the policy's `tasks`, and its
+  brief asks for that many tasks that can start, each on other files or another avenue, where the goals hold work that
+  stands alone.
+
 ## 1.6.0 - 2026-12-09
 
 - The view's bar holds what you use while agents run: Start or Pause, the agents at once, how many are at work of how

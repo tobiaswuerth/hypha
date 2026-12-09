@@ -67,10 +67,10 @@ fn the_occasions_are_tried_in_the_order_the_job_assigns_them() {
         tried,
         [
             ("state:held", "role:work"),
-            ("state:unreviewed", "role:review"),
             ("state:heavy", "role:tidy"),
             ("state:unplanned", "role:plan"),
             ("state:ready", "role:work"),
+            ("state:unreviewed", "role:review"),
             ("state:news", "role:plan"),
             ("state:messy", "role:tidy"),
         ]

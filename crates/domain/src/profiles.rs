@@ -58,7 +58,8 @@ pub const PLAN: Profile = Profile {
     name: "plan",
     summary: "Adds the next steps of the goals as tasks, checks the goals whose tasks are all settled and works on none \
               of them",
-    when: "a goal has no open task or all its tasks are settled, or nothing is ready and there is news",
+    when: "a goal has no open task or all its tasks are settled, or nothing is ready and there is news, or an agent is \
+           free beside the other runs and there is news",
     doing: "plans what comes next",
     heading: "WHAT TO PLAN",
     rules: &[
@@ -95,8 +96,9 @@ pub const PLAN: Profile = Profile {
          opening the files and running what shows it. Reached: hypha update <goal> --status met; a goal with a \
          check is marked met by Hypha once its check passes, so add a finding with what should make the check pass. \
          Not reached: say what is missing, name at least three different ways to get there that the settled tasks did \
-         not try, and add the most promising as tasks, each as much as one worker carries through in one run, with a \
-         criterion and --from the findings and tasks that led to it.",
+         not try, and add the most promising as tasks, several at once where they stand alone, as HOW says, each as \
+         much as one worker carries through in one run, with a criterion and --from the findings and tasks that led \
+         to it.",
         "A goal under UNMET has all its tasks settled, and the last planning round left it as it was: do not leave it \
          again. Check its criterion with your own eyes; reached: hypha update <goal> --status met. Not reached: add as \
          a task the most promising way the settled tasks did not try, with --from the findings that show why they fell \

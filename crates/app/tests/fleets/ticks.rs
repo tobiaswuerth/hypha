@@ -80,49 +80,6 @@ fn with_nothing_else_to_do_one_planner_starts_for_an_open_goal() -> Result<(), B
 }
 
 #[test]
-fn a_goal_without_a_task_gets_its_planner_beside_the_workers_but_a_planned_goal_does_not() -> Result<(), Box<dyn Error>>
-{
-    let setting = project("tick-due")?;
-    goal(&setting, "g-0001")?;
-    task(&setting, "t-0001")?;
-    assert_eq!(
-        tick(&setting, NOW, NOW, &limits(3, 10), &mut Counted::default())?,
-        start(&["a1", "a2"])
-    );
-    let site = find(&setting.directory)?;
-    write(&site, |ledger| {
-        ledger.insert_link(&Link::new("t-0001", Relation::PartOf, "g-0001"))
-    })?;
-    assert_eq!(
-        tick(&setting, NOW, NOW, &limits(3, 10), &mut Counted::default())?,
-        start(&["a1"])
-    );
-    Ok(())
-}
-
-#[test]
-fn planning_waits_while_an_agent_runs_or_another_holds_the_turn() -> Result<(), Box<dyn Error>> {
-    let setting = project("tick-waits")?;
-    goal(&setting, "g-0001")?;
-    task(&setting, "t-0001")?;
-    let site = find(&setting.directory)?;
-    write(&site, |ledger| {
-        ledger.insert_link(&Link::new("t-0001", Relation::PartOf, "g-0001"))
-    })?;
-    claim(&setting, "t-0001", "b", 0, NOW + 900)?;
-    assert_eq!(
-        tick(&setting, NOW, NOW, &limits(2, 10), &mut Counted::default())?,
-        start(&["a1"])
-    );
-    begin(&setting, "b", "agent", NOW)?;
-    assert_eq!(
-        tick(&setting, NOW, NOW, &limits(2, 10), &mut Counted::default())?,
-        Tick::Rest
-    );
-    Ok(())
-}
-
-#[test]
 fn a_planning_lease_of_another_agent_holds_the_planner_back_until_it_lapses() -> Result<(), Box<dyn Error>> {
     let setting = project("tick-lease")?;
     goal(&setting, "g-0001")?;
@@ -214,7 +171,7 @@ fn a_tick_outside_a_project_fails_as_missing() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-fn a_mess_calls_one_tidy_run_only_when_nothing_else_is_due_and_nobody_runs() -> Result<(), Box<dyn Error>> {
+fn a_mess_calls_one_tidy_run_into_a_slot_nothing_else_takes() -> Result<(), Box<dyn Error>> {
     let setting = project("tick-tidy")?;
     messy(&setting)?;
     assert_eq!(
@@ -223,7 +180,7 @@ fn a_mess_calls_one_tidy_run_only_when_nothing_else_is_due_and_nobody_runs() -> 
     );
     begin(&setting, "a1", "agent", NOW)?;
     assert_eq!(
-        tick(&setting, NOW, NOW, &limits(2, 10), &mut Counted::default())?,
+        tick(&setting, NOW, NOW, &limits(1, 10), &mut Counted::default())?,
         Tick::Rest
     );
     Ok(())
@@ -235,13 +192,17 @@ fn a_ready_task_or_a_plan_that_is_due_comes_before_a_tidy_run() -> Result<(), Bo
     messy(&setting)?;
     task(&setting, "t-0009")?;
     assert_eq!(
-        tick(&setting, NOW, NOW, &limits(3, 10), &mut Counted::default())?,
+        tick(&setting, NOW, NOW, &limits(1, 10), &mut Counted::default())?,
         start(&["a1"])
     );
     goal(&setting, "g-0002")?;
     assert_eq!(
-        tick(&setting, NOW, NOW, &limits(3, 10), &mut Counted::default())?,
+        tick(&setting, NOW, NOW, &limits(2, 10), &mut Counted::default())?,
         start(&["a1", "a2"])
+    );
+    assert_eq!(
+        tick(&setting, NOW, NOW, &limits(4, 10), &mut Counted::default())?,
+        start(&["a1", "a2", "a3"])
     );
     Ok(())
 }
@@ -362,8 +323,8 @@ fn a_task_of_goals_that_are_all_met_or_dropped_is_no_ready_task_but_one_of_an_op
     })?;
     assert_eq!(
         tick(&setting, NOW, NOW, &limits(3, 10), &mut counted)?,
-        start(&["a1", "a2"]),
-        "t-0002 and t-0003 are ready, t-0001 is not, and the open goal has its task"
+        start(&["a1", "a2", "a3"]),
+        "t-0002 and t-0003 are ready, t-0001 is not, and the slot left free plans the open goal on"
     );
     Ok(())
 }

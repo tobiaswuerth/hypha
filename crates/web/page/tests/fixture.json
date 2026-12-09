@@ -555,7 +555,7 @@
       "default": 3,
       "key": "tasks",
       "least": 1,
-      "meaning": "tasks one plan run may add",
+      "meaning": "tasks one plan run may add, or as many as agents work at once",
       "most": 10,
       "unit": "count",
       "value": 3

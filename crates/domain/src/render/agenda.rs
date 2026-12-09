@@ -4,6 +4,7 @@ use crate::proofs::Proof;
 use crate::render::jobs::leftover;
 use crate::render::lists::{DOT, brief, cut, more, number, one_line, section};
 use crate::render::orient::Progress;
+use crate::render::pace::how;
 use crate::render::proofs::told;
 use crate::values::{Checkpoint, Node};
 use crate::waiting::Deadlock;
@@ -74,19 +75,9 @@ pub struct Agenda {
     pub ready: usize,
     pub minutes: u32,
     pub tasks: usize,
+    pub agents: usize,
     pub human: bool,
     pub now: i64,
-}
-
-#[must_use]
-pub fn how(minutes: u32, tasks: usize) -> String {
-    format!(
-        "each task is as much as one worker carries through in {minutes} min: work that builds on what it finds stays \
-         in one task, so that one agent keeps what it learned, and a small goal takes one task. Name the files, \
-         commands or addresses it needs; its criterion is one thing anyone can see. Add at most {tasks} now, the ones \
-         that can start; later rounds add more from their results. Split an unfinished task into parts with --parent \
-         <task>, or drop it with hypha update <task> --status dropped"
-    )
 }
 
 #[must_use]
@@ -267,7 +258,7 @@ fn plan(agenda: &Agenda) -> String {
         "hypha add task \"<title>\" --parent {parent} --from <the findings and tasks it follows from, or {parent}> \
          --criterion \"<how to tell>\""
     );
-    text + &section("ADD", &[add]) + &section("HOW", &[how(agenda.minutes, agenda.tasks)])
+    text + &section("ADD", &[add]) + &section("HOW", &[how(agenda.minutes, agenda.tasks, agenda.agents)])
 }
 
 fn listed(label: &str, entries: Vec<Vec<String>>, call: &str) -> String {

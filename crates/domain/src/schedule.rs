@@ -24,7 +24,8 @@ pub struct Picture {
     pub live: Vec<String>,
     pub ready: usize,
     pub plannable: bool,
-    pub reviewable: bool,
+    pub replannable: bool,
+    pub reviews: usize,
     pub spent: usize,
     pub jobs: usize,
     pub open: usize,
@@ -32,13 +33,7 @@ pub struct Picture {
     pub messy: usize,
     pub lag: usize,
     pub tidying: bool,
-}
-
-impl Picture {
-    #[must_use]
-    pub fn quiet(&self) -> bool {
-        self.ready == 0 && !self.plannable && !self.reviewable && self.live.is_empty()
-    }
+    pub unheard: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -64,16 +59,22 @@ pub fn schedule(picture: &Picture, limits: &Limits) -> Tick {
     if picture.silent >= limits.policy.silent {
         return Tick::Silenced;
     }
-    let tidying = (picture.quiet() && messy(picture.messy, limits.policy.tidy_at))
-        || (!picture.tidying && crowded(picture.messy, picture.lag, &limits.policy));
-    let demand =
-        picture.ready + usize::from(picture.plannable) + usize::from(picture.reviewable) + usize::from(tidying);
+    let free = limits.workers.saturating_sub(picture.live.len());
+    let firm = picture.ready + picture.reviews;
+    let planning = picture.plannable || (picture.replannable && free > firm);
+    let wanted = firm + usize::from(planning);
+    let spare = free > wanted && messy(picture.messy, limits.policy.tidy_at);
+    let tidying = !picture.tidying && (spare || crowded(picture.messy, picture.lag, &limits.policy));
+    let demand = wanted + usize::from(tidying);
     let left = limits.runs.saturating_sub(picture.spent);
     if demand > 0 && left == 0 {
         return Tick::Paused;
     }
-    let free = limits.workers.saturating_sub(picture.live.len());
-    let fresh = names(picture, free.min(demand).min(left));
+    let trial = limits
+        .policy
+        .silent
+        .saturating_sub(picture.silent.saturating_add(picture.unheard));
+    let fresh = names(picture, free.min(demand).min(left).min(trial));
     if demand == 0 && picture.live.is_empty() {
         return Tick::Still(picture.open);
     }

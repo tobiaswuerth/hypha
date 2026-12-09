@@ -120,7 +120,7 @@ fn a_node_names_its_kind_its_lines_and_its_limits_and_an_edge_its_order() -> Res
             edge.get("from") == Some(&json!("state:unreviewed")) && edge.get("to") == Some(&json!("role:review"))
         })
         .ok_or("no edge")?;
-    assert_eq!(called.get("order"), Some(&json!(2)));
+    assert_eq!(called.get("order"), Some(&json!(5)));
     assert_eq!(text(called, "/label"), "checks the findings of the settled task");
     assert_eq!(limits(called, "reviews").len(), 1);
     Ok(())
