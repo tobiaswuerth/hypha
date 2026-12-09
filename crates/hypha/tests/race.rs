@@ -16,6 +16,8 @@ const AGENTS: [&str; 8] = ["ash", "birch", "cedar", "elm", "fir", "hazel", "larc
 const TASKS: usize = 48;
 const NOTHING_READY: &str = "nothing ready";
 const PLANNER: &str = "the planning lease is yours";
+const BUSY: &str = "stayed busy with other calls for 5 s, so this call wrote nothing: try again";
+const MOST_BUSY: usize = 5;
 
 #[derive(Debug)]
 struct Claimed {
@@ -28,12 +30,34 @@ struct Run {
     last: String,
 }
 
+struct Agent<'a> {
+    folder: &'a Path,
+    name: &'a str,
+    busy: usize,
+}
+
 fn ask(folder: &Path, agent: Option<&str>, arguments: &[&str]) -> Result<String, Failed> {
     let (succeeded, told, complained) = said(&hypha(folder, agent).args(arguments).output()?);
     if !succeeded {
         return Err(format!("hypha {} failed: {complained}", arguments.join(" ")).into());
     }
     Ok(told)
+}
+
+impl Agent<'_> {
+    fn ask(&mut self, arguments: &[&str]) -> Result<String, Failed> {
+        loop {
+            let (succeeded, told, complained) = said(&hypha(self.folder, Some(self.name)).args(arguments).output()?);
+            if succeeded {
+                return Ok(told);
+            }
+            if !complained.contains(BUSY) || self.busy == MOST_BUSY {
+                let tries = self.busy;
+                return Err(format!("hypha {} failed after {tries} busy: {complained}", arguments.join(" ")).into());
+            }
+            self.busy += 1;
+        }
+    }
 }
 
 fn first_id(answer: &str, prefix: &str) -> Result<String, Failed> {
@@ -55,23 +79,24 @@ fn claim(answer: &str) -> Option<Claimed> {
     })
 }
 
-fn work(folder: &Path, agent: &str, start: &Barrier) -> Result<Run, Failed> {
+fn work(folder: &Path, name: &str, start: &Barrier) -> Result<Run, Failed> {
+    let mut agent = Agent { folder, name, busy: 0 };
     start.wait();
     let mut claimed = Vec::new();
     for _ in 0..=TASKS {
-        let answer = ask(folder, Some(agent), &["next", "--claim"])?;
+        let answer = agent.ask(&["next", "--claim"])?;
         if answer.starts_with(NOTHING_READY) {
             return Ok(Run { claimed, last: answer });
         }
         let taken =
-            claim(&answer).ok_or_else(|| format!("{agent} got neither a claim nor {NOTHING_READY}: {answer}"))?;
-        let concluded = ask(folder, Some(agent), &["conclude", "--nothing", "race"])?;
+            claim(&answer).ok_or_else(|| format!("{name} got neither a claim nor {NOTHING_READY}: {answer}"))?;
+        let concluded = agent.ask(&["conclude", "--nothing", "race"])?;
         if !concluded.starts_with(&format!("concluded {} task done", taken.task)) {
-            return Err(format!("{agent} concluded something else than {}: {concluded}", taken.task).into());
+            return Err(format!("{name} concluded something else than {}: {concluded}", taken.task).into());
         }
         claimed.push(taken);
     }
-    Err(format!("{agent} still found work after {TASKS} tasks").into())
+    Err(format!("{name} still found work after {TASKS} tasks").into())
 }
 
 fn prepare(folder: &Path) -> Result<(), Failed> {
