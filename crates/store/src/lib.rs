@@ -20,7 +20,8 @@ mod templates;
 use std::path::{Path, PathBuf};
 
 use hypha_domain::answers::{Code, Failure};
-use rusqlite::TransactionBehavior;
+use rusqlite::config::DbConfig;
+use rusqlite::{Connection, TransactionBehavior};
 
 pub use arrangements::{
     ARRANGEMENT, default_arrangement, drop_project_arrangement, keep_default_arrangement, keep_project_arrangement,
@@ -110,6 +111,7 @@ pub fn read<T>(site: &Site, work: impl FnOnce(&mut Ledger<'_>) -> Result<T, Fail
     connection
         .pragma_update(None, "query_only", true)
         .map_err(failed(&site.store))?;
+    left_unfolded(&connection, &site.store)?;
     let mut ledger = begin(&mut connection, &site.store, TransactionBehavior::Deferred)?;
     work(&mut ledger)
 }
@@ -119,9 +121,17 @@ pub fn busy(site: &Site, failure: &Failure) -> bool {
     *failure == stalled(&site.store)
 }
 
+fn left_unfolded(connection: &Connection, store: &Path) -> Result<(), Failure> {
+    connection
+        .set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true)
+        .map(drop)
+        .map_err(failed(store))
+}
+
 fn open(project: &Path) -> Result<Site, Failure> {
     let store = project.join(FOLDER).join(FILE);
     let mut connection = connect(&store)?;
+    left_unfolded(&connection, &store)?;
     let journal = connection
         .pragma_query_value(None, "journal_mode", |row| row.get(0))
         .map_err(failed(&store))?;
