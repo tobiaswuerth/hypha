@@ -8,7 +8,8 @@ import { BLOCKED_BY, basename } from './model.js';
 export const SHOWN_FILES = 3;
 const HYPHA_TOOL = /(?:^|[^a-z])hypha[^a-z]+([a-z]+)$/iu;
 const HYPHA_COMMAND = /^\s*(?:\S*[\\/])?hypha(?:\.exe)?\s+([a-z]+)\s*(.*)$/isu;
-const WORDS = /"([^"]*)"|'([^']*)'|(\S+)/gu;
+const WORDS = /(?:"[^"]*"|'[^']*'|[^\s"']+)+/gu;
+const QUOTES = /"([^"]*)"|'([^']*)'/gu;
 const EXIT = /^\s*(?:process\s+)?exit(?:ed)?(?: with)?(?: status| code)?[ :=]+(-?\d+)\s*$/imu;
 const PLACES = ['file_path', 'path', 'filename', 'file'];
 const QUERIES = ['pattern', 'query', 'path'];
@@ -63,7 +64,7 @@ const SAYINGS = new Map([
  * @returns {Arguments}
  */
 function shell(rest) {
-  const words = [...rest.matchAll(WORDS)].map((word) => String(word[1] ?? word[2] ?? word[3]));
+  const words = [...rest.matchAll(WORDS)].map(([word]) => word.replace(QUOTES, '$1$2'));
   /** @type {Arguments} */
   const given = {};
   /** @type {string[]} */
@@ -71,8 +72,12 @@ function shell(rest) {
   for (let at = 0; at < words.length; at += 1) {
     const word = String(words[at]);
     const next = words[at + 1];
-    const valued = word.startsWith('--') && next !== undefined && !next.startsWith('--');
-    if (word.startsWith('--')) {
+    const flag = word.startsWith('--');
+    const equals = word.indexOf('=');
+    const valued = flag && equals < 0 && next !== undefined && !next.startsWith('--');
+    if (flag && equals > 0) {
+      given[word.slice(2, equals)] = word.slice(equals + 1);
+    } else if (flag) {
       given[word.slice(2)] = valued ? next : true;
     } else {
       loose.push(word);

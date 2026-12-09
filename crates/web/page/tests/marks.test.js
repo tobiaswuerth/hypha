@@ -77,12 +77,18 @@ test('a call to hypha is a milestone that says what it did, whether it came by a
       call('shell', { command: "hypha conclude --finding 'It is the lexer' --release --blocked" }),
       call('shell', { command: 'hypha show t-1' }),
       call('shell', { command: 'hypha add --kind finding --title "Slow lexer"' }),
+      call('shell', { command: "hypha add --kind=finding --title=\"Slow parser\" --body='it''s'" }),
+      call('shell', { command: 'hypha add finding "The lexer""s cache" --tags=io' }),
+      call('shell', { command: "hypha add --area=io finding 'Cold cache'" }),
     ]),
     [
       'hypha claimed a task',
       'hypha added task: Profile the importer',
       'hypha handed the task back',
       'hypha added finding: Slow lexer',
+      'hypha added finding: Slow parser',
+      'hypha added finding: The lexers cache',
+      'hypha added finding: Cold cache',
     ],
   );
 });
