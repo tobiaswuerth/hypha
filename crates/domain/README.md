@@ -120,8 +120,8 @@ store's health, and how answers and failures read.
   idle tasks; a stale or long claim is not one, since no role splits a hand-driven agent's claim) are not the human's then, so the human sees only what needs
   them.
 - `summaries`: `lag` gives an area's newest current summary and how many nodes of the area came after it, for `review`
-  and `MAP` alike. `overdue` says an area is behind: `after` (`limits::SUMMARY_AFTER`, 10) nodes past its summary or without one.
-  `lagging` names the areas behind; the tidy role writes their summaries.
+  and `MAP` alike. `overdue` says an area is behind: `after` (`limits::SUMMARY_AFTER`, 10) nodes past its summary or without one;
+  the tidy role writes the summaries of the areas behind.
 - `ids`: `mint` makes `<prefix>-<4 characters>` from splitmix64 over entropy, ordinal and attempt, and refuses after
   `MOST_ID_ATTEMPTS` (8); `nickname` makes `<adjective>-<noun>-<4 characters>`.
 - `ago`: `span` (`under 1 min`, `4 min`, `3 h`, `2 d`), `since` (`just now`, `4 min ago`), `lease`

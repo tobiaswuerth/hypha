@@ -29,15 +29,6 @@ pub fn lag<'a>(nodes: &'a [Node], area: &str) -> (Option<&'a Node>, usize) {
 }
 
 #[must_use]
-pub fn lagging(nodes: &[Node], after: usize) -> Vec<String> {
-    areas(nodes)
-        .into_iter()
-        .filter(|area| overdue(nodes, area, after).is_some())
-        .map(str::to_owned)
-        .collect()
-}
-
-#[must_use]
 pub fn overdue<'a>(nodes: &'a [Node], area: &str, after: usize) -> Option<(Option<&'a Node>, usize)> {
     let (summary, newer) = lag(nodes, area);
     (newer >= after).then_some((summary, newer))
