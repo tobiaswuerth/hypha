@@ -78,7 +78,9 @@ fn hosted(hosting: &Hosting) -> Result<String, Failure> {
 }
 
 fn variable(name: &str) -> Option<PathBuf> {
-    env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from)
+    env::var_os(name)
+        .filter(|value| !value.to_string_lossy().trim().is_empty())
+        .map(PathBuf::from)
 }
 
 fn home() -> PathBuf {
