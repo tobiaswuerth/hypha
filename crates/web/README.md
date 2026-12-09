@@ -221,7 +221,9 @@ projects through `app`.
   frame stands beside the others for nothing. The work of a layout is counted in units of `meter` in `cells.js`
   (crossing evaluations, rounds of the fit): the sweeps, the transpositions, the rounds and the pull steps stop when
   their units are spent, so a dense plan does fewer of them. Arcs get dummy points, shortest first, until 4 for each
-  node are spent, and at most 8 arcs at either end of a node get them; the others are drawn straight (`dummies.js`).
+  node are spent, and at most 8 arcs at either end of a node get them; the others pass each row between their ends in a
+  gap the placed boxes leave, on one line where a gap between their ends is open in every row, else in each row in the
+  gap nearest their line (`dummies.js`).
   The layout of a plan is kept (by plan, and by the nodes, arcs and frames it was made from), so a drag, a zoom and a
   look that changed nothing lay nothing out again; `homes.js` finds the goals the map draws, their nesting and the home
   of every task once for a snapshot. The rows come from a promotion pass over longest-path layers (`rank.js`; a wire

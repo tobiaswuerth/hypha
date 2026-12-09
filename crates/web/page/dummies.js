@@ -1,6 +1,7 @@
 import { cell } from './cells.js';
 
 /** @typedef {import('./cells.js').Arc} Arc */
+/** @typedef {[number, number]} Span */
 
 export const DUMMY = 10;
 export const DUMMIES_PER_NODE = 4;
@@ -107,4 +108,75 @@ export function chained(arcs, rowOf, cells, count) {
     return middle === null ? [] : [{ from: arc.from, to: arc.to, middle }];
   });
   return { links, courses, plan };
+}
+
+/**
+ * @param {number[]} row
+ * @param {number[]} cells
+ * @param {number[]} x
+ * @returns {Span[]}
+ */
+function open(row, cells, x) {
+  const cuts = row.flatMap((node) => [
+    cell(x, node) - cell(cells, node) / HALF,
+    cell(x, node) + cell(cells, node) / HALF,
+  ]);
+  const ends = [Number.NEGATIVE_INFINITY, ...cuts, Number.POSITIVE_INFINITY];
+  return Array.from(
+    { length: ends.length / HALF },
+    (_, at) => /** @type {Span} */ ([cell(ends, at * HALF), cell(ends, at * HALF + 1)]),
+  );
+}
+/**
+ * @param {Span[]} one
+ * @param {Span[]} other
+ * @returns {Span[]}
+ */
+function meet(one, other) {
+  const both = /** @type {Span[]} */ ([]);
+  let [here, there] = [0, 0];
+  while (here < one.length && there < other.length) {
+    const [[low, high], [least, most]] = [cell(one, here), cell(other, there)];
+    if (Math.max(low, least) <= Math.min(high, most)) {
+      both.push([Math.max(low, least), Math.min(high, most)]);
+    }
+    if (high < most) {
+      here += 1;
+    } else {
+      there += 1;
+    }
+  }
+  return both;
+}
+
+/**
+ * @param {Span[]} free
+ * @param {number} aim
+ */
+function nearest(free, aim) {
+  return free
+    .map(([low, high]) => Math.min(Math.max(aim, low), high))
+    .reduce((best, each) => (Math.abs(each - aim) < Math.abs(best - aim) ? each : best));
+}
+
+/**
+ * @param {Arc[]} arcs
+ * @param {{ rows: number[][], rowOf: number[], cells: number[], x: number[], plan: (number[] | null)[] }} laid
+ * @returns {number[][]}
+ */
+export function passes(arcs, { rows, rowOf, cells, x, plan }) {
+  const free = rows.map((row) => open(row, cells, x));
+  return arcs.map((arc, at) => {
+    const [top, bottom] = [cell(rowOf, arc.from), cell(rowOf, arc.to)];
+    if (cell(plan, at)?.length !== 0 || bottom - top < HALF) {
+      return [];
+    }
+    const passed = free.slice(top + 1, bottom);
+    const [start, end] = [cell(x, arc.from), cell(x, arc.to)];
+    const column = nearest(passed.reduce(meet), (start + end) / HALF);
+    if (column >= Math.min(start, end) && column <= Math.max(start, end)) {
+      return passed.map(() => column);
+    }
+    return passed.map((spans, row) => nearest(spans, start + ((end - start) * (row + 1)) / (passed.length + 1)));
+  });
 }

@@ -89,7 +89,7 @@ test('a dense plan of 300 nodes is laid out without overlap, with every arc poin
   assert.deepEqual(touching, []);
 });
 
-test('arcs get dummy points shortest first until a few for each node are spent, and the longer ones are routed straight', () => {
+test('arcs get dummy points shortest first until a few for each node are spent, and the longer ones get none', () => {
   const rows = 40;
   const boxes = Array(rows).fill(TASK);
   const chain = [...Array(rows - 1).keys()].map((at) => ({ from: at, to: at + 1, weight: 4 }));
@@ -102,6 +102,34 @@ test('arcs get dummy points shortest first until a few for each node are spent, 
   assert.equal(laid.routes[rows - 1]?.length, 2);
   assert.equal(laid.routes[rows + 4]?.length, 7);
   assert.deepEqual(laid.routes.at(-1), []);
+});
+
+test('an arc beyond the budget of dummy points passes each row between its ends in a gap clear of what stands there', () => {
+  const rows = 40;
+  const boxes = Array(rows).fill(TASK);
+  const chain = [...Array(rows - 1).keys()].map((at) => ({ from: at, to: at + 1, weight: 4 }));
+  const long = [...Array(rows - 3).keys()].map((at) => ({ from: 0, to: at + 3, weight: 4 }));
+  const arcs = [...chain, ...long];
+  const laid = layout(boxes, arcs, BUDGET, NO_NEST);
+  const beyond = arcs.map((_, at) => at).filter((at) => laid.routes[at]?.length === 0 && at >= rows - 1);
+  assert.ok(beyond.length > 20);
+  for (const at of beyond) {
+    const { from, to } = /** @type {{ from: number, to: number }} */ (arcs[at]);
+    const passes = laid.passes[at] ?? [];
+    assert.deepEqual(
+      passes.map(([, y]) => y),
+      laid.y.slice(from + 1, to),
+      `arc ${from}->${to}`,
+    );
+    for (const [x, y] of passes) {
+      const near = laid.y.flatMap((there, node) =>
+        there === y && Math.abs(Number(laid.x[node]) - x) < (TASK.wide + GAP) / 2 ? [node] : [],
+      );
+      assert.deepEqual(near, [], `arc ${from}->${to} at ${x},${y}`);
+    }
+  }
+  assert.deepEqual(laid.passes[0], []);
+  assert.deepEqual(laid.passes[rows - 1], []);
 });
 
 test('a plan of the usual shape routes every arc through one dummy point for each row it passes', () => {

@@ -1,5 +1,5 @@
 import { around, cell, meter } from './cells.js';
-import { allowed, chained, DUMMY, passing } from './dummies.js';
+import { allowed, chained, DUMMY, passes, passing } from './dummies.js';
 import { ancestry, bordered, levels, passage, ROOT, spans } from './nest.js';
 import { firsts, grouped, ordered } from './order.js';
 import { placed, PULLS, SOLVE_WORK } from './place.js';
@@ -13,7 +13,7 @@ import { ranks } from './rank.js';
 /** @typedef {import('./nest.js').Chain} Chain */
 /** @typedef {{ wide: number, up: number, down: number }} Box */
 /** @typedef {{ left: number, right: number, top: number, bottom: number }} Bounds */
-/** @typedef {{ x: number[], y: number[], routes: (Point[] | null)[], width: number, height: number, crossings: number, sweeps: number, rows: number[][], frames: (Bounds | null)[] }} Laid */
+/** @typedef {{ x: number[], y: number[], routes: (Point[] | null)[], passes: Point[][], width: number, height: number, crossings: number, sweeps: number, rows: number[][], frames: (Bounds | null)[] }} Laid */
 
 export const GAP = 22;
 export const ROW_GAP = 44;
@@ -281,6 +281,9 @@ export function layout(boxes, arcs, budget, nest) {
     y: real.map((node) => cell(y, cell(rowOf, node))),
     routes: plan.map((middle) =>
       middle === null ? null : middle.map((node) => [cell(x, node) + shift, cell(y, cell(rowOf, node))]),
+    ),
+    passes: passes(arcs, { rows: order.rows, rowOf, cells, x, plan }).map((across, at) =>
+      across.map((place, row) => [place + shift, cell(y, cell(rowOf, cell(arcs, at).from) + 1 + row)]),
     ),
     width: Math.max(...edge(x, 1)) + shift + MARGIN,
     height,

@@ -121,6 +121,8 @@ export function packed(boxes, arcs, { budget, nest, aspect, lay }) {
   const y = boxes.map(() => 0);
   /** @type {(Point[] | null)[]} */
   const routes = arcs.map((arc) => (arc.short === true ? null : []));
+  /** @type {Point[][]} */
+  const passed = arcs.map(() => []);
   /** @type {(Bounds | null)[]} */
   const frames = nest.parent.map(() => null);
   const rows = /** @type {number[][]} */ ([]);
@@ -130,9 +132,12 @@ export function packed(boxes, arcs, { budget, nest, aspect, lay }) {
       x[node] = cell(one.x, local) + by.x;
       y[node] = cell(one.y, local) + by.y;
     }
+    const moving = (/** @type {Point[]} */ points) =>
+      points.map(([px, py]) => /** @type {Point} */ ([px + by.x, py + by.y]));
     for (const [local, arc] of block.arcs.entries()) {
       const route = cell(one.routes, local);
-      routes[arc] = route === null ? null : route.map(([px, py]) => /** @type {Point} */ ([px + by.x, py + by.y]));
+      routes[arc] = route === null ? null : moving(route);
+      passed[arc] = moving(cell(one.passes, local));
     }
     for (const [local, group] of block.groups.entries()) {
       frames[group] = moved(cell(one.frames, local), by);
@@ -145,6 +150,7 @@ export function packed(boxes, arcs, { budget, nest, aspect, lay }) {
     x,
     y,
     routes,
+    passes: passed,
     width: Math.max(...laid.map((one, index) => one.width + cell(at, index).x)),
     height: Math.max(...laid.map((one, index) => one.height + cell(at, index).y)),
     crossings: laid.reduce((sum, one) => sum + one.crossings, 0),

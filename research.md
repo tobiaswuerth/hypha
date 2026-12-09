@@ -1065,6 +1065,21 @@ Aligns each node with a median neighbour in four directions and balances the fou
 **Hypha:** keeps its aim, parents over their children and long wires straight, by a fit that holds the order of each
 row, so the flaws cannot occur; the dummy points are fitted last, boxes held, to one place near the middle of their wire's ends.
 
+### An efficient implementation of Sugiyama's algorithm for layered graph drawing (Eiglsperger, Siebenhaller and Kaufmann, 2005)
+
+The dummy vertices of long edges make the layered drawing's later steps slow; keeping their number linear in the graph
+keeps the drawing fast without more crossings. [doi:10.7155/jgaa.00111](https://doi.org/10.7155/jgaa.00111)
+
+**Hypha:** dummy points are spent shortest first, 4 for each node and 8 arcs at either end of one, so a dense plan stays
+fast; the longer arcs are routed after the places are fixed (see Dokulil et al.).
+
+### Shortest path approach to edge routing (Dokulil, Katreniakova and Bednarek, 2013)
+
+When the nodes stand where they must, the edges are routed afterwards as short polylines that cross no node's
+rectangle. [doi:10.1109/IV.2013.97](https://doi.org/10.1109/IV.2013.97)
+
+**Hypha:** an arc beyond the budget of dummy points passes each row between its ends through a gap the placed boxes
+leave: one line where a gap between its ends is open in every row, else the gap nearest its line in each row.
 ### A note on the median heuristic for drawing bipartite graphs (Mäkinen, 1989)
 
 Sharpens the bound of Eades and Wormald: the median of its neighbours as the place of a node gives at most three times

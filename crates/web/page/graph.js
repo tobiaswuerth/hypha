@@ -274,7 +274,9 @@ export function chart(snapshot, places, across, seen = WHOLE) {
               from: cell(spots, arc.from),
               to: cell(spots, arc.to),
               tone: String(tones.get(arc)),
-              via: route.map(([x, y]) => /** @type {[number, number]} */ ([x, y + TOP])),
+              via: (route.length > 0 ? route : cell(laid.passes, at)).map(
+                ([x, y]) => /** @type {[number, number]} */ ([x, y + TOP]),
+              ),
             },
             band,
           ),
