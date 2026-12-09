@@ -32,7 +32,7 @@ fn spawned(pid: u32, parent: u32, name: &str) -> Spawned {
         pid,
         parent,
         name: name.to_owned(),
-        seconds: u64::from(pid),
+        seconds: u64::from(u32::MAX - pid),
     }
 }
 
@@ -80,6 +80,28 @@ fn a_process_that_names_itself_or_its_child_as_parent_is_listed_once() {
     assert_eq!(pids(&descendants(60, &[spawned(60, 60, "loop")])), [60]);
 }
 
+#[test]
+fn a_process_older_than_the_one_its_parent_id_names_is_no_child_of_it() {
+    let reused = Spawned {
+        pid: 15,
+        parent: 10,
+        name: "system".to_owned(),
+        seconds: u64::MAX,
+    };
+    let all = [
+        spawned(10, 1, "agent"),
+        spawned(20, 10, "shell"),
+        reused,
+        spawned(16, 15, "service"),
+        Spawned {
+            pid: 21,
+            parent: 20,
+            name: "same second".to_owned(),
+            seconds: u64::from(u32::MAX - 20),
+        },
+    ];
+    assert_eq!(pids(&descendants(10, &all)), [10, 20, 21]);
+}
 #[test]
 fn a_live_job_lists_the_processes_of_the_command_its_run_recorded() -> Result<(), Box<dyn Error>> {
     let setting = project("processes-live")?;

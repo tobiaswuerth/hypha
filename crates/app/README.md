@@ -256,7 +256,9 @@ from or held to.
   run lives, the process of its command and what that process started, through a function the binary passes in that
   lists every process as `Spawned` values (pid, parent, name, seconds it has run), which a `Census` keeps for
   `CENSUS_SECONDS` (2) so that calls within them list once; `descendants` picks
-  those from a list of every process, the root first and the children by pid. `detail` answers for a node what `show`
+  those from a list of every process, the root first and the children by pid, leaving out a process that has run
+  longer than the one its parent id names, since the system reuses ids (on Windows a service started long ago can
+  name as parent an id that the run's command holds now). `detail` answers for a node what `show`
   answers with `provenance`, also without writing. Neither registers a caller nor moves a cursor.
 
 ## Notes

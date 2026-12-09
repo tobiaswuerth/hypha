@@ -6,6 +6,8 @@ What changed for users, newest first.
 
 ## 1.7.1 - 2026-12-09
 
+- The processes that a trace lists under a run no longer take in system processes whose long-gone parent had an id
+  that the run's command holds now: a process that has run longer than the one its parent id names is no child of it.
 - `hypha conclude` with no task claimed gives back a planning turn that `hypha next --claim` gave you, so that the
   scheduler plans on at once instead of waiting up to 10 minutes for it to lapse; with a finding or a reason it is
   refused with the fix. While you hold the planning turn, `hypha serve` says that it waits for you and how to give the

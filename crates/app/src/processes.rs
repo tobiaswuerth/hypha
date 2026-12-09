@@ -16,10 +16,10 @@ pub struct Spawned {
 pub fn descendants(root: u32, all: &[Spawned]) -> Vec<Spawned> {
     let mut found: Vec<Spawned> = all.iter().filter(|one| one.pid == root).cloned().collect();
     let mut next = 0;
-    while let Some(parent) = found.get(next).map(|one| one.pid) {
+    while let Some((parent, age)) = found.get(next).map(|one| (one.pid, one.seconds)) {
         let mut children: Vec<Spawned> = all
             .iter()
-            .filter(|one| one.parent == parent && !found.iter().any(|seen| seen.pid == one.pid))
+            .filter(|one| one.parent == parent && one.seconds <= age && !found.iter().any(|seen| seen.pid == one.pid))
             .cloned()
             .collect();
         children.sort_by_key(|one| one.pid);
