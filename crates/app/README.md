@@ -145,7 +145,7 @@ from or held to.
   taken all the same; then it takes the ``tick`` and for a
   ``Start`` has the ``Starter`` run
   ``hypha work a<N>`` in the project's folder, saying who started and who did not; what it said is kept in the
-  settings (``said``, ``said_at``). When nothing is due and nothing runs it says what holds the open goals (``holds``: each task of an open goal that is held, waits, is later or moot, and the planning turn), so that a scheduler that waits always says for what. ``tick`` reads the live runs, the ready tasks (``candidates`` leaves out a
+  settings (``said``, ``said_at``). When nothing is due and nothing runs it says what holds the open goals (``holds``: each task of an open goal that is held, waits, is later or moot, and the planning turn as the scheduler sees it, ``plan::onlooker``, so that a turn the human took by hand is named as one, not as the human's own), so that a scheduler that waits always says for what. ``tick`` reads the live runs, the ready tasks (``candidates`` leaves out a
   moot one, domain ``tidy::moot``: open, and part only of goals that are met or dropped, and a parked one, domain
   ``tidy::parked``: part of a later goal; a later task is no candidate either), the tasks whose findings await a review
   (``review::awaiting_review``, each once, leaving out those a review run holds), whether
@@ -200,7 +200,9 @@ from or held to.
   tasks waiting on them, and the planning lease `plan`, which a `claim` takes when domain `turn` allows, and has
   domain `render::agenda` answer. `orient` and `status` show the planning lease when that turn is `Idle`.
 - `checkpoint` takes `task` or the actor's one claim, holds the claim to domain `hold` (owner, session or fence),
-  writes the checkpoint with the seq of its change row and renews that task's lease alone. `conclude` checks the
+  writes the checkpoint with the seq of its change row and renews that task's lease alone. `conclude` without `task`
+  from an actor that holds the live planning lease (`renew::planning`) gives that turn back as `depart` does
+  (`renew::hand_back`) and refuses any other argument (domain `bare`). Else it checks the
   same, then rule 4 and the exclusive modes (domain `ending`, `grounded`), writes the given notes as a checkpoint,
   records new findings (derived from the task, its area, the call's refs) and links cited findings, decisions or
   summaries, and ends the task done or dropped (refused while it has open parts, domain `whole`), or released open

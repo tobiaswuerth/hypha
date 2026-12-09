@@ -4,6 +4,11 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- `hypha conclude` with no task claimed gives back a planning turn that `hypha next --claim` gave you, so that the
+  scheduler plans on at once instead of waiting up to 10 minutes for it to lapse; with a finding or a reason it is
+  refused with the fix. While you hold the planning turn, `hypha serve` says that it waits for you and how to give the
+  turn back, where it called that a fault of Hypha, and `hypha status` and `hypha next --claim` say how too.
+
 ## 1.7.0 - 2026-12-09
 
 - A run whose agent called Hypha with arguments it refuses, such as an unknown parameter over MCP, no longer counts as
