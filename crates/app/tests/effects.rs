@@ -203,6 +203,11 @@ fn deriving_from_a_withdrawn_node_marks_the_new_one_and_names_the_successor() ->
         seed(&setting, node, "b")?;
     }
     link(&setting, "f-0003", Relation::Supersedes, "f-0001")?;
+    seed(
+        &setting,
+        at("g-0001", Kind::Goal, Status::Open, "", "Spans parse"),
+        "human",
+    )?;
     let call = named(&setting, "a", NOW);
     let from = |id: &str| refs(&["src/a.rs#L1"]).with("from", vec![id.to_owned()]);
     let answer = act(
@@ -211,6 +216,7 @@ fn deriving_from_a_withdrawn_node_marks_the_new_one_and_names_the_successor() ->
         from("f-0001")
             .with("kind", "task")
             .with("title", "Parse spans")
+            .with("parent", "g-0001")
             .with("criterion", "spans parse"),
     )?;
     let task = mint(Kind::Task, 3, 0, 0)?;

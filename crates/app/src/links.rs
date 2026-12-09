@@ -1,4 +1,5 @@
 use hypha_domain::answers::{Code, Failure};
+use hypha_domain::places::{circular, nested};
 use hypha_domain::relations::{Item, Relation, admit, detach};
 use hypha_domain::render::outcomes::{
     answered, answered_by, derives, flagged, kept, linked, marked, reopened, superseded, takes_place, unanswered,
@@ -11,6 +12,7 @@ use hypha_store::Ledger;
 
 use crate::Call;
 use crate::graph::{known, log, successor};
+use crate::places::chain;
 use crate::waits::waits;
 
 pub fn connect(ledger: &mut Ledger<'_>, call: &Call, source: &Node, item: &Item) -> Result<Vec<String>, Failure> {
@@ -23,6 +25,10 @@ pub fn connect(ledger: &mut Ledger<'_>, call: &Call, source: &Node, item: &Item)
         seq: ledger.newest()?.saturating_add(1),
         ..Link::new(&source.id, item.relation, &target.id)
     };
+    if item.relation == Relation::PartOf {
+        circular(&ledger.links_by(Relation::PartOf)?, &link)?;
+        nested(&call.actor, source, &target, &chain(ledger, target.clone())?)?;
+    }
     if matches!(item.relation, Relation::Blocks | Relation::PartOf) {
         let mut waits = waits(ledger)?;
         waits.nodes.extend([source.clone(), target.clone()]);

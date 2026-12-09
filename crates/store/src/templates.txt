@@ -1,5 +1,6 @@
-# The commands that Setup offers for starting one agent. This file is yours: Hypha created it once and never
-# changes it again. Delete it to get these defaults back.
+# The commands that Setup offers for starting one agent. These are the built-in templates: Hypha offers them beside
+# the file templates.txt in its home folder, which Hypha never creates or changes. Write a template in that file to
+# add one; an entry of that file with the name of a built-in one replaces it.
 #
 # A line [name] starts a template; the lines under it, up to the next [name], are its command, joined with
 # spaces. Lines that start with # and empty lines are ignored.
@@ -14,17 +15,60 @@
 claude -p {brief} --model {model} --mcp-config {mcp} --strict-mcp-config --permission-mode auto
 --allowedTools "mcp__hypha__*" --output-format stream-json --verbose {arguments}
 
+# Cline: --json prints its events as JSON lines and runs the task without a terminal. --auto-approve true (its
+# default) approves every tool call; it has no narrower setting. It reads MCP servers only from its own settings, so
+# register Hypha there once: cline mcp add hypha --yes -- hypha mcp
+[cline]
+cline --json --model {model} --auto-approve true {arguments} {brief}
+
 # Codex CLI: exec runs one job and exits, --json prints its events as JSON lines, and the workspace-write sandbox
 # lets it write in the project (exec asks for no approvals). It reads MCP servers only from its config file, so
 # register Hypha there once, with codex mcp or by editing ~/.codex/config.toml (the command is hypha mcp).
 [codex]
 codex exec --json --model {model} --sandbox workspace-write {arguments} {brief}
 
+# Devin CLI: -p prints the answer and exits (plain text, no JSON lines), and the word after -- is the prompt. A -p run
+# cannot answer an approval prompt, so register Hypha once with devin mcp add --scope user hypha -- hypha mcp and allow
+# its tools in the permissions of its config file: "allow": ["mcp__hypha__*"]. Edits and shell commands need
+# --permission-mode accept-edits or a wider mode, which this template does not set. In a folder it does not trust, -p
+# fails: trust the folder once in an interactive run.
+[devin]
+devin --model {model} {arguments} -p -- {brief}
+
+# Gemini CLI: -p runs one job and exits, --output-format stream-json prints its events as JSON lines, and
+# --approval-mode auto_edit approves file edits only (shell commands need yolo, which this template does not set).
+# Register Hypha once in ~/.gemini/settings.json: "mcpServers": {"hypha": {"command": "hypha", "args": ["mcp"],
+# "trust": true}} (trust skips the confirmation of that server's tools only). Its documentation says the Antigravity CLI
+# replaced Gemini CLI for unpaid and Google One users on 2026-06-18.
+[gemini]
+gemini --model {model} --output-format stream-json --approval-mode auto_edit {arguments} -p {brief}
+
 # Hermes Agent: --yolo skips the approval prompts for dangerous commands, chat -q --oneshot answers one prompt and
 # exits, and --format stream-json prints one JSON object per line. It reads MCP servers only from its config file
 # (see its documentation, "MCP Integration"), so register Hypha there once.
 [hermes]
 hermes --yolo chat --oneshot -q {brief} --model {model} --format stream-json {arguments}
+
+# Kiro CLI: chat --no-interactive runs one job and exits, --v3 names the harness (--v2 also works), --trust-all-tools
+# approves every tool call (--trust-tools takes a narrower list), and --output-format stream-json prints its events as
+# JSON lines. Log in once or set KIRO_API_KEY, and register Hypha once with kiro-cli mcp add --name hypha --scope global
+# --command hypha --args mcp.
+[kiro]
+kiro-cli chat --v3 --no-interactive --trust-all-tools --model {model} --output-format stream-json {arguments} {brief}
+
+# OpenClaw: agent exec runs one embedded turn without a gateway and exits, and --json prints one JSON object when it
+# ends (not lines). Its documentation names no approval prompts for exec: it runs under the execution policy of a
+# headless turn, with its file tools limited to the working folder. Register Hypha once with openclaw mcp add; its
+# documentation does not say whether exec turns use the saved servers, so check with openclaw mcp status.
+[openclaw]
+openclaw agent exec --json --model {model} {arguments} {brief}
+
+# OpenCode: run submits one prompt and exits, --format json prints its events as JSON lines, and --auto approves every
+# permission its config does not deny (without it a run with no terminal rejects the requests that would ask); it has
+# no narrower flag. It reads MCP servers only from its config, so register Hypha once in opencode.json under mcp: a
+# server of "type": "local" with the command ["hypha", "mcp"].
+[opencode]
+opencode run --format json --model {model} --auto {arguments} {brief}
 
 # Pi: --mode json prints JSON lines and exits, --no-session keeps no session file. Pi has no approval prompts. Its
 # built-in MCP support has no flag for a config file: register Hypha once with pi mcp add.

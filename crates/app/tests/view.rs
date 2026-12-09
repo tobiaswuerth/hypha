@@ -170,7 +170,7 @@ fn a_snapshot_names_the_agent_who_plans() -> Result<(), Box<dyn Error>> {
 fn a_snapshot_and_a_detail_write_nothing() -> Result<(), Box<dyn Error>> {
     let setting = project("untouched")?;
     let task = added(
-        &named(&setting, "a", NOW),
+        &human(&setting, Arguments::default()),
         "task",
         "Parse the tables",
         Arguments::default().with("criterion", "tables parse"),

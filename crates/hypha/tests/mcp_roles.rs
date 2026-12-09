@@ -50,7 +50,34 @@ fn a_server_in_a_role_refuses_a_tool_outside_it_and_acts_as_its_agent() -> Resul
         "error: no tool conclude: call one of show, find, add, update [argument]"
     );
     let goal = json!({"kind": "goal", "title": "Cut the import time", "criterion": "an import takes under 2 s"});
-    let (failed, added) = call(&mut client, "add", &goal)?;
+    let (failed, refused) = call(&mut client, "add", &goal)?;
+    assert!(failed);
+    assert!(
+        refused.starts_with(
+            "error: a goal an agent adds is part of a goal the human set: add --parent <goal>, or --parent <task> for \
+             a part of a task; hypha find --kind goal lists the goals [refused]\nSINCE YOUR LAST CALL"
+        ),
+        "{refused}"
+    );
+    let (made, told, complained) = said(
+        &hypha(&folder, None)
+            .args([
+                "add",
+                "goal",
+                "Ship the importer",
+                "--criterion",
+                "the importer is released",
+            ])
+            .output()?,
+    );
+    assert!(made, "{complained}");
+    let whole = told
+        .strip_prefix("added ")
+        .and_then(|rest| rest.split_whitespace().next())
+        .ok_or("add named no id")?;
+    let placed = json!({"kind": "goal", "title": "Cut the import time", "criterion": "an import takes under 2 s",
+        "parent": whole});
+    let (failed, added) = call(&mut client, "add", &placed)?;
     assert!(!failed, "{added}");
     assert_eq!(leave(client)?, (true, String::new()));
     let (_, found, _) = said(&hypha(&folder, None).args(["find", "--kind", "goal"]).output()?);

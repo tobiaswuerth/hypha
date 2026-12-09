@@ -317,6 +317,32 @@ Models grew more likely to err once their context held their own earlier errors.
 
 **Hypha:** a fresh agent for every short job, with what earlier runs found in the graph rather than in its context.
 
+## Goals that only the human sets
+
+### Technical report: evaluating goal drift in language model agents (Arike et al., 2025)
+
+Agents given a goal in their prompt drift from it under competing pressures as their context grows, every model
+tested to some degree. [doi:10.48550/arXiv.2505.02709](https://doi.org/10.48550/arXiv.2505.02709)
+
+**Hypha:** a goal or task an agent adds must sit under a goal or task the human made (`--parent`), and an unlink that
+takes one out is refused, so the plan cannot drift to aims of the agents' own; the brief says so, but the code holds it.
+
+### Whose goals? Autotelic agents generate goals within spaces they are given (Mahendrakar, 2026)
+
+An audit of 28 systems finds that agents said to set their own goals generate them inside a space their designers
+supplied. [doi:10.5281/zenodo.23112894](https://doi.org/10.5281/zenodo.23112894)
+
+**Hypha:** the human's goals are that space: agents add sub-goals and tasks inside it, never a goal at the top, and the
+tidier places what older stores left outside it.
+
+### A novel parsing-based approach for verification of hierarchical plans (Barták et al., 2020)
+
+A hierarchical plan is valid only if it can be obtained by decomposing the goal task, besides being causally
+consistent. [doi:10.1109/ictai50040.2020.00029](https://doi.org/10.1109/ictai50040.2020.00029)
+
+**Hypha:** every task and goal of an agent is part of a decomposition of a goal or task of the human, checked where
+it enters (`add`, `update --unlink`), and the map draws each inside the frame of the goal it decomposes.
+
 ## Done is not verified
 
 ### The model proposes, the code disposes: a pre-registered ablation of a verifier-and-acceptance stage in an LLM-orchestrated offensive-security agent (Moutesidis, 2026)
@@ -1030,8 +1056,26 @@ restored, and Save as default makes one layout the start of every project that h
 Finds that tiling guarantees every window is seen but leaves the user poor control of layout, and adds constraints
 on the size of windows and their relations so that the user keeps control. [doi:10.1109/mcg.1986.276790](https://doi.org/10.1109/mcg.1986.276790)
 
-**Hypha:** an area keeps a least size while it is resized, a splitter changes only the two areas beside it, and a
-keyboard moves it too, so that the user controls the tiling without a pointer.
+**Hypha:** an area keeps a least size while it is resized, the keyboard moves a splitter too, and a splitter moves
+only the nearest open areas around it: a folded area keeps its fixed strip or heading and never gets room.
+
+### Reading vertical text: rotated vs. marquee (Byrne, 2002)
+
+Finds in an experiment that English text set vertically reads slower than horizontal text, that letters stacked
+upright one under the other read slower still than text rotated by 90°, and that rotating left or right makes no
+difference. [doi:10.1177/154193120204601722](https://doi.org/10.1177/154193120204601722)
+
+**Hypha:** an area folded beside others becomes a narrow strip whose tab titles are rotated (`writing-mode:
+vertical-rl`, read top to bottom), not stacked letter by letter; it holds only short names, and a press turns the area
+back to horizontal titles.
+
+### Comparing reading speed for horizontal and vertical English text (Yu, Park, Gerold and Legge, 2010)
+
+Measures horizontal text read 81 % faster than rotated text and 139 % faster than stacked letters, and ties the loss
+to a narrower visual span in vertical reading. [doi:10.1167/10.2.21](https://doi.org/10.1167/10.2.21)
+
+**Hypha:** vertical titles are kept to a folded strip, where width matters more than reading speed; every open area
+keeps its titles horizontal, and unfolding a strip turns them back.
 
 ### Elastic windows: design, implementation, and evaluation of multi-window operations (Kandogan and Shneiderman, 1998)
 

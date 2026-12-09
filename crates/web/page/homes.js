@@ -55,7 +55,8 @@ export function nesting(snapshot) {
   const tree = treeOf(all, (id) => goalOf(id, parents, nodes));
   const status = new Map(all.map((goal) => [goal.id, goal.status]));
   const open = (/** @type {string} */ id) => !CLOSED.includes(String(status.get(id)));
-  const drawn = new Set(all.filter((goal) => [goal.id, ...above(tree, goal.id)].some(open)).map((goal) => goal.id));
+  const lit = all.filter((goal) => [goal.id, ...above(tree, goal.id)].some(open));
+  const drawn = new Set(lit.flatMap((goal) => [goal.id, ...above(tree, goal.id)]));
   const parent = new Map([...drawn].map((id) => [id, String(tree.get(id))]));
   for (const [id, whole] of parent) {
     parent.set(id, drawn.has(whole) ? whole : '');

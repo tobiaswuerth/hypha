@@ -224,6 +224,26 @@ fn a_planner_makes_each_task_as_much_as_one_run_carries() {
 }
 
 #[test]
+fn a_planner_places_what_it_adds_under_a_goal_of_the_human_and_a_tidier_places_what_was_left_outside() {
+    let text = brief(&hypha_domain::profiles::usual(&PLAN), &USUAL, "b", "nothing ready\n");
+    assert!(
+        text.contains(
+            "Place each task and goal you add under a goal the human set: --parent <goal> names the goal it serves"
+        ),
+        "{text}"
+    );
+    assert!(
+        text.contains("--criterion \"<how to tell>\" --parent <the goal of the task> --blocks <the task>"),
+        "{text}"
+    );
+    let tidy = brief(&hypha_domain::profiles::usual(&TIDY), &USUAL, "b", "1 item to tidy\n");
+    assert!(
+        tidy.contains("then put it under the goal it serves: hypha update <id> --link part_of:<goal>"),
+        "{tidy}"
+    );
+}
+
+#[test]
 fn a_planner_hears_that_an_unfinished_task_it_leaves_whole_is_tried_again() {
     let text = brief(&hypha_domain::profiles::usual(&PLAN), &USUAL, "b", "nothing ready\n");
     let wider = brief(

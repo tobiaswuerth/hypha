@@ -34,6 +34,9 @@ pub const TIDY: Profile = Profile {
          \"<merged title>\" --refs <the refs of all of them> --link supersedes:<each of them>. If Hypha refuses the \
          title as similar to a finding outside the set, add --distinct.",
         "A moot task: hypha update <task> --status dropped --reason \"<why it is moot>\".",
+        "A LOOSE goal or task stands outside every goal the human set. Read it and the goals (hypha find --kind goal), \
+         then put it under the goal it serves: hypha update <id> --link part_of:<goal>. One that serves none of them: \
+         hypha update <id> --status dropped --reason \"<why>\".",
         "A contradiction: read both sides and their refs, and retract the one that the evidence does not hold: hypha \
          update <id> --status retracted --reason \"<what the evidence shows>\". Leave it when you are unsure.",
         "Change at most {tidied} nodes in one run, and never retract or supersede a node you did not read: the next run \
@@ -51,8 +54,8 @@ pub const TIDY: Profile = Profile {
         "Add no task, and do none of the work of a task.",
     ],
     endings: &[
-        "tidied: stop once each set is merged, each moot task dropped, each contradiction settled or left, each marked \
-         node settled and each area behind its summary has a new one",
+        "tidied: stop once each set is merged, each moot task dropped, each loose goal and task placed or dropped, each \
+         contradiction settled or left, each marked node settled and each area behind its summary has a new one",
         "nothing to tidy: stop when none of the items listed holds up when you read it",
     ],
     actions: &["show", "find", "add", "update"],

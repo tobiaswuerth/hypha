@@ -49,8 +49,9 @@ projects through `app`.
     ended and its run lives (pid, parent, name and the seconds it has run, the command first), else an empty list.
   - `/api/roles` with `folder`: the four roles of the project, and `ignored`, a line for the file of a role that was taken out, which says to delete it. `/api/role` with `folder`, `name` and the fields of a
     role keeps its file; with `reset: true` it drops the file.
-  - `/api/templates`: the command templates of the file `templates.txt` beside the registry file, as `templates`, a
-    list of `name` and `command`, through app `offered`; a malformed file is refused with its line and the fix.
+  - `/api/templates`: the built-in command templates and those of the file `templates.txt` beside the registry file, as `templates`, a
+    list of `name` and `command`, through app `offered`, and `problem`, `null` or the message that names the file, its line and the fix when the
+    user's file cannot be read or is malformed (the built-in templates are listed anyway, and the page shows the message).
     The page's select of Setup is built from them, with other for a free command.
   - `/api/arrangement` with `folder`: the layout of the view for that project, as `layout` (the JSON tree the page
     keeps, or null), its `source` (`project`, `default` or `none`) and a `message` that is empty unless a stored file was
@@ -120,7 +121,9 @@ projects through `app`.
   Agents, the Map, and the tabs Knowledge, Runs, Activity, Roles and Node, over the folded Traces. `move` docks a panel
   into the middle of a group (as a tab), or at an edge of a group or of the window, drops the group it left if that is
   empty, and keeps every split at two areas or more and none inside a split of its own axis; `resize` (in `zones.js`)
-  moves the border between two areas only and keeps both at their least; `activate`, `reveal` and `toggled` select a
+  moves the border between the nearest open areas on either side of a splitter only, passing over folded ones, and
+  keeps both at their least; a split all of whose groups are folded (`shut`) counts as folded, and a splitter with no
+  open area on one side moves nothing; `activate`, `reveal` and `toggled` select a
   tab (`reveal`, in `hiding.js`, also unfolds its group, and shows a hidden panel again) and fold a group; `hide` takes
   a panel out of its group into `hidden`, but never the last that shows. A panel that comes back, shown again or missing from a stored
   layout, joins the group of the nearest of its neighbours in `usual` (its group mates first, then those of the split
@@ -130,16 +133,21 @@ projects through `app`.
   nothing for a tree that is none; a layout saved before Drive existed gets Drive across the top. Its tests hold the
   invariants over runs of random moves, folds, hidings and resizes under a fixed seed.
 - `frame.js` draws that tree: a split is a flex container, its areas take `flex: size 1 0` (a folded group, its
-  heading only), the outermost area `flex: 1 1 0` so that it fills the window whatever its panels hold, and a splitter
+  heading only; in a row, a narrow strip at its side with its tab titles written down it, its tab list
+  `aria-orientation="vertical"`, which scrolls by wheel and keys without a scrollbar so that the strip keeps its
+  width; a split all of whose groups are folded takes `flex: 0 1 auto`, only the room its folded groups need, and
+  gives the rest to the open areas), the outermost area `flex: 1 1 0` so that it fills the window whatever its panels hold, and a splitter
   stands between them; a group has a tab list (which wraps onto more rows rather than scroll), a fold button and a
   body. An area is
   found by its id and kept, and a panel is put in place only where it is not, so that a move of a panel moves its
   element and a redraw changes only what changed. `drag.js` moves a tab that the pointer carried 5 px: an outline
   shows what the drop covers (half of a group at its edge, a quarter of the window at its edge, a group's whole for a
-  tab) and the drop is one `move`; Escape ends the drag. A drag of a splitter changes the `flex-grow` of the two areas
-  beside it and nothing else, at most once for each animation frame, and ends in one `resize`, one redraw of the map
+  tab) and the drop is one `move`; Escape ends the drag. A drag of a splitter changes the `flex-grow` of the nearest open
+  area on each side and nothing else (a splitter with none on one side is `aria-disabled` and out of the tab order), at most once for each animation frame, and ends in one `resize`, one redraw of the map
   and one save. The arrow keys on a focused splitter move it by 2 % (10 % with Shift), and a tab list walks with the
-  arrow keys, Home and End. A change of layout is never animated.
+  arrow keys (up and down in a strip), Home and End; in a folded group they move the focus only, and a press of a tab
+  unfolds its group on it, with its titles across again. A redraw of a group's tabs and fold button gives the focus back
+  to the one that had it. A change of layout is never animated.
 - The layout is kept on the server: the page asks `/api/arrangement` when it opens a project and saves after each
   drop, resize, fold and tab; a save asked while another is under way is sent once more, last. A stored layout that
   the page cannot read falls back to the built-in one with a message. A first look at a project without a command
@@ -178,10 +186,12 @@ projects through `app`.
   its state (grey, blue while a task under it runs, green once met, faded once dropped) with its title and `id · state`
   in its header and, in its hint, the count and states of the tasks under it, when it is met and where it starts. A
   sub-goal (a goal that is part of another, as one handed back with `--blocked` is part of the goals of the task it
-  blocks) is a frame inside its parent's frame, drawn in any state while a goal above it is open, and a goal open
-  under a closed one stands on its own; a closed goal on its own is not drawn, nor are its tasks. A goal without tasks
+  blocks) is a frame inside its parent's frame, drawn in any state while a goal above it is open; a closed goal is
+  drawn while a goal under it is open, so that an open sub-goal stays inside the frame of its parent, and a closed
+  goal on its own is not drawn, nor are its tasks. A goal without tasks
   holds the line `no tasks yet`. A note about a goal itself stands in the top row of its frame, as does any node
-  without a wire. A task that is part of no goal, through the tasks it is part of, stands outside every frame. A wait
+  without a wire. A task that is part of no goal, through the tasks it is part of, stands outside every frame: only the human adds
+  one, since Hypha places every task and goal of an agent under a goal or task of the human. A wait
   (`blocks`, or a part of a task) between two drawn tasks is a wire, whatever goals they are in; a wait on a goal runs
   from the bottom of its frame, or into its top, at the point of the border nearest the other end, and is laid out as
   waits on each node inside it that draw no wire of their own but pull the waiting node towards them; a wait between a

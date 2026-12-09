@@ -13,6 +13,8 @@ pub const MOST_PLANNED: usize = 5;
 pub const MOST_KNOWN_CHARS: usize = 600;
 pub const MOST_LEFT_CHARS: usize = 200;
 pub const NEW_GOAL: &str = "hypha add goal \"<what success means>\" --criterion \"<how to tell>\"";
+pub const ASK_FOR_GOAL: &str =
+    "only the human sets goals: ask for one with hypha add question \"<what you need>\" --to human, or end here";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Left {
@@ -72,6 +74,7 @@ pub struct Agenda {
     pub ready: usize,
     pub minutes: u32,
     pub tasks: usize,
+    pub human: bool,
     pub now: i64,
 }
 
@@ -90,16 +93,19 @@ pub fn how(minutes: u32, tasks: usize) -> String {
 pub fn agenda(agenda: &Agenda) -> String {
     if agenda.goals.is_empty() && !agenda.later.is_empty() {
         let head = format!(
-            "nothing ready: no goal is open; take a later one up with hypha update <id> --status open, or {NEW_GOAL} \
-             sets the next\n"
+            "nothing ready: no goal is open; take a later one up with hypha update <id> --status open, or {}\n",
+            next_goal(agenda.human, " sets the next")
         );
         return head + &parking(&agenda.later);
     }
     if agenda.goals.is_empty() && agenda.closed == 0 {
-        return format!("nothing ready, and no goal yet: {NEW_GOAL}\n");
+        return format!("nothing ready, and no goal yet: {}\n", next_goal(agenda.human, ""));
     }
     if agenda.goals.is_empty() {
-        return format!("nothing ready: every goal is met or dropped; {NEW_GOAL} sets the next\n");
+        return format!(
+            "nothing ready: every goal is met or dropped; {}\n",
+            next_goal(agenda.human, " sets the next")
+        );
     }
     let settled: Vec<String> = agenda
         .goals
@@ -136,12 +142,22 @@ fn closing(goal: &Node, proofs: &[Proof], now: i64) -> String {
     }
 }
 
+fn next_goal(human: bool, then: &str) -> String {
+    if human {
+        return format!("{NEW_GOAL}{then}");
+    }
+    ASK_FOR_GOAL.to_owned()
+}
+
 #[must_use]
-pub fn resting(owner: &str) -> String {
-    format!(
-        "none, and nothing new since {owner}'s planning round: hypha hint \"<what to plan>\", or hypha add goal or \
-         question, starts the next one"
-    )
+pub fn resting(owner: &str, human: bool) -> String {
+    let starts = if human {
+        "hypha hint \"<what to plan>\", or hypha add goal or question, starts the next one"
+    } else {
+        "only the human starts the next one, with a goal, a hint or an answer; ask with hypha add question \"<what you \
+         need>\" --to human, or end here"
+    };
+    format!("none, and nothing new since {owner}'s planning round: {starts}")
 }
 
 #[must_use]

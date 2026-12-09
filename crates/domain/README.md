@@ -58,7 +58,18 @@ store's health, and how answers and failures read.
   all settled, and `unplanned` one with no open task (a later task is not open).
 - `obstacles`: what a task waits on when it cannot go on. `blockable` lets only a hand-back name what blocks it,
   `obstacle` makes the goal for it from `conclude --blocked` (one line, its criterion the same, its body naming the
-  task), and `obstructed` says that the task waits on it.
+  task), `served` refuses it while a goal at or above the task is met or dropped, `wholes` says what it is part of (the goals above the task, else the task itself), and `obstructed` says
+  that the task waits on it.
+- `places`: where a goal or task an agent adds stands. Only the human sets the goals at the top: `anchored` is true
+  when a chain (a node and what it is part of) holds a goal or task the human made, and `closed` finds a goal in it that
+  is met or dropped (`ended`). `placed` refuses an agent's goal or task that names no parent, with the fix. `nested`
+  refuses an agent's `part_of` of a goal the human set, and of a goal or task under what is no goal or task, under a
+  chain that is not anchored, or under a closed goal. `kept` refuses an agent's unlink of a goal the human set, or one
+  that leaves a goal or task unanchored that was anchored before, and `circular` refuses, for everyone, a `part_of`
+  that would make a node part of itself through others. `reopened` refuses an agent's change of the status of a goal
+  the human set once it is met or dropped. `loose` lists the goals and tasks an agent made that are part of no goal or task
+  (leaving out a goal that is met or dropped): the stores written before this rule hold such nodes, and the tidy role
+  places them.
 - `stuck`: when a task is stuck. `reshaped` is the newest seq at which the task changed (its title, body or criterion
   edited, its status changed, a part or a blocker linked to it), and `stalled` says, from a `Record` of the task's jobs,
   history, links and the planning rounds, that as many runs as the policy's `attempts` ended without a result since
@@ -122,7 +133,10 @@ store's health, and how answers and failures read.
 - `worktrees`: `main_checkout` reads a worktree's `.git` file and returns the main checkout's folder.
 - `templates`: the file of command templates the user edits. `templates` reads `[name]` lines with the lines under
   each, joined with spaces, as the command; empty lines and lines that start with `#` are ignored. It refuses a command
-  before any name, an empty or unplain name, a name twice and a name without command, each with its line and the fix.
+  before any name, an empty or unplain name, a name twice, a name without command, a line that starts with `[` but is no `[name]` line and a command with a
+  control character (a tab is kept), each with its line and the fix; a lone CR line end is refused as a whole. A leading
+  byte order mark is skipped.
+  `merged` puts the user's templates first and adds the built-in ones whose name the user's do not take.
 - `drive`: how a project is driven. The settings `ON`, `AGENTS`, `RUNS`, `SINCE`, `COMMAND`, `MODEL`, `SAID` and
   `SAID_AT` make a `Drive` (`drive`; a missing or non-numeric one takes the usual: off, 1 agent, 30 runs). `count`
   holds `--agents` and `--runs` to 1 up to a most (`MOST_AGENTS` 16, `MOST_RUNS` 10,000). `words` splits a command at
@@ -199,8 +213,9 @@ store's health, and how answers and failures read.
   agent), `HINTS`, `GOAL` (with its criterion and how many of its tasks are settled), `SINCE YOUR LAST CALL`,
   `OTHERS`, `READY`, `ATTENTION` (the count of each trouble of the audit, the stale claims by name), `MAP` (areas
   with the areas below them, their summary and how many nodes are newer) and `STORE` with its concerns. `HINTS`,
-  `OTHERS`, `ATTENTION` and `MAP` are left out when empty; an empty `GOAL` says how to add one, an empty `READY` that
-  `next --claim` plans, or while planning idles what starts the next round.
+  `OTHERS`, `ATTENTION` and `MAP` are left out when empty; an empty `GOAL` says how to add one to the human and, to an agent, that only the human
+  sets goals and how to ask for one (`agenda::ASK_FOR_GOAL`), an empty `READY` that `next --claim` plans, or while
+  planning idles what starts the next round.
   A claim of another process acting as the agent says how to take it over. Each list is cut at its `MOST_*` budget
   and names the call that shows the rest; `MAP` counts the areas it leaves out. A criterion and each checkpoint note
   read as their `brief`. `listed` says which hints to the agent `HINTS` shows, so that they are acknowledged.
@@ -209,14 +224,14 @@ store's health, and how answers and failures read.
   (`outside`); a claim with its fence and whom it was taken from, and the live claims that keep `next --claim` from
   taking a second, those of another process acting as the agent (`parted`) with how to take them over.
 - `render::agenda`: the answer when nothing is ready, or when a goal with no open task is planned first while
-  `ready` tasks wait: how to add a goal, every goal met, goals to check, live claims others hold that tasks wait on,
+  `ready` tasks wait: how to add a goal (to an agent, `human` being false, that only the human sets goals, `ASK_FOR_GOAL`), every goal met, goals to check, live claims others hold that tasks wait on,
   who plans, and for the planner first each `DEADLOCK` with the command that breaks it, then its goals with what is known of each (`MOST_KNOWN_CHARS` (600)), the tasks runs left
   unfinished (`Left`, with what the last checkpoint says remains, `MOST_LEFT_CHARS` (200)), open questions, untested
   hypotheses, blocked tasks, live claims, the later tasks and goals (`Later`, under `LATER`, with the goals a task
   serves and `hypha update <id> --status open` to take one up again; with no goal open they are all it lists), how to
   add a task (`MOST_PLANNED` (5) each) and `how`: each task as much
   as a worker carries through in the minutes of a run, work that builds on itself in one task, at most `tasks` (the policy's, 3)
-  at a time, unfinished tasks split into parts; `resting` says what starts the next planning round while it idles.
+  at a time, unfinished tasks split into parts; `resting` says what starts the next planning round while it idles, to the human or to an agent.
   A goal with a check shows it under the goal: not run yet, started with no outcome yet, passed, or failed with what
   it said; a goal with a check whose tasks are all settled waits for the check instead of naming
   `hypha update <goal> --status met`.
@@ -284,13 +299,13 @@ store's health, and how answers and failures read.
   from the pairs the check for similar nodes found (a chain of pairs makes one set); `moot` lists the open tasks that
   are part of a goal that is met or dropped and of no open or later goal, and `parked` those part of a later goal and
   of no open one (such tasks are no ready tasks either); `audit::contradictions` finds the nodes that current
-  nodes both support and oppose (the audit's own rule), `marked` lists the nodes with a mark that are not gone, each with the cause of its mark, and `behind` lists the areas that gained `after` nodes since their summary, and `mess` joins the five, keeping the current ones. `Mess::items`
-  counts each set, each moot task, each contradicted node, each marked node and each area behind its summary once, `Mess::lag` is the most nodes an area gained since its summary, `crowded` is true from twice `tidy_at` items or twice `limits::SUMMARY_AFTER` of lag, and `messy` is true from `at` (the policy's `tidy_at`, 5) items on.
+  nodes both support and oppose (the audit's own rule), `marked` lists the nodes with a mark that are not gone, each with the cause of its mark, and `behind` lists the areas that gained `after` nodes since their summary, and `mess` joins these and `places::loose`, keeping the current ones. `Mess::items`
+  counts each set, each moot task, each loose goal or task, each contradicted node, each marked node and each area behind its summary once, `Mess::lag` is the most nodes an area gained since its summary, `crowded` is true from twice `tidy_at` items or twice `limits::SUMMARY_AFTER` of lag, and `messy` is true from `at` (the policy's `tidy_at`, 5) items on.
   `changed` is true until a tidy run has ended, and again once the graph changed (a newer change than its `ended_seq`),
-  so the order of events decides, not the clock. `tidies` tells the changes (`status`, `retract`, `supersede`, the edit that clears a mark, `REVIEW_CLEARED`, and the add of a summary) that
+  so the order of events decides, not the clock. `tidies` tells the changes (`status`, `retract`, `supersede`, the edit that clears a mark, `REVIEW_CLEARED`, the add of a summary, and a `part_of` link, which places a loose node) that
   settle a node; a run is told to change at most `limits::TIDIED` (20) nodes.
 - `render::tidy`: `matter` writes the brief's section: the items to tidy, then the sets of duplicates (each with the refs
-  of its findings), the moot tasks, the contradictions, the marked nodes with the cause of their mark and the areas behind their summary, by id and title, at most `MOST_LISTED` (10) of each.
+  of its findings), the moot tasks, the loose goals and tasks, the contradictions, the marked nodes with the cause of their mark and the areas behind their summary, by id and title, at most `MOST_LISTED` (10) of each.
 - `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count
   of ready tasks, whether planning or a review is due, the runs spent, the jobs so far, the open goals, the silent runs
   in a row, the items to tidy, the largest lag of an area behind its summary and whether a tidy run lives; `quiet` is true when nothing else is due and nothing runs, and only then a tidy run

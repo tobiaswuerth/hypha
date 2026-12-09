@@ -264,8 +264,15 @@ fn a_check_that_still_runs_is_not_started_again() -> Result<(), Box<dyn Error>> 
 #[test]
 fn only_the_human_sets_a_check_and_only_on_a_goal() -> Result<(), Box<dyn Error>> {
     let setting = project("proof-human")?;
+    let whole = Arguments::default()
+        .with("kind", "goal")
+        .with("title", "Ship the importer")
+        .with("criterion", "the importer is released");
+    let whole = perform(&ADD, &Call::new(setting.clone(), NOW, 5, whole))?;
+    let whole = whole.split_whitespace().nth(1).ok_or("no id")?.to_owned();
     let asked = Arguments::default()
         .with("kind", "goal")
+        .with("parent", whole.as_str())
         .with("title", "Tables load")
         .with("criterion", "every table loads")
         .with("check", "cargo test");

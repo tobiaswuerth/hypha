@@ -184,8 +184,10 @@ fn called(path: &str, asked: &Asked, door: &Door) -> Reply {
             .and_then(|folder| Ok((roles(&folder)?, ignored(&folder)?)))
             .map(|(roles, ignored)| json!({ "roles": roles.iter().map(role).collect::<Vec<Value>>(), "ignored": ignored })),
         ROLE => edited(body),
-        TEMPLATES => offered(&door.registry)
-            .map(|offered| json!({ "templates": offered.iter().map(template).collect::<Vec<Value>>() })),
+        TEMPLATES => offered(&door.registry).map(|offered| {
+            let listed: Vec<Value> = offered.templates.iter().map(template).collect();
+            json!({ "templates": listed, "problem": offered.problem })
+        }),
         ARRANGEMENTS => folder(body).and_then(|folder| arrangement(&folder, door)),
         ARRANGEMENT_KEEP => laid(body)
             .and_then(|text| arrange(&folder(body)?, &text))
