@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.6.0 - 2026-12-09
+
 - The view's bar holds what you use while agents run: Start or Pause, the agents at once, how many are at work of how
   many you want and why fewer or more run, the runs spent, and the scheduler's state with what it said last. What you
   set up once moved into Settings, a dialog opened from the bar: the scheduler (template, command, model, runs per
