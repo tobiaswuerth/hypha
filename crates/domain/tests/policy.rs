@@ -21,7 +21,7 @@ fn the_defaults_are_the_limits_the_scheduler_always_had() {
     assert_eq!((USUAL.tidy_at, USUAL.tasks), (5, 3));
     assert_eq!(
         KEYS.map(|key| key.limit().name),
-        ["reviews", "attempts", "silent", "tidy_at", "tasks"]
+        ["reviews", "attempts", "silent", "tidy_at", "tasks", "overview"]
     );
 }
 
@@ -40,7 +40,7 @@ fn each_key_has_one_name_a_meaning_a_unit_and_bounds_that_hold_its_default() {
         assert_eq!(named(limit.name), Ok(limit));
     }
     let seconds = KEYS.iter().filter(|key| key.limit().unit == Unit::Seconds).count();
-    assert_eq!((seconds, KEYS.len() - seconds), (0, 5));
+    assert_eq!((seconds, KEYS.len() - seconds), (0, 6));
     assert_eq!((Unit::Count.name(), Unit::Seconds.name()), ("count", "seconds"));
 }
 
@@ -88,8 +88,9 @@ fn a_key_and_value_make_an_assignment_that_holds_the_bounds() {
 
 #[test]
 fn a_bad_assignment_names_the_fix() {
-    let unknown = "no policy key \"reviewz\": use one of reviews, attempts, silent, tidy_at, tasks";
-    let fixed = "plan_seconds is no policy key any more: use one of reviews, attempts, silent, tidy_at, tasks";
+    let unknown = "no policy key \"reviewz\": use one of reviews, attempts, silent, tidy_at, tasks, overview";
+    let fixed =
+        "plan_seconds is no policy key any more: use one of reviews, attempts, silent, tidy_at, tasks, overview";
     let cases = [
         ("reviews", "\"reviews\" sets no key: write key=value, like reviews=3"),
         ("reviewz=3", unknown),
@@ -104,7 +105,7 @@ fn a_bad_assignment_names_the_fix() {
         ("plan_seconds=-1", fixed),
         (
             "tidied=7",
-            "tidied is no policy key any more: use one of reviews, attempts, silent, tidy_at, tasks",
+            "tidied is no policy key any more: use one of reviews, attempts, silent, tidy_at, tasks, overview",
         ),
         (
             "tasks=two",
@@ -159,7 +160,8 @@ fn the_list_shows_each_key_with_its_value_default_unit_bounds_and_meaning() -> R
     let last = lines.get(KEYS.len() - 1).ok_or("no last key")?;
     assert_eq!(
         *last,
-        "           tasks 3 count · default 3 · 1 to 10 · tasks one plan run may add, or as many as agents work at once"
+        "           overview 0 count · default 0 · 0 to 1000 · runs after which a tidy run writes the summary of the \
+         whole project anew; 0: never"
     );
     assert_eq!(
         lines.last().copied(),

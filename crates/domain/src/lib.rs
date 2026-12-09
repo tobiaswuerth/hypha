@@ -15,6 +15,7 @@ pub mod leases;
 pub mod limits;
 pub mod marks;
 pub mod obstacles;
+pub mod overview;
 pub mod places;
 pub mod planning;
 pub mod playbook;

@@ -83,7 +83,7 @@ pub const STATES: &[Place] = &[
         "state:heavy",
         "The graph is a heavy mess",
         &[
-            "at least twice the policy's count of items to tidy, or an area at least twice the summary threshold behind its summary",
+            "at least twice the policy's count of items to tidy, an area at least twice the summary threshold behind its summary, or the policy's overview runs since the summary of the whole project",
             "the graph changed since the last tidy run and no tidy run is live: a tidy run may start beside the other runs, and takes one free agent",
         ],
         &[Gauge::Policy(Key::TidyAt), Gauge::Fixed(SUMMARY_AFTER)],

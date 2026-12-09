@@ -37,9 +37,17 @@ pub enum Key {
     Silent,
     TidyAt,
     Tasks,
+    Overview,
 }
 
-pub const KEYS: [Key; 5] = [Key::Reviews, Key::Attempts, Key::Silent, Key::TidyAt, Key::Tasks];
+pub const KEYS: [Key; 6] = [
+    Key::Reviews,
+    Key::Attempts,
+    Key::Silent,
+    Key::TidyAt,
+    Key::Tasks,
+    Key::Overview,
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limit {
@@ -118,6 +126,13 @@ impl Key {
                 Unit::Count,
                 (1, 10),
             ),
+            Self::Overview => Limit::new(
+                self,
+                "overview",
+                "runs after which a tidy run writes the summary of the whole project anew; 0: never",
+                Unit::Count,
+                (0, 1000),
+            ),
         }
     }
 }
@@ -129,6 +144,7 @@ pub struct Policy {
     pub silent: usize,
     pub tidy_at: usize,
     pub tasks: usize,
+    pub overview: usize,
 }
 
 pub const USUAL: Policy = Policy {
@@ -137,6 +153,7 @@ pub const USUAL: Policy = Policy {
     silent: 3,
     tidy_at: 5,
     tasks: 3,
+    overview: 0,
 };
 
 impl Default for Policy {
@@ -154,6 +171,7 @@ impl Policy {
             Key::Silent => self.silent,
             Key::TidyAt => self.tidy_at,
             Key::Tasks => self.tasks,
+            Key::Overview => self.overview,
         }
     }
 
@@ -168,6 +186,10 @@ impl Policy {
             Key::Silent => Self { silent: value, ..self },
             Key::TidyAt => Self { tidy_at: value, ..self },
             Key::Tasks => Self { tasks: value, ..self },
+            Key::Overview => Self {
+                overview: value,
+                ..self
+            },
         }
     }
 }

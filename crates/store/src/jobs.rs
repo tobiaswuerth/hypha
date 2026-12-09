@@ -1,6 +1,6 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::values::Job;
-use rusqlite::named_params;
+use rusqlite::{Params, named_params};
 
 use crate::ledger::{Ledger, job};
 use crate::nodes::{FILTERED, Filter};
@@ -17,6 +17,11 @@ const OF: &str = "SELECT * FROM job WHERE node = ?1 ORDER BY n";
 const NUMBERED: &str = "SELECT * FROM job WHERE n = ?1";
 
 const SINCE: &str = "SELECT count(*) FROM job WHERE started_at >= ?1 AND result != 'lost'";
+const FROM: &str = "SELECT count(*) FROM job WHERE started_seq >= ?1 AND n > ?2 AND result != 'lost'";
+
+const OVERVIEW: &str = "UPDATE job SET overview = 1 WHERE n = ?1";
+
+const OVERVIEWED: &str = "SELECT coalesce(max(n), 0) FROM job WHERE overview = 1";
 
 const RECENT: &str = "SELECT * FROM job ORDER BY n DESC LIMIT ?1";
 
@@ -60,7 +65,24 @@ impl Ledger<'_> {
     }
 
     pub fn jobs_since(&self, at: i64) -> Result<usize, Failure> {
-        let count: Option<i64> = self.one(SINCE, [at], |row| row.get(0))?;
+        self.counted(SINCE, [at])
+    }
+
+    pub fn jobs_from(&self, seq: i64, after: i64) -> Result<usize, Failure> {
+        self.counted(FROM, [seq, after])
+    }
+
+    pub fn overview_job(&self) -> Result<i64, Failure> {
+        let newest: Option<i64> = self.one(OVERVIEWED, [], |row| row.get(0))?;
+        Ok(newest.unwrap_or_default())
+    }
+
+    pub fn mark_overview(&mut self, n: i64) -> Result<bool, Failure> {
+        Ok(self.run(OVERVIEW, [n])? > 0)
+    }
+
+    fn counted<P: Params>(&self, query: &str, from: P) -> Result<usize, Failure> {
+        let count: Option<i64> = self.one(query, from, |row| row.get(0))?;
         Ok(usize::try_from(count.unwrap_or_default()).unwrap_or_default())
     }
 

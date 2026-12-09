@@ -51,6 +51,14 @@ pub const TIDY: Profile = Profile {
          summary with hypha show <summary>, then write the summary of the area as it stands: hypha add summary \
          \"<what the area holds, in one line>\" --area <area> --body \"<the state of it, in at most 1200 characters>\" \
          --refs <the files or nodes it rests on>. Hypha links it as the successor of the old summary of the area.",
+        "PROJECT asks for the summary of the whole project, which every run reads first. Read the goals, their tasks \
+         and findings, the open questions and what waits for review (hypha find, hypha show), and a file only where a \
+         node points to it; start from the one before and what changed since. Write one line per goal: its id, met \
+         or open, what holds with the ids of the verified findings it rests on, what is not verified yet and what is \
+         open or at risk; then one line for what waits on the human. Every line names the ids of the nodes it rests \
+         on, and Hypha refuses a line without them or with an id it does not know. Write no plans and no advice. Add \
+         it without --area: hypha add summary \"<the state of the project, in one line>\" --body \"<the lines>\". \
+         Hypha links it as the successor of the one before.",
         "Add no task, and do none of the work of a task.",
     ],
     endings: &[

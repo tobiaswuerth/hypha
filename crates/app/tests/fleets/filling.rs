@@ -205,6 +205,31 @@ fn a_goal_without_a_task_gets_its_planner_beside_the_workers_and_a_planned_goal_
 }
 
 #[test]
+fn with_every_slot_taken_and_no_run_left_a_goal_without_a_task_pauses_and_a_welcome_planner_rests()
+-> Result<(), Box<dyn Error>> {
+    let setting = project("tick-due-paused")?;
+    goal(&setting, "g-0001")?;
+    begin(&setting, "b", "agent", NOW)?;
+    assert_eq!(
+        tick(&setting, NOW, NOW, &limits(1, 0), &mut Counted::default())?,
+        Tick::Paused,
+        "a goal without a task is due work, though no slot is free"
+    );
+    task(&setting, "t-0001")?;
+    let site = find(&setting.directory)?;
+    write(&site, |ledger| {
+        ledger.insert_link(&Link::new("t-0001", Relation::PartOf, "g-0001"))
+    })?;
+    claim(&setting, "t-0001", "b", 0, NOW + 900)?;
+    assert_eq!(
+        tick(&setting, NOW, NOW, &limits(1, 0), &mut Counted::default())?,
+        Tick::Rest,
+        "a planner beside the runs is no due work while no slot is free"
+    );
+    Ok(())
+}
+
+#[test]
 fn planning_takes_a_slot_left_free_beside_a_live_run_and_waits_without_one() -> Result<(), Box<dyn Error>> {
     let setting = project("tick-waits")?;
     goal(&setting, "g-0001")?;

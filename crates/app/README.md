@@ -116,11 +116,12 @@ from or held to.
   (``review::pending``: a stated finding of a settled task that serves an open or later goal or none, domain
   ``tidy::outlived``, and awaits review, domain ``awaits_review`` over the jobs
   of all its settled tasks and the live runs, given to a reviewer with the first of those tasks) unless the order names a task, the name holds a live claim or a task is ready (``ready::candidates``), so that ready work takes the agents first when they are fewer than what is due, else the verb ``next``: the task given, the
-  claim the name holds, the best ready task, or the planning lease, which makes a planning round (it also checks a goal whose tasks are all settled); a tidy run comes before all of them but a named or held task when ``tidy::crowded_wanted`` says the mess is large (twice the policy's ``tidy_at`` items or twice ``limits::SUMMARY_AFTER`` of lag, the graph changed since the last tidy run ended, and no tidy run lives); and when none of that is due, a tidy run if ``tidy::wanted`` says
+  claim the name holds, the best ready task, or the planning lease, which makes a planning round (it also checks a goal whose tasks are all settled); a tidy run comes before all of them but a named or held task when ``tidy::crowded_wanted`` says the mess is large (twice the policy's ``tidy_at`` items or twice ``limits::SUMMARY_AFTER`` of lag) or the summary of the whole project is due (``overview::project``: as many runs as the policy's ``overview`` started since the current summary without an area and since the last run that was given it, domain ``overview::due``; then its matter holds only that job, and the job is marked as given it, so that a run that ends without the summary makes the next one wait another ``overview`` runs), the graph changed since the last tidy run ended, and no tidy run lives; and when none of that is due, a tidy run if ``tidy::wanted`` says
   so: no tidy run lives, the graph changed since the last tidy run ended and it holds the policy's ``tidy_at`` items to
   tidy (the store's check for similar nodes pairs the findings, domain ``tidy::mess`` decides), the brief's matter being
   domain ``render::tidy::matter``. When the name holds nothing, no command starts and the answer
-  says why. It writes the brief and the tools file, fills the command (the order's, else the project's), starts it
+  says why. Every brief ends its matter with the summary of the whole project when there is one
+  (``overview::introduced``: its id, title, age and the runs since, domain ``overview::entry``). It writes the brief and the tools file, fills the command (the order's, else the project's), starts it
   with a trace, watches it and settles the job: a task that its agent ended stays as the agent left it, a task still
   claimed is handed back through ``conclude --release`` with a checkpoint, run in the store and not as a call of the
   agent, so that it neither counts as one nor shows as the agent's last call; a review counts the verified and
@@ -159,7 +160,7 @@ from or held to.
   sees it under ``UNMET`` (``plan::unmet``), must act on it; the survey of a driven project gives a goal that two rounds left so to the
   human; with an
   open goal, a circle makes planning due beside busy workers too), the items to tidy and the largest lag of an area
-  behind its summary (``tidy::items``, counted while an agent is free and no tidy run lives), whether a tidy run lives (``tidy::running``), the live runs whose agent has not called Hypha since the run began and the runs since the start, and lets domain
+  behind its summary and whether the summary of the whole project is due (``tidy::items``, counted while an agent is free and no tidy run lives), whether a tidy run lives (``tidy::running``), the live runs whose agent has not called Hypha since the run began and the runs since the start, and lets domain
   ``schedule`` decide.
 - ``proofs`` holds goals' checks. ``asked`` takes ``--check`` of ``add`` and ``update``: on a goal only, from the
   human only, one line (domain ``command``); the store's ``set_check`` keeps it. ``guarded`` refuses anyone but the
@@ -222,9 +223,11 @@ from or held to.
   last checkpoints, which domain `audit` turns into concerns; `status` adds the agents with their live claims (the
   caller only with its own), the planning lease, ready and blocked tasks, questions to the caller and the delivery of
   the caller's hints.
-- `add` checks the fields (a goal and a task need a criterion), refuses a goal or task of an agent without a `parent`
-  (domain `places::placed`) or whose parent fails domain `places::nested` (`places::chain` reads the parent and what
-  it is part of), takes the area from the parent, else from the actor's
+- `add` checks the fields (a goal and a task need a criterion, and the summary of the whole project, a summary
+  without an area that an agent adds, names on each line the ids of the nodes it rests on, all of them known:
+  ``overview::grounded``, domain ``overview::binds`` and ``overview::sourced``), refuses a goal or task of an agent
+  without a `parent` (domain `places::placed`) or whose parent fails domain `places::nested` (`places::chain` reads
+  the parent and what it is part of), takes the area from the parent, else from the actor's
   one claimed task, when not given, and `from` from that claim for knowledge (not for a goal, task or hint), checks the
   recipient, refuses a strong similar node (domain `alike`), mints an id (the next attempt while one is taken), writes
   the node with its `add` change, and makes its links: `parent`, `from`, `blocks`, `supersedes`, `link` items, every
@@ -232,7 +235,7 @@ from or held to.
   similar nodes other than those it links to, and warnings, among them a recipient that has not called yet (domain
   `awaited`), as do `hint` and `update --to`, a task that serves no goal, and a task whose title joins steps (domain
   `joined`).
-- A link is checked by domain `admit` (and `closing` for `blocks` and `part_of`, over the waiting graph of `waits`; a `part_of` also by domain `places::circular` over every `part_of` link, and for an agent by `places::nested`), written with a `link` change, and has its
+- A link is checked by domain `admit` (and `closing` for `blocks` and `part_of`, over the waiting graph of `waits`; a `part_of` also by domain `places::circular` over every `part_of` link, and for an agent by `places::nested`; a `supersedes` of an agent also by domain `overview::succeeds`), written with a `link` change, and has its
   effects, each with a change row of the node it touches: `supersedes` supersedes the target and marks what derives
   from it for review; `answers` answers an open question; `derived_from` into a superseded or retracted node marks the
   source for review and names the successor. Unlinking keeps `supersedes` and reopens a question with no answer left.

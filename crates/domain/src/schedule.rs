@@ -20,12 +20,18 @@ pub struct Limits {
     pub policy: Policy,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Planning {
+    Due,
+    Welcome,
+    Not,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Picture {
     pub live: Vec<String>,
     pub ready: usize,
-    pub plannable: bool,
-    pub replannable: bool,
+    pub planning: Planning,
     pub reviews: usize,
     pub spent: usize,
     pub jobs: usize,
@@ -33,6 +39,7 @@ pub struct Picture {
     pub silent: usize,
     pub messy: usize,
     pub lag: usize,
+    pub overview: bool,
     pub tidying: bool,
     pub unheard: usize,
 }
@@ -62,10 +69,15 @@ pub fn schedule(picture: &Picture, limits: &Limits) -> Tick {
     }
     let free = limits.workers.saturating_sub(picture.live.len());
     let firm = picture.ready + picture.reviews;
-    let planning = picture.plannable || (picture.replannable && free > firm);
+    let planning = match picture.planning {
+        Planning::Due => true,
+        Planning::Welcome => free > firm,
+        Planning::Not => false,
+    };
     let wanted = firm + usize::from(planning);
     let spare = free > wanted && messy(picture.messy, limits.policy.tidy_at);
-    let tidying = !picture.tidying && (spare || crowded(picture.messy, picture.lag, &limits.policy));
+    let tidying =
+        !picture.tidying && (picture.overview || spare || crowded(picture.messy, picture.lag, &limits.policy));
     let demand = wanted + usize::from(tidying);
     let left = limits.runs.saturating_sub(picture.spent);
     if demand > 0 && left == 0 {

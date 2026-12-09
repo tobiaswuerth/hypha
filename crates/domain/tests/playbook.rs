@@ -111,7 +111,7 @@ fn a_broken_playbook_is_refused_with_its_line_and_the_fix() {
         ),
         (
             "[policy]\nlimit = 3\n",
-            "playbook mine line 2: no policy key \"limit\": use one of reviews, attempts, silent, tidy_at, tasks",
+            "playbook mine line 2: no policy key \"limit\": use one of reviews, attempts, silent, tidy_at, tasks, overview",
         ),
         (
             "[policy]\nreviews = 99\n",
