@@ -78,13 +78,14 @@ test('a drag of a splitter changes only the sizes of the two areas beside it, in
 test('the map is drawn once when the drag ends, and the sizes are kept for the project', async () => {
   const page = await laid();
   const map = needed(page.window, '#map-body svg');
+  const box = map.getAttribute('viewBox');
   await pointer(page.window, BAR, 'pointerdown', { x: 753 });
   await pointer(page.window, BAR, 'pointermove', { x: 653 });
   await frame(page);
-  assert.equal(needed(page.window, '#map-body svg'), map);
+  assert.equal(needed(page.window, '#map-body svg').getAttribute('viewBox'), box);
   Object.defineProperty(needed(page.window, '#map-body'), 'clientWidth', { value: 1300, configurable: true });
   await pointer(page.window, BAR, 'pointerup', { x: 653 });
-  assert.notEqual(needed(page.window, '#map-body svg'), map);
+  assert.notEqual(needed(page.window, '#map-body svg').getAttribute('viewBox'), box);
   assert.ok(!page.window.document.body.classList.contains('sizing-row'));
   assert.deepEqual(
     sizes(page).map((size) => Math.round(size * 1000) / 1000),

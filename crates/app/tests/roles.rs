@@ -86,7 +86,7 @@ fn a_planner_names_what_each_task_it_adds_follows_from() -> Result<(), Box<dyn E
         refused.message
     );
     let loose = perform(&ADD, &call(&planner, task("Load rows")));
-    assert_eq!(loose.err().map(|failure| failure.code), Some(Code::Argument));
+    assert_eq!(loose.err().map(|failure| failure.code), Some(Code::Refused));
     let first = task("Parse tables")
         .with("parent", goal.as_str())
         .with("from", vec![goal.clone()]);
@@ -224,6 +224,30 @@ fn a_refused_call_still_counts_as_its_agent_reaching_hypha() -> Result<(), Box<d
         .err()
         .ok_or("a barred verb ran")?;
     assert_eq!(read(&site, |ledger| ledger.agent("human"))?, None);
+    Ok(())
+}
+
+#[test]
+fn a_call_refused_for_its_arguments_still_counts_as_its_agent_reaching_hypha() -> Result<(), Box<dyn Error>> {
+    let setting = project("roles-contact-arguments")?;
+    let site = find(&setting.directory)?;
+    let review = within(&setting, "review");
+    let wrong = Arguments::default().with("colour", "red");
+    let unnamed = Setting {
+        agent: None,
+        ..review.clone()
+    };
+    let failure = perform(&SHOW, &call(&unnamed, wrong.clone()))
+        .err()
+        .ok_or("an unknown parameter was taken")?;
+    assert_eq!(failure.code, Code::Argument);
+    assert_eq!(read(&site, |ledger| ledger.agent("human"))?, None);
+    let failure = perform(&SHOW, &call(&review, wrong))
+        .err()
+        .ok_or("an unknown parameter was taken")?;
+    assert_eq!(failure.code, Code::Argument);
+    let met = read(&site, |ledger| ledger.agent("a"))?.ok_or("the refused call left no trace")?;
+    assert_eq!(met.last_at, NOW);
     Ok(())
 }
 

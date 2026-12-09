@@ -1,11 +1,12 @@
 use crate::ago::lease;
-use crate::planning::Turn;
+use crate::planning::{GIVE_BACK, Turn};
 use crate::proofs::Proof;
 use crate::render::jobs::leftover;
-use crate::render::lists::{DOT, brief, cut, more, number, section};
+use crate::render::lists::{DOT, brief, cut, more, number, one_line, section};
 use crate::render::orient::Progress;
+use crate::render::pace::how;
 use crate::render::proofs::told;
-use crate::values::{Checkpoint, Node};
+use crate::values::{Checkpoint, HUMAN, Node};
 use crate::waiting::Deadlock;
 use crate::work::complete;
 
@@ -13,6 +14,8 @@ pub const MOST_PLANNED: usize = 5;
 pub const MOST_KNOWN_CHARS: usize = 600;
 pub const MOST_LEFT_CHARS: usize = 200;
 pub const NEW_GOAL: &str = "hypha add goal \"<what success means>\" --criterion \"<how to tell>\"";
+pub const ASK_FOR_GOAL: &str =
+    "only the human sets goals: ask for one with hypha add question \"<what you need>\" --to human, or end here";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Left {
@@ -72,34 +75,28 @@ pub struct Agenda {
     pub ready: usize,
     pub minutes: u32,
     pub tasks: usize,
+    pub agents: usize,
+    pub human: bool,
     pub now: i64,
-}
-
-#[must_use]
-pub fn how(minutes: u32, tasks: usize) -> String {
-    format!(
-        "each task is as much as one worker carries through in {minutes} min: work that builds on what it finds stays \
-         in one task, so that one agent keeps what it learned, and a small goal takes one task. Name the files, \
-         commands or addresses it needs; its criterion is one thing anyone can see. Add at most {tasks} now, the ones \
-         that can start; later rounds add more from their results. Split an unfinished task into parts with --parent \
-         <task>, or drop it with hypha update <task> --status dropped"
-    )
 }
 
 #[must_use]
 pub fn agenda(agenda: &Agenda) -> String {
     if agenda.goals.is_empty() && !agenda.later.is_empty() {
         let head = format!(
-            "nothing ready: no goal is open; take a later one up with hypha update <id> --status open, or {NEW_GOAL} \
-             sets the next\n"
+            "nothing ready: no goal is open; take a later one up with hypha update <id> --status open, or {}\n",
+            next_goal(agenda.human, " sets the next")
         );
         return head + &parking(&agenda.later);
     }
     if agenda.goals.is_empty() && agenda.closed == 0 {
-        return format!("nothing ready, and no goal yet: {NEW_GOAL}\n");
+        return format!("nothing ready, and no goal yet: {}\n", next_goal(agenda.human, ""));
     }
     if agenda.goals.is_empty() {
-        return format!("nothing ready: every goal is met or dropped; {NEW_GOAL} sets the next\n");
+        return format!(
+            "nothing ready: every goal is met or dropped; {}\n",
+            next_goal(agenda.human, " sets the next")
+        );
     }
     let settled: Vec<String> = agenda
         .goals
@@ -136,12 +133,22 @@ fn closing(goal: &Node, proofs: &[Proof], now: i64) -> String {
     }
 }
 
+fn next_goal(human: bool, then: &str) -> String {
+    if human {
+        return format!("{NEW_GOAL}{then}");
+    }
+    ASK_FOR_GOAL.to_owned()
+}
+
 #[must_use]
-pub fn resting(owner: &str) -> String {
-    format!(
-        "none, and nothing new since {owner}'s planning round: hypha hint \"<what to plan>\", or hypha add goal or \
-         question, starts the next one"
-    )
+pub fn resting(owner: &str, human: bool) -> String {
+    let starts = if human {
+        "hypha hint \"<what to plan>\", or hypha add goal or question, starts the next one"
+    } else {
+        "only the human starts the next one, with a goal, a hint or an answer; ask with hypha add question \"<what you \
+         need>\" --to human, or end here"
+    };
+    format!("none, and nothing new since {owner}'s planning round: {starts}")
 }
 
 #[must_use]
@@ -163,13 +170,15 @@ pub fn holder(task: &Node, now: i64) -> String {
 fn head(agenda: &Agenda) -> String {
     match (&agenda.turn, agenda.claim) {
         (Turn::Plan(held), true) if agenda.ready > 0 => format!(
-            "a goal has no open task yet: you plan it first, the planning lease is yours ({}), and {} wait",
+            "a goal has no open task yet: you plan it first, the planning lease is yours ({}), and {} wait{}",
             lease(held.until, agenda.now),
-            number(agenda.ready, "ready task", "ready tasks")
+            number(agenda.ready, "ready task", "ready tasks"),
+            by_hand(&held.owner)
         ),
         (Turn::Plan(held), true) => format!(
-            "nothing ready: you plan what comes next, the planning lease is yours ({})",
-            lease(held.until, agenda.now)
+            "nothing ready: you plan what comes next, the planning lease is yours ({}){}",
+            lease(held.until, agenda.now),
+            by_hand(&held.owner)
         ),
         (Turn::Plan(_), false) => {
             "nothing ready: hypha next --claim takes the planning lease and lists what to plan".to_owned()
@@ -185,6 +194,13 @@ fn head(agenda: &Agenda) -> String {
             held.owner
         ),
     }
+}
+
+fn by_hand(owner: &str) -> String {
+    if owner == HUMAN {
+        return format!(": add the steps, then {GIVE_BACK}");
+    }
+    String::new()
 }
 
 fn waited(waiting: &Waiting, now: i64) -> String {
@@ -251,7 +267,7 @@ fn plan(agenda: &Agenda) -> String {
         "hypha add task \"<title>\" --parent {parent} --from <the findings and tasks it follows from, or {parent}> \
          --criterion \"<how to tell>\""
     );
-    text + &section("ADD", &[add]) + &section("HOW", &[how(agenda.minutes, agenda.tasks)])
+    text + &section("ADD", &[add]) + &section("HOW", &[how(agenda.minutes, agenda.tasks, agenda.agents)])
 }
 
 fn listed(label: &str, entries: Vec<Vec<String>>, call: &str) -> String {
@@ -313,15 +329,6 @@ fn stalled(stuck: &Stuck) -> String {
     ];
     parts.extend(stuck.left.iter().map(leftover));
     parts.join(DOT)
-}
-
-fn one_line(text: &str, most: usize) -> String {
-    let flat = text.split_whitespace().collect::<Vec<&str>>().join(" ");
-    if flat.chars().count() <= most {
-        return flat;
-    }
-    let kept: String = flat.chars().take(most).collect();
-    format!("{}…", kept.trim_end())
 }
 
 fn aim(progress: &Progress, proofs: &[Proof], now: i64) -> Vec<String> {

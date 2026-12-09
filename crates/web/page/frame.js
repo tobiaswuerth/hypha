@@ -1,6 +1,6 @@
-import { el, element, field, refill } from './draw.js';
+import { el, element, refill } from './draw.js';
 import { hide, reveal } from './hiding.js';
-import { activate, groupOf, isSplit, NAMES, nameOf, ROW, shut, titleOf, toggled } from './tiles.js';
+import { activate, groupOf, isSplit, NAMES, nameOf, present, ROW, shut, titleOf, toggled } from './tiles.js';
 import { border } from './zones.js';
 
 /** @typedef {import('./types.js').View} View */
@@ -12,7 +12,6 @@ import { border } from './zones.js';
 
 const DETAIL = 'detail';
 const TRACES = 'traces';
-const SCHEDULER = 'drive';
 export const GROW = 1000;
 const WHOLE = '1 1 0px';
 const PERCENT = 100;
@@ -69,10 +68,18 @@ function fold(view, id) {
 /**
  * @param {View} view
  * @param {Group} one
+ */
+function seen(view, one) {
+  return present(one, absent(view));
+}
+
+/**
+ * @param {View} view
+ * @param {Group} one
  * @param {string} name
  */
 function tab(view, one, name) {
-  const chosen = name === one.active;
+  const chosen = name === seen(view, one).active;
   const props = {
     type: 'button',
     role: 'tab',
@@ -108,7 +115,7 @@ function heading(view, one, axis) {
     'aria-label': 'Panels',
     'aria-orientation': orientation,
   });
-  tabs.append(...one.panels.map((name) => tab(view, one, name)));
+  tabs.append(...seen(view, one).panels.map((name) => tab(view, one, name)));
   return [tabs, el(document, 'button', props, one.folded ? '▸' : '▾')];
 }
 
@@ -129,7 +136,8 @@ function drawGroup(view, one, held, axis) {
   const bar = el(document, 'div', { class: 'group-bar' });
   const body = el(document, 'div', { class: 'group-panels' });
   const made = document.getElementById(id) ?? el(document, 'section', { id, class: 'group' }, bar, body);
-  const kept = JSON.stringify([one.panels, one.active, one.folded, axis]);
+  const shown = seen(view, one);
+  const kept = JSON.stringify([shown, one.folded, axis]);
   if (made.getAttribute('data-kept') !== kept) {
     made.setAttribute('data-kept', kept);
     refill(document, /** @type {Element} */ (made.firstElementChild), heading(view, one, axis));
@@ -141,7 +149,7 @@ function drawGroup(view, one, held, axis) {
   for (const panel of panels) {
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', `tab-${panel.id}`);
-    panel.hidden = one.folded || panel.id !== one.active;
+    panel.hidden = one.folded || panel.id !== shown.active;
   }
   mount(/** @type {Element} */ (made.lastElementChild), panels);
   return made;
@@ -156,6 +164,11 @@ function flexOf(area, size) {
     return `${size * GROW} 1 0px`;
   }
   return isSplit(area) ? '0 1 auto' : '0 0 auto';
+}
+
+/** @param {View} view */
+function absent(view) {
+  return view.state.chosen === '' ? DETAIL : '';
 }
 
 /**
@@ -179,7 +192,7 @@ function splitter(view, one, at) {
     'aria-valuemin': '0',
     'aria-valuemax': String(PERCENT),
     'aria-valuenow': String(Math.round(first * PERCENT)),
-    'aria-label': `Resize ${nameOf(before)} and ${nameOf(after)}`,
+    'aria-label': `Resize ${nameOf(before, absent(view))} and ${nameOf(after, absent(view))}`,
     'data-split': one.id,
     'data-index': String(at),
     'data-before': idOf(before),
@@ -234,7 +247,7 @@ function arrange(view) {
     state.layout = reveal(state.layout, TRACES);
   }
   state.tracing = tracing;
-  const kept = JSON.stringify(state.layout);
+  const kept = JSON.stringify([state.layout, state.chosen === '']);
   if (kept !== state.arranged) {
     state.arranged = kept;
     const held = new Map(NAMES.map((name) => [name, element(view.document, name)]));
@@ -259,7 +272,7 @@ function flip(view, name) {
   const { layout } = state;
   const front = groupOf(layout, name);
   const next = layout.hidden?.includes(name) ? reveal(layout, name) : hide(layout, name);
-  const lost = state.node && front?.active === name && front.panels.includes(DETAIL);
+  const lost = state.chosen !== '' && front?.active === name && front.panels.includes(DETAIL);
   state.layout = lost ? activate(next, DETAIL) : next;
   return changed(view);
 }
@@ -271,13 +284,15 @@ function flip(view, name) {
 function drawMenu(view, hidden) {
   const { document } = view;
   const list = element(document, 'panel-list');
-  if (list.children.length !== NAMES.length) {
-    const made = NAMES.map((name) =>
+  const listed = NAMES.filter((name) => name !== absent(view));
+  const away = hidden.filter((name) => listed.includes(name));
+  if ([...list.children].map((choice) => choice.getAttribute('data-panel')).join() !== listed.join()) {
+    const made = listed.map((name) =>
       el(document, 'button', { type: 'button', 'data-panel': name, onclick: () => flip(view, name) }, titleOf(name)),
     );
     list.replaceChildren(...made);
   }
-  const lone = NAMES.length - hidden.length === 1;
+  const lone = listed.length - away.length === 1;
   for (const choice of list.children) {
     const name = String(choice.getAttribute('data-panel'));
     const shown = !hidden.includes(name);
@@ -285,7 +300,7 @@ function drawMenu(view, hidden) {
     choice.setAttribute('title', shown ? `Hide ${titleOf(name)}` : `Show ${titleOf(name)} again`);
     choice.toggleAttribute('disabled', lone && shown);
   }
-  element(document, 'panels').textContent = hidden.length > 0 ? `Panels · ${hidden.length} hidden` : 'Panels';
+  element(document, 'panels').textContent = away.length > 0 ? `Panels · ${away.length} hidden` : 'Panels';
 }
 
 /**
@@ -297,6 +312,11 @@ function showMenu(view, open) {
   element(view.document, 'panels').setAttribute('aria-expanded', String(open));
 }
 
+/** @param {View} view */
+function closeMenu(view) {
+  showMenu(view, false);
+}
+
 /**
  * @param {View} view
  * @param {string} name
@@ -304,19 +324,6 @@ function showMenu(view, open) {
 function showPanel(view, name) {
   view.state.layout = reveal(view.state.layout, name);
   arrange(view);
-}
-
-/**
- * @param {View} view
- * @param {boolean} shown
- */
-function showForm(view, shown) {
-  const { document } = view;
-  element(document, 'adding').hidden = !shown;
-  element(document, 'plus').setAttribute('aria-expanded', String(shown));
-  if (shown) {
-    field(document, 'folder').focus();
-  }
 }
 
 /**
@@ -359,11 +366,7 @@ function walk(view, event) {
 function listenFrame(view) {
   const { document } = view;
   element(document, 'tiles').addEventListener('keydown', (event) => walk(view, /** @type {KeyboardEvent} */ (event)));
-  element(document, 'plus').addEventListener('click', () =>
-    showForm(view, element(document, 'adding').hasAttribute('hidden')),
-  );
   listenMenu(view);
-  element(document, 'setup-show').addEventListener('click', () => showPanel(view, SCHEDULER));
   arrange(view);
 }
 
@@ -392,4 +395,4 @@ function listenMenu(view) {
   });
 }
 
-export { arrange, listenFrame, showForm, showPanel };
+export { arrange, closeMenu, listenFrame, showPanel };

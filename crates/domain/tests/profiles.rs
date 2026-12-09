@@ -178,7 +178,10 @@ fn a_planner_turns_an_answer_of_the_human_into_work_and_checks_a_goal_whose_task
     );
     assert!(text.contains("hypha update <goal> --status met"), "{text}");
     assert!(
-        text.contains("name at least three different ways to get there that the settled tasks did not try"),
+        text.contains(
+            "name at least three different ways to get there that the settled tasks did not try, and add the most \
+             promising as tasks, several at once where they stand alone, as HOW says,"
+        ),
         "{text}"
     );
     assert!(text.contains("\n- reached: stop once the goal is marked met"), "{text}");
@@ -221,6 +224,26 @@ fn a_planner_makes_each_task_as_much_as_one_run_carries() {
         "{text}"
     );
     assert!(!text.contains("one step"), "{text}");
+}
+
+#[test]
+fn a_planner_places_what_it_adds_under_a_goal_of_the_human_and_a_tidier_places_what_was_left_outside() {
+    let text = brief(&hypha_domain::profiles::usual(&PLAN), &USUAL, "b", "nothing ready\n");
+    assert!(
+        text.contains(
+            "Place each task and goal you add under a goal the human set: --parent <goal> names the goal it serves"
+        ),
+        "{text}"
+    );
+    assert!(
+        text.contains("--criterion \"<how to tell>\" --parent <the goal of the task> --blocks <the task>"),
+        "{text}"
+    );
+    let tidy = brief(&hypha_domain::profiles::usual(&TIDY), &USUAL, "b", "1 item to tidy\n");
+    assert!(
+        tidy.contains("then put it under the goal it serves: hypha update <id> --link part_of:<goal>"),
+        "{tidy}"
+    );
 }
 
 #[test]

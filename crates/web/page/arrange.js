@@ -84,4 +84,13 @@ async function resetLayout(view) {
   }
 }
 
-export { keep, load, resetLayout, saveDefault };
+/** @param {View} view */
+async function resetBuiltIn(view) {
+  view.state.layout = usual();
+  arrange(view);
+  view.acts.remap();
+  await keep(view);
+  say(view, 'this project has the built-in layout again', false);
+}
+
+export { keep, load, resetBuiltIn, resetLayout, saveDefault };

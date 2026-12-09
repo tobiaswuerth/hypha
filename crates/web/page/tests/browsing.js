@@ -20,6 +20,8 @@ const ONE_LINE = 1.5;
 const POLL_MS = 50;
 const WITHIN_PX = 1;
 const STRIP_PX = 40;
+const NARROW_PX = 1024;
+const ONE_ROW_PX = 64;
 const SHOWN = ['--hide-scrollbars'];
 const SHORT_PX = 300;
 const HEADINGS_PX = 200;
@@ -64,6 +66,7 @@ function project(folder) {
   hypha(folder, ['next', '--claim'], 'a');
   hypha(folder, ['checkpoint', '--done', 'timed the parser'], 'a');
   hypha(folder, ['add', 'finding', 'The parser allocates a buffer per row'], 'a');
+  hypha(folder, ['drive', '--command', 'agent {brief}']);
 }
 
 /**
@@ -178,18 +181,30 @@ async function middle(page, selector) {
 }
 
 /** @param {Page} page */
+function geometry(page) {
+  return page.evaluate(() => {
+    const [goals, map] = ['#goals', '#map'].map((one) => document.querySelector(one)?.getBoundingClientRect());
+    return {
+      left: Number(goals?.right) <= Number(map?.left) + 1,
+      tall: Math.abs(Number(goals?.height) - Number(map?.height)) < 4,
+      wide: Number(map?.width),
+    };
+  });
+}
+
+/** @param {Page} page */
 async function stripped(page) {
   const width = async () => Number((await page.locator('#group-g5').boundingBox())?.width);
   const wide = await width();
   await page.locator('#group-g5 .group-fold').click();
-  const narrow = await width();
+  const thin = await width();
   const tab = await page.locator('#tab-activity').boundingBox();
   await page.locator('#tab-activity').focus();
   await page.keyboard.press('Enter');
   await page.locator('#activity').waitFor({ state: 'visible', timeout: PATIENCE_MS });
   const focus = await page.evaluate(() => document.activeElement?.id);
   return {
-    narrow: narrow <= STRIP_PX,
+    narrow: thin <= STRIP_PX,
     down: Number(tab?.height) > Number(tab?.width),
     back: Math.abs((await width()) - wide) <= WITHIN_PX,
     focus,
@@ -242,6 +257,42 @@ async function rail(page) {
   };
 }
 
+/** @param {Page} page */
+function dimmed(page) {
+  return page.evaluate(() => {
+    const dialog = document.querySelector('#settings');
+    const color = dialog === null ? '' : getComputedStyle(dialog, '::backdrop').backgroundColor;
+    return color !== '' && color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent';
+  });
+}
+
+/** @param {Page} page */
+async function narrow(page) {
+  await page.setViewportSize({ width: NARROW_PX, height: 800 });
+  await page.evaluate(() => {
+    const crew = /** @type {HTMLElement} */ (document.querySelector('#crew'));
+    const setup = /** @type {HTMLElement} */ (document.querySelector('#setup'));
+    crew.textContent = '3 of 5 at work: more start when more work is due, '.repeat(3);
+    setup.hidden = false;
+  });
+  await page.locator('#plus').click();
+  const told = await page.evaluate((most) => {
+    const [plus, settings, header, form] = ['#plus', '#settings-open', 'body > header', '#adding'].map((one) =>
+      document.querySelector(one)?.getBoundingClientRect(),
+    );
+    return {
+      row: Math.abs(Number(plus?.top) - Number(settings?.top)) < 4 && Number(header?.height) < most,
+      clear: Number(form?.top) >= Number(header?.bottom) - 1,
+    };
+  }, ONE_ROW_PX);
+  await page.locator('#plus').click();
+  await page.evaluate(() => {
+    /** @type {HTMLElement} */ (document.querySelector('#setup')).hidden = true;
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  return told;
+}
+
 /** @param {() => boolean} check */
 async function until(check) {
   const end = Date.now() + PATIENCE_MS;
@@ -253,14 +304,31 @@ async function until(check) {
   return check();
 }
 
+/** @param {Page} page */
+async function folding(page) {
+  const toggle = page.locator('#map-body .frame .toggle').first();
+  await toggle.click();
+  const fold = page.locator('#map-body .spot.fold');
+  await fold.waitFor({ state: 'visible', timeout: PATIENCE_MS });
+  const label = String(await fold.getAttribute('aria-label'));
+  await fold.focus();
+  await page.keyboard.press('Enter');
+  await toggle.waitFor({ state: 'visible', timeout: PATIENCE_MS });
+  return { folded: label.startsWith('Unfold '), unfolded: (await page.locator('#map-body .spot.fold').count()) === 0 };
+}
+
 export {
   broken,
+  dimmed,
   CHANNELS,
   fills,
+  folding,
+  geometry,
   HALF,
   hypha,
   launch,
   middle,
+  narrow,
   PATIENCE_MS,
   project,
   rail,

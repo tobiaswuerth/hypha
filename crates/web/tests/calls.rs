@@ -24,7 +24,7 @@ fn a_project_is_listed_when_opened_and_unlisted_when_forgotten() -> Result<(), B
         Some(&json!([]))
     );
     let opened = answer(&respond(&post(OPEN, &asked), &door))?;
-    assert_eq!(opened, json!({ "project": shown, "projects": [shown] }));
+    assert_eq!(opened, json!({ "project": shown, "projects": [shown], "took": "" }));
     let again = answer(&respond(&post(OPEN, &asked), &door))?;
     assert_eq!(again.get("projects"), Some(&json!([shown])));
     assert_eq!(fs::read_to_string(folder.join(REGISTRY))?.trim(), shown);
@@ -87,7 +87,7 @@ fn the_policy_is_set_through_the_policy_verb_and_comes_back_in_the_look() -> Res
     );
     assert_eq!(
         before.pointer("/policy").and_then(Value::as_array).map(Vec::len),
-        Some(5)
+        Some(6)
     );
     let set = done(&folder, "policy", &json!({ "set": ["reviews=3", "tidy_at=9"] }));
     assert_eq!(set.status, 200, "{}", set.body);

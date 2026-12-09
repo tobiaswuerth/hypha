@@ -97,8 +97,8 @@ function drawLine(view) {
 function open(view, name) {
   const role = view.state.roles.find((one) => one.name === name);
   if (role !== undefined) {
+    view.acts.settings('roles');
     view.acts.edit(role);
-    view.acts.panel('roles');
   }
 }
 

@@ -180,14 +180,14 @@ fn the_list_shows_the_playbooks_and_which_is_the_default() -> Result<(), Box<dyn
     );
     let listed = run(&target, Arguments::default())?;
     assert!(
-        listed.starts_with("PLAYBOOKS  fast · 5 limits, drive agents = 1"),
+        listed.starts_with("PLAYBOOKS  fast · 6 limits, drive agents = 1"),
         "{listed}"
     );
     assert!(
         listed.contains("\n           odd · broken: playbook odd line 2: reviews=99 is not allowed"),
         "{listed}"
     );
-    assert!(listed.contains("\n           slow (default) · 5 limits"), "{listed}");
+    assert!(listed.contains("\n           slow (default) · 6 limits"), "{listed}");
     assert!(
         listed.contains("\nCHANGE     hypha playbook --export <name>"),
         "{listed}"
@@ -217,7 +217,7 @@ fn a_new_project_takes_up_the_default_playbook_and_says_so() -> Result<(), Box<d
 }
 
 #[test]
-fn a_default_playbook_that_is_missing_or_broken_stops_init_with_the_fix_and_leaves_the_project()
+fn a_default_playbook_that_is_missing_or_broken_lets_init_take_the_project_and_says_the_fix()
 -> Result<(), Box<dyn Error>> {
     let home = homes("book-bad-home")?;
     let first = project("book-bad-first", &home)?;
@@ -226,30 +226,49 @@ fn a_default_playbook_that_is_missing_or_broken_stops_init_with_the_fix_and_leav
     let playbooks = home.join("playbooks");
     fs::write(playbooks.join("fast.txt"), "[policy]\nreviews = 99\n")?;
     let broken = setting("book-bad-second", &home)?;
-    let failure = init(&broken).err().ok_or("init took a broken playbook")?;
-    assert_eq!(failure.code, Code::Argument);
-    assert_eq!(
-        failure.message,
-        "playbook fast line 2: reviews=99 is not allowed: write a whole number from 0 to 10 (count)\nthe project was \
-         created without the default playbook: fix it, then run hypha playbook --apply fast"
+    let said = init(&broken)?;
+    assert!(
+        said.contains(
+            "\nthe default playbook fast was not applied: playbook fast line 2: reviews=99 is not allowed: write a \
+             whole number from 0 to 10 (count): fix it, then run hypha playbook --apply fast\n"
+        ),
+        "{said}"
     );
     assert_eq!(policy(&stored(&broken)?).get(Key::Reviews), 2);
+    fs::write(playbooks.join("fast.txt"), "[policy]\nreviews = 5\n")?;
+    run(&broken, named("apply", "fast"))?;
+    assert_eq!(policy(&stored(&broken)?).get(Key::Reviews), 5);
+    fs::write(
+        playbooks.join("fast.txt"),
+        "[policy]\nreviews = 7\n\n[role work]\n  actions: show, fly\n  ---\n  Go.\n",
+    )?;
+    let wrong = setting("book-bad-role", &home)?;
+    let said = init(&wrong)?;
+    assert!(
+        said.contains("\nthe default playbook fast was not applied: fly is no action of an agent: "),
+        "{said}"
+    );
+    assert_eq!(policy(&stored(&wrong)?).get(Key::Reviews), 2);
+    assert_eq!(roles(&wrong.directory)?.iter().filter(|role| role.edited).count(), 0);
     fs::remove_file(playbooks.join("fast.txt"))?;
     let missing = setting("book-bad-third", &home)?;
-    let failure = init(&missing).err().ok_or("init took a missing playbook")?;
-    assert_eq!(failure.code, Code::Missing);
+    let said = init(&missing)?;
     assert!(
-        failure
-            .message
-            .starts_with("no playbook fast: hypha playbook lists the playbooks"),
-        "{}",
-        failure.message
+        said.contains(
+            "\nthe default playbook fast was not applied: no playbook fast: hypha playbook lists the playbooks, hypha \
+             playbook --export fast saves one: fix it, then run hypha playbook --apply fast\n"
+        ),
+        "{said}"
     );
+    fs::write(playbooks.join("default"), [0xff_u8, 0xfe])?;
+    let unread = setting("book-bad-fourth", &home)?;
+    let said = init(&unread)?;
+    assert!(said.contains("\nthe default playbook was not applied: "), "{said}");
     assert!(
-        failure.message.ends_with("hypha playbook --apply fast"),
-        "{}",
-        failure.message
+        said.contains(": set it with hypha playbook --default <name>\n"),
+        "{said}"
     );
+    assert!(find(&unread.directory).is_ok());
     Ok(())
 }
 

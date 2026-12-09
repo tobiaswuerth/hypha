@@ -1,7 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use hypha_domain::answers::Failure;
-use hypha_domain::jobs::unfinished;
 use hypha_domain::kinds::Kind;
 use hypha_domain::policy::Policy;
 use hypha_domain::ranking::{Candidate, rank};
@@ -9,7 +8,6 @@ use hypha_domain::relations::Relation;
 use hypha_domain::render::agenda::Blocked;
 use hypha_domain::states::TaskState;
 use hypha_domain::statuses::Status;
-use hypha_domain::stuck::{Record, Stall, stalled as stalling};
 use hypha_domain::values::{Link, Node};
 use hypha_store::{Filter, Ledger};
 
@@ -57,25 +55,6 @@ pub fn candidates_in(
         });
     }
     Ok(rank(candidates, now))
-}
-
-pub fn left_unfinished(ledger: &Ledger<'_>, task: &str) -> Result<bool, Failure> {
-    let parts = inward(ledger, task, Relation::PartOf)?;
-    let rounds = ledger.jobs_of(NO_NODE)?;
-    Ok(unfinished(task, &ledger.jobs_of(task)?, &parts, &rounds))
-}
-
-pub fn stalled(ledger: &Ledger<'_>, task: &str, attempts: usize) -> Result<Option<Stall>, Failure> {
-    let links: Vec<Link> = ledger.links(task)?.into_iter().map(|(link, _)| link).collect();
-    let (jobs, history, rounds) = (ledger.jobs_of(task)?, ledger.history(task)?, ledger.jobs_of(NO_NODE)?);
-    let record = Record {
-        task,
-        jobs: &jobs,
-        history: &history,
-        links: &links,
-        rounds: &rounds,
-    };
-    Ok(stalling(&record, attempts))
 }
 
 pub fn others(ledger: &Ledger<'_>, actor: &str, now: i64) -> Result<Vec<Node>, Failure> {

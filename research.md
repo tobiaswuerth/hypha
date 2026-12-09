@@ -115,6 +115,15 @@ lock was lost. (no DOI) [USENIX OSDI 2006](https://www.usenix.org/legacy/event/o
 that lost its claim cannot overwrite its successor. As Chubby's locks end with their client's session, the planning
 lease ends with its MCP session, and a round that recorded nothing goes to the next agent at once.
 
+### Lease/Release: architectural support for scaling contended data structures (Haider, Hasenplaugh and Alistarh, 2016)
+
+A core leases a cache line for a short, bounded time and releases it explicitly once done, so that others wait for the
+work, not for the bound. [doi:10.1145/2851141.2851155](https://doi.org/10.1145/2851141.2851155)
+
+**Hypha:** the planning lease of one who plans by hand, the human included, has its release: `hypha conclude` with no
+task gives the turn back, so that the scheduler plans on at once instead of waiting out the 10 minutes, and while the
+human holds it the scheduler says that it waits for them and names that command.
+
 ### On optimistic methods for concurrency control (Kung and Robinson, 1981)
 
 Transactions run without locks and check before they commit that nothing they read changed, which pays off when
@@ -158,6 +167,22 @@ winning the channel, while stations that backed off further lose again and again
 **Hypha:** SQLite's busy handler backs off the same way, to sleeps of 100 ms, while each new call starts with short
 ones, so the call that waited longest kept losing the store until the busy timeout refused it. So waiting moved to a
 queue, not to a longer timeout.
+
+### Detecting performance anti-patterns for applications developed using object-relational mapping (Chen et al., 2014)
+
+Code that reads the database once per object in a loop is a performance anti-pattern behind timeouts in large systems,
+and fixing such code cut response times by up to 98%. [doi:10.1145/2568225.2568259](https://doi.org/10.1145/2568225.2568259)
+
+**Hypha:** the states of the tasks, the stuck and unfinished tasks and the findings awaiting review are read with a
+fixed number of statements for the whole project, and a test counts the statements of a claim at two project sizes.
+
+### Rewriting procedures for batched bindings (Guravannavar and Sudarshan, 2008)
+
+A query called once per item of a loop is rewritten to take the whole batch of parameters in one set-oriented call.
+[doi:10.14778/1453856.1453975](https://doi.org/10.14778/1453856.1453975)
+
+**Hypha:** the store reads the jobs and histories of every node a filter keeps in one statement (`jobs_on`,
+`histories`) instead of one statement per task.
 
 ## Knowledge that stays correct
 
@@ -335,6 +360,32 @@ Models grew more likely to err once their context held their own earlier errors.
 
 **Hypha:** a fresh agent for every short job, with what earlier runs found in the graph rather than in its context.
 
+## Goals that only the human sets
+
+### Technical report: evaluating goal drift in language model agents (Arike et al., 2025)
+
+Agents given a goal in their prompt drift from it under competing pressures as their context grows, every model
+tested to some degree. [doi:10.48550/arXiv.2505.02709](https://doi.org/10.48550/arXiv.2505.02709)
+
+**Hypha:** a goal or task an agent adds must sit under a goal or task the human made (`--parent`), and an unlink that
+takes one out is refused, so the plan cannot drift to aims of the agents' own; the brief says so, but the code holds it.
+
+### Whose goals? Autotelic agents generate goals within spaces they are given (Mahendrakar, 2026)
+
+An audit of 28 systems finds that agents said to set their own goals generate them inside a space their designers
+supplied. [doi:10.5281/zenodo.23112894](https://doi.org/10.5281/zenodo.23112894)
+
+**Hypha:** the human's goals are that space: agents add sub-goals and tasks inside it, never a goal at the top, and the
+tidier places what older stores left outside it.
+
+### A novel parsing-based approach for verification of hierarchical plans (Barták et al., 2020)
+
+A hierarchical plan is valid only if it can be obtained by decomposing the goal task, besides being causally
+consistent. [doi:10.1109/ictai50040.2020.00029](https://doi.org/10.1109/ictai50040.2020.00029)
+
+**Hypha:** every task and goal of an agent is part of a decomposition of a goal or task of the human, checked where
+it enters (`add`, `update --unlink`), and the map draws each inside the frame of the goal it decomposes.
+
 ## Done is not verified
 
 ### The model proposes, the code disposes: a pre-registered ablation of a verifier-and-acceptance stage in an LLM-orchestrated offensive-security agent (Moutesidis, 2026)
@@ -391,7 +442,8 @@ When every progress claim must carry evidence pointers, its verification status 
 fall from 12.7% to 6.9%. [doi:10.18653/2026.aacl-short.22](https://doi.org/10.18653/2026.aacl-short.22)
 
 **Hypha:** a checkpoint records what is done, what remains, what was decided and what is uncertain, and a conclusion
-needs a finding.
+needs a finding. The summary of the whole project gives each goal a line: met or open, the verified findings it rests
+on, what is not verified yet, and what is open or at risk.
 
 ### When may an agent stop? Evidence-carrying termination for tool-using LLMs (Liu, 2026)
 
@@ -660,6 +712,110 @@ Finds that a single agent with a strong prompt matches the multi-agent discussio
 **Hypha:** the roles that only passed a conclusion on are folded into one: the plan role plans, checks a goal whose tasks
 are all settled and turns your answers into work, with one strong brief. Review stays, since it checks evidence.
 
+## The summary of the whole project
+
+### Prune the summary, not the history: source-judged compaction for long-horizon agents (Min and Chen, 2026)
+
+Compaction summaries mix facts with the summariser's own reasoning, and most failed runs trace to an entry that no
+source supports; removing the unsupported entries made runs more reliable. [doi:10.48550/arXiv.2610.20927](https://doi.org/10.48550/arXiv.2610.20927)
+
+**Hypha:** every line of the summary of the project names the ids of the nodes it rests on, Hypha refuses a line
+without one or with an unknown id, and the rule asks for no plans and no advice.
+
+### Recursively summarizing enables long-term dialogue memory in large language models (Wang et al., 2023)
+
+A model keeps a long history consistent by writing each new memory from the previous one and what followed it.
+[doi:10.48550/arXiv.2308.15022](https://doi.org/10.48550/arXiv.2308.15022)
+
+**Hypha:** the tidy run that writes the summary of the project gets the one before in its brief, writes from it and
+what changed since, and its summary supersedes the old one.
+
+### ChurnBench: refresh scheduling, not cache age, governs staleness in agentic AI (Singh et al., 2026)
+
+Freshness errors follow from how a cache is refreshed against the rate of change of its data, not from its age.
+[doi:10.48550/arXiv.2609.11515](https://doi.org/10.48550/arXiv.2609.11515)
+
+**Hypha:** the summary of the project is due after a number of runs, the policy's `overview`, rather than after a
+time, since runs are what change the graph.
+
+### When stale constraints go unchecked: budgeted verification failures in inherited agent memory (Nakayashiki, 2026)
+
+Agents that inherit a consolidated memory seldom check where a claim came from, and act on superseded claims unless
+pointed at the record that replaced them. [doi:10.5281/zenodo.22108557](https://doi.org/10.5281/zenodo.22108557)
+
+**Hypha:** a brief names the summary of the project with its age and the runs since it, and says that the graph holds
+where the two disagree.
+
+### Context length alone hurts LLM performance despite perfect retrieval (Du et al., 2025)
+
+Performance falls by 13.9% to 85% as input grows, even when every relevant passage is found and the rest is blank.
+[doi:10.48550/arXiv.2510.05381](https://doi.org/10.48550/arXiv.2510.05381)
+
+**Hypha:** a brief carries one line about the summary of the project, not its text; an agent opens it with `hypha
+show` when it needs it, and the summary stays within the body's 1200 characters.
+
+## Keeping the agents busy
+
+### Restrained utilization of idleness for transparent scheduling of background tasks (Mi et al., 2009)
+
+Low-priority background work scheduled into idle periods of a storage system leaves the foreground work's targets
+intact only when it is restrained to the idle time it can use. [doi:10.1145/1555349.1555373](https://doi.org/10.1145/1555349.1555373)
+
+**Hypha:** ready tasks and reviews take the free slots first; a planner beside busy runs and a tidy run below the
+crowded threshold take only the slots those leave free, so the background never displaces the work.
+
+### DynTaskMAS: a dynamic task graph-driven framework for asynchronous and parallel LLM-based multi-agent systems (Yu et al., 2025)
+
+A task graph that keeps independent subtasks available to agents that run in parallel raised resource utilization
+from 65% to 88% and scaled throughput nearly linearly to 16 agents. [doi:10.1609/icaps.v35i1.36130](https://doi.org/10.1609/icaps.v35i1.36130)
+
+**Hypha:** with N agents a planning round may add N tasks and is asked to keep N that can start across the goals, and
+a free slot calls a planner while there is news, so that the graph keeps work ready for every agent.
+
+### Claim-before-spawn: declared scope as the control point for parallel AI coding agents (Thakkar, 2026)
+
+Parallel coding agents that declare disjoint scopes before they start avoid overwriting each other at the cost of the
+planning that drafted the scopes. [doi:10.5281/zenodo.22670722](https://doi.org/10.5281/zenodo.22670722)
+
+**Hypha:** the planner's brief asks for tasks that run side by side to work on other files or another avenue, and lets
+work that needs another task's result wait with `--after`.
+
+### Evaluating the performability of systems with background jobs (Zhang et al., 2006)
+
+A model of storage systems shows that background work, even at low priority, slows the foreground work when it cannot
+be preempted, the more so under load. [doi:10.1109/dsn.2006.33](https://doi.org/10.1109/dsn.2006.33)
+
+**Hypha:** a run cannot be taken back once it reviews, so when fewer agents or runs are left than work is due, a run
+takes a ready task before a review: the scheduler counts both, and the job assigns them in that order.
+
+### When to explicitly replan paths for mobile robots (Murphy et al., 1997)
+
+Compares replanning after every move, every n moves and only on a significant deviation, and finds planning as often
+as resources permit fastest, but the event-driven trigger better when the new information is unreliable.
+[doi:10.1109/robot.1997.606880](https://doi.org/10.1109/robot.1997.606880)
+
+**Hypha:** a free slot plans on at once after a round that added work; after a round that added nothing, only news
+that can change the plan starts the next (a goal, question, decision, hint, task handed back, failed check or a goal
+whose tasks all settled), not findings or verifications alone.
+
+### The theory and practice of intention reconsideration (Schut, Wooldridge and Parsons, 2004)
+
+Studies when a BDI agent should reconsider its intentions, among them when an intention can no longer be realized or
+another goal is more fruitful, and how that policy depends on how fast the world changes.
+[doi:10.1080/09528130412331309277](https://doi.org/10.1080/09528130412331309277)
+
+**Hypha:** a goal met or dropped ends the effort spent on it: the findings of tasks whose goals are all met or dropped
+get no reviewer, as their open tasks are no ready tasks.
+
+### Using Circuit Breaker in software with microservice architecture (Tushych, 2022)
+
+Describes the circuit breaker that keeps failing calls to a dependency below a threshold and then stops sending them,
+since a call like the one that failed most likely fails again.
+[doi:10.31673/2412-9070.2022.013133](https://doi.org/10.31673/2412-9070.2022.013133)
+
+**Hypha:** the scheduler stops after `silent` runs in a row that never called Hypha, and starts no more runs than could
+still end so while the live ones have not called Hypha yet, so a broken command never costs more than `silent` runs.
+
 ## Runs that Hypha drives
 
 ### LLMs get lost in multi-turn conversation (Laban et al., 2025)
@@ -683,7 +839,9 @@ A retry that keeps the failed attempt in its context fails about seven times mor
 restart. [doi:10.48550/arXiv.2605.08563](https://doi.org/10.48550/arXiv.2605.08563)
 
 **Hypha:** a run that ends without a result hands its task back with a checkpoint, and the next attempt is a new
-process with a new brief.
+process with a new brief. A summary run that ends without the summary of the project is not tried again on the next
+change: the next one waits another `overview` runs, so that it starts on a graph that has moved, and the ordinary tidy
+items get the tidy runs in between.
 
 ### Learning what to investigate next: meta-reasoning for long-horizon research agents (Samanta et al., 2026)
 
@@ -969,6 +1127,64 @@ less, and angles and orthogonality not at all. [doi:10.1007/3-540-63938-1_67](ht
 and each other, so the map has none; the crossings that decide which order of the rows is kept count the borders of the
 frames too, so an order whose wires cross more frames loses.
 
+### GraphMaps: browsing large graphs as interactive maps (Nachmanson et al., 2015)
+
+Draws a large graph like an online map: a layer of detail for each zoom level, and of it only what meets the view, so
+that what is drawn stays under a bound whatever the size of the graph. [doi:10.48550/arXiv.1506.06745](https://doi.org/10.48550/arXiv.1506.06745)
+
+**Hypha:** the map draws what lies in a region about the view and draws it again only when the view leaves that
+region; a pan or a zoom inside it moves the view of the drawing and builds no element.
+
+### Semantic zooming for ontology graph visualizations (2017)
+
+Separates what a node-link diagram shows into discrete levels of detail by zoom, and found in a user study that it
+made the large diagrams clearer to read. [doi:10.1145/3148011.3148015](https://doi.org/10.1145/3148011.3148015)
+
+**Hypha:** the map has two levels: past the scale at which a 12 px label shrinks under 5 px a node is its shape and
+colour alone, with no text and no dash, and the ring of a run at work stays on it.
+
+### CluE: an algorithm for expanding clustered graphs (2014)
+
+Expands and collapses the cluster nodes of a compound graph laid out in layers, keeping the nodes that stay in their
+layers so that the reader keeps the mental map, and found users accepted it across backgrounds.
+[doi:10.1109/pacificvis.2014.18](https://doi.org/10.1109/pacificvis.2014.18)
+
+**Hypha:** a goal folds into one node that stands where its frame stood in its parent's frame, the waits of its tasks
+end at it, and the layout, which takes nothing random, draws the rest in the same order as before.
+
+### "Search, show context, expand on demand": supporting large graph exploration with degree-of-interest (van Ham and Perer, 2009)
+
+Adapts Furnas' degree of interest from trees to graphs: show the context around a node of interest, and expand the
+rest on demand instead of an overview of the whole. [doi:10.1109/TVCG.2009.108](https://doi.org/10.1109/TVCG.2009.108)
+
+**Hypha:** Focus goal folds every goal beside the chosen one and beside its parents, keeps the chosen goal whole, and
+a folded goal unfolds with a click; the link of a task a run holds unfolds the goals around that task.
+
+### Degree-of-interest trees (Card and Nation, 2002)
+
+Fits a large tree into a fixed space by showing the nodes of most interest in full and folding the rest.
+[doi:10.1145/1556262.1556300](https://doi.org/10.1145/1556262.1556300)
+
+**Hypha:** a folded goal still says what it holds, the count of its tasks and their states in words and as a bar, so
+that the folded part of the map is summed up and not hidden.
+
+### Placing connected components of disconnected graphs (2007)
+
+Lays out each component of a graph on its own and then places the components side by side, judged by measures of the
+area and the shape of the whole. [doi:10.1109/apvis.2007.329283](https://doi.org/10.1109/apvis.2007.329283)
+
+**Hypha:** Pack goals lays out each top goal on its own and puts them in rows at the width that lets the whole map
+show at the largest size in the shape of the map body; a 1,500-task plan shows about three times larger than in one
+layering, where frames side by side each span the rows of the tallest.
+
+### Preserving the mental map using foresighted layout (Diehl, Görg and Kerren, 2001)
+
+Keeps the drawings of an evolving graph stable, so that the reader's mental map of it holds from one to the next.
+[doi:10.2312/vissym/vissym01/175-184](https://doi.org/10.2312/vissym/vissym01/175-184)
+
+**Hypha:** packed goals stand in the order of the goals, not sorted by size, so that a goal that grows does not move
+the others to other places in the rows.
+
 ### A comparison of tiled and overlapping windows (Bly and Rosenberg, 1986)
 
 Shows in an experiment that for some tasks and users tiled windows give faster work than overlapping ones, because
@@ -1018,6 +1234,30 @@ and task time against overlapping windows. [doi:10.1002/(sici)1097-024x(199803)2
 
 **Hypha:** the areas of the view fill the window at every size and after a layout loads, and every panel, the drive
 controls too, moves, docks and hides as a tile.
+
+### Split menus (Sears and Shneiderman, 1994)
+
+Puts the few items chosen most often at the top of a menu and measures selection 17 to 58 % faster in the field and
+faster than alphabetic menus in an experiment. [doi:10.1145/174630.174632](https://doi.org/10.1145/174630.174632)
+
+**Hypha:** what is used while agents run (Start, Pause, the agents at once, the runs spent, the scheduler's state)
+sits in the bar, always in reach, and what is set up once sits behind Settings.
+
+### Designing for learnability: improvement through layered interfaces (2024)
+
+Proposes progressive disclosure through layered interfaces, a subset of the functions first and the rest on demand,
+and finds in a study that it shortens the time to learn a system. [doi:10.1177/10648046241273291](https://doi.org/10.1177/10648046241273291)
+
+**Hypha:** the view shows the project and the controls of a run; the setup (scheduler, your default, roles, layout,
+server) is one layer down, in a Settings dialog, which opens by itself only while a project has no command yet.
+
+### Training wheels in a user interface (Carroll and Carrithers, 1984)
+
+Makes the error states new users fall into unreachable and finds faster learning, while a control group spent almost a
+quarter of its time recovering from them. [doi:10.1145/358198.358218](https://doi.org/10.1145/358198.358218)
+
+**Hypha:** Stop, which ends the server and may end running agents, left the bar for the Server section of Settings and
+still asks first, so a stray click cannot reach it; Use my default asks before it writes over a project's setup.
 
 ## Releases
 

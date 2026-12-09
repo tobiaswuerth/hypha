@@ -19,6 +19,7 @@ pub const USUAL_RUNS: usize = 30;
 pub const MOST_AGENTS: usize = 16;
 pub const MOST_RUNS: usize = 10_000;
 pub const MOST_NAME_CHARS: usize = 32;
+pub const MOST_COMMAND_CHARS: usize = 4_000;
 pub const QUOTE: char = '"';
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -76,6 +77,20 @@ pub fn count(name: &str, given: i64, most: usize) -> Result<usize, Failure> {
         let message = format!("--{name} {given} is out of range: pass a whole number from 1 to {most}");
         Failure::new(Code::Argument, message)
     })
+}
+
+pub fn fits(command: &str) -> Result<(), Failure> {
+    let length = command.chars().count();
+    if length <= MOST_COMMAND_CHARS {
+        return Ok(());
+    }
+    Err(Failure::new(
+        Code::Argument,
+        format!(
+            "the command is {length} characters long: keep it to at most {MOST_COMMAND_CHARS}, and put what does not \
+             fit in a script that it runs"
+        ),
+    ))
 }
 
 #[must_use]

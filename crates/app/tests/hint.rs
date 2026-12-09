@@ -70,7 +70,7 @@ fn a_hint_on_a_claimed_task_goes_to_its_owner_who_hears_it() -> Result<(), Box<d
 fn a_hint_on_an_open_task_goes_to_all_and_a_named_recipient_wins() -> Result<(), Box<dyn Error>> {
     let setting = project("recipient")?;
     let criterion = Arguments::default().with("criterion", "tables parse");
-    let task = added(&named(&setting, "a", NOW), "task", "Parse tables", criterion)?;
+    let task = added(&human(&setting), "task", "Parse tables", criterion)?;
     let open = act(&HINT, &human(&setting), said("Start here").with("on", task.as_str()))?;
     assert!(open.contains("\nto all\n"));
     let call = Call {

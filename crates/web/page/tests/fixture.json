@@ -228,6 +228,7 @@
   ],
   "drive": {
     "agents": 1,
+    "checkSeconds": 120,
     "command": "",
     "model": "",
     "on": false,
@@ -554,10 +555,19 @@
       "default": 3,
       "key": "tasks",
       "least": 1,
-      "meaning": "tasks one plan run may add",
+      "meaning": "tasks one plan run may add, or as many as agents work at once",
       "most": 10,
       "unit": "count",
       "value": 3
+    },
+    {
+      "default": 0,
+      "key": "overview",
+      "least": 0,
+      "meaning": "runs after which a tidy run writes the summary of the whole project anew; 0: never",
+      "most": 1000,
+      "unit": "count",
+      "value": 0
     }
   ],
   "project": "/home/me/shop",

@@ -58,7 +58,25 @@ store's health, and how answers and failures read.
   all settled, and `unplanned` one with no open task (a later task is not open).
 - `obstacles`: what a task waits on when it cannot go on. `blockable` lets only a hand-back name what blocks it,
   `obstacle` makes the goal for it from `conclude --blocked` (one line, its criterion the same, its body naming the
-  task), and `obstructed` says that the task waits on it.
+  task), `served` refuses it while a goal at or above the task is met or dropped, `wholes` says what it is part of (the goals above the task, else the task itself), and `obstructed` says
+  that the task waits on it.
+- `overview`: the summary of the whole project, the current summary without an area (`of_project`, `current`). It is
+  `due` once as many runs as the policy's `overview` started since the last one (0: never); `binds` says that the
+  sources bind an agent's summary of the whole project, not the human's; `cited` lists the node ids a text names and
+  `sourced` refuses a body without a line, with a line that names none or one that is no node; `succeeds` lets only
+  another summary of the whole project supersede it when an agent links them; `entry` is the line every brief carries
+  about it: its id and title, when it was written and how many runs ago, and that the graph holds where the two
+  disagree.
+- `places`: where a goal or task an agent adds stands. Only the human sets the goals at the top: `anchored` is true
+  when a chain (a node and what it is part of) holds a goal or task the human made, and `closed` finds a goal in it that
+  is met or dropped (`ended`). `placed` refuses an agent's goal or task that names no parent, with the fix. `nested`
+  refuses an agent's `part_of` of a goal the human set, and of a goal or task under what is no goal or task, under a
+  chain that is not anchored, or under a closed goal. `kept` refuses an agent's unlink of a goal the human set, or one
+  that leaves a goal or task unanchored that was anchored before, and `circular` refuses, for everyone, a `part_of`
+  that would make a node part of itself through others. `reopened` refuses an agent's change of the status of a goal
+  the human set once it is met or dropped. `loose` lists the goals and tasks an agent made that are part of no goal or task
+  (leaving out a goal that is met or dropped): the stores written before this rule hold such nodes, and the tidy role
+  places them.
 - `stuck`: when a task is stuck. `reshaped` is the newest seq at which the task changed (its title, body or criterion
   edited, its status changed, a part or a blocker linked to it), and `stalled` says, from a `Record` of the task's jobs,
   history, links and the planning rounds, that as many runs as the policy's `attempts` ended without a result since
@@ -67,9 +85,16 @@ store's health, and how answers and failures read.
 - `leases`: `lease_until` says when a claim or its renewal lapses: `lease` seconds after `now` for a call by hand, the end of the run it is made in and `RUN_GRACE_SECONDS` (60: time for the last beat and the release after the command ended, little enough that a dead run frees its task at once) for a call of a run; `run_end` reads the `HYPHA_RUN_END` the binary was given, refusing what is no positive whole number of seconds with the fix.
 - `planning`: the project's planning lease `PLAN` for the `seconds` it is given (`limits::PLAN_SECONDS`, 600). `turn` says whether the caller plans
   (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
-  last round (`Idle`); `fresh` says whether goals, questions, findings, decisions or hints were added since; `abandoned` says
+  last round (`Idle`); `onlooked` is that turn as one sees it who holds no lease, the scheduler: `Busy` while any
+  lease lives, `Idle`, or none when the turn is free. `bare` refuses a result given with the `conclude` that ends a
+  planning turn, and `GIVEN_BACK` is that `conclude`'s answer; `GIVE_BACK` names the command for a turn the human holds,
+  which the brief of `next --claim`, `hypha status` and the scheduler's `planning_hold` say. `fresh` says whether goals, questions, findings, decisions or hints were added since, `stirred` the
+  same without findings, and `heeded` whether the changes since the last round are worth another: always after a
+  round that added work, after one that added nothing only weighty news or what `stirred` names, else weighty news or
+  what is `fresh`; `owed` says that a goal whose tasks are all settled gets a round when it changed after the last round
+  saw the graph, and one more when exactly one round left it; `widened` raises the policy's `tasks` to the agents that work at once; `abandoned` says
   that a round's planner recorded nothing since it took the lease; `closed` ends a round at the latest change of its
-  planner that came before any change of another actor, so a task handed back while the round ran counts as new, `undecided` says that an open question to the human or to all waits for a planning round that began after it was asked (one round gets to decide it, `heard`), `rounds_since` counts the finished planning rounds that began at or after a change, and `extended` holds a round for another `seconds`. `room` refuses a task beyond `most` (the policy's `tasks`, 3) that a role may add
+  planner that came before any change of another actor, so a task handed back while the round ran counts as new, `undecided` says that an open question to the human or to all waits for a planning round that began after it was asked (one round gets to decide it, `heard`), `rounds_since` counts the finished planning rounds that began at or after a change, and `extended` holds a round for another `seconds`. `room` refuses a task beyond `most` (the policy's `tasks`, 3, `widened`) that a role may add
   in one run, and `sourced` a task of a role that plans which names neither what it follows from (`--from`: findings,
   tasks or the goal) nor a task as its parent.
 - `audit`: the concerns `review`, `status` and `ATTENTION` show, from a `Survey` of nodes, links, review causes,
@@ -129,14 +154,15 @@ store's health, and how answers and failures read.
 - `drive`: how a project is driven. The settings `ON`, `AGENTS`, `RUNS`, `SINCE`, `COMMAND`, `MODEL`, `SAID` and
   `SAID_AT` make a `Drive` (`drive`; a missing or non-numeric one takes the usual: off, 1 agent, 30 runs). `count`
   holds `--agents` and `--runs` to 1 up to a most (`MOST_AGENTS` 16, `MOST_RUNS` 10,000). `words` splits a command at
-  blanks, a double quote grouping what it holds. `agent_name` takes 1 to `MOST_NAME_CHARS` (32) letters, digits, `-`
+  blanks, a double quote grouping what it holds, and `fits` holds a command to `MOST_COMMAND_CHARS` (4,000) with a
+  message that names the limit. `agent_name` takes 1 to `MOST_NAME_CHARS` (32) letters, digits, `-`
   and `_`, and not `all`, so that a name reaches no shell unquoted; `startable` refuses a drive without a command.
   `CHECK_SECONDS` holds the seconds a goal's check may run, 120 unless set, at most 3,600.
 - `limits`: the limits that were keys once and are fixed now, each a `Fixed` (name, value, `Unit`, meaning, and
   `seconds` for the clock): `TIDIED` (20), `SUMMARY_AFTER` (10), `IDLE_SECONDS` (a day), `LONG_SECONDS` (two hours),
   `PLAN_SECONDS` (ten minutes) and `PROOF_SECONDS` (a minute). The flow shows them as fixed bounds.
-- `policy`: the limits and intervals of a project's scheduler and roles, one field of `Policy` for each of the five
-  `Key`s (`reviews`, `attempts`, `silent`, `tidy_at`, `tasks`). `RETIRED` names the keys that were taken out (the six
+- `policy`: the limits and intervals of a project's scheduler and roles, one field of `Policy` for each of the six
+  `Key`s (`reviews`, `attempts`, `silent`, `tidy_at`, `tasks`, `overview`). `RETIRED` names the keys that were taken out (the six
   limits of `limits`, `obstacles` and `decisions`): `stale` finds them among the settings, which are ignored when read
   and dropped on the next write, and `named` refuses one with the keys left. `USUAL` holds the defaults, which are the limits
   Hypha had before they became settings, and `Policy::default` is `USUAL`. `Key::limit` is the table of one key: its
@@ -167,6 +193,12 @@ store's health, and how answers and failures read.
   as `Finish`s with a count each, the mean and the median seconds of the ended ones) and the directly-follows `Follow`s, over
   the jobs ordered by start: for each role pair the count and the mean gap (the seconds from the end of the earlier job
   to the start of the next, 0 when they overlapped or the earlier lives).
+- `defaults`: your default scheduler setup as `Defaults` (command, model, agents, runs, check seconds, each optional),
+  read by `parse` from the `key = value` lines of `drive.txt` (a line it cannot hold is refused as `drive.txt line <n>:
+  <problem>: <fix>`, a command without `{brief}` or `{file}` too) and written by `written`; `kept` takes it whole from a
+  project's `Drive`, `missing` keeps what a project without a command has not set, `assignments` lists the settings to
+  write and `describe` says it in one line. A byte order mark at the start is skipped, and a value a message shows
+  is cut to 40 characters (`one_line` of `render::lists`).
 - `playbook`: a project's setup without its graph as a `Playbook` (the policy keys it lists, the drive settings it
   lists but the command, and role files), read by `parse` from the text of a file `playbooks/<name>.txt` and written
   by `written`. The sections are `[policy]` (`key = value`), `[drive]` (`agents`, `runs`, `check_seconds`, `model`) and
@@ -202,8 +234,9 @@ store's health, and how answers and failures read.
   agent), `HINTS`, `GOAL` (with its criterion and how many of its tasks are settled), `SINCE YOUR LAST CALL`,
   `OTHERS`, `READY`, `ATTENTION` (the count of each trouble of the audit, the stale claims by name), `MAP` (areas
   with the areas below them, their summary and how many nodes are newer) and `STORE` with its concerns. `HINTS`,
-  `OTHERS`, `ATTENTION` and `MAP` are left out when empty; an empty `GOAL` says how to add one, an empty `READY` that
-  `next --claim` plans, or while planning idles what starts the next round.
+  `OTHERS`, `ATTENTION` and `MAP` are left out when empty; an empty `GOAL` says how to add one to the human and, to an agent, that only the human
+  sets goals and how to ask for one (`agenda::ASK_FOR_GOAL`), an empty `READY` that `next --claim` plans, or while
+  planning idles what starts the next round.
   A claim of another process acting as the agent says how to take it over. Each list is cut at its `MOST_*` budget
   and names the call that shows the rest; `MAP` counts the areas it leaves out. A criterion and each checkpoint note
   read as their `brief`. `listed` says which hints to the agent `HINTS` shows, so that they are acknowledged.
@@ -212,14 +245,15 @@ store's health, and how answers and failures read.
   (`outside`); a claim with its fence and whom it was taken from, and the live claims that keep `next --claim` from
   taking a second, those of another process acting as the agent (`parted`) with how to take them over.
 - `render::agenda`: the answer when nothing is ready, or when a goal with no open task is planned first while
-  `ready` tasks wait: how to add a goal, every goal met, goals to check, live claims others hold that tasks wait on,
+  `ready` tasks wait: how to add a goal (to an agent, `human` being false, that only the human sets goals, `ASK_FOR_GOAL`), every goal met, goals to check, live claims others hold that tasks wait on,
   who plans, and for the planner first each `DEADLOCK` with the command that breaks it, then its goals with what is known of each (`MOST_KNOWN_CHARS` (600)), the tasks runs left
   unfinished (`Left`, with what the last checkpoint says remains, `MOST_LEFT_CHARS` (200)), open questions, untested
   hypotheses, blocked tasks, live claims, the later tasks and goals (`Later`, under `LATER`, with the goals a task
   serves and `hypha update <id> --status open` to take one up again; with no goal open they are all it lists), how to
-  add a task (`MOST_PLANNED` (5) each) and `how`: each task as much
-  as a worker carries through in the minutes of a run, work that builds on itself in one task, at most `tasks` (the policy's, 3)
-  at a time, unfinished tasks split into parts; `resting` says what starts the next planning round while it idles.
+  add a task (`MOST_PLANNED` (5) each) and `render::pace::how`: each task as much
+  as a worker carries through in the minutes of a run, work that builds on itself in one task, at most `tasks` (the policy's, 3,
+  or the `agents` that work at once) at a time, and with several agents as many tasks that can start, each on other
+  files or another avenue, where the goals hold work that stands alone; unfinished tasks split into parts; `resting` says what starts the next planning round while it idles, to the human or to an agent.
   A goal with a check shows it under the goal: not run yet, started with no outcome yet, passed, or failed with what
   it said; a goal with a check whose tasks are all settled waits for the check instead of naming
   `hypha update <goal> --status met`.
@@ -285,28 +319,35 @@ store's health, and how answers and failures read.
 - `marks`: `gone` is true for a retracted, superseded or dropped status, the end of a node that carries a mark for review. `troubles` holds `Trouble`, its labels and its counted texts, which `audit` re-exports.
 - `tidy`: what the `TIDY` role is for. `duplicates` groups the current findings of one area that are similar into sets,
   from the pairs the check for similar nodes found (a chain of pairs makes one set); `moot` lists the open tasks that
-  are part of a goal that is met or dropped and of no open or later goal, and `parked` those part of a later goal and
+  are part of a goal that is met or dropped and of no open or later goal (`outlived`, from the statuses of a task's
+  goals, which also keeps the findings of a settled task from a review), and `parked` those part of a later goal and
   of no open one (such tasks are no ready tasks either); `audit::contradictions` finds the nodes that current
-  nodes both support and oppose (the audit's own rule), `marked` lists the nodes with a mark that are not gone, each with the cause of its mark, and `behind` lists the areas that gained `after` nodes since their summary, and `mess` joins the five, keeping the current ones. `Mess::items`
-  counts each set, each moot task, each contradicted node, each marked node and each area behind its summary once, `Mess::lag` is the most nodes an area gained since its summary, `crowded` is true from twice `tidy_at` items or twice `limits::SUMMARY_AFTER` of lag, and `messy` is true from `at` (the policy's `tidy_at`, 5) items on.
+  nodes both support and oppose (the audit's own rule), `marked` lists the nodes with a mark that are not gone, each with the cause of its mark, and `behind` lists the areas that gained `after` nodes since their summary, and `mess` joins these and `places::loose`, keeping the current ones. `Mess::items`
+  counts each set, each moot task, each loose goal or task, each contradicted node, each marked node and each area behind its summary once, `Mess::lag` is the most nodes an area gained since its summary, `crowded` is true from twice `tidy_at` items or twice `limits::SUMMARY_AFTER` of lag, and `messy` is true from `at` (the policy's `tidy_at`, 5) items on.
   `changed` is true until a tidy run has ended, and again once the graph changed (a newer change than its `ended_seq`),
-  so the order of events decides, not the clock. `tidies` tells the changes (`status`, `retract`, `supersede`, the edit that clears a mark, `REVIEW_CLEARED`, and the add of a summary) that
+  so the order of events decides, not the clock. `tidies` tells the changes (`status`, `retract`, `supersede`, the edit that clears a mark, `REVIEW_CLEARED`, the add of a summary, and a `part_of` link, which places a loose node) that
   settle a node; a run is told to change at most `limits::TIDIED` (20) nodes.
-- `render::tidy`: `matter` writes the brief's section: the items to tidy, then the sets of duplicates (each with the refs
-  of its findings), the moot tasks, the contradictions, the marked nodes with the cause of their mark and the areas behind their summary, by id and title, at most `MOST_LISTED` (10) of each.
+- `render::tidy`: `matter` writes the brief's section: when the mess holds a `Project` (the summary of the whole
+  project is due: the one before, the runs since and the goals), only that job, with the one before and the goals (at
+  most `MOST_LISTED`); else the items to tidy, then the sets of duplicates (each with the refs
+  of its findings), the moot tasks, the loose goals and tasks, the contradictions, the marked nodes with the cause of their mark and the areas behind their summary, by id and title, at most `MOST_LISTED` (10) of each.
 - `schedule`: what the scheduler starts. `schedule` decides from a `Picture` (the names of the live runs, the count
-  of ready tasks, whether planning or a review is due, the runs spent, the jobs so far, the open goals, the silent runs
-  in a row, the items to tidy, the largest lag of an area behind its summary and whether a tidy run lives; `quiet` is true when nothing else is due and nothing runs, and only then a tidy run
-  counts as demand, once `messy`; a tidy run counts as demand also beside other runs once `crowded`, twice the items or twice the lag, and while none lives) and the `Limits` (workers, runs, the `policy`): `Silenced` once the policy's `silent` (3) runs in a row never called Hypha,
+  of ready tasks, whether planning is `Due`, `Welcome` in a free slot or `Not` (`Planning`), how many tasks await
+  a review (`reviews`, one run each), the runs spent, the jobs so far, the open goals, the silent runs
+  in a row, the items to tidy, the largest lag of an area behind its summary, whether the summary of the whole project
+  is due (`overview`) and whether a tidy run lives; a planner is `Due`, `Welcome` (replannable) or `Not`, and a
+  `Welcome` one counts as demand only while the free slots outnumber the ready tasks and reviews, and a tidy run while
+  no tidy run lives and either the summary of the project is due, the slots left free beyond all that hold a run, once
+  `messy`, or the mess is `crowded`, twice the items or twice the lag; and the live runs whose agent has not called Hypha yet, `unheard`) and the `Limits` (workers, runs, the `policy`): `Silenced` once the policy's `silent` (3) runs in a row never called Hypha,
   `Start` with the `names` (`a<N>`, counting on from the jobs so far, skipping live ones)
-  that the work can fill and the runs left allow, `Paused` when work is left and the runs are spent, `Still` with the
+  that the work can fill, the runs left allow and the silent runs in a row and the `unheard` ones leave below `silent`, `Paused` when work is left and the runs are spent, `Still` with the
   open goals when nothing is due and nothing runs, else `Rest`. `worker` builds the words of `hypha work <name>`, and
   `started`, `unstarted`, `paused`, `silenced`, `still` and `failed` (a step of the cycle that failed) are what the server
   says. `still` names what holds the open goals, each a `Hold` that says whether it passes by itself: `holds` says what
   holds a task from its `TaskState` (held by a run, which passes, and by a run that went quiet, which Hypha takes back
   about 90 s after its last beat; waits on others, which passes, or on a question to the human, which does not; waits
-  for a planner, moot, later), `planning_hold` the planning turn (held by another, which passes, or nothing new since
-  its last round), and `holding` keeps the first `MOST_HELD` (3) tasks, then the turn. When every hold passes it says
+  for a planner, moot, later), `planning_hold` the planning turn (held by the human, who plans by hand, which waits for
+  the human and names `GIVE_BACK`; held by another, which passes; or nothing new since its last round), and `holding` keeps the first `MOST_HELD` (3) tasks, then the turn. When every hold passes it says
   that it waits on work in progress, with nothing for the human to do, else that it waits for the human; no text holds
   a countdown, so the server, which says a project's notice only when it changes, says it once. With nothing to name it
   says that is a fault of Hypha.

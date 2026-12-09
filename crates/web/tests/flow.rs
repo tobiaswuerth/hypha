@@ -70,7 +70,7 @@ fn the_flow_route_answers_the_flow_the_stats_the_policy_the_drive_and_the_playbo
         }))
     );
     let policy = seen.get("policy").and_then(Value::as_array).ok_or("no policy")?;
-    assert_eq!(policy.len(), 5);
+    assert_eq!(policy.len(), 6);
     assert_eq!(
         policy.first(),
         Some(&json!({
@@ -120,7 +120,7 @@ fn a_node_names_its_kind_its_lines_and_its_limits_and_an_edge_its_order() -> Res
             edge.get("from") == Some(&json!("state:unreviewed")) && edge.get("to") == Some(&json!("role:review"))
         })
         .ok_or("no edge")?;
-    assert_eq!(called.get("order"), Some(&json!(2)));
+    assert_eq!(called.get("order"), Some(&json!(5)));
     assert_eq!(text(called, "/label"), "checks the findings of the settled task");
     assert_eq!(limits(called, "reviews").len(), 1);
     Ok(())
@@ -191,10 +191,10 @@ fn a_playbook_is_saved_and_applied_through_do_beside_the_registry_file() -> Resu
         answer(&respond(&post(DO, &body), &door(&folder)))
     };
     let saved = doing("playbook", json!({ "export": "mine" }))?;
-    assert!(text(&saved, "/text").starts_with("saved this project's setup as playbook mine: 5 limits"));
+    assert!(text(&saved, "/text").starts_with("saved this project's setup as playbook mine: 6 limits"));
     assert!(folder.join("playbooks").join("mine.txt").is_file());
     let applied = doing("playbook", json!({ "apply": "mine" }))?;
-    assert!(text(&applied, "/text").starts_with("applied playbook mine: 5 limits"));
+    assert!(text(&applied, "/text").starts_with("applied playbook mine: 6 limits"));
     let refused = doing("playbook", json!({ "apply": "gone" }))?;
     assert!(text(&refused, "/error").starts_with("no playbook gone: "));
     assert_eq!(NOW, 100_000);

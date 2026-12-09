@@ -163,7 +163,7 @@ fn the_limit_cuts_the_list_and_says_how_to_see_more() -> Result<(), Box<dyn Erro
     let most = act(&FIND, &call, by("kind", "task").with("limit", 500_i64))?;
     assert_eq!(ids(&most).len(), 25);
     let made = added(
-        &call,
+        &named(&setting, "human", NOW),
         "task",
         "Another task",
         Arguments::default().with("criterion", "it is found"),

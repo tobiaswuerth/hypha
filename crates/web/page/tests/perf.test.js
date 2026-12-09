@@ -13,7 +13,7 @@ const JOB = { n: 3, name: 'a', role: 'work', node: 't-wy7d', startedAt: NOW - 10
 const RUN = { name: 'a', command: 'agent', startedAt: NOW - 100, stop: false, minutes: 5 };
 const OTHER = { run: { ...RUN, name: 'b' }, job: { ...JOB, n: 4, name: 'b', node: 't-tdsh' } };
 const LIVE = like({ runs: [RUN, OTHER.run], jobs: [JOB, OTHER.job] });
-const BODIES = ['needs', 'goals', 'agents', 'knowledge', 'activity', 'runs', 'drive', 'roles', 'map'];
+const BODIES = ['needs', 'goals', 'agents', 'knowledge', 'activity', 'runs', 'roles', 'map'];
 const CALL = '{"type":"tool_use","name":"shell","input":{"command":"make"}}\n';
 
 /**

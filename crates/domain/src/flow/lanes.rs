@@ -40,11 +40,11 @@ pub const LADDER: &[Lane] = &[
         0,
         NONE,
     ),
-    lane!("state:held", "state:unreviewed", "otherwise", 1, NONE),
-    lane!("state:unreviewed", "state:heavy", "otherwise", 2, NONE),
-    lane!("state:heavy", "state:unplanned", "otherwise", 3, NONE),
-    lane!("state:unplanned", "state:ready", "otherwise", 4, NONE),
-    lane!("state:ready", "state:news", "otherwise", 5, NONE),
+    lane!("state:held", "state:heavy", "otherwise", 1, NONE),
+    lane!("state:heavy", "state:unplanned", "otherwise", 2, NONE),
+    lane!("state:unplanned", "state:ready", "otherwise", 3, NONE),
+    lane!("state:ready", "state:unreviewed", "otherwise", 4, NONE),
+    lane!("state:unreviewed", "state:news", "otherwise", 5, NONE),
     lane!("state:news", "state:messy", "otherwise", 6, NONE),
     lane!("state:messy", "rest:rest", "otherwise: nothing is due", 8, NONE),
 ];
@@ -52,27 +52,28 @@ pub const LADDER: &[Lane] = &[
 pub const CALLS: &[Lane] = &[
     lane!("state:held", "role:work", "continues that task", 1, NONE),
     lane!(
-        "state:unreviewed",
-        "role:review",
-        "checks the findings of the settled task",
-        2,
-        REVIEWS,
-    ),
-    lane!(
         "state:heavy",
         "role:tidy",
-        "tidies the items it lists, beside the runs that are live or the tasks that are ready",
-        3,
+        "tidies the items it lists, or writes the summary of the whole project, beside the runs that are live or \
+         the tasks that are ready",
+        2,
         HEAVY,
     ),
     lane!(
         "state:unplanned",
         "role:plan",
         "a goal has no open task or all its tasks are settled: plans the next steps, or checks the goal",
-        4,
+        3,
         PLANS,
     ),
-    lane!("state:ready", "role:work", "claims the best ready task", 5, NONE),
+    lane!("state:ready", "role:work", "claims the best ready task", 4, NONE),
+    lane!(
+        "state:unreviewed",
+        "role:review",
+        "checks the findings of the settled task",
+        5,
+        REVIEWS,
+    ),
     lane!(
         "state:news",
         "role:plan",
@@ -224,9 +225,9 @@ pub const WRITES: &[Lane] = &[
     lane!(
         "role:tidy",
         "effect:summary",
-        "writes the summary of an area that is behind it",
+        "writes the summary of an area that is behind it, or of the whole project when it is due",
         0,
-        &[Gauge::Fixed(SUMMARY_AFTER)],
+        &[Gauge::Fixed(SUMMARY_AFTER), Gauge::Policy(Key::Overview)],
     ),
     lane!(
         "role:tidy",

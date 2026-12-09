@@ -3,6 +3,7 @@ use hypha_domain::values::{Agent, Change, Lease};
 use rusqlite::named_params;
 
 use crate::ledger::{Ledger, agent, change, lease, signed};
+use crate::nodes::{FILTERED, Filter};
 
 const APPEND: &str = "INSERT INTO change (at, actor, entity, op, detail)
   VALUES (:at, :actor, :entity, :op, :detail) RETURNING seq";
@@ -55,6 +56,13 @@ impl Ledger<'_> {
 
     pub fn history(&self, entity: &str) -> Result<Vec<Change>, Failure> {
         self.all(HISTORY, [entity], change)
+    }
+
+    pub fn histories(&self, filter: &Filter) -> Result<Vec<Change>, Failure> {
+        let sql = format!(
+            "SELECT change.* FROM change JOIN node ON node.id = change.entity WHERE {FILTERED} ORDER BY change.seq"
+        );
+        self.filtered(&sql, filter, &[], change)
     }
 
     pub fn newest(&self) -> Result<i64, Failure> {

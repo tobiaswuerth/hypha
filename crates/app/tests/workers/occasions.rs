@@ -12,7 +12,7 @@ use hypha_domain::values::{Link, Node};
 use hypha_store::{find, write};
 
 use super::{Act, order, worker};
-use crate::common::{project, seed};
+use crate::common::{NOW, claim, project, seed};
 use crate::limited::limited;
 use crate::mess::messy;
 
@@ -98,8 +98,9 @@ fn crowded(setting: &Setting) -> Result<(), Box<dyn Error>> {
     limited(setting, &["tidy_at=3"])
 }
 
-fn bare(setting: &Setting) -> Result<(), Box<dyn Error>> {
-    goal(setting, "g-bare-b")
+fn busy(setting: &Setting) -> Result<(), Box<dyn Error>> {
+    with_task(setting, "busy", Status::Open)?;
+    claim(setting, "t-busy", "z", 0, NOW + 900)
 }
 
 const CASES: [Case; 7] = [
@@ -107,12 +108,6 @@ const CASES: [Case; 7] = [
         state: "held",
         role: "work",
         build: named,
-        together: true,
-    },
-    Case {
-        state: "unreviewed",
-        role: "review",
-        build: reviewing,
         together: true,
     },
     Case {
@@ -131,12 +126,18 @@ const CASES: [Case; 7] = [
         state: "ready",
         role: "work",
         build: ready,
-        together: false,
+        together: true,
+    },
+    Case {
+        state: "unreviewed",
+        role: "review",
+        build: reviewing,
+        together: true,
     },
     Case {
         state: "news",
         role: "plan",
-        build: bare,
+        build: busy,
         together: true,
     },
     Case {
@@ -221,6 +222,22 @@ fn a_ready_task_is_worked_before_the_graph_is_tidied() -> Result<(), Box<dyn Err
     let tidy = CASES.iter().find(|case| case.state == "messy").ok_or("no messy case")?;
     assert_eq!(called("occasion-tidy-last", &[ready, tidy], None)?, "work");
     assert_eq!(called("occasion-tidy-alone", &[tidy], None)?, "tidy");
+    Ok(())
+}
+
+#[test]
+fn with_no_task_ready_the_findings_are_reviewed_before_a_settled_goal_is_checked() -> Result<(), Box<dyn Error>> {
+    let reviewed = CASES
+        .iter()
+        .find(|case| case.state == "unreviewed")
+        .ok_or("no unreviewed case")?;
+    let checked = Case {
+        state: "settled",
+        role: "plan",
+        build: |setting| with_task(setting, "settled-b", Status::Done),
+        together: true,
+    };
+    assert_eq!(called("occasion-review-first", &[reviewed, &checked], None)?, "review");
     Ok(())
 }
 

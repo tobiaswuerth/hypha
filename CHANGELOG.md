@@ -8,6 +8,106 @@ What changed for users, newest first.
   calls that came later could take the store first, again and again, so that with several agents calling at once one
   call could be refused with `stayed busy with other calls for 5 s` while the store was free most of the time.
 
+## 1.8.1 - 2026-12-09
+
+- Claiming, concluding and orienting read the store a fixed number of times instead of several times per task, so they
+  hold the store's write lock about four times shorter in a project of 300 tasks, and other agents wait less for it.
+
+## 1.8.0 - 2026-12-09
+
+- A summary of the whole project, off by default: `hypha policy --set overview=<runs>` has a tidy run write it every
+  that many runs, ahead of other runs, from the one before and what changed since. Each of its lines names the nodes it
+  rests on, and Hypha refuses an agent's summary without a line, a line that names none or an unknown id, and an agent's
+  summary of an area that would supersede it; yours it takes as you write it. Every brief then names it as the entry
+  point, with when it was written and how many runs ago, and says that the graph holds where they disagree. A run that
+  ends without the summary makes the next one wait another `overview` runs.
+
+## 1.7.1 - 2026-12-09
+
+- The processes that a trace lists under a run no longer take in system processes whose long-gone parent had an id
+  that the run's command holds now: a process that has run longer than the one its parent id names is no child of it.
+- `hypha conclude` with no task claimed gives back a planning turn that `hypha next --claim` gave you, so that the
+  scheduler plans on at once instead of waiting up to 10 minutes for it to lapse; with a finding or a reason it is
+  refused with the fix. While you hold the planning turn, `hypha serve` says that it waits for you and how to give the
+  turn back, where it called that a fault of Hypha, and `hypha status` and `hypha next --claim` say how too.
+
+## 1.7.0 - 2026-12-09
+
+- A run whose agent called Hypha with arguments it refuses, such as an unknown parameter over MCP, no longer counts as
+  a run that never called Hypha, so it no longer moves the scheduler toward its `silent` stop. A command line that
+  `hypha` rejects before it opens the project still counts as no call.
+- More agents work at once when you let several: a slot that the ready tasks and reviews leave free starts a planner
+  beside the other runs, at once after a round that added work and on news otherwise; each task with findings to
+  review gets its own reviewer at the same time; and a free slot tidies a mess of the policy's `tidy_at` items beside
+  other runs, not only when nothing else runs. When fewer agents or runs are left than work is due, ready tasks take
+  them before reviews. A round that added nothing is not repeated on findings or verifications alone, by any path:
+  only a new goal, question, decision, hint or answer, a task handed back, a failed check, a goal whose tasks all
+  settled since, or the one more round of an unmet goal starts the next. Findings of tasks whose goals are all met or
+  dropped get no reviewer. No more runs start than the `silent` limit still allows while the live ones have not called
+  Hypha yet, so a broken command stops after `silent` runs, not after as many as agents run at once.
+- A planning round may add as many tasks as agents work at once when that is more than the policy's `tasks`, and its
+  brief asks for that many tasks that can start, each on other files or another avenue, where the goals hold work that
+  stands alone.
+
+## 1.6.0 - 2026-12-09
+
+- The view's bar holds what you use while agents run: Start or Pause, the agents at once, how many are at work of how
+  many you want and why fewer or more run, the runs spent, and the scheduler's state with what it said last. What you
+  set up once moved into Settings, a dialog opened from the bar: the scheduler (template, command, model, runs per
+  start, check time), your default, the roles, the layout (save as default, reset to the default or to the built-in)
+  and Stop. The Drive, Scheduler and Roles panels are gone; a layout saved with them loads without them. What
+  Settings refuses is said in the dialog beside what failed, Start and Pause answer in one short line that a press
+  closes, the bar keeps to one row at 1024 px, and the form to open a project no longer covers the notice.
+- A change of the agents at once, by − and + or a typed number, is saved and shown at once, on its own: it no longer
+  sends the half-typed settings of the scheduler with it, a typed number is no longer lost, and the field no longer
+  falls back to the old number when an older look arrives after the change.
+- Your default scheduler setup: Save as my default (`hypha drive --save-default`) keeps the command, model, agents at
+  once, runs per start and check time in `drive.txt` in Hypha's home folder, and `hypha init` and a project opened in
+  the view take from it what they have not set while they have no command; Use my default (`hypha drive
+  --use-default`) writes it over a project's own. A project without a command cannot be saved as your default, and a
+  `drive.txt` that cannot be read never stops `hypha init` or the opening of a project: the built-in setup applies and
+  Hypha says what is wrong with the file. A command is at most 4,000 characters long.
+- A default playbook that is missing or broken no longer makes `hypha init` fail after it created the project, which
+  left a second `hypha init` saying the folder already holds one: the project is created without the playbook, and
+  `hypha init` and Create in the view say what is wrong and that `hypha playbook --apply <name>` takes it up once
+  fixed.
+- The Node tab shows only while a node is chosen. A second click on the chosen node, a click on the map's background
+  or Escape lets it go, and its area shows the tab it showed before. The Panels menu lists Node only while a node is
+  chosen.
+
+## 1.5.0 - 2026-12-09
+
+- A large map is quick again: a pan, a wheel zoom or a drag no longer draws the map anew. On a map of 1,500 tasks with
+  their findings in 40 goals, a step of a pan, a zoom or a drag took 0.5 to 0.9 s in Chrome and now takes about 25 ms.
+  Zoomed out until no text can be read, a node is drawn as its shape alone and no wire is dashed; zoomed in, the map
+  draws what lies about the view.
+- The map has controls in its top corner: the − in a goal's frame folds the goal into one node that counts its tasks
+  and their states and carries the ring and sign of a run at work inside it (a click or Enter unfolds it), Fold
+  sub-goals and Unfold all fold and unfold every sub-goal at once, Focus goal folds every goal beside the chosen one,
+  Notes hides the findings and other notes, Pack goals lays each top goal out on its own and packs them to the shape
+  of the map, and Fit shows the whole map. The map keeps these choices for each project. The link of a task an agent
+  holds unfolds the goals around it. The buttons are off while no project is open, and Focus goal says why it is off
+  while the chosen goal is not on the map.
+
+## 1.4.0 - 2026-12-09
+
+- Only you set the goals at the top: a goal or task an agent adds must name, with `--parent`, a goal or task of yours
+  or one under it, and Hypha refuses one without, with the fix. An agent's unlink that would take a goal or task out
+  from under all of yours is refused too. The planner's brief says so, and a goal it adds for what a task waits on
+  names the task's goal. So the map no longer shows an agent's tasks outside your goal, nor a goal of its own.
+- A goal a worker hands back with `--blocked` on a task of no goal is part of that task.
+- The tidier gets the goals and tasks that agents left outside your goals in a store written before, as items to
+  tidy, and puts each under the goal it serves or drops it.
+- An agent's goal or task is part of a goal or task, never of a question or finding, and only of goals that are open
+  or later: one under a met or dropped goal is refused, as is `--blocked` on a task whose goal is met or dropped.
+- An agent's unlink is refused when it would leave any goal or task under it outside your goals, and only you link or
+  unlink your own goals and reopen one of them that is met or dropped. No `part_of` link may make a node part of
+  itself through others, for you either.
+- When no goal is open, an agent's `orient` and `next` say that only you set goals and that it may ask you with a
+  question or end, instead of telling it to add one. Your own answers are as before.
+- The map draws a met or dropped goal while a goal under it is open, so that the open sub-goal stays inside its
+  parent's frame instead of standing on its own.
+
 ## 1.3.1 - 2026-12-09
 
 - The view folds an area that stands beside others, such as the tabs on the right, to a narrow strip at its side with

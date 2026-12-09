@@ -49,7 +49,10 @@ fn plan(folder: &Path) -> Result<Project<'_>, Box<dyn Error>> {
     let empty = ask(folder, Some("a"), &["orient"])?;
     has(
         &empty,
-        &["YOU        agent a\n", "GOAL       none open: hypha add goal "],
+        &[
+            "YOU        agent a\n",
+            "GOAL       none open: only the human sets goals: ask for one ",
+        ],
     )?;
     let goal = [
         "add",

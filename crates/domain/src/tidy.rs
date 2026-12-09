@@ -4,6 +4,7 @@ use crate::audit::contradictions;
 use crate::kinds::Kind;
 use crate::limits::SUMMARY_AFTER;
 use crate::marks::gone;
+use crate::places::{ended, loose};
 use crate::policy::Policy;
 use crate::profiles::TIDY;
 use crate::relations::Relation;
@@ -26,6 +27,13 @@ pub struct Behind {
     pub newer: usize,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Project {
+    pub previous: Option<Node>,
+    pub runs: usize,
+    pub goals: Vec<Node>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Mess {
     pub duplicates: Vec<Vec<Node>>,
@@ -33,12 +41,19 @@ pub struct Mess {
     pub contradicted: Vec<Node>,
     pub marked: Vec<Marked>,
     pub behind: Vec<Behind>,
+    pub loose: Vec<Node>,
+    pub project: Option<Project>,
 }
 
 impl Mess {
     #[must_use]
     pub const fn items(&self) -> usize {
-        self.duplicates.len() + self.moot.len() + self.contradicted.len() + self.marked.len() + self.behind.len()
+        self.duplicates.len()
+            + self.moot.len()
+            + self.contradicted.len()
+            + self.marked.len()
+            + self.behind.len()
+            + self.loose.len()
     }
 
     #[must_use]
@@ -75,6 +90,8 @@ pub fn mess(
             .collect(),
         marked: marked(nodes, causes),
         behind: behind(nodes, after),
+        loose: loose(nodes, links),
+        project: None,
     }
 }
 
@@ -149,9 +166,12 @@ pub fn duplicates(nodes: &[Node], similar: &[(String, String)]) -> Vec<Vec<Node>
 
 #[must_use]
 pub fn moot(nodes: &[Node], parts: &[Link]) -> Vec<Node> {
-    of_goals(nodes, parts, |aims| {
-        !aims.is_empty() && aims.iter().all(|aim| ended(*aim))
-    })
+    of_goals(nodes, parts, outlived)
+}
+
+#[must_use]
+pub fn outlived(aims: &[Status]) -> bool {
+    !aims.is_empty() && aims.iter().all(|aim| ended(*aim))
 }
 
 #[must_use]
@@ -159,10 +179,6 @@ pub fn parked(nodes: &[Node], parts: &[Link]) -> Vec<Node> {
     of_goals(nodes, parts, |aims| {
         aims.contains(&Status::Later) && aims.iter().all(|aim| ended(*aim) || *aim == Status::Later)
     })
-}
-
-const fn ended(status: Status) -> bool {
-    matches!(status, Status::Met | Status::Dropped)
 }
 
 fn of_goals(nodes: &[Node], parts: &[Link], wanted: impl Fn(&[Status]) -> bool) -> Vec<Node> {
@@ -202,6 +218,7 @@ pub fn tidies(change: &Change) -> bool {
         Operation::Status | Operation::Retract | Operation::Supersede => true,
         Operation::Edit => change.detail == REVIEW_CLEARED,
         Operation::Add => Kind::of_id(&change.entity) == Some(Kind::Summary),
+        Operation::Link => change.detail.split_whitespace().next() == Some(Relation::PartOf.name()),
         _ => false,
     }
 }

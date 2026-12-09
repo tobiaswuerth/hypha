@@ -1,6 +1,7 @@
 mod arrangements;
 mod changes;
 mod claims;
+mod defaults;
 mod files;
 mod jobs;
 mod layout;
@@ -26,6 +27,7 @@ pub use arrangements::{
     project_arrangement,
 };
 pub use claims::Grab;
+pub use defaults::{default_drive, keep_default_drive};
 pub use files::{
     BRIEFS, CHECKS, MOST_PROOF_BYTES, MOST_TRACE_BYTES, MOST_TRACES, ROLES, TRACES, Trace, Traced, drop_brief,
     drop_role, keep_brief, keep_role, keep_tools, open_proof_log, open_trace, read_proof_log, read_trace, role_file,

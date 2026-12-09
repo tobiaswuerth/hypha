@@ -1,22 +1,8 @@
-import {
-  button,
-  clockOf,
-  el,
-  element,
-  empty,
-  field,
-  fold,
-  icon,
-  idButton,
-  keyed,
-  linked,
-  section,
-  traceButton,
-} from './draw.js';
+import { clockOf, el, element, empty, fold, icon, idButton, keyed, linked, section, traceButton } from './draw.js';
 import { running } from './homes.js';
 import { centre, focusOn } from './map.js';
 import { pieces } from './model.js';
-import { aims, cards, driving, hued, planning, shifts, workers } from './runs.js';
+import { aims, cards, hued, planning, shifts, workers } from './runs.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Snapshot} Snapshot */
@@ -26,73 +12,6 @@ import { aims, cards, driving, hued, planning, shifts, workers } from './runs.js
 /** @typedef {import('./types.js').GraphNode} GraphNode */
 /** @typedef {import('./model.js').Worker} Worker */
 /** @typedef {import('./model.js').Work} Work */
-
-const OTHER = 'other';
-
-/** @param {View} view */
-function showCommand(view) {
-  const { document } = view;
-  const other = field(document, 'template').value === OTHER;
-  element(document, 'command-field').hidden = !other;
-  const told = element(document, 'template-command');
-  told.hidden = other;
-  told.textContent = field(document, 'command').value;
-}
-
-/** @param {View} view */
-function drawTemplates(view) {
-  const { document, state } = view;
-  const names = [...state.templates.map((template) => template.name), OTHER];
-  element(document, 'template').replaceChildren(...names.map((name) => el(document, 'option', { value: name }, name)));
-  const command = field(document, 'command').value.trim();
-  const found = state.templates.find((template) => template.command === command);
-  field(document, 'template').value = found?.name ?? OTHER;
-  showCommand(view);
-}
-
-/** @param {View} view */
-function chooseTemplate(view) {
-  const chosen = field(view.document, 'template').value;
-  const found = view.state.templates.find((template) => template.name === chosen);
-  if (found !== undefined) {
-    field(view.document, 'command').value = found.command;
-  }
-  showCommand(view);
-}
-
-/**
- * @param {View} view
- * @param {Snapshot} seen
- */
-function drawDrive(view, seen) {
-  const { document, state } = view;
-  const told = driving(seen);
-  element(document, 'start').hidden = told.on;
-  element(document, 'pause').hidden = !told.on;
-  const said = told.said === '' ? null : el(document, 'p', { class: 'small muted said' }, told.said);
-  section(view, 'drive', told.said, () => [said]);
-  const pill = element(document, 'drive-state');
-  pill.textContent = told.state;
-  pill.className = told.on ? 'tag working' : 'tag settled';
-  pill.title = told.line;
-  element(document, 'spent').textContent = told.spent;
-  element(document, 'setup').hidden = seen.drive.command !== '';
-  if (!state.folded) {
-    state.folded = true;
-    if (seen.drive.command === '' && !state.layout.hidden?.includes('drive')) {
-      view.acts.panel('drive');
-    }
-  }
-  if (state.filled) {
-    return;
-  }
-  state.filled = true;
-  field(document, 'command').value = seen.drive.command;
-  drawTemplates(view);
-  field(document, 'model').value = seen.drive.model;
-  field(document, 'agents').value = String(seen.drive.agents);
-  field(document, 'runs').value = String(seen.drive.runs);
-}
 
 /**
  * @param {View} view
@@ -176,32 +95,6 @@ function ran(view, found) {
   );
   const none = empty(view, 'No run yet: set the command and press Start, and hypha serve starts the agents.');
   return [rows.length > 0 ? el(document, 'ul', { class: 'rows' }, rows) : none];
-}
-
-/** @param {View} view */
-function drawRoles(view) {
-  section(view, 'roles', [view.state.roles, view.state.ignored], () => roled(view));
-}
-
-/** @param {View} view */
-function roled(view) {
-  const { document } = view;
-  const rows = view.state.roles.map((role) =>
-    el(
-      document,
-      'li',
-      { title: role.summary },
-      el(document, 'strong', {}, role.name),
-      el(document, 'span', { class: 'muted small' }, role.when),
-      el(document, 'span', { class: 'small' }, role.model === '' ? "the project's model" : role.model),
-      role.edited ? el(document, 'span', { class: 'tag working' }, 'edited') : null,
-      button(view, 'Edit', () => view.acts.edit(role)),
-    ),
-  );
-  const ignored = view.state.ignored.map((said) =>
-    el(document, 'li', {}, el(document, 'span', { class: 'tag trouble' }, 'IGNORED'), el(document, 'span', {}, said)),
-  );
-  return [el(document, 'ul', { class: 'rows' }, [...rows, ...ignored])];
 }
 
 /**
@@ -374,10 +267,8 @@ function drawAgents(view, seen) {
 function drawPanels(view, seen) {
   view.state.hues = hued(seen, view.state.hues);
   drawAgents(view, seen);
-  drawDrive(view, seen);
   drawGoals(view, seen);
   drawRuns(view, seen);
-  drawRoles(view);
 }
 
-export { chooseTemplate, drawPanels, tellDoing };
+export { drawPanels, tellDoing };

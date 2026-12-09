@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LONG_CHARS } from '../detail.js';
 import { like, opened, sample } from './fake.js';
-import { all, click, needed, text } from './dom.js';
+import { all, click, needed, settle, text } from './dom.js';
 
 /** @typedef {import('../types.js').GraphNode} GraphNode */
 /** @typedef {import('happy-dom').Window} Window */
@@ -26,7 +26,7 @@ function changed(id, changes) {
 async function open(window, id) {
   const found = [...window.document.querySelectorAll('#activity-body .id')].find((one) => one.textContent === id);
   found?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-  await click(window, '#tab-detail');
+  await settle();
 }
 
 test('a node opens with one header of its kind, id, state and title, then its facts, links, history and record', async () => {

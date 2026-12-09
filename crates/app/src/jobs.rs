@@ -1,19 +1,21 @@
 use hypha_domain::answers::Failure;
 use hypha_domain::drive::{Drive, agent_name, drive, startable, words};
 use hypha_domain::jobs::{Yield, ending, judges, of_plan, of_review, of_task, of_tidy};
-use hypha_domain::planning::{PLAN, closed as rounded_off};
+use hypha_domain::planning::{PLAN, closed as rounded_off, widened};
 use hypha_domain::policy::{Policy, policy};
 use hypha_domain::profiles::{Occasion, Profile, TIDY, WORK, brief, briefed, filled, fitting, tools_file};
 use hypha_domain::ranking::live;
 use hypha_domain::render::jobs::{assigned, idle, planned, reviewed, settled, silent, taken_back, tidied, traced};
 use hypha_domain::render::runs::deadline;
 use hypha_domain::render::tidy::matter as tidy_matter;
-use hypha_domain::tidy::tidies;
+use hypha_domain::tidy::{Mess, tidies};
 use hypha_domain::values::{Job, Node, Operation};
 use hypha_store::{Ledger, Site, Trace, drop_brief, find, keep_brief, keep_tools, open_trace, read, write};
 
 use crate::graph::known;
 use crate::lost::release;
+use crate::overview::introduced;
+use crate::ready::candidates;
 use crate::review::{matter, pending};
 use crate::roles::{fillable, filling, role_of};
 use crate::runs::{Process, Watch, attach, begin, finish, unwatched, watch};
@@ -44,7 +46,9 @@ pub fn work<P: Process>(setting: &Setting, order: &Order, process: &P) -> Result
     let site = find(&setting.directory)?;
     let (mut driving, rules) = read(&site, |ledger| {
         let settings = ledger.settings()?;
-        Ok((drive(&settings), policy(&settings)))
+        let driving = drive(&settings);
+        let rules = widened(policy(&settings), driving.agents);
+        Ok((driving, rules))
     })?;
     if !order.command.is_empty() {
         driving.command = order.command.join(" ");
@@ -141,7 +145,9 @@ impl Shift<'_> {
     fn launched(&self, assignment: &Assignment, matter: &str) -> Result<(Vec<String>, Trace, u32), Failure> {
         let (site, name) = (self.site, self.order.name.as_str());
         let role = role_of(site, assignment.profile.name)?;
-        let text = brief(&role, self.policy, name, matter);
+        let about = read(site, |ledger| introduced(ledger, assignment.job.started_at))?;
+        let matter = about.map_or_else(|| matter.to_owned(), |entry| format!("{}\n{entry}", matter.trim_end()));
+        let text = brief(&role, self.policy, name, &matter);
         let file = keep_brief(site, name, &text)?.display().to_string();
         let ends = deadline(assignment.job.started_at, role.minutes);
         let tools = tools_file(&self.order.hypha, name, role.profile.name, ends);
@@ -165,17 +171,17 @@ fn assign(
     let seq = ledger.newest()?;
     let rules = policy(&ledger.settings()?);
     if wanted.is_none()
+        && let Some(mess) = crowded_wanted(ledger, call, &rules)?
+    {
+        return tidy_run(ledger, call, &mess, seq);
+    }
+    if wanted.is_none()
+        && !productive(ledger, call, &rules)?
         && let Some(found) = pending(ledger, call.now, &rules)?
     {
         let shown = matter(ledger, &found, call.now)?;
         let assignment = begun(ledger, call, Occasion::Review, Some(found.task), seq)?;
         return Ok((shown, Some(assignment)));
-    }
-    if wanted.is_none()
-        && let Some(mess) = crowded_wanted(ledger, call, &rules)?
-    {
-        let assignment = begun(ledger, call, Occasion::Tidy, None, seq)?;
-        return Ok((tidy_matter(&mess), Some(assignment)));
     }
     let arguments = match &wanted {
         Some(id) => Arguments::default().with("task", id.as_str()),
@@ -207,6 +213,10 @@ fn assign(
     Ok((matter, Some(assignment)))
 }
 
+fn productive(ledger: &Ledger<'_>, call: &Call, rules: &Policy) -> Result<bool, Failure> {
+    Ok(!candidates(ledger, &call.actor, call.now, rules)?.is_empty())
+}
+
 fn tidying(
     ledger: &mut Ledger<'_>,
     call: &Call,
@@ -217,8 +227,20 @@ fn tidying(
     let Some(mess) = tidy_wanted(ledger, call, rules)? else {
         return Ok((matter, None));
     };
+    tidy_run(ledger, call, &mess, seq)
+}
+
+fn tidy_run(
+    ledger: &mut Ledger<'_>,
+    call: &Call,
+    mess: &Mess,
+    seq: i64,
+) -> Result<(String, Option<Assignment>), Failure> {
     let assignment = begun(ledger, call, Occasion::Tidy, None, seq)?;
-    Ok((tidy_matter(&mess), Some(assignment)))
+    if mess.project.is_some() {
+        ledger.mark_overview(assignment.job.n)?;
+    }
+    Ok((tidy_matter(mess), Some(assignment)))
 }
 
 fn begun(

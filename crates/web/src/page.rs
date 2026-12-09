@@ -18,6 +18,8 @@ pub const PROJECTS: &str = include_str!("../page/projects.js");
 pub const FIGURES: &str = include_str!("../page/figures.js");
 pub const FLOWVIEW: &str = include_str!("../page/flow.js");
 pub const FLOWACTS: &str = include_str!("../page/flowacts.js");
+pub const SETTINGS: &str = include_str!("../page/settings.js");
+pub const BAR: &str = include_str!("../page/bar.js");
 pub const FLOWCHART: &str = include_str!("../page/flowchart.js");
 pub const FRAME: &str = include_str!("../page/frame.js");
 pub const GRAPH: &str = include_str!("../page/graph.js");
@@ -35,6 +37,12 @@ pub const SHAPES: &str = include_str!("../page/shapes.js");
 pub const BOXES: &str = include_str!("../page/boxes.js");
 pub const LANES: &str = include_str!("../page/lanes.js");
 pub const MAP: &str = include_str!("../page/map.js");
+pub const FOLDS: &str = include_str!("../page/folds.js");
+pub const GATHER: &str = include_str!("../page/gather.js");
+pub const PACK: &str = include_str!("../page/pack.js");
+pub const SIGHT: &str = include_str!("../page/sight.js");
+pub const GLYPHS: &str = include_str!("../page/glyphs.js");
+pub const SHEET: &str = include_str!("../page/sheet.js");
 pub const PANELS: &str = include_str!("../page/panels.js");
 pub const MODEL: &str = include_str!("../page/model.js");
 pub const ROWS: &str = include_str!("../page/rows.js");
@@ -52,9 +60,11 @@ pub const SHELL: &str = include_str!("../page/shell.css");
 pub const DOCK_STYLE: &str = include_str!("../page/dock.css");
 pub const FLOW_STYLE: &str = include_str!("../page/flow.css");
 pub const WIRE_STYLE: &str = include_str!("../page/wires.css");
+pub const SETTINGS_STYLE: &str = include_str!("../page/settings.css");
 pub const ICON: &str = include_str!("../page/icon.svg");
-pub const SCRIPTS: [&str; 44] = [
+pub const SCRIPTS: [&str; 52] = [
     MAIN, APP, PROJECTS, ACTS, API, ARRANGE, NEST, DUMMIES, BOXES, CELLS, DETAIL, NODETAB, DIGEST, EVENTS, DOCK, DRAG,
     DRAW, LISTS, FIGURES, FLOWVIEW, FLOWACTS, FLOWCHART, FRAME, GRAPH, HOMES, LANES, LAYERED, MAP, NOTES, ORDER,
-    PANELS, PLACE, RANK, ROUTE, SHAPES, MODEL, TILES, STORED, ZONES, HIDING, PINNING, ROWS, RUNS, TRACES,
+    PANELS, PLACE, RANK, ROUTE, SHAPES, MODEL, TILES, STORED, ZONES, HIDING, PINNING, ROWS, RUNS, TRACES, FOLDS,
+    GATHER, PACK, SIGHT, GLYPHS, SHEET, SETTINGS, BAR,
 ];

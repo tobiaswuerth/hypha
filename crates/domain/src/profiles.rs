@@ -58,7 +58,8 @@ pub const PLAN: Profile = Profile {
     name: "plan",
     summary: "Adds the next steps of the goals as tasks, checks the goals whose tasks are all settled and works on none \
               of them",
-    when: "a goal has no open task or all its tasks are settled, or nothing is ready and there is news",
+    when: "a goal has no open task or all its tasks are settled, or nothing is ready and there is news, or an agent is \
+           free beside the other runs and there is news",
     doing: "plans what comes next",
     heading: "WHAT TO PLAN",
     rules: &[
@@ -69,8 +70,10 @@ pub const PLAN: Profile = Profile {
          an experiment: what to try, and which result would tell.",
         "Add only tasks that can start now, at most {tasks}; say with --after which task waits for which. Later rounds \
          plan on from what these find.",
-        "Place each task where it comes from: --from names the findings and tasks that led to it, several when \
-         several did, or the goal when it follows from nothing done yet.",
+        "Place each task and goal you add under a goal the human set: --parent <goal> names the goal it serves, \
+         --parent <task> the task it is a part of. Hypha refuses one outside every goal of the human.",
+        "Say where each task comes from: --from names the findings and tasks that led to it, several when several \
+         did, or the goal when it follows from nothing done yet.",
         "An UNFINISHED task did not fit one run: split what remains into parts with --parent <task>, drop it, or leave \
          it whole to have a worker try it again once this round ends.",
         "A STUCK task had runs that left no result, and no worker gets it again until you change it. Read what its runs \
@@ -83,7 +86,7 @@ pub const PLAN: Profile = Profile {
         "A question the human ANSWERED is news: turn each answer into work. A choice that follows from it: hypha add \
          decision \"<the choice>\" --body \"<why>\" --link answers:<question>. The steps that follow: tasks with --from \
          naming the answer. What must hold before a waiting task can go on: hypha add goal \"<what must hold>\" \
-         --criterion \"<how to tell>\" --blocks <the task>.",
+         --criterion \"<how to tell>\" --parent <the goal of the task> --blocks <the task>.",
         "A question in QUESTIONS to the human or to all that nobody answered yet: when work waits on it, decide it \
          yourself as the goal and what the project knows suggest, and plan on from your choice: hypha add decision \
          \"<the choice>\" --body \"<why>\" --link answers:<question>. The human sees it and can answer otherwise. \
@@ -93,8 +96,9 @@ pub const PLAN: Profile = Profile {
          opening the files and running what shows it. Reached: hypha update <goal> --status met; a goal with a \
          check is marked met by Hypha once its check passes, so add a finding with what should make the check pass. \
          Not reached: say what is missing, name at least three different ways to get there that the settled tasks did \
-         not try, and add the most promising as tasks, each as much as one worker carries through in one run, with a \
-         criterion and --from the findings and tasks that led to it.",
+         not try, and add the most promising as tasks, several at once where they stand alone, as HOW says, each as \
+         much as one worker carries through in one run, with a criterion and --from the findings and tasks that led \
+         to it.",
         "A goal under UNMET has all its tasks settled, and the last planning round left it as it was: do not leave it \
          again. Check its criterion with your own eyes; reached: hypha update <goal> --status met. Not reached: add as \
          a task the most promising way the settled tasks did not try, with --from the findings that show why they fell \

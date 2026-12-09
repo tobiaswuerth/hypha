@@ -182,7 +182,7 @@ fn a_current_node_that_current_nodes_both_support_and_oppose_is_contradicted() {
 }
 
 #[test]
-fn the_mess_counts_each_set_each_moot_task_each_contradicted_node_each_marked_node_and_each_area_behind_its_summary_once()
+fn the_mess_counts_each_set_each_moot_task_each_contradicted_node_each_marked_node_each_area_behind_its_summary_and_each_loose_node_once()
  {
     let found = Mess {
         duplicates: vec![vec![
@@ -200,8 +200,10 @@ fn the_mess_counts_each_set_each_moot_task_each_contradicted_node_each_marked_no
             summary: None,
             newer: 12,
         }],
+        loose: vec![step("t-0002", Kind::Task, Status::Open)],
+        project: None,
     };
-    assert_eq!((found.items(), found.lag()), (5, 12));
+    assert_eq!((found.items(), found.lag()), (6, 12));
     assert_eq!(Mess::default().items(), 0);
 }
 
@@ -248,6 +250,8 @@ fn a_tidy_run_is_counted_by_the_nodes_it_retired_and_the_marks_it_cleared() {
         assert!(tidies(&change(operation, "")), "{operation:?}");
     }
     assert!(tidies(&change(Operation::Edit, REVIEW_CLEARED)));
+    assert!(tidies(&change(Operation::Link, "part_of g-0001")));
+    assert!(!tidies(&change(Operation::Link, "relates g-0001")));
     for operation in [
         Operation::Add,
         Operation::Edit,

@@ -145,31 +145,31 @@
         "label": "otherwise",
         "limits": [],
         "order": 1,
-        "to": "state:unreviewed"
-      },
-      {
-        "from": "state:unreviewed",
-        "label": "otherwise",
-        "limits": [],
-        "order": 2,
         "to": "state:heavy"
       },
       {
         "from": "state:heavy",
         "label": "otherwise",
         "limits": [],
-        "order": 3,
+        "order": 2,
         "to": "state:unplanned"
       },
       {
         "from": "state:unplanned",
         "label": "otherwise",
         "limits": [],
-        "order": 4,
+        "order": 3,
         "to": "state:ready"
       },
       {
         "from": "state:ready",
+        "label": "otherwise",
+        "limits": [],
+        "order": 4,
+        "to": "state:unreviewed"
+      },
+      {
+        "from": "state:unreviewed",
         "label": "otherwise",
         "limits": [],
         "order": 5,
@@ -197,26 +197,8 @@
         "to": "role:work"
       },
       {
-        "from": "state:unreviewed",
-        "label": "checks the findings of the settled task",
-        "limits": [
-          {
-            "editable": true,
-            "key": "reviews",
-            "least": 0,
-            "meaning": "review runs a finding gets before it stays unverified",
-            "most": 10,
-            "source": "policy",
-            "unit": "count",
-            "value": 2
-          }
-        ],
-        "order": 2,
-        "to": "role:review"
-      },
-      {
         "from": "state:heavy",
-        "label": "tidies the items it lists, beside the runs that are live or the tasks that are ready",
+        "label": "tidies the items it lists, or writes the summary of the whole project, beside the runs that are live or the tasks that are ready",
         "limits": [
           {
             "editable": true,
@@ -239,7 +221,7 @@
             "value": 10
           }
         ],
-        "order": 3,
+        "order": 2,
         "to": "role:tidy"
       },
       {
@@ -257,15 +239,33 @@
             "value": 600
           }
         ],
-        "order": 4,
+        "order": 3,
         "to": "role:plan"
       },
       {
         "from": "state:ready",
         "label": "claims the best ready task",
         "limits": [],
-        "order": 5,
+        "order": 4,
         "to": "role:work"
+      },
+      {
+        "from": "state:unreviewed",
+        "label": "checks the findings of the settled task",
+        "limits": [
+          {
+            "editable": true,
+            "key": "reviews",
+            "least": 0,
+            "meaning": "review runs a finding gets before it stays unverified",
+            "most": 10,
+            "source": "policy",
+            "unit": "count",
+            "value": 2
+          }
+        ],
+        "order": 5,
+        "to": "role:review"
       },
       {
         "from": "state:news",
@@ -364,7 +364,7 @@
             "editable": true,
             "key": "tasks",
             "least": 1,
-            "meaning": "tasks one plan run may add",
+            "meaning": "tasks one plan run may add, or as many as agents work at once",
             "most": 10,
             "source": "policy",
             "unit": "count",
@@ -429,7 +429,7 @@
       },
       {
         "from": "role:tidy",
-        "label": "writes the summary of an area that is behind it",
+        "label": "writes the summary of an area that is behind it, or of the whole project when it is due",
         "limits": [
           {
             "editable": false,
@@ -440,6 +440,16 @@
             "source": "fixed",
             "unit": "count",
             "value": 10
+          },
+          {
+            "editable": true,
+            "key": "overview",
+            "least": 0,
+            "meaning": "runs after which a tidy run writes the summary of the whole project anew; 0: never",
+            "most": 1000,
+            "source": "policy",
+            "unit": "count",
+            "value": 0
           }
         ],
         "order": 0,
@@ -787,8 +797,8 @@
       },
       {
         "detail": [
-          "a finding of a settled task is not verified yet",
-          "no review run is live and fewer finished runs than the policy allows left it open: it stays unverified then, and Needs you does not list it while the project is driven"
+          "a finding of a settled task is not verified yet, and the task serves an open goal, a later one or none",
+          "no review run of its task is live and fewer finished runs than the policy allows left it open: it stays unverified then, and Needs you does not list it while the project is driven"
         ],
         "id": "state:unreviewed",
         "kind": "state",
@@ -808,7 +818,7 @@
       },
       {
         "detail": [
-          "at least twice the policy's count of items to tidy, or an area at least twice the summary threshold behind its summary",
+          "at least twice the policy's count of items to tidy, an area at least twice the summary threshold behind its summary, or the policy's overview runs since the summary of the whole project",
           "the graph changed since the last tidy run and no tidy run is live: a tidy run may start beside the other runs, and takes one free agent"
         ],
         "id": "state:heavy",
@@ -841,7 +851,7 @@
         "detail": [
           "an open goal has no open task, or all its tasks are settled: the planner plans it, or checks it against its criterion",
           "the planning turn is free: the planner's lease is free, its own or expired with news",
-          "tried before a ready task, so a goal is planned while tasks are ready"
+          "tried before a ready task, so a goal is planned while tasks are ready; with no task ready, after the reviews, so that a goal is checked on verified findings"
         ],
         "id": "state:unplanned",
         "kind": "state",
@@ -861,7 +871,8 @@
       },
       {
         "detail": [
-          "an open task that nothing blocks, ranked best first"
+          "an open task that nothing blocks, ranked best first",
+          "tried before a review, so that ready work takes the agents first when they are fewer than what is due"
         ],
         "id": "state:ready",
         "kind": "state",
@@ -891,8 +902,9 @@
       },
       {
         "detail": [
-          "nothing is ready and a goal is open",
-          "a goal, question, finding, decision (also your answer to a question) or hint was added since the last round, or a check failed"
+          "a goal is open, and nothing is ready or an agent is free beyond the ready tasks and reviews",
+          "the last round added work, or since it a goal, question, decision (also your answer to a question) or hint was added, a task was handed back, a check failed or the tasks of a goal all settled",
+          "a finding counts as news too, unless the last round added nothing"
         ],
         "id": "state:news",
         "kind": "state",
@@ -912,7 +924,7 @@
       },
       {
         "detail": [
-          "nothing else is due, the agent is the only live run and the graph changed since the last tidy run",
+          "nothing else is due for the agent, no tidy run is live and the graph changed since the last tidy run",
           "duplicate findings, moot tasks, contradictions, nodes marked for review and areas behind their summary add up to the policy's count"
         ],
         "id": "state:messy",
@@ -1034,7 +1046,7 @@
       {
         "detail": [
           "Adds the next steps of the goals as tasks, checks the goals whose tasks are all settled and works on none of them",
-          "runs when a goal has no open task or all its tasks are settled, or nothing is ready and there is news",
+          "runs when a goal has no open task or all its tasks are settled, or nothing is ready and there is news, or an agent is free beside the other runs and there is news",
           "model: none named",
           "a job yields: planned, unplanned, silent, lost",
           "ends: planned: stop once the steps are added",
@@ -1086,7 +1098,7 @@
       {
         "detail": [
           "Checks the findings of other runs against their evidence",
-          "runs when a finding of a settled task is not verified yet, and fewer review runs than the policy allows (reviews) left it open",
+          "runs when a finding of a settled task is not verified yet, and fewer review runs than the policy allows (reviews) left it open; each such task gets a run of its own",
           "model: none named",
           "a job yields: reviewed, unreviewed, silent, lost",
           "ends: reviewed: stop once every finding above is verified or retracted"
@@ -1110,10 +1122,10 @@
       {
         "detail": [
           "Merges duplicate findings, drops moot tasks, settles contradictions, re-checks marked nodes and writes the summaries that areas are behind with when the graph gets messy",
-          "runs when the graph holds as many items to tidy as the policy asks (tidy_at), nothing else is due and the graph changed since the last tidy run; with twice that many items, or an area twice the summary threshold behind its summary, also while other runs live or tasks are ready, but never beside another tidy run",
+          "runs when the graph holds as many items to tidy as the policy asks (tidy_at), an agent is free beyond all other work and the graph changed since the last tidy run; with twice that many items, or an area twice the summary threshold behind its summary, also while other runs live or tasks are ready, but never beside another tidy run",
           "model: none named",
           "a job yields: tidied, untidied, silent, lost",
-          "ends: tidied: stop once each set is merged, each moot task dropped, each contradiction settled or left, each marked node settled and each area behind its summary has a new one",
+          "ends: tidied: stop once each set is merged, each moot task dropped, each loose goal and task placed or dropped, each contradiction settled or left, each marked node settled and each area behind its summary has a new one",
           "ends: nothing to tidy: stop when none of the items listed holds up when you read it"
         ],
         "id": "role:tidy",
@@ -1284,10 +1296,19 @@
       "default": 3,
       "key": "tasks",
       "least": 1,
-      "meaning": "tasks one plan run may add",
+      "meaning": "tasks one plan run may add, or as many as agents work at once",
       "most": 10,
       "unit": "count",
       "value": 3
+    },
+    {
+      "default": 0,
+      "key": "overview",
+      "least": 0,
+      "meaning": "runs after which a tidy run writes the summary of the whole project anew; 0: never",
+      "most": 1000,
+      "unit": "count",
+      "value": 0
     }
   ],
   "stats": {

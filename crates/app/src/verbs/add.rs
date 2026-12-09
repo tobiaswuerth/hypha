@@ -1,11 +1,13 @@
 use std::collections::BTreeSet;
 
 use hypha_domain::answers::Failure;
+use hypha_domain::drive::drive;
 use hypha_domain::fields::{
     DEFAULT_PRIORITY, area, awaited, body, criterion, joined, priority, recipient, refs, tags, title, within,
 };
 use hypha_domain::kinds::{KIND_NAMES, Kind, kind_of};
-use hypha_domain::planning::{room, sourced};
+use hypha_domain::places::{nested, placed};
+use hypha_domain::planning::{room, sourced, widened};
 use hypha_domain::policy::policy;
 use hypha_domain::profiles::profile;
 use hypha_domain::relations::{Item, Relation, answering, item};
@@ -20,6 +22,8 @@ use hypha_store::{Filter, Ledger};
 use crate::Call;
 use crate::graph::{create, derived, known, recipients};
 use crate::links::connect;
+use crate::overview::grounded;
+use crate::places::chain;
 use crate::proofs::asked;
 use crate::table::{Context, Opening, Parameter, Tail, Verb};
 
@@ -95,6 +99,8 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     let given = &call.arguments;
     let addition = addition(ledger, call)?;
     let draft = &addition.draft;
+    fenced(ledger, call, draft)?;
+    grounded(ledger, &call.actor, draft)?;
     let targets: Vec<String> = addition
         .items
         .iter()
@@ -109,7 +115,7 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     let distinct = given.flag("distinct") || answering(&addition.items);
     let similar = alike(draft.kind, pairs, &targets, distinct)?;
     if draft.kind == Kind::Task {
-        placed(ledger, call)?;
+        sources(ledger, call)?;
         leashed(ledger, call)?;
     }
     let check = asked(call, draft.kind)?;
@@ -139,16 +145,27 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     Ok(outcome(&answer))
 }
 
-fn placed(ledger: &Ledger<'_>, call: &Call) -> Result<(), Failure> {
+fn fenced(ledger: &Ledger<'_>, call: &Call, draft: &Node) -> Result<(), Failure> {
+    let parent = call.arguments.text("parent");
+    placed(&call.actor, draft.kind, parent)?;
+    let Some(id) = parent else {
+        return Ok(());
+    };
+    let whole = known(ledger, id)?;
+    let part = Node {
+        author: call.actor.clone(),
+        ..draft.clone()
+    };
+    nested(&call.actor, &part, &whole, &chain(ledger, whole.clone())?)
+}
+
+fn sources(ledger: &Ledger<'_>, call: &Call) -> Result<(), Failure> {
     let Some(name) = call.setting.role.as_deref() else {
         return Ok(());
     };
     let given = &call.arguments;
-    let parent = match given.text("parent") {
-        Some(id) => ledger.node(id)?.map(|node| node.kind),
-        None => None,
-    };
-    sourced(profile(name)?, parent, given.list("from"))
+    let parent = given.text("parent").map(|id| ledger.node(id)).transpose()?.flatten();
+    sourced(profile(name)?, parent.map(|node| node.kind), given.list("from"))
 }
 
 fn leashed(ledger: &Ledger<'_>, call: &Call) -> Result<(), Failure> {
@@ -166,7 +183,12 @@ fn leashed(ledger: &Ledger<'_>, call: &Call) -> Result<(), Failure> {
         .iter()
         .filter(|task| task.author == call.actor && task.created_at >= job.started_at)
         .count();
-    room(profile(name)?, added, policy(&ledger.settings()?).tasks)
+    let settings = ledger.settings()?;
+    room(
+        profile(name)?,
+        added,
+        widened(policy(&settings), drive(&settings).agents).tasks,
+    )
 }
 
 fn addition(ledger: &Ledger<'_>, call: &Call) -> Result<Addition, Failure> {
