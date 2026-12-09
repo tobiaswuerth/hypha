@@ -155,6 +155,14 @@ test('a line nested deeper than any agent writes is read only to the most depth,
     events(told, false).map((each) => [each.kind, each.head]),
     [['result', '']],
   );
+  const objects = `${'{"a":'.repeat(20000)}{"type":"text","text":"lost"}${'}'.repeat(20000)}`;
+  assert.deepEqual(events(objects, false), []);
+  /** @param {number} levels */
+  const result = (levels) => JSON.stringify({ type: 'tool_result', content: nest(levels, 'said') });
+  assert.deepEqual(
+    [MOST_DEPTH - 1, MOST_DEPTH].map((levels) => events(result(levels), false).map((each) => each.head)),
+    [['said'], ['']],
+  );
 });
 
 test('a cut never splits a character that takes two units', () => {
