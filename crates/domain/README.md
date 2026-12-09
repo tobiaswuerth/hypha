@@ -63,7 +63,8 @@ store's health, and how answers and failures read.
 - `overview`: the summary of the whole project, the current summary without an area (`of_project`, `current`). It is
   `due` once as many runs as the policy's `overview` started since the last one (0: never); `binds` says that the
   sources bind an agent's summary of the whole project, not the human's; `cited` lists the node ids a text names and
-  `sourced` refuses a body with a line that names none or one that is no node; `entry` is the line every brief carries
+  `sourced` refuses a body without a line, with a line that names none or one that is no node; `succeeds` lets only
+  another summary of the whole project supersede it when an agent links them; `entry` is the line every brief carries
   about it: its id and title, when it was written and how many runs ago, and that the graph holds where the two
   disagree.
 - `places`: where a goal or task an agent adds stands. Only the human sets the goals at the top: `anchored` is true

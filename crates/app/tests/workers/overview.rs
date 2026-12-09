@@ -158,3 +158,23 @@ fn the_entry_counts_the_runs_since_the_summary_also_past_a_summary_run_that_ende
     assert!(brief.contains(", 3 runs ago: hypha show s-"), "{brief}");
     Ok(())
 }
+
+#[test]
+fn a_due_summary_of_the_project_comes_before_a_planning_round_for_a_goal_without_a_task() -> Result<(), Box<dyn Error>>
+{
+    let setting = project("overview-before-plan")?;
+    let goal = Node {
+        criterion: "under 2 s".to_owned(),
+        ..Node::new("g-0001", Kind::Goal, "Cut the import time")
+    };
+    seed(&setting, goal, "human")?;
+    limited(&setting, &["overview=2"])?;
+    ran(&setting, 2)?;
+    let hand = worker(&setting, Act::Leaves);
+    work(&setting, &order("a"), &hand)?;
+    assert_eq!(hand.role.borrow().as_str(), "tidy");
+    assert!(hand.brief.borrow().contains(PROJECT), "{}", hand.brief.borrow());
+    let (role, brief) = after_a_change(&setting, "b", Act::Leaves)?;
+    assert_eq!(role, "plan", "{brief}");
+    Ok(())
+}

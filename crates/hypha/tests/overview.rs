@@ -57,3 +57,77 @@ fn an_agent_s_summary_of_the_project_cites_a_node_on_each_line_and_the_policy_sa
     assert!(complained.contains("overview=1001 is not allowed"), "{complained}");
     Ok(())
 }
+
+fn added(said: &str) -> Result<String, Box<dyn Error>> {
+    Ok(said
+        .strip_prefix("added ")
+        .and_then(|rest| rest.split_whitespace().next())
+        .ok_or("add named no id")?
+        .to_owned())
+}
+
+#[test]
+fn an_agent_keeps_the_summary_of_the_project_unless_another_with_its_sources_supersedes_it_and_the_human_is_free()
+-> Result<(), Box<dyn Error>> {
+    let folder = fresh!("overview-retire")?;
+    assert!(told(&folder, None, &["init"])?.0);
+    let (_, made, _) = told(
+        &folder,
+        None,
+        &["add", "goal", "Cut the import time", "--criterion", "under 2 s"],
+    )?;
+    let goal = added(&made)?;
+    let body = format!("{goal} open: nothing found yet ({goal})");
+    let (done, made, complained) = told(&folder, Some("bot"), &["add", "summary", "State", "--body", &body])?;
+    assert!(done, "{complained}");
+    let whole = added(&made)?;
+    let link = format!("supersedes:{whole}");
+    let refused = format!(
+        "error: {whole} is the summary of the whole project, which only another summary of the whole project \
+         supersedes: add that without --area, each line ending with the ids it rests on, like (g-1a2b, f-31cq)"
+    );
+    let retire = [
+        "add",
+        "summary",
+        "retire",
+        "--body",
+        "no ids",
+        "--area",
+        "q2",
+        "--supersedes",
+        &whole,
+    ];
+    let (done, _, complained) = told(&folder, Some("bot"), &retire)?;
+    assert!(!done);
+    assert!(complained.starts_with(&refused), "{complained}");
+    let linked = [
+        "add", "summary", "retire", "--body", "no ids", "--area", "q2", "--link", &link,
+    ];
+    let (done, _, complained) = told(&folder, Some("bot"), &linked)?;
+    assert!(!done);
+    assert!(complained.starts_with(&refused), "{complained}");
+    let (done, made, complained) = told(
+        &folder,
+        Some("bot"),
+        &["add", "summary", "Q2", "--body", "no ids", "--area", "q2"],
+    )?;
+    assert!(done, "{complained}");
+    let area = added(&made)?;
+    let (done, _, complained) = told(&folder, Some("bot"), &["update", &area, "--link", &link])?;
+    assert!(!done);
+    assert!(complained.starts_with(&refused), "{complained}");
+    let empty = "error: the summary of the project has no line: give it --body, one line per goal, each ending with \
+                 the ids it rests on, like (g-1a2b, f-31cq)";
+    for bare in [&["add", "summary", "S10"][..], &["add", "summary", "S10", "--body", ""]] {
+        let (done, _, complained) = told(&folder, Some("bot"), bare)?;
+        assert!(!done, "{bare:?}");
+        assert!(complained.starts_with(empty), "{complained}");
+    }
+    let (_, shown, _) = told(&folder, None, &["show", &whole])?;
+    assert!(shown.contains(" summary current "), "{shown}");
+    let (done, _, complained) = told(&folder, None, &retire)?;
+    assert!(done, "{complained}");
+    let (done, _, complained) = told(&folder, None, &["add", "summary", "S11"])?;
+    assert!(done, "{complained}");
+    Ok(())
+}

@@ -31,7 +31,7 @@ pub fn current(nodes: &[Node]) -> Option<&Node> {
 
 #[must_use]
 pub fn cited(text: &str) -> Vec<&str> {
-    text.split(|character: char| !(character.is_ascii_alphanumeric() || character == '-'))
+    text.split(|character: char| !(character.is_ascii_alphanumeric() || character == '-' || character == '_'))
         .filter(|word| {
             word.split_once('-').is_some_and(|(_, rest)| {
                 !rest.is_empty() && rest.chars().all(|character| character.is_ascii_alphanumeric())
@@ -40,7 +40,28 @@ pub fn cited(text: &str) -> Vec<&str> {
         .collect()
 }
 
+pub fn succeeds(actor: &str, source: &Node, target: &Node) -> Result<(), Failure> {
+    if actor == HUMAN || !of_project(target) || of_project(source) {
+        return Ok(());
+    }
+    Err(Failure::new(
+        Code::Refused,
+        format!(
+            "{} is the summary of the whole project, which only another summary of the whole project supersedes: \
+             add that without --area, each line ending with the ids it rests on, like (g-1a2b, f-31cq)",
+            target.id
+        ),
+    ))
+}
+
 pub fn sourced(body: &str, known: &BTreeSet<String>) -> Result<(), Failure> {
+    if body.trim().is_empty() {
+        return Err(Failure::new(
+            Code::Argument,
+            "the summary of the project has no line: give it --body, one line per goal, each ending with the ids \
+             it rests on, like (g-1a2b, f-31cq)",
+        ));
+    }
     for (number, line) in body.lines().enumerate().filter(|(_, line)| !line.trim().is_empty()) {
         let ids = cited(line);
         if ids.is_empty() {

@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use hypha_domain::answers::Code;
 use hypha_domain::kinds::Kind;
-use hypha_domain::overview::{binds, cited, current, due, entry, of_project, sourced};
+use hypha_domain::overview::{binds, cited, current, due, entry, of_project, sourced, succeeds};
 use hypha_domain::render::tidy::matter;
 use hypha_domain::statuses::Status;
 use hypha_domain::tidy::{Mess, Project};
@@ -60,9 +60,26 @@ fn the_ids_a_line_names_are_its_sources_and_each_line_needs_one_that_exists() {
         ["g-1a2b", "f-31cq", "hy-9k2q", "g-a", "f-31cq"]
     );
     assert_eq!(cited("no ids here, a well-known re-run, g-1a-2b"), Vec::<&str>::new());
+    assert_eq!(
+        cited("g-bv8z_ok, g-bv8z-extra, f-31cq_ and _t-9k2q"),
+        Vec::<&str>::new()
+    );
+    assert_eq!(cited("(g-bv8z)_ok f-31cq. t-9k2q"), ["g-bv8z", "f-31cq", "t-9k2q"]);
     let known: BTreeSet<String> = ["g-0001", "f-0001"].into_iter().map(str::to_owned).collect();
     assert_eq!(sourced("g-0001 open (f-0001)\n\n  \nf-0001 holds", &known), Ok(()));
-    assert_eq!(sourced("", &known), Ok(()));
+    for empty in ["", "  \n\n "] {
+        assert_eq!(
+            sourced(empty, &known)
+                .err()
+                .map(|failure| (failure.code, failure.message)),
+            Some((
+                Code::Argument,
+                "the summary of the project has no line: give it --body, one line per goal, each ending with the \
+                 ids it rests on, like (g-1a2b, f-31cq)"
+                    .to_owned()
+            ))
+        );
+    }
     let bare = sourced("g-0001 open\nall is well", &known).err();
     assert_eq!(
         bare.map(|failure| (failure.code, failure.message)),
@@ -136,5 +153,28 @@ fn a_tidy_run_for_the_project_gets_the_one_before_and_the_goals_and_nothing_else
         "the summary of the whole project is due: 1 run since the start\n\nPROJECT  write the summary of the whole \
          project, as the PROJECT rule says; the other items wait for the next tidy run\n- g-0000 goal open \"Cut the \
          import time\"\n"
+    );
+}
+
+#[test]
+fn only_a_summary_of_the_project_supersedes_one_when_an_agent_links_it_and_the_human_stays_free() {
+    let whole = summary("s-0001", "", 1, Status::Current);
+    let next = summary("s-0002", "", 2, Status::Current);
+    let area = summary("s-0003", "q2", 3, Status::Current);
+    let other = summary("s-0004", "q3", 4, Status::Current);
+    assert_eq!(succeeds("bot", &next, &whole), Ok(()));
+    assert_eq!(succeeds(HUMAN, &area, &whole), Ok(()));
+    assert_eq!(succeeds("bot", &area, &other), Ok(()));
+    assert_eq!(succeeds("bot", &whole, &area), Ok(()));
+    assert_eq!(
+        succeeds("bot", &area, &whole)
+            .err()
+            .map(|failure| (failure.code, failure.message)),
+        Some((
+            Code::Refused,
+            "s-0001 is the summary of the whole project, which only another summary of the whole project supersedes: \
+             add that without --area, each line ending with the ids it rests on, like (g-1a2b, f-31cq)"
+                .to_owned()
+        ))
     );
 }

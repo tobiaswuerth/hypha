@@ -8,9 +8,10 @@ What changed for users, newest first.
 
 - A summary of the whole project, off by default: `hypha policy --set overview=<runs>` has a tidy run write it every
   that many runs, ahead of other runs, from the one before and what changed since. Each of its lines names the nodes it
-  rests on, and Hypha refuses an agent's line that names none or an unknown id; yours it takes as you write it. Every
-  brief then names it as the entry point, with when it was written and how many runs ago, and says that the graph holds
-  where they disagree. A run that ends without the summary makes the next one wait another `overview` runs.
+  rests on, and Hypha refuses an agent's summary without a line, a line that names none or an unknown id, and an agent's
+  summary of an area that would supersede it; yours it takes as you write it. Every brief then names it as the entry
+  point, with when it was written and how many runs ago, and says that the graph holds where they disagree. A run that
+  ends without the summary makes the next one wait another `overview` runs.
 
 ## 1.7.1 - 2026-12-09
 

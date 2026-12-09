@@ -232,7 +232,7 @@ from or held to.
   similar nodes other than those it links to, and warnings, among them a recipient that has not called yet (domain
   `awaited`), as do `hint` and `update --to`, a task that serves no goal, and a task whose title joins steps (domain
   `joined`).
-- A link is checked by domain `admit` (and `closing` for `blocks` and `part_of`, over the waiting graph of `waits`; a `part_of` also by domain `places::circular` over every `part_of` link, and for an agent by `places::nested`), written with a `link` change, and has its
+- A link is checked by domain `admit` (and `closing` for `blocks` and `part_of`, over the waiting graph of `waits`; a `part_of` also by domain `places::circular` over every `part_of` link, and for an agent by `places::nested`; a `supersedes` of an agent also by domain `overview::succeeds`), written with a `link` change, and has its
   effects, each with a change row of the node it touches: `supersedes` supersedes the target and marks what derives
   from it for review; `answers` answers an open question; `derived_from` into a superseded or retracted node marks the
   source for review and names the successor. Unlinking keeps `supersedes` and reopens a question with no answer left.

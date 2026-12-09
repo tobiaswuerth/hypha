@@ -102,10 +102,11 @@ The tidier merges duplicates, drops tasks whose goal is over, settles contradict
 With `overview` set, a tidy run writes the summary of the whole project every `overview` runs: a summary without an
 area, one line per goal (met or open, what holds and on which verified findings, what is not verified, what is open or
 at risk) and one for what waits on you, each line naming the ids of the nodes it rests on, which Hypha checks for
-agents; a summary you add yourself is free of that check. It starts from the one before and supersedes it. Every brief
-then names it with its age and the runs since, as the entry point, and says that the graph holds where the two disagree.
-A run that ends without it does not make the next one come sooner: that waits another `overview` runs, and the other
-items get the tidy runs meanwhile. It is off unless set, until trials show what it is worth.
+agents, who must give it at least one line and can supersede it only with another summary of the whole project; a
+summary you add yourself is free of that check. It starts from the one before and supersedes it. Every brief then names
+it with its age and the runs since, as the entry point, and says that the graph holds where the two disagree. A run that
+ends without it does not make the next one come sooner: that waits another `overview` runs, and the other items get the
+tidy runs meanwhile. It is off unless set, until trials show what it is worth.
 
 Only you set the goals at the top. Every goal and task an agent adds is part of a goal or task you added, through
 `--parent`, and of no goal that is met or dropped: Hypha refuses one without, one under a question or finding, and an

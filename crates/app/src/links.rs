@@ -1,4 +1,5 @@
 use hypha_domain::answers::{Code, Failure};
+use hypha_domain::overview::succeeds;
 use hypha_domain::places::{circular, nested};
 use hypha_domain::relations::{Item, Relation, admit, detach};
 use hypha_domain::render::outcomes::{
@@ -19,6 +20,9 @@ pub fn connect(ledger: &mut Ledger<'_>, call: &Call, source: &Node, item: &Item)
     let target = known(ledger, &item.id)?;
     let successor = successor(ledger, &target)?;
     admit(source, &target, item.relation, successor.as_deref())?;
+    if item.relation == Relation::Supersedes {
+        succeeds(&call.actor, source, &target)?;
+    }
     let link = Link {
         label: item.label.clone(),
         author: call.actor.clone(),
