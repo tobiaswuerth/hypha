@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isSplit, toggled } from '../tiles.js';
 import { border, pair, portion, resize, zoneOf } from '../zones.js';
-import { THREE } from './tilekit.js';
+import { group, split, THREE } from './tilekit.js';
 
 /** @typedef {import('../types.js').Split} Split */
 
@@ -72,4 +72,18 @@ test('the zone of a point is the middle, or the edge it is nearest to', () => {
   assert.equal(zoneOf(rect, 105, 56), 'left');
   assert.equal(zoneOf(rect, 300, 55, true), 'center');
   assert.equal(zoneOf({ left: 0, top: 0, width: 0, height: 0 }, 5, 5), 'center');
+});
+
+test('a split whose areas are all folded is no open area of the border beside it', () => {
+  const folded = (/** @type {string} */ id) => group(id, ['map'], { folded: true });
+  const rail = split('s2', 'column', [0.5, 0.5], [folded('g1'), folded('g2')]);
+  const mixed = split('s3', 'column', [0.5, 0.5], [folded('g4'), group('g5', ['flow'])]);
+  const row = split('s1', 'row', [0.25, 0.25, 0.25, 0.25], [rail, group('g3', ['goals']), mixed, folded('g6')]);
+  assert.equal(border(row, 0), null);
+  assert.deepEqual(border(row, 1), [1, 2]);
+  assert.equal(border(row, 2), null);
+  const layout = { version: 1, root: row };
+  assert.deepEqual(resize(layout, { split: 's1', index: 0 }, 0.1, 0.05), layout);
+  const shut = split('s4', 'row', [0.5, 0.5], [rail, folded('g7')]);
+  assert.equal(border(shut, 0), null);
 });

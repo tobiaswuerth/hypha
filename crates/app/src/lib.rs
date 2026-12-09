@@ -61,7 +61,7 @@ pub use roles::{Edit, ignored, keep, reset, roles};
 pub use runs::{BEAT_MILLISECONDS, Process, attach, beat, begin, finish};
 pub use schedule::{Rounds, Starter, cycle, round, tick};
 pub use table::{Context, Form, Opening, Parameter, Salvage, Tail, Verb};
-pub use templates::offered;
+pub use templates::{Offered, offered};
 pub use texts::{BRIEFED, INSTRUCTIONS, SETUP};
 pub use tidy::Counted;
 pub use verbs::add::ADD;

@@ -1,6 +1,5 @@
-import { areas, CENTER, HALF, isSplit, OF_WINDOW } from './tiles.js';
+import { areas, CENTER, HALF, isSplit, OF_WINDOW, shut } from './tiles.js';
 
-/** @typedef {import('./types.js').Area} Area */
 /** @typedef {import('./types.js').Split} Split */
 /** @typedef {import('./types.js').Layout} Layout */
 /** @typedef {import('./types.js').Zone} Zone */
@@ -22,11 +21,6 @@ function pair(before, after, delta, least) {
   return [first, total - first];
 }
 
-/** @param {Area} area */
-function open(area) {
-  return isSplit(area) || !area.folded;
-}
-
 /**
  * @param {Split} split
  * @param {number} index
@@ -34,8 +28,8 @@ function open(area) {
  */
 function border(split, index) {
   const { children } = split;
-  const before = children.findLastIndex((child, at) => at <= index && open(child));
-  const after = children.findIndex((child, at) => at > index && open(child));
+  const before = children.findLastIndex((child, at) => at <= index && !shut(child));
+  const after = children.findIndex((child, at) => at > index && !shut(child));
   return before < 0 || after < 0 ? null : [before, after];
 }
 

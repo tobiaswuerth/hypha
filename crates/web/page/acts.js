@@ -139,6 +139,9 @@ async function offer(view) {
   try {
     const listed = /** @type {Templates} */ (await call(view, '/api/templates', {}));
     view.state.templates = listed.templates;
+    if (listed.problem) {
+      say(view, listed.problem, true);
+    }
   } catch (failure) {
     view.state.templates = [];
     say(view, String(failure), true);

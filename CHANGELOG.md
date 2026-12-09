@@ -19,11 +19,32 @@ What changed for users, newest first.
 - The Node tab shows only while a node is chosen. A second click on the chosen node, a click on the map's background
   or Escape lets it go, and its area shows the tab it showed before.
 
+## 1.3.1 - 2026-12-09
+
 - The view folds an area that stands beside others, such as the tabs on the right, to a narrow strip at its side with
   its tab titles written down it, instead of a column as wide as its titles; pressing one of them unfolds the area on
   that tab. An area in a column still folds to its heading. The up and down keys walk the tabs of a strip, and in a
   folded area the arrow keys move the focus without unfolding it. A border next to a folded area moves the nearest open
-  areas around it, and one with no open area on a side no longer gives a folded area room.
+  areas around it, and one with no open area on a side no longer gives a folded area room. A column or row whose areas
+  are all folded counts as folded: it takes only the room its headings or strips need, and the border beside it moves
+  nothing. A strip with more tabs than it holds scrolls without a scrollbar, so that it keeps its width, and the
+  keyboard focus stays on the tab or fold button that unfolds or folds an area.
+
+## 1.3.0 - 2026-12-09
+
+- Setup offers command templates for ten agent harnesses instead of four. The built-in templates now come with the
+  program, so new ones reach existing installs: Hypha no longer creates `templates.txt` in its home folder. Write one
+  there to add a template or to replace a built-in one of the same name; an existing file, a full copy of the old
+  defaults, keeps working and its entries win. Delete its entries to get the built-in ones as each release brings them.
+- A malformed `templates.txt` no longer empties the list of templates: the built-in ones stay, and the view says what
+  is wrong with the file and how to fix it. A byte order mark at its start is skipped.
+
+## 1.2.3 - 2026-12-09
+
+- The JSON that the view, the MCP server and the command line read is parsed with serde_json 1.0.157, which fixes two
+  advisories of 1.0.154 (RUSTSEC-2026-0649, a `RawValue` read from a map without validation, and RUSTSEC-2026-0650, a
+  stack overflow on deeply nested input). Crates that were yanked move to releases that are not: serde 1.0.228, and
+  pin-project-lite 0.2.19 and sha2 0.11.3, which the MCP server builds on.
 
 ## 1.2.2 - 2026-12-06
 

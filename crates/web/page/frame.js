@@ -1,6 +1,6 @@
-import { el, element } from './draw.js';
+import { el, element, refill } from './draw.js';
 import { hide, reveal } from './hiding.js';
-import { activate, groupOf, groups, isSplit, NAMES, present, ROW, titleOf, toggled } from './tiles.js';
+import { activate, groupOf, isSplit, NAMES, nameOf, present, ROW, shut, titleOf, toggled } from './tiles.js';
 import { border } from './zones.js';
 
 /** @typedef {import('./types.js').View} View */
@@ -70,7 +70,7 @@ function fold(view, id) {
  * @param {Group} one
  */
 function seen(view, one) {
-  return present(one, view.state.chosen === '' ? DETAIL : '');
+  return present(one, absent(view));
 }
 
 /**
@@ -103,6 +103,7 @@ function heading(view, one, axis) {
   const props = {
     type: 'button',
     class: 'group-fold',
+    id: `fold-${one.id}`,
     'aria-expanded': String(!one.folded),
     title: one.folded ? 'Unfold this area' : FOLDS[axis],
     onclick: () => fold(view, one.id),
@@ -139,7 +140,7 @@ function drawGroup(view, one, held, axis) {
   const kept = JSON.stringify([shown, one.folded, axis]);
   if (made.getAttribute('data-kept') !== kept) {
     made.setAttribute('data-kept', kept);
-    made.firstElementChild?.replaceChildren(...heading(view, one, axis));
+    refill(document, /** @type {Element} */ (made.firstElementChild), heading(view, one, axis));
   }
   made.setAttribute('data-group', one.id);
   made.classList.toggle('folded', one.folded);
@@ -159,16 +160,15 @@ function drawGroup(view, one, held, axis) {
  * @param {number} size
  */
 function flexOf(area, size) {
-  return !isSplit(area) && area.folded ? '0 0 auto' : `${size * GROW} 1 0px`;
+  if (!shut(area)) {
+    return `${size * GROW} 1 0px`;
+  }
+  return isSplit(area) ? '0 1 auto' : '0 0 auto';
 }
 
-/**
- * @param {View} view
- * @param {Area} area
- */
-function nameOf(view, area) {
-  const [first] = /** @type {[Group]} */ (groups(area));
-  return titleOf(seen(view, first).active);
+/** @param {View} view */
+function absent(view) {
+  return view.state.chosen === '' ? DETAIL : '';
 }
 
 /**
@@ -192,7 +192,7 @@ function splitter(view, one, at) {
     'aria-valuemin': '0',
     'aria-valuemax': String(PERCENT),
     'aria-valuenow': String(Math.round(first * PERCENT)),
-    'aria-label': `Resize ${nameOf(view, before)} and ${nameOf(view, after)}`,
+    'aria-label': `Resize ${nameOf(before, absent(view))} and ${nameOf(after, absent(view))}`,
     'data-split': one.id,
     'data-index': String(at),
     'data-before': idOf(before),

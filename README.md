@@ -47,7 +47,8 @@ cd hypha && cargo install --locked --path crates/hypha
    ```
 
 4. Settings opens by itself while the project has no command (later, press Settings in the bar). Under Scheduler, pick
-   a template or write the command that starts one agent for one job, such as `<your agent's harness> {brief}`, and
+   a template (Hypha ships ten, for the well-known agents; write more, or replace one by its name, in
+   `templates.txt` in Hypha's home folder) or write the command that starts one agent for one job, such as `<your agent's harness> {brief}`, and
    Save. Hypha puts the brief in place of `{brief}`, or the path of a file that holds it in place of `{file}`; a command
    needs one of the two. `{model}` takes the model of the run's role, `{arguments}` the role's further arguments, and
    `{mcp}` the path of a file that names Hypha as the run's MCP server. Save as my default keeps this setup for every
@@ -236,7 +237,7 @@ changes it again unless you ask.
 | File | Holds |
 |---|---|
 | `projects` | the projects `hypha serve` shows, a folder per line |
-| `templates.txt` | the command templates of the scheduler's settings: `[name]` lines, each followed by its command |
+| `templates.txt` | yours, never written by Hypha: command templates of the scheduler's settings to add to the built-in ones, `[name]` lines each followed by its command; an entry replaces the built-in one of its name |
 | `drive.txt` | your default scheduler setup: `key = value` lines of `command`, `model`, `agents`, `runs` and `check_seconds` |
 | `layout.json` | the layout Save as default stored |
 | `playbooks/` | the playbooks, and in `default` the name of the default one |

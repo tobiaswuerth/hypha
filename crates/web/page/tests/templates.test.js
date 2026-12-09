@@ -70,10 +70,17 @@ test('choosing other shows the field with the command it holds, to edit by hand'
   ]);
 });
 
-test('a refused file leaves other alone and says what to fix', async () => {
-  const refusal = { status: 422, body: { error: 'templates.txt line 1: fix it', code: 'argument' } };
+test('a refused file leaves the built-in templates in the list and says what to fix', async () => {
+  const problem = 'templates.txt line 1: fix it';
+  const page = await setup('mine {brief}', { '/api/templates': () => ({ body: { templates: TEMPLATES, problem } }) });
+  assert.deepEqual(options(page.window), [...TEMPLATES.map((one) => one.name), 'other']);
+  assert.equal(text(page.window, '#notice'), problem);
+});
+
+test('a failed call for the templates leaves other alone and says why', async () => {
+  const refusal = { status: 500, body: { error: 'broken', code: 'storage' } };
   const page = await setup('mine {brief}', { '/api/templates': () => refusal });
   assert.deepEqual(options(page.window), ['other']);
-  assert.equal(text(page.window, '#notice'), 'templates.txt line 1: fix it');
+  assert.equal(text(page.window, '#notice'), 'broken');
   assert.equal(field(page.window, '#command').value, 'mine {brief}');
 });
