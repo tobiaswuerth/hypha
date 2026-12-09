@@ -2,6 +2,7 @@ use hypha_domain::answers::Failure;
 use hypha_domain::render::orient::store;
 use hypha_store::Ledger;
 
+use crate::defaults::adopted;
 use crate::observation;
 use crate::playbooks::begun;
 use crate::table::{Context, Opening, Tail, Verb};
@@ -21,6 +22,11 @@ pub const INIT: Verb = Verb {
 pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Failure> {
     let project = context.site.project.display();
     let store = store(&observation(context.site));
-    let playbook = begun(context.site, ledger, &context.call.setting.home)?;
-    Ok(format!("created the project in {project}\n{store}\n{playbook}{SETUP}"))
+    let home = &context.call.setting.home;
+    let playbook = begun(context.site, ledger, home)?;
+    let took = adopted(ledger, home)?;
+    let took = if took.is_empty() { took } else { took + "\n" };
+    Ok(format!(
+        "created the project in {project}\n{store}\n{playbook}{took}{SETUP}"
+    ))
 }

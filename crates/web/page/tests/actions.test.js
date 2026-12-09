@@ -37,11 +37,18 @@ test('a folder without a project is offered to be created, and other refusals ar
   assert.equal(text(page.window, '#notice'), 'open the address hypha serve printed, with its #token');
 });
 
+const PLAYBOOK =
+  'the default playbook fast was not applied: no playbook fast: fix it, then run hypha playbook --apply fast';
+
 test('create starts a project in the folder typed in, opens it and says what was created', async () => {
   /** @type {Route} */
   const init = (body) =>
     body['folder'] === BARN
-      ? { body: { text: `created the project in ${BARN}` } }
+      ? {
+          body: {
+            text: `created the project in ${BARN}\nSTORE  ok\n${PLAYBOOK}\ntook your default scheduler setup: x\nPUT AGENTS TO WORK  then Start`,
+          },
+        }
       : { status: 422, body: { error: `${SHOP} already holds a project`, code: 'exists' } };
   const page = await opened({
     '/api/look': looking({ [SHOP]: sample, [BARN]: like({ project: BARN }) }),
@@ -54,7 +61,11 @@ test('create starts a project in the folder typed in, opens it and says what was
   assert.equal(text(page.window, '#notice'), `${SHOP} already holds a project`);
   await create(page.window, BARN);
   assert.deepEqual(page.sent('/api/do').at(-1), { folder: BARN, verb: 'init', arguments: {} });
-  assert.equal(text(page.window, '#notice'), `created the project in ${BARN}`);
+  assert.equal(
+    text(page.window, '#notice'),
+    `created the project in ${BARN}\n${PLAYBOOK}\ntook your default scheduler setup: x`,
+  );
+  assert.equal(page.window.document.querySelector('#notice')?.getAttribute('title'), 'Press to close');
   assert.deepEqual(all(page.window, '#projects .current button:first-child'), ['barn']);
 });
 
@@ -117,6 +128,7 @@ test('an id shows its node in the side panel, whose ids lead on, and the panel c
   /** @type {Route} */
   const show = (body) => ({ body: { text: `${String(body['id'])} task claimed\nlinks out  part_of g-z88t` } });
   const page = await opened({ '/api/show': show });
+  await click(page.window, '#settings-close');
   await click(page.window, '#agents-body .claim .id');
   assert.ok(shown(page.window, '#detail'));
   assert.equal(text(page.window, '#detail-title'), 't-wy7d');

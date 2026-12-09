@@ -5,6 +5,7 @@ import { ID } from './model.js';
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').Given} Given */
 /** @typedef {import('./types.js').Told} Told */
+/** @typedef {(ok: boolean, text: string) => void} Teller */
 /** @typedef {import('./types.js').Role} Role */
 /** @typedef {import('./types.js').Roles} Roles */
 /** @typedef {import('./types.js').Templates} Templates */
@@ -39,19 +40,29 @@ function cleared(view, ids) {
 
 /**
  * @param {View} view
+ * @returns {Teller}
+ */
+function notice(view) {
+  return (ok, text) => say(view, text, !ok);
+}
+
+/**
+ * @param {View} view
  * @param {string} verb
  * @param {Given} wanted
+ * @param {Teller} [told]
  * @returns {Promise<{ ok: boolean, text: string }>}
  */
-async function attempt(view, verb, wanted) {
+async function attempt(view, verb, wanted, told = notice(view)) {
+  view.state.epoch += 1;
   try {
     const body = { folder: view.state.current, verb, arguments: wanted };
-    const told = /** @type {Told} */ (await call(view, '/api/do', body));
-    say(view, told.text, false);
+    const reply = /** @type {Told} */ (await call(view, '/api/do', body));
+    told(true, reply.text);
     await view.acts.refresh();
-    return { ok: true, text: told.text };
+    return { ok: true, text: reply.text };
   } catch (failure) {
-    say(view, String(failure), true);
+    told(false, String(failure));
     return { ok: false, text: String(failure) };
   }
 }
@@ -60,37 +71,12 @@ async function attempt(view, verb, wanted) {
  * @param {View} view
  * @param {string} verb
  * @param {Given} wanted
+ * @param {Teller} [told]
  * @returns {Promise<string | null>}
  */
-async function perform(view, verb, wanted) {
-  const done = await attempt(view, verb, wanted);
+async function perform(view, verb, wanted, told = notice(view)) {
+  const done = await attempt(view, verb, wanted, told);
   return done.ok ? done.text : null;
-}
-
-/**
- * @param {View} view
- * @param {Given} more
- */
-async function drive(view, more) {
-  const settings = {
-    ...given({ command: typed(view, 'command') }),
-    model: typed(view, 'model'),
-    agents: Number(typed(view, 'agents')),
-    runs: Number(typed(view, 'runs')),
-  };
-  if ((await perform(view, 'drive', { ...settings, ...more })) !== null) {
-    view.state.filled = false;
-  }
-}
-
-/**
- * @param {View} view
- * @param {number} by
- */
-async function step(view, by) {
-  const agents = field(view.document, 'agents');
-  agents.value = String(Math.max(1, Number(agents.value) + by));
-  await drive(view, {});
 }
 
 /**
@@ -237,4 +223,4 @@ async function save(view, event) {
   });
 }
 
-export { answer, attempt, ask, drive, edit, enrol, enroll, keepRole, offer, perform, plan, save, step, unask, unedit };
+export { answer, attempt, ask, edit, enrol, enroll, given, keepRole, offer, perform, plan, save, typed, unask, unedit };

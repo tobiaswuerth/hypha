@@ -6,6 +6,7 @@ import process from 'node:process';
 import { test } from 'node:test';
 import {
   broken,
+  dimmed,
   CHANNELS,
   fills,
   folding,
@@ -13,11 +14,13 @@ import {
   hypha,
   launch,
   middle,
+  narrow,
   PATIENCE_MS,
   project,
   rail,
   scrolled,
   serve,
+  geometry,
   spilled,
   stripped,
   until,
@@ -146,9 +149,11 @@ async function dragged(page) {
  * @param {string} agent
  */
 async function driven(page, agent) {
-  await page.locator('#tab-drive').click();
-  const unset = await page.locator('#setup').isVisible();
+  await page.locator('#settings').waitFor(VISIBLE);
+  const [unset, dim] = [await page.locator('#setup').isVisible(), await dimmed(page)];
   await page.locator('#command').fill(`"${process.execPath}" "${agent}" {file}`);
+  await page.locator('#driving button[type="submit"]').click();
+  await page.keyboard.press('Escape');
   await page.locator('#target').fill('Ship the importer');
   await page.locator('#check').fill('the release notes name it');
   await page.locator('#goaling button').click();
@@ -156,7 +161,7 @@ async function driven(page, agent) {
   await page.locator('#start').click();
   await page.locator('#agents-body .card.hue-0').waitFor(VISIBLE);
   await page.locator('#agents-body progress').waitFor(VISIBLE);
-  const setup = { unset, set: await page.locator('#setup').isVisible() };
+  const setup = { unset, dim, set: await page.locator('#setup').isVisible() };
   const dock = await traced(page, WROTE);
   await page.locator('#tab-activity').click();
   await page.locator('#activity-body .id').first().click();
@@ -172,18 +177,6 @@ async function driven(page, agent) {
   await page.locator('#panes .pane.live').waitFor(HIDDEN);
   await page.locator('#tab-shifts').click();
   return { dock, laid, setup, row: (await page.locator('#runs-body li').first().textContent()) ?? '' };
-}
-
-/** @param {Page} page */
-function geometry(page) {
-  return page.evaluate(() => {
-    const [goals, map] = ['#goals', '#map'].map((one) => document.querySelector(one)?.getBoundingClientRect());
-    return {
-      left: Number(goals?.right) <= Number(map?.left) + 1,
-      tall: Math.abs(Number(goals?.height) - Number(map?.height)) < 4,
-      wide: Number(map?.width),
-    };
-  });
 }
 
 /**
@@ -214,7 +207,10 @@ async function arranged(page, place) {
   await splitter.focus();
   await page.keyboard.press('ArrowRight');
   const stepped = Number(await splitter.getAttribute('aria-valuenow')) - value;
+  await page.locator('#settings-open').click();
+  await page.locator('#settings-tab-layout').click();
   await page.locator('#layout-save').click();
+  await page.keyboard.press('Escape');
   await page.locator('#notice', { hasText: 'default' }).waitFor(VISIBLE);
   const home = join(place.home, 'layout.json');
   return {
@@ -255,6 +251,8 @@ async function filled(page) {
 
 /** @param {Page} page */
 async function stopped(page) {
+  await page.locator('#settings-open').click();
+  await page.locator('#settings-tab-server').click();
   await page.locator('#stop').click();
   await page.locator('#live', { hasText: 'stopped' }).waitFor(VISIBLE);
 }
@@ -296,13 +294,14 @@ test('the view follows a project live in a real browser, creates another, drives
       default: true,
     });
     assert.deepEqual(await filled(page), { wide: true, loaded: true, back: true });
+    assert.deepEqual(await narrow(page), { row: true, clear: true });
     assert.deepEqual(await stripped(page), { narrow: true, down: true, back: true, focus: 'tab-activity' });
     assert.deepEqual(await scrolled(page), { overflows: true, bare: true, scrolls: true, same: true });
     assert.equal(await created(page, String(other)), 2);
     assert.equal((await geometry(page)).tall, true);
     const drove = await driven(page, agent);
     assert.match(drove.row, RAN);
-    assert.deepEqual(drove.setup, { unset: true, set: false });
+    assert.deepEqual(drove.setup, { unset: true, dim: true, set: false });
     const { strip, ...dock } = drove.dock;
     assert.deepEqual(dock, { held: { down: false, end: false }, wide: true, quiet: 0 });
     assert.match(strip, SPAWNED);

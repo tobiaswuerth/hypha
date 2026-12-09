@@ -229,9 +229,12 @@ test('a role file that refuses its minutes shows the reason in the editor', asyn
 
 test('a click on a role opens the existing role editor, and on any other box opens nothing', async () => {
   const page = await onFlow();
+  await click(page.window, '#settings-close');
   await click(page.window, '.flow-box[data-id="role:plan"] .flow-head');
-  assert.ok(!needed(page.window, '#roles').hasAttribute('hidden'));
+  assert.ok(shown(page.window, '#settings-roles'));
+  assert.ok(/** @type {HTMLDialogElement} */ (/** @type {unknown} */ (needed(page.window, '#settings'))).open);
   assert.ok(shown(page.window, '#roling'));
+  await click(page.window, '#settings-close');
   assert.equal(text(page.window, '#role-title'), 'Role plan: Adds the next steps');
   await click(page.window, '#tab-flow');
   await click(page.window, '.flow-box[data-id="state:held"] .flow-head');

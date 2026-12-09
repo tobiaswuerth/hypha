@@ -141,6 +141,9 @@ fn setting(verb: &str) -> Option<Vec<Step>> {
             step(None, none().with("command", "agent --no-prompt")),
             step(None, none().with("agents", 0_i64)),
             step(None, none().with("pause", true)),
+            step(None, none().with("use-default", true)),
+            step(None, none().with("command", "agent {brief}").with("save-default", true)),
+            step(None, none().with("use-default", true).with("agents", 3_i64)),
         ],
         "policy" => vec![
             step(None, none()),

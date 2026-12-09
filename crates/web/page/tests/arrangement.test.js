@@ -57,10 +57,10 @@ test('a stored layout that names no panel the page knows falls back to the built
 
 test('a layout from an older version of the page is mended: panels it lacks come back beside their kin', async () => {
   const old = JSON.parse(JSON.stringify(usual()));
-  old.root.children[1].children[2].panels = ['knowledge', 'shifts', 'nowhere'];
+  old.root.children[0].children[2].panels = ['knowledge', 'shifts', 'nowhere'];
   const page = await driven(stored(old));
   assert.deepEqual(all(page.window, '#group-g5 [role="tab"]').slice(0, 3), ['Knowledge', 'Runs', 'Activity']);
-  assert.equal(all(page.window, '.group [role="tab"]').length, 13);
+  assert.equal(all(page.window, '.group [role="tab"]').length, 9);
 });
 
 test('the message of the server is shown, whether or not a layout came with it', async () => {
@@ -145,7 +145,7 @@ test('changes made while a save is under way are saved once more, last, and a fa
   const page = await driven({ '/api/arrangement-keep': () => /** @type {never} */ (waiting()) });
   await click(page.window, '#tab-shifts');
   await click(page.window, '#tab-activity');
-  await click(page.window, '#tab-drive');
+  await click(page.window, '#tab-knowledge');
   assert.equal(page.sent('/api/arrangement-keep').length, 1);
   gates.shift()?.();
   await settle();
@@ -153,7 +153,7 @@ test('changes made while a save is under way are saved once more, last, and a fa
   assert.equal(page.sent('/api/arrangement-keep').length, 2);
   const layouts = page.sent('/api/arrangement-keep').map((one) => JSON.stringify(one['layout']));
   assert.ok(layouts[0]?.includes('"active":"shifts"'));
-  assert.ok(layouts[1]?.includes('"active":"drive"'));
+  assert.ok(layouts[1]?.includes('"active":"knowledge"'));
   gates.shift()?.();
   await settle();
   assert.equal(page.sent('/api/arrangement-keep').length, 2);

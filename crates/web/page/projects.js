@@ -4,11 +4,11 @@ import { load } from './arrange.js';
 import { clearDock } from './dock.js';
 import { element, field, say } from './draw.js';
 import { clearFlow } from './flow.js';
-import { showForm } from './frame.js';
 import { drawProjects } from './lists.js';
 import { placed, shownAt, unplace } from './map.js';
 import { within } from './model.js';
 import { closeNode } from './nodetab.js';
+import { loadMine } from './settings.js';
 import { clearMap } from './sheet.js';
 
 /** @typedef {import('./types.js').View} View */
@@ -18,8 +18,30 @@ import { clearMap } from './sheet.js';
 /** @typedef {import('./types.js').Told} Told */
 
 const CURRENT = 'hypha.current';
+const DEFAULT_SAID = /^(took your default|your default scheduler setup was not taken|the default playbook)/u;
 const OVERLAYS = ['answering', 'roling'];
 const NO_PROJECT = "No project yet: type a project's folder above and click Open, or Create to start one in it.";
+
+/**
+ * @param {View} view
+ * @param {boolean} shown
+ */
+function showForm(view, shown) {
+  const { document } = view;
+  element(document, 'adding').hidden = !shown;
+  element(document, 'plus').setAttribute('aria-expanded', String(shown));
+  if (shown) {
+    field(document, 'folder').focus();
+  }
+}
+
+/** @param {View} view */
+function listenProjects(view) {
+  const { document } = view;
+  element(document, 'plus').addEventListener('click', () =>
+    showForm(view, element(document, 'adding').hasAttribute('hidden')),
+  );
+}
 
 /**
  * @param {View} view
@@ -34,8 +56,6 @@ async function choose(view, project) {
     seen: 0,
     actor: null,
     goal: '',
-    filled: false,
-    folded: false,
     roles: [],
     role: '',
     asking: '',
@@ -63,6 +83,7 @@ async function choose(view, project) {
   drawProjects(view);
   await enroll(view);
   await offer(view);
+  await loadMine(view);
   await load(view);
   await view.acts.refresh();
 }
@@ -104,6 +125,9 @@ async function enter(view, folder) {
   view.state.projects = opened.projects;
   await choose(view, opened.project);
   showForm(view, false);
+  if (opened.took !== '') {
+    say(view, opened.took, false);
+  }
 }
 
 /**
@@ -138,7 +162,9 @@ async function create(view) {
     const body = { folder: wanted, verb: 'init', arguments: {} };
     const created = /** @type {Told} */ (await call(view, '/api/do', body));
     await enter(view, wanted);
-    say(view, created.text, false);
+    const lines = created.text.split('\n');
+    const kept = lines.slice(1).filter((line) => DEFAULT_SAID.test(line));
+    say(view, [...lines.slice(0, 1), ...kept].join('\n'), false);
   } catch (failure) {
     say(view, String(failure), true);
   }
@@ -164,4 +190,4 @@ async function greet(view, hello) {
   await choose(view, first);
 }
 
-export { CURRENT, choose, create, forget, greet, open };
+export { CURRENT, choose, create, forget, greet, listenProjects, open };

@@ -20,6 +20,7 @@ const PLACES = 'hypha.places:';
 const ZOOM_IN = 0.85;
 const ZOOM_OUT = 1.18;
 const HALF = 2;
+const CLICK_PX = 5;
 const LEAST_WIDTH = 1100;
 const LEAST_HEIGHT = 440;
 const NO_GOAL =
@@ -91,7 +92,7 @@ function grab(view, event, id, at) {
   const pointer = /** @type {MouseEvent} */ (event);
   pointer.stopPropagation();
   pointer.preventDefault();
-  view.state.drag = { id, x: pointer.clientX, y: pointer.clientY, at, moved: false };
+  view.state.drag = { id, x: pointer.clientX, y: pointer.clientY, at, moved: false, travel: 0 };
 }
 
 /**
@@ -118,7 +119,8 @@ function move(view, event, drawn) {
   const body = element(view.document, 'map-body');
   const unit = scaleOf(frame, { width: body.clientWidth, height: body.clientHeight });
   const [dx, dy] = [(pointer.clientX - drag.x) * unit, (pointer.clientY - drag.y) * unit];
-  Object.assign(drag, { x: pointer.clientX, y: pointer.clientY, moved: true });
+  const travel = drag.travel + Math.hypot(pointer.clientX - drag.x, pointer.clientY - drag.y);
+  Object.assign(drag, { x: pointer.clientX, y: pointer.clientY, moved: true, travel });
   if (drag.id === '' || drag.id.startsWith(`${GROUP}:`)) {
     state.frame = { ...frame, x: frame.x - dx, y: frame.y - dy };
     reframe(view);
@@ -133,7 +135,13 @@ function move(view, event, drawn) {
 async function drop(view) {
   const { drag } = view.state;
   view.state.drag = null;
-  if (drag === null || drag.id === '') {
+  if (drag === null) {
+    return;
+  }
+  if (drag.id === '') {
+    if (drag.travel < CLICK_PX) {
+      view.acts.unchoose();
+    }
     return;
   }
   const id = drag.id.slice(drag.id.indexOf(':') + 1);
@@ -147,6 +155,8 @@ async function drop(view) {
     settle(view);
   } else if (drag.id.startsWith(`${FOLD}:`)) {
     view.acts.unfold(id);
+  } else if (view.state.chosen === id || view.state.asked === id) {
+    view.acts.unchoose();
   } else if (view.state.snapshot?.nodes.some((node) => node.id === id)) {
     await view.acts.show(id);
   }

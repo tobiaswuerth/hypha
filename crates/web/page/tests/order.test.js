@@ -52,6 +52,8 @@ const ORDER = [
   'nodetab.js',
   'acts.js',
   'flowacts.js',
+  'settings.js',
+  'bar.js',
   'projects.js',
   'app.js',
   'main.js',

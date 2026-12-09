@@ -1,5 +1,6 @@
 mod arrangements;
 mod checks;
+mod defaults;
 mod flowing;
 mod given;
 mod graph;
@@ -39,6 +40,7 @@ use hypha_domain::leases::lease_until;
 use hypha_store::{Site, sqlite};
 
 pub use arrangements::{Arranged, arrange, arrange_default, arranged, unarrange};
+pub use defaults::{adopt, scheduler};
 pub use flowing::{Flowing, MOST_HISTORY, flowing};
 pub use given::{Arguments, Given};
 pub use hypha_domain::answers::Failure;

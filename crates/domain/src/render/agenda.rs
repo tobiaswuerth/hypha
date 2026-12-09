@@ -2,7 +2,7 @@ use crate::ago::lease;
 use crate::planning::Turn;
 use crate::proofs::Proof;
 use crate::render::jobs::leftover;
-use crate::render::lists::{DOT, brief, cut, more, number, section};
+use crate::render::lists::{DOT, brief, cut, more, number, one_line, section};
 use crate::render::orient::Progress;
 use crate::render::proofs::told;
 use crate::values::{Checkpoint, Node};
@@ -329,15 +329,6 @@ fn stalled(stuck: &Stuck) -> String {
     ];
     parts.extend(stuck.left.iter().map(leftover));
     parts.join(DOT)
-}
-
-fn one_line(text: &str, most: usize) -> String {
-    let flat = text.split_whitespace().collect::<Vec<&str>>().join(" ");
-    if flat.chars().count() <= most {
-        return flat;
-    }
-    let kept: String = flat.chars().take(most).collect();
-    format!("{}…", kept.trim_end())
 }
 
 fn aim(progress: &Progress, proofs: &[Proof], now: i64) -> Vec<String> {
