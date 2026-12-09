@@ -219,7 +219,7 @@ export function layout(boxes, arcs, budget, nest) {
   }
   const reach = spans(nest, rowOf, count);
   const cells = boxes.map((box) => box.wide + GAP);
-  const { links, chains, plan } = chained(arcs, rowOf, cells, count);
+  const { links, courses, plan } = chained(arcs, rowOf, cells, count);
   for (const [at, middle] of plan.entries()) {
     const where = passage(tree.parent, tree.of, reach, cell(arcs, at));
     for (const dummy of middle ?? []) {
@@ -260,7 +260,7 @@ export function layout(boxes, arcs, budget, nest) {
   ];
   const extent = (/** @type {number[]} */ at) => Math.max(...edge(at, 1)) + Math.max(...edge(at, -1));
   const x = narrowest(budget, extent, (centre) =>
-    placed({ rows: order.rows, arcs: [...edges, ...pulls], cells, chains, fence: { bound, least } }, centre),
+    placed({ rows: order.rows, arcs: [...edges, ...pulls], cells, courses, fence: { bound, least } }, centre),
   );
   const { above, below, tops, bottoms } = bands(reach, tree.parent, rows.length);
   const { y, height, reach: tall } = heights(rows, boxes, { joined: wrap.map((each) => each.joined), above, below });

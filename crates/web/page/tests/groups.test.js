@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { meter } from '../cells.js';
-import { BORDER, HEADER, layout, LEAST_FRAME, MARGIN, PAD } from '../layered.js';
+import { DUMMY } from '../dummies.js';
+import { BORDER, GAP, HEADER, layout, LEAST_FRAME, MARGIN, PAD } from '../layered.js';
 import { ancestry, ROOT } from '../nest.js';
 import { SWEEP_WORK } from '../order.js';
 import { PLACE_WORK, SOLVE_WORK } from '../place.js';
@@ -123,6 +124,74 @@ test('in many random plans no group overlaps another, a nested group stays insid
     );
     assert.deepEqual(layout(made.boxes, made.arcs, BUDGET, made.nest), laid, `seed ${seed}`);
   }
+});
+
+/**
+ * @param {Plan} made
+ * @param {import('../layered.js').Laid} laid
+ * @returns {string[]}
+ */
+function astray({ boxes, arcs }, laid) {
+  const found = /** @type {string[]} */ ([]);
+  const clear = (/** @type {number} */ cell) => Math.ceil((cell + DUMMY) / 2);
+  for (const [at, arc] of arcs.entries()) {
+    const route = laid.routes[at] ?? [];
+    const ends = [Number(laid.x[arc.from]), Number(laid.x[arc.to])];
+    const [low, high] = [Math.min(...ends), Math.max(...ends)];
+    const tight = route.some(([x, y]) => {
+      const toward = Math.sign(Math.min(Math.max(x, low), high) - x);
+      const things = [
+        ...boxes.flatMap((box, node) =>
+          laid.y[node] === y ? [{ at: Number(laid.x[node]), near: clear(box.wide + GAP) }] : [],
+        ),
+        ...laid.routes.flatMap((other, index) =>
+          index === at ? [] : (other ?? []).flatMap(([there, row]) => (row === y ? [{ at: there, near: DUMMY }] : [])),
+        ),
+        ...laid.frames.flatMap((frame) =>
+          frame !== null && frame.top < y && y < frame.bottom
+            ? [
+                { at: frame.left, near: clear(BORDER) },
+                { at: frame.right, near: clear(BORDER) },
+              ]
+            : [],
+        ),
+      ];
+      for (const thing of things.filter((each) => Math.abs(each.at - x) < each.near)) {
+        found.push(`arc ${arc.from}->${arc.to} passes ${x} within ${thing.near} of ${thing.at}`);
+      }
+      return (
+        toward !== 0 && things.some((thing) => toward * (thing.at - x) > 0 && toward * (thing.at - x) <= thing.near)
+      );
+    });
+    if (!tight && route.some(([x]) => x < low || x > high)) {
+      found.push(`arc ${arc.from}->${arc.to} from ${ends.join(' to ')} passes ${route.map(([x]) => x).join(', ')}`);
+    }
+  }
+  return found;
+}
+
+test('in many random plans every wire passes between the places of its ends, or as near as its rows let it, and clear of all that stands in them', () => {
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const made = plan(8 + ((seed * 7) % 40), seed, 1 + (seed % 4), 1 + (seed % 7));
+    assert.deepEqual(astray(made, layout(made.boxes, made.arcs, BUDGET, made.nest)), [], `seed ${seed}`);
+  }
+});
+
+test('a wire between two tasks of one goal that stand one above the other runs straight down past a row empty in the goal', () => {
+  const arcs = [
+    { from: 0, to: 1, weight: 4 },
+    { from: 0, to: 2, weight: 4 },
+    { from: 0, to: 3, weight: 4 },
+    { from: 2, to: 4, weight: 4 },
+  ];
+  const laid = layout([TASK, TASK, TASK, TASK, TASK], arcs, 500, {
+    parent: [ROOT, ROOT, ROOT],
+    of: [0, ROOT, 0, 1, 0],
+  });
+  assert.equal(laid.x[0], laid.x[2]);
+  assert.deepEqual(laid.routes[1], [[laid.x[0], laid.y[1]]]);
+  const [[across = 0] = []] = laid.routes[2] ?? [];
+  assert.ok(across >= Number(laid.x[0]) && across <= Number(laid.x[3]), `${across}`);
 });
 
 test('a narrow budget wraps the rows of a grouped plan and still keeps its groups apart', () => {
