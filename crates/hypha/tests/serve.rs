@@ -10,7 +10,7 @@ use std::error::Error;
 use std::fs;
 use std::net::TcpListener;
 use std::path::Path;
-use std::process::Stdio;
+use std::process::{Command, Output, Stdio};
 use std::sync::mpsc;
 use std::thread;
 
@@ -327,10 +327,7 @@ fn serve_without_any_home_says_how_to_set_one_and_writes_nothing_into_its_folder
         .env("HYPHA_HOME", "")
         .env_remove(variable)
         .args(["serve", "--port", "0"]);
-    let (sender, receiver) = mpsc::channel();
-    thread::spawn(move || sender.send(command.output()));
-    let output = receiver.recv_timeout(DEADLINE)??;
-    let (served, _, complained) = said(&output);
+    let (served, _, complained) = said(&ended(command)?);
     assert!(!served, "{complained}");
     assert!(
         complained.contains("no home folder keeps the projects hypha serve lists: set HYPHA_HOME to a folder"),
@@ -341,5 +338,27 @@ fn serve_without_any_home_says_how_to_set_one_and_writes_nothing_into_its_folder
         .map(|entry| entry.file_name())
         .collect();
     assert_eq!(after, before);
+    Ok(())
+}
+
+fn ended(mut command: Command) -> Result<Output, Box<dyn Error>> {
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || sender.send(command.output()));
+    Ok(receiver.recv_timeout(DEADLINE)??)
+}
+
+#[test]
+fn serve_in_a_project_whose_store_cannot_be_opened_fails_and_says_why() -> Result<(), Box<dyn Error>> {
+    let (folder, _) = goal("serve-damaged")?;
+    let kept = folder.join(".hypha");
+    fs::remove_dir_all(&kept)?;
+    fs::create_dir(&kept)?;
+    fs::write(kept.join("store.db"), "not a database")?;
+    let mut command = hypha(&folder, None);
+    command.args(["serve", "--port", "0"]);
+    let (served, _, complained) = said(&ended(command)?);
+    assert!(!served, "{complained}");
+    assert!(complained.contains("store.db"), "{complained}");
+    assert!(!home(&folder).join(PROJECTS).exists());
     Ok(())
 }

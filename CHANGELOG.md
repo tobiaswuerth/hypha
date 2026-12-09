@@ -22,6 +22,8 @@ What changed for users, newest first.
 - A run no longer ends its agent when one beat finds the store busy for 5 s. Such a beat is skipped while the last
   beat that landed is younger than 30 s, the life of the run's record; the agent ends only when no beat lands for that
   long.
+- `hypha serve` in a project whose store cannot be opened, as when it is damaged or was written by a newer Hypha,
+  stops with the store's message and its fix. It started without the project on its list and said nothing.
 - On Windows, a run no longer stays running after its agent's command has ended while a process that command
   started still runs, such as a helper or a server of the harness. The run ends with its command, and the processes it
   left behind end with it, as on Linux and macOS.

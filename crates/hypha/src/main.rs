@@ -13,8 +13,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use fleet::pulse;
 use hypha_app::{
-    CLI_LEASE_SECONDS, Call, Failure, MCP_LEASE_SECONDS, Order, SERVE, Setting, WORK, enlist, outside, perform,
-    run_end, snapshot, work,
+    CLI_LEASE_SECONDS, Call, Failure, MCP_LEASE_SECONDS, Order, SERVE, Setting, WORK, enlist_here, outside, perform,
+    run_end, work,
 };
 use hypha_cli::{Exit, Hosting, Invocation, Message, answer, parse};
 use hypha_mcp::serve;
@@ -66,9 +66,7 @@ fn hosted(hosting: &Hosting) -> Result<String, Failure> {
     let human = setting(CLI_LEASE_SECONDS)?;
     outside(&human, SERVE)?;
     let registry = registry();
-    if let Ok(seen) = snapshot(&human.directory, now()) {
-        enlist(&registry, &seen.project)?;
-    }
+    enlist_here(&registry, &human.directory)?;
     let web = open(human.directory, registry.clone(), hosting.port, now, entropy, listed)?;
     announce(&format!(
         "hypha serve: open {} in your browser; stop it there or with Ctrl+C\n",

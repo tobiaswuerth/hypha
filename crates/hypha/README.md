@@ -17,7 +17,8 @@ MCP server, one job or the server of the view and the scheduler, writes the answ
 - Runs a verb through `perform` with a `Call` of the time and one entropy value, or serves MCP (`hypha mcp`) with the
   two functions `now` and `entropy`: the server calls both for every tool call, and `now` for every heartbeat.
 - Hosts `hypha serve` in the working folder: it refuses to run inside a run of a role, puts the folder on the list of
-  projects when it is a project, opens the view on the port given, prints its address with
+  projects when it is a project through app `enlist_here`, and fails with the store's message when that project's
+  store cannot be opened, opens the view on the port given, prints its address with
   `hypha serve: open <address> in your browser; ...` as soon as it listens, and serves it until the page stops it; the
   view calls `now` for every call and `entropy` for its token and for every project it creates. Every `--every`
   seconds it gives app `round` a `Fleet` of its own, which starts `hypha work <name>` for each agent the scheduler
