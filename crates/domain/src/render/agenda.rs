@@ -1,12 +1,12 @@
 use crate::ago::lease;
-use crate::planning::Turn;
+use crate::planning::{GIVE_BACK, Turn};
 use crate::proofs::Proof;
 use crate::render::jobs::leftover;
 use crate::render::lists::{DOT, brief, cut, more, number, one_line, section};
 use crate::render::orient::Progress;
 use crate::render::pace::how;
 use crate::render::proofs::told;
-use crate::values::{Checkpoint, Node};
+use crate::values::{Checkpoint, HUMAN, Node};
 use crate::waiting::Deadlock;
 use crate::work::complete;
 
@@ -170,13 +170,15 @@ pub fn holder(task: &Node, now: i64) -> String {
 fn head(agenda: &Agenda) -> String {
     match (&agenda.turn, agenda.claim) {
         (Turn::Plan(held), true) if agenda.ready > 0 => format!(
-            "a goal has no open task yet: you plan it first, the planning lease is yours ({}), and {} wait",
+            "a goal has no open task yet: you plan it first, the planning lease is yours ({}), and {} wait{}",
             lease(held.until, agenda.now),
-            number(agenda.ready, "ready task", "ready tasks")
+            number(agenda.ready, "ready task", "ready tasks"),
+            by_hand(&held.owner)
         ),
         (Turn::Plan(held), true) => format!(
-            "nothing ready: you plan what comes next, the planning lease is yours ({})",
-            lease(held.until, agenda.now)
+            "nothing ready: you plan what comes next, the planning lease is yours ({}){}",
+            lease(held.until, agenda.now),
+            by_hand(&held.owner)
         ),
         (Turn::Plan(_), false) => {
             "nothing ready: hypha next --claim takes the planning lease and lists what to plan".to_owned()
@@ -192,6 +194,13 @@ fn head(agenda: &Agenda) -> String {
             held.owner
         ),
     }
+}
+
+fn by_hand(owner: &str) -> String {
+    if owner == HUMAN {
+        return format!(": add the steps, then {GIVE_BACK}");
+    }
+    String::new()
 }
 
 fn waited(waiting: &Waiting, now: i64) -> String {

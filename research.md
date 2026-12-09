@@ -115,6 +115,15 @@ lock was lost. (no DOI) [USENIX OSDI 2006](https://www.usenix.org/legacy/event/o
 that lost its claim cannot overwrite its successor. As Chubby's locks end with their client's session, the planning
 lease ends with its MCP session, and a round that recorded nothing goes to the next agent at once.
 
+### Lease/Release: architectural support for scaling contended data structures (Haider, Hasenplaugh and Alistarh, 2016)
+
+A core leases a cache line for a short, bounded time and releases it explicitly once done, so that others wait for the
+work, not for the bound. [doi:10.1145/2851141.2851155](https://doi.org/10.1145/2851141.2851155)
+
+**Hypha:** the planning lease of one who plans by hand, the human included, has its release: `hypha conclude` with no
+task gives the turn back, so that the scheduler plans on at once instead of waiting out the 10 minutes, and while the
+human holds it the scheduler says that it waits for them and names that command.
+
 ### On optimistic methods for concurrency control (Kung and Robinson, 1981)
 
 Transactions run without locks and check before they commit that nothing they read changed, which pays off when

@@ -2,6 +2,7 @@ use hypha_domain::answers::Failure;
 use hypha_domain::fields::refs;
 use hypha_domain::kinds::Kind;
 use hypha_domain::obstacles::{blockable, obstacle};
+use hypha_domain::planning::{GIVEN_BACK, bare};
 use hypha_domain::policy::policy;
 use hypha_domain::relations::{Item, Relation};
 use hypha_domain::render::work::{Conclusion, conclusion};
@@ -18,6 +19,7 @@ use crate::graph::{create, derived, inward, known, log, outward};
 use crate::links::connect;
 use crate::obstacles::obstruct;
 use crate::plan::progress;
+use crate::renew::{hand_back, planning};
 use crate::states::states;
 use crate::table::{Context, Opening, Parameter, Tail, Verb};
 use crate::work::{DECISIONS, DONE, FENCE, REMAINING, TASK, UNCERTAIN, held, note, salvage, task_of};
@@ -60,7 +62,7 @@ const PARAMETERS: [Parameter; 13] = [
 
 pub const CONCLUDE: Verb = Verb {
     name: "conclude",
-    summary: "Finish my claimed task with its findings, or hand it back",
+    summary: "Finish my claimed task with its findings or hand it back, or give back my planning turn",
     agents: true,
     tail: Tail::Appended,
     opening: Opening::Find,
@@ -73,6 +75,11 @@ pub fn run(ledger: &mut Ledger<'_>, context: &Context<'_>) -> Result<String, Fai
     let call = context.call;
     let given = &call.arguments;
     unnamed(call.named, call.session)?;
+    if given.text(TASK.name).is_none() && planning(ledger, &call.actor, call.now)?.is_some() {
+        bare(given.names().next().is_some())?;
+        hand_back(ledger, &call.actor, call.now)?;
+        return Ok(GIVEN_BACK.to_owned());
+    }
     let ending = ending(given.flag("drop"), given.flag("release"))?;
     blockable(ending, given.text("blocked").is_some())?;
     let task = task_of(ledger, call)?;

@@ -2,7 +2,7 @@ use hypha_domain::answers::Failure;
 use hypha_domain::jobs::told;
 use hypha_domain::kinds::Kind;
 use hypha_domain::limits::PLAN_SECONDS;
-use hypha_domain::planning::{PLAN, Turn, heard, heeded, owed, rounds_since, turn, undecided};
+use hypha_domain::planning::{PLAN, Turn, heard, heeded, onlooked, owed, rounds_since, turn, undecided};
 use hypha_domain::policy::Policy;
 use hypha_domain::proofs::failed_since;
 use hypha_domain::relations::Relation;
@@ -172,6 +172,23 @@ pub fn idle(ledger: &Ledger<'_>, call: &Call) -> Result<Option<Lease>, Failure> 
 }
 
 pub fn round(ledger: &Ledger<'_>, call: &Call) -> Result<Turn, Failure> {
+    let (lease, news) = news(ledger)?;
+    Ok(turn(
+        lease.as_ref(),
+        &call.actor,
+        call.now,
+        ledger.newest()?,
+        news,
+        PLAN_SECONDS.seconds(),
+    ))
+}
+
+pub fn onlooker(ledger: &Ledger<'_>, now: i64) -> Result<Option<Turn>, Failure> {
+    let (lease, news) = news(ledger)?;
+    Ok(onlooked(lease.as_ref(), now, news))
+}
+
+fn news(ledger: &Ledger<'_>) -> Result<(Option<Lease>, bool), Failure> {
     let lease = ledger.lease(PLAN)?;
     let news = match &lease {
         Some(held) => {
@@ -190,14 +207,7 @@ pub fn round(ledger: &Ledger<'_>, call: &Call) -> Result<Turn, Failure> {
         }
         None => true,
     };
-    Ok(turn(
-        lease.as_ref(),
-        &call.actor,
-        call.now,
-        ledger.newest()?,
-        news,
-        PLAN_SECONDS.seconds(),
-    ))
+    Ok((lease, news))
 }
 
 pub fn unmet(ledger: &Ledger<'_>) -> Result<Vec<(Progress, usize)>, Failure> {

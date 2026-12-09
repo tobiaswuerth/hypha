@@ -78,7 +78,10 @@ store's health, and how answers and failures read.
 - `leases`: `lease_until` says when a claim or its renewal lapses: `lease` seconds after `now` for a call by hand, the end of the run it is made in and `RUN_GRACE_SECONDS` (60: time for the last beat and the release after the command ended, little enough that a dead run frees its task at once) for a call of a run; `run_end` reads the `HYPHA_RUN_END` the binary was given, refusing what is no positive whole number of seconds with the fix.
 - `planning`: the project's planning lease `PLAN` for the `seconds` it is given (`limits::PLAN_SECONDS`, 600). `turn` says whether the caller plans
   (`Plan`: the lease is free, its own, or expired with news), another plans (`Busy`) or nothing new came since the
-  last round (`Idle`); `fresh` says whether goals, questions, findings, decisions or hints were added since, `stirred` the
+  last round (`Idle`); `onlooked` is that turn as one sees it who holds no lease, the scheduler: `Busy` while any
+  lease lives, `Idle`, or none when the turn is free. `bare` refuses a result given with the `conclude` that ends a
+  planning turn, and `GIVEN_BACK` is that `conclude`'s answer; `GIVE_BACK` names the command for a turn the human holds,
+  which the brief of `next --claim`, `hypha status` and the scheduler's `planning_hold` say. `fresh` says whether goals, questions, findings, decisions or hints were added since, `stirred` the
   same without findings, and `heeded` whether the changes since the last round are worth another: always after a
   round that added work, after one that added nothing only weighty news or what `stirred` names, else weighty news or
   what is `fresh`; `owed` says that a goal whose tasks are all settled gets a round when it changed after the last round
@@ -333,8 +336,8 @@ store's health, and how answers and failures read.
   says. `still` names what holds the open goals, each a `Hold` that says whether it passes by itself: `holds` says what
   holds a task from its `TaskState` (held by a run, which passes, and by a run that went quiet, which Hypha takes back
   about 90 s after its last beat; waits on others, which passes, or on a question to the human, which does not; waits
-  for a planner, moot, later), `planning_hold` the planning turn (held by another, which passes, or nothing new since
-  its last round), and `holding` keeps the first `MOST_HELD` (3) tasks, then the turn. When every hold passes it says
+  for a planner, moot, later), `planning_hold` the planning turn (held by the human, who plans by hand, which waits for
+  the human and names `GIVE_BACK`; held by another, which passes; or nothing new since its last round), and `holding` keeps the first `MOST_HELD` (3) tasks, then the turn. When every hold passes it says
   that it waits on work in progress, with nothing for the human to do, else that it waits for the human; no text holds
   a countdown, so the server, which says a project's notice only when it changes, says it once. With nothing to name it
   says that is a fault of Hypha.

@@ -161,6 +161,11 @@ planner turns the answer into tasks or a decision. Before a project rests on a q
 round decides it itself where work waits on it, unless it needs what only you have (an account, money, a secret, a
 preference); you can still answer otherwise. `hypha hint` tells agents what to look at.
 
+When nothing is ready, `HYPHA_AGENT=human hypha next --claim` gives you the planning turn, so that you plan by hand:
+no planner starts until you give it back, and the scheduler waits for you and says so. Add the steps, then
+`HYPHA_AGENT=human hypha conclude` gives the turn back, and the scheduler plans on from there; a turn you never give back
+lapses after 10 minutes.
+
 ## The view
 
 `hypha serve` shows every project you opened on one page that never scrolls as a whole. The bar on top holds the
@@ -189,7 +194,8 @@ without their own.
 An agent in a session of its own reaches the graph through MCP. Register Hypha in its harness as an MCP server over
 stdio: command `hypha`, arguments `mcp`, a name of its own in `HYPHA_AGENT`, started in the project's folder. `hypha
 orient` then names it under `YOU`. It claims with `hypha next --claim`, saves where it stands with `hypha checkpoint` and
-finishes with `hypha conclude`, also when the task did not work. On the command line, `HYPHA_AGENT` names the caller;
+finishes with `hypha conclude`, also when the task did not work; with no task claimed, `hypha conclude` alone gives back
+a planning turn that `hypha next --claim` gave it. On the command line, `HYPHA_AGENT` names the caller;
 set `HYPHA_AGENT=human` to claim a task yourself. Such agents work beside the runs Hypha starts.
 
 ## Configuration
@@ -274,7 +280,7 @@ changes it again unless you ask.
 | `hypha add` | Record a goal, task, question, hypothesis, finding, decision, hint or summary | agents and you |
 | `hypha update` | Change a node's fields, status or links | agents and you |
 | `hypha checkpoint` | Save where my claimed task stands, so that anyone can go on from here | agents and you |
-| `hypha conclude` | Finish my claimed task with its findings, or hand it back | agents and you |
+| `hypha conclude` | Finish my claimed task with its findings or hand it back, or give back my planning turn | agents and you |
 | `hypha review` | What in the graph needs checking or fixing? | agents and you |
 | `hypha status` | What are the agents doing, and what needs me? | you |
 | `hypha hint` | Tell one agent or all of them what to look at | you |
@@ -296,8 +302,9 @@ and the hints sent to it.
 
 ## Failure codes
 
-A command that fails writes `error: <message> [<code>]` to stderr and exits with 1; an MCP tool answers with the same
-text, marked as an error. The message names the fix, the code the kind of failure.
+A command that fails writes `error: <message> [<code>]` to stderr and exits with 1, or with 2 when a rule refused it
+(`refused`), so that a harness tells a refusal apart from a failure; an MCP tool answers with the same text, marked as
+an error. The message names the fix, the code the kind of failure.
 
 | Code | Means |
 |---|---|
