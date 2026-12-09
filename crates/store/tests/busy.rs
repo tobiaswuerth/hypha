@@ -34,7 +34,8 @@ fn a_store_busy_past_the_timeout_says_to_try_again() -> Result<(), Box<dyn Error
 }
 
 #[test]
-fn a_read_closing_last_leaves_the_log_and_a_write_closing_last_folds_it_into_the_store() -> Result<(), Box<dyn Error>> {
+fn opening_or_reading_closes_without_folding_the_log_and_a_write_closing_last_folds_it_in() -> Result<(), Box<dyn Error>>
+{
     let site = create(&fresh!("log")?)?;
     let log = site.store.with_extension("db-wal");
     let holder = Connection::open(&site.store)?;
@@ -47,6 +48,8 @@ fn a_read_closing_last_leaves_the_log_and_a_write_closing_last_folds_it_into_the
     assert!(held > 0);
     let first = vec![("first".to_owned(), "kept".to_owned())];
     assert_eq!(read(&site, |ledger| ledger.settings())?, first);
+    assert_eq!(fs::metadata(&log).map(|meta| meta.len()).ok(), Some(held));
+    assert_eq!(find(&site.project)?, site);
     assert_eq!(fs::metadata(&log).map(|meta| meta.len()).ok(), Some(held));
     write(&site, |ledger| ledger.set("second", "kept"))?;
     assert!(!log.exists(), "{} stayed after the last write closed", log.display());

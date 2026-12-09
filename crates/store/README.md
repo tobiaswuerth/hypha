@@ -74,11 +74,12 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   write lock blocks on a lock of the operating system for at most the busy timeout and gets it in turn when it frees.
   Elsewhere SQLite's busy handler polls with sleeps that grow to 100 ms, which lets calls that came later take the lock
   first; under a load that keeps the lock held most of the time, a call can wait out the busy timeout there.
-- A call that only reads (`read`, `query_only`) closes without a checkpoint. SQLite's last connection to close
-  otherwise takes the store's exclusive lock to fold the write-ahead log into `store.db` and delete it, and a reader
-  that opens and closes in a loop would hold that lock most of the time on a slow disk, against WAL's promise that
-  readers never block a writer. A call that writes and closes last still folds the log in and deletes it, so the log stays
-  bounded and `store.db` holds every write once the last writer has closed; after a read closed last, the log
+- Opening a store (`find`, `open`) and a call that only reads (`read`, `query_only`) close their connection without a
+  checkpoint; a migration that opening writes is folded in by the next call that writes. SQLite's last connection to
+  close otherwise takes the store's exclusive lock to fold the write-ahead log into `store.db` and delete it, and a
+  reader that opens and closes in a loop would hold that lock most of the time on a slow disk, against WAL's promise
+  that readers never block a writer. A call that writes and closes last still folds the log in and deletes it, so the
+  log stays bounded and `store.db` holds every write once the last writer has closed; after a read closed last, the log
   (`store.db-wal`, `store.db-shm`) may stay beside it until the next write.
 - `LAYOUT` step 1: the tables `node`, `link`, `change` (with `seq`), `checkpoint`, `agent` and `lease`, and the
   full-text index `node_text` over title and body, kept by triggers.
