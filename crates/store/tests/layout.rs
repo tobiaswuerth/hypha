@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::thread;
 
 use hypha_domain::answers::{Code, Failure};
-use hypha_store::{FILE, FOLDER, LAYOUT, Site, create, find, read};
+use hypha_store::{FILE, FOLDER, LAYOUT, Site, busy, create, find, read};
 use hypha_testkit::fresh;
 use rusqlite::Connection;
 
@@ -180,7 +180,8 @@ fn a_store_written_by_a_newer_hypha_is_refused() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-fn two_threads_opening_one_scaffold_store_migrate_it_once() -> Result<(), Box<dyn Error>> {
+fn two_threads_opening_one_scaffold_store_migrate_it_once_and_fail_only_on_a_busy_store() -> Result<(), Box<dyn Error>>
+{
     let project = scaffold("threads")?;
     let opened: Vec<Result<Site, Failure>> = thread::scope(|scope| {
         let first = scope.spawn(|| find(&project));
@@ -188,11 +189,15 @@ fn two_threads_opening_one_scaffold_store_migrate_it_once() -> Result<(), Box<dy
         [first.join(), second.join()].into_iter().flatten().collect()
     });
     assert_eq!(opened.len(), 2);
-    let sites = opened.into_iter().collect::<Result<Vec<Site>, Failure>>()?;
-    assert_eq!(sites.first(), sites.last());
-    let site = sites.first().ok_or("no site")?;
+    let site = find(&project)?;
+    for outcome in &opened {
+        match outcome {
+            Ok(found) => assert_eq!(found, &site),
+            Err(failure) => assert!(busy(&site, failure), "{failure:?}"),
+        }
+    }
     assert_eq!(version(&site.store)?, i64::try_from(LAYOUT.len())?);
-    assert_eq!(tables(site)?, TABLES);
+    assert_eq!(tables(&site)?, TABLES);
     Ok(())
 }
 

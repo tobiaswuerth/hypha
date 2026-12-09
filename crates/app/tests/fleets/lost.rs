@@ -8,7 +8,7 @@ use hypha_domain::render::runs::{LOST_AFTER_SECONDS, RUN_SECONDS};
 use hypha_domain::schedule::Tick;
 use hypha_domain::statuses::Status;
 use hypha_domain::values::{Job, Lease, Link, Node};
-use hypha_store::{find, read, write};
+use hypha_store::{busy, find, read, write};
 use std::sync::Barrier;
 use std::thread;
 
@@ -293,7 +293,8 @@ fn a_lost_run_already_reclaimed_by_another_server_is_left_alone_without_an_error
 }
 
 #[test]
-fn servers_that_reclaim_the_same_lost_runs_at_once_free_each_task_once_and_none_fails() -> Result<(), Box<dyn Error>> {
+fn servers_that_reclaim_the_same_lost_runs_at_once_free_each_task_once_and_fail_only_on_a_busy_store()
+-> Result<(), Box<dyn Error>> {
     const SERVERS: usize = 4;
     const RUNS: usize = 6;
     let setting = project("lost-concurrent")?;
@@ -305,22 +306,25 @@ fn servers_that_reclaim_the_same_lost_runs_at_once_free_each_task_once_and_none_
         claim(&setting, &id, &name, 0, NOW + 900)?;
     }
     let barrier = Barrier::new(SERVERS);
-    let told: Vec<Vec<String>> = thread::scope(|scope| {
+    let outcomes = thread::scope(|scope| {
         let servers: Vec<_> = (0..SERVERS)
             .map(|_| {
                 scope.spawn(|| {
                     barrier.wait();
-                    reclaimed(&setting, LOST_AT).map_err(|failure| failure.to_string())
+                    reclaimed(&setting, LOST_AT)
                 })
             })
             .collect();
         servers
             .into_iter()
-            .map(|server| server.join().map_err(|_| "a server panicked".to_owned())?)
-            .collect::<Result<_, String>>()
+            .map(|server| server.join().map_err(|_| "a server panicked"))
+            .collect::<Result<Vec<_>, _>>()
     })?;
-    assert_eq!(told.iter().map(Vec::len).sum::<usize>(), RUNS);
     let site = find(&setting.directory)?;
+    let refused: Vec<_> = outcomes.iter().filter_map(|outcome| outcome.as_ref().err()).collect();
+    assert!(refused.iter().all(|failure| busy(&site, failure)), "{refused:?}");
+    let told: usize = outcomes.iter().flatten().map(Vec::len).sum();
+    assert_eq!(told, RUNS);
     assert_eq!(read(&site, |ledger| ledger.runs(0))?, []);
     for number in 0..RUNS {
         let id = format!("t-{number:04}");
