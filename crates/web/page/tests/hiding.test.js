@@ -123,7 +123,7 @@ test('the menu of panels lists each as shown, hides one on a press, and shows it
   assert.equal(needed(page.window, '#panels').getAttribute('aria-expanded'), 'true');
   assert.deepEqual(
     all(page.window, '#panel-list button'),
-    PANELS.map((one) => one.title),
+    PANELS.filter((one) => one.name !== 'detail').map((one) => one.title),
   );
   assert.deepEqual(pressed(page.window), []);
   await tap(page.window, '#panel-list', 'Goals');
@@ -213,10 +213,10 @@ test('hiding the tab in front of an open node brings the Node tab forward', asyn
 test('the last panel that shows cannot be hidden', async () => {
   const hidden = NAMES.filter((name) => name !== 'map');
   const page = await stored({ version: 1, root: { id: 'g1', panels: ['map'], active: 'map', folded: false }, hidden });
-  assert.equal(pressed(page.window).length, NAMES.length - 1);
+  assert.equal(pressed(page.window).length, NAMES.length - 2);
   assert.ok(needed(page.window, '#panel-list [data-panel="map"]').hasAttribute('disabled'));
   assert.ok(!needed(page.window, '#panel-list [data-panel="goals"]').hasAttribute('disabled'));
-  assert.equal(text(page.window, '#panels'), `Panels · ${NAMES.length - 1} hidden`);
+  assert.equal(text(page.window, '#panels'), `Panels · ${NAMES.length - 2} hidden`);
 });
 
 test('a hidden Node panel comes back when an id is clicked, and closing it leaves the panel that came back', async () => {

@@ -227,7 +227,8 @@ Your default scheduler setup is the command, model, agents at once, runs per sta
 kept in `drive.txt` in Hypha's home folder. `hypha drive --save-default` (Save as my default) writes it from a
 project. `hypha init`, and a project opened in the view, take from it what the project has not set while the project
 has no command of its own, after the default playbook; `hypha drive --use-default` (Use my default) writes it over a
-project's own. Unlike a playbook, it holds the command, which belongs to your machine, and no policy or roles.
+project's own. A project without a command cannot be saved as your default, and a `drive.txt` that cannot be read never
+stops `hypha init` or the opening of a project: the built-in setup applies, and Hypha says what is wrong with the file. Unlike a playbook, it holds the command, which belongs to your machine, and no policy or roles.
 
 ### Files
 

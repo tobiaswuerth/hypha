@@ -81,17 +81,21 @@ export interface State {
   kind: string;
   stopped: boolean;
   goal: string;
-  /** Whether the first look at the current project was answered, so that the settings open once at most. */
-  greeted: boolean;
+  /** The projects whose first look the page answered, so that the settings open once at most for each. */
+  greeted: string[];
   /** Counts the changes sent: a look that set out before the last of them is dropped. */
   epoch: number;
   layout: Layout;
   /** The id of the node the Node tab shows, or '' while none is chosen. */
   chosen: string;
+  /** The id of the node whose record is on its way, or '' while none is asked for. */
+  asked: string;
   before: string;
   /** The element the settings return the focus to when they close. */
   opener: HTMLElement | null;
   mine: Defaulted | null;
+  /** Why your default cannot be read, or '' while it can. */
+  mineProblem: string;
   tracing: boolean;
   arranged: string;
   saving: boolean;

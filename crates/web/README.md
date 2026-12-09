@@ -123,7 +123,14 @@ projects through `app`.
   shows only while a node is chosen, unless it is alone in its area) and Traces (the dock, folded until the first trace
   opens). Each is an element with the id of its panel (`needs`, `goals`, `workers`, `map`, `flow`, `knowledge`,
   `shifts`, `activity`, `detail`, `traces`) that is moved and never rebuilt; a hidden one waits in the hidden shelf. A
-  look that set out before a change was sent is dropped, so that no answer older than the change shows.
+  look that set out before a change was sent is dropped, so that no answer older than the change shows. The
+  agents field, left without a change, shows the project's number again. Start and Pause say what they did in one
+  short line, a change of the agents says nothing unless refused, and the notice closes on a press. What Settings
+  sends is answered in the dialog, under the form of the scheduler or under your default, with the failure when it is
+  refused; a command over 4,000 characters is not sent. Settings closes the Panels menu as it opens, opens by itself at
+  most once per project for the life of the page, and the Panels menu lists Node only while a node is chosen. The bar
+  keeps to one row down to 1024 px: the projects, the live status and the crew line shrink, cut with an ellipsis, and
+  the form to open a project stands under the bar, above the notice. The modal dims what lies behind it.
 - The layout is a tree that `tiles.js` decides with pure functions: a split (`row` or `column`, with one size for each
   child, the sizes summing to 1) holds two or more areas, and a group holds panels as tabs, the active one and whether
   it is folded; `hidden` lists the panels it hides, in the order of the panels, and is left out when it hides none.
@@ -230,7 +237,8 @@ projects through `app`.
   body, so a small plan is drawn at full size and a large one scales down; Tidy clears the places kept for the nodes so
   that this layout applies again. A drag on a node moves it, a drag on the background or on a frame pans the map, and a
   click on a frame chooses its goal and opens it. A click on a node chooses it and opens it in the Node tab; a second
-  click on the chosen node, or a press on the background that travels under 5 px, lets it go. A tab of Goals chooses its goal: its frame is drawn bolder and the map
+  click on the chosen node, or a press on the background that travels under 5 px, lets it go; a click while its
+  record is on its way counts too, and an answer for a node no longer asked for is dropped. A tab of Goals chooses its goal: its frame is drawn bolder and the map
   centres on it, at least at full size (a closed goal that the map does not draw moves nothing); the goals tabs count
   the running tasks of each goal with those of its sub-goals. The link of the task an agent holds (Agents) centres the
   map on that task and shows it. Each task shows its state under its id as a short label (`waits on t-1a2b`,

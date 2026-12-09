@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { usual } from '../tiles.js';
-import { like, opened, SHOP, sample } from './fake.js';
-import { click, field, needed, send, settle, shown, text, type } from './dom.js';
+import { BARN, like, looking, opened, SHOP, sample } from './fake.js';
+import { click, field, needed, press, send, settle, shown, tap, text, type } from './dom.js';
 
 /** @typedef {import('happy-dom').Window} Window */
 /** @typedef {import('./fake.js').Route} Route */
@@ -163,7 +163,8 @@ test('Save as my default keeps what the form shows, and the settings then say wh
   });
   assert.equal(text(page.window, '#mine-text'), 'Your default: command mine {file}, 2 agents at once.');
   assert.equal(needed(page.window, '#mine-use').hasAttribute('disabled'), false);
-  assert.equal(text(page.window, '#notice'), 'kept as your default scheduler setup');
+  assert.equal(text(page.window, '#mine-told'), 'Kept as your default.');
+  assert.equal(shown(page.window, '#notice'), false);
 });
 
 test('Use my default asks first, writes your default over the project, and shows what the project then holds', async () => {
@@ -189,6 +190,7 @@ test('Use my default asks first, writes your default over the project, and shows
   assert.deepEqual(page.sent('/api/do'), [{ folder: SHOP, verb: 'drive', arguments: { 'use-default': true } }]);
   assert.equal(field(page.window, '#command').value, 'mine {file}');
   assert.equal(field(page.window, '#agents').value, '2');
+  assert.equal(text(page.window, '#mine-told'), 'Took your default.');
 });
 
 test('a default that can no longer be read after a save turns Use my default off again', async () => {
@@ -204,15 +206,99 @@ test('a default that can no longer be read after a save turns Use my default off
   assert.equal(needed(page.window, '#mine-use').hasAttribute('disabled'), false);
   await click(page.window, '#mine-save');
   assert.equal(needed(page.window, '#mine-use').hasAttribute('disabled'), true);
-  assert.equal(text(page.window, '#notice'), 'drive.txt line 1: broken');
+  assert.equal(text(page.window, '#mine-text'), 'Your default cannot be read: drive.txt line 1: broken');
 });
 
 test('a default that cannot be read is said, and the settings still open', async () => {
   const broken = { status: 422, body: { error: 'drive.txt line 1: agents = many is not allowed', code: 'argument' } };
   const page = await commanded({ '/api/drive-default': () => broken });
-  assert.equal(text(page.window, '#notice'), 'drive.txt line 1: agents = many is not allowed');
+  assert.equal(shown(page.window, '#notice'), false);
   await click(page.window, '#settings-open');
   assert.equal(needed(page.window, '#mine-use').hasAttribute('disabled'), true);
+  assert.equal(
+    text(page.window, '#mine-text'),
+    'Your default cannot be read: drive.txt line 1: agents = many is not allowed',
+  );
+});
+
+test('what the settings refuse is said in the dialog, next to what failed, and a success there clears it', async () => {
+  const refusal = {
+    status: 422,
+    body: { error: 'this project has no command to keep as your default: set one', code: 'argument' },
+  };
+  const replies = [refusal, refusal, { body: { text: 'kept' } }];
+  const page = await opened({
+    '/api/drive-default': () => ({ body: { default: MINE } }),
+    '/api/do': () => replies.shift() ?? { body: { text: 'kept' } },
+  });
+  await click(page.window, '#mine-save');
+  assert.equal(text(page.window, '#mine-told'), 'this project has no command to keep as your default: set one');
+  assert.equal(needed(page.window, '#mine-told').classList.contains('failed'), true);
+  await send(page.window, '#driving');
+  assert.equal(text(page.window, '#driving-told'), 'this project has no command to keep as your default: set one');
+  assert.equal(needed(page.window, '#driving-told').getAttribute('role'), 'alert');
+  await send(page.window, '#driving');
+  assert.equal(text(page.window, '#driving-told'), 'Kept the scheduler settings.');
+  assert.equal(needed(page.window, '#driving-told').classList.contains('failed'), false);
+  assert.equal(shown(page.window, '#notice'), false);
+  assert.deepEqual([shown(page.window, '#driving-told'), shown(page.window, '#mine-told')], [true, true]);
+  await click(page.window, '#settings-close');
+  await click(page.window, '#settings-open');
+  assert.deepEqual([shown(page.window, '#driving-told'), shown(page.window, '#mine-told')], [false, false]);
+});
+
+test('a command longer than the limit is not sent, and the dialog names the limit', async () => {
+  const page = await opened({ '/api/do': () => ({ body: { text: 'kept' } }) });
+  type(page.window, { '#command': `agent {brief} ${'x'.repeat(4000)}` });
+  await send(page.window, '#driving');
+  await click(page.window, '#mine-save');
+  assert.deepEqual(page.sent('/api/do'), []);
+  const said =
+    'the command is 4014 characters long: keep it to at most 4000, and put what does not fit in a script that it runs';
+  assert.equal(text(page.window, '#driving-told'), said);
+  assert.equal(text(page.window, '#mine-told'), said);
+  type(page.window, { '#command': `agent {brief} ${'x'.repeat(3986)}` });
+  await send(page.window, '#driving');
+  assert.equal(page.sent('/api/do').length, 1);
+});
+
+test('the settings open by themselves once per project for the life of the page, also after a switch away and back', async () => {
+  const page = await opened({
+    '/api/hello': () => ({ body: { folder: '/home/me', version: '0.1.0', projects: [SHOP, BARN] } }),
+    '/api/look': looking({ [SHOP]: sample, [BARN]: like({ project: BARN }) }),
+  });
+  assert.equal(dialog(page.window).open, true);
+  await click(page.window, '#settings-close');
+  await click(page.window, '#projects .project:nth-child(2) button');
+  assert.equal(dialog(page.window).open, true);
+  await click(page.window, '#settings-close');
+  await click(page.window, '#projects .project:first-child button');
+  assert.equal(dialog(page.window).open, false);
+  await click(page.window, '#projects .project:nth-child(2) button');
+  assert.equal(dialog(page.window).open, false);
+});
+
+test('the settings close the menu of panels when they open', async () => {
+  const page = await commanded();
+  await click(page.window, '#panels');
+  assert.equal(shown(page.window, '#panel-list'), true);
+  await click(page.window, '#settings-open');
+  assert.equal(shown(page.window, '#panel-list'), false);
+  assert.equal(needed(page.window, '#panels').getAttribute('aria-expanded'), 'false');
+});
+
+test('Escape while a role is edited closes the settings and keeps what was typed in the role', async () => {
+  const page = await commanded();
+  await click(page.window, '#settings-open');
+  await click(page.window, '#settings-tab-roles');
+  await tap(page.window, '#roles-body', 'Edit');
+  type(page.window, { '#role-prompt': 'Plan in small steps.' });
+  await press(page.window, 'Escape');
+  assert.equal(dialog(page.window).open, false);
+  await click(page.window, '#settings-open');
+  await click(page.window, '#settings-tab-roles');
+  assert.equal(shown(page.window, '#roling'), true);
+  assert.equal(field(page.window, '#role-prompt').value, 'Plan in small steps.');
 });
 
 test('a project opened from the bar says when it took your default', async () => {

@@ -43,15 +43,15 @@
     <span id="panel-list" hidden></span>
   </span>
   <button type="button" id="settings-open" aria-haspopup="dialog" aria-controls="settings" title="The scheduler, your default, the roles, the layout and the server">Settings</button>
-  <form id="adding" autocomplete="off" hidden>
-    <input id="folder" name="folder" spellcheck="false" aria-label="Project folder"
-           placeholder="a project's folder, like C:\work\shop or /home/me/shop">
-    <button type="submit">Open</button>
-    <button type="button" id="create">Create</button>
-  </form>
 </header>
+<form id="adding" autocomplete="off" hidden>
+  <input id="folder" name="folder" spellcheck="false" aria-label="Project folder"
+         placeholder="a project's folder, like C:\work\shop or /home/me/shop">
+  <button type="submit">Open</button>
+  <button type="button" id="create">Create</button>
+</form>
 <p id="drive-said" class="small" hidden></p>
-<p id="notice" hidden></p>
+<p id="notice" title="Press to close" hidden></p>
 <div id="stage">
 <main id="view" hidden>
   <div id="tiles"></div>
@@ -199,6 +199,7 @@
           <input id="check-seconds" name="check-seconds" type="number" min="1" max="3600" step="1">
         </label>
         <span class="buttons grow"><button type="submit">Save</button></span>
+        <p id="driving-told" class="told small grow" role="alert" hidden></p>
       </form>
       <h3>My default</h3>
       <p id="mine-text" class="small muted"></p>
@@ -206,6 +207,7 @@
         <button type="button" id="mine-save" title="Keep this setup in your profile: a new project, or one opened without a command, takes it">Save as my default</button>
         <button type="button" id="mine-use" title="Write your default over this project's setup">Use my default</button>
       </span>
+      <p id="mine-told" class="told small" role="alert" hidden></p>
     </section>
     <section id="settings-roles" class="settings-section" role="tabpanel" aria-labelledby="settings-tab-roles" hidden>
       <div class="body" id="roles-body"></div>

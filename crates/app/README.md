@@ -72,8 +72,10 @@ from or held to.
   not for agents. ``init`` ends by applying the default playbook, when the home has one, in its own transaction, and
   says so; a default that is missing or broken stops it with the fix, and the project it created stays, without the
   setup. Then `adopted` (module `defaults`) gives the project what your default scheduler setup holds and the project
-  has not set, while it has no command, and says what it took; `adopt` does the same for a project the view opens,
-  and `scheduler` reads the default, a broken file refused with the fix.
+  has not set, while it has no command, and says what it took; a default that cannot be read is passed over with a
+  line that says what is wrong and how to fix it, so that it never stops `init`, and a project with its own command
+  never reads it. `adopt` does the same for a project the view opens, `scheduler` reads the default, a broken file
+  refused with the fix, and `saved` refuses a project without a command.
 - ``flowing`` reads, for the route of the view that draws the flow, one `Flowing` in one read-only transaction: the
   `flow` of domain over the project's policy, drive and roles, with the scheduler's beat the caller gives and the
   fixed intervals (`BEAT_MILLISECONDS`, `MCP_LEASE_SECONDS`), the `history` of the newest `MOST_HISTORY` (1,000) jobs

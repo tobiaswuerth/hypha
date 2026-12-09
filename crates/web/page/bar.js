@@ -9,6 +9,17 @@ import { openSettings } from './settings.js';
 const MOST_AGENTS = 16;
 const SILENT = 'The scheduler has said nothing yet';
 const OUT_OF_RANGE = `Agents at once is a whole number from 1 to ${MOST_AGENTS}.`;
+const STARTED = 'Started: agents start as work is due.';
+const PAUSED = 'Paused: no further agent starts, and those at work finish their job.';
+
+/**
+ * @param {View} view
+ * @param {string} short
+ * @returns {import('./acts.js').Teller}
+ */
+function briefly(view, short) {
+  return (ok, text) => say(view, ok ? short : text, !ok);
+}
 
 /**
  * @param {View} view
@@ -32,8 +43,9 @@ function drawBar(view, seen) {
   if (document.activeElement !== agents) {
     agents.value = String(seen.drive.agents);
   }
-  if (!state.greeted) {
-    state.greeted = true;
+  const project = String(state.current);
+  if (!state.greeted.includes(project)) {
+    state.greeted.push(project);
     if (seen.drive.command === '') {
       openSettings(view, 'scheduler', element(document, 'settings-open'));
     }
@@ -46,7 +58,11 @@ function drawBar(view, seen) {
  */
 async function steer(view, agents) {
   field(view.document, 'agents').value = String(agents);
-  await perform(view, 'drive', { agents });
+  await perform(view, 'drive', { agents }, (ok, text) => {
+    if (!ok) {
+      say(view, text, true);
+    }
+  });
 }
 
 /**
@@ -87,8 +103,17 @@ function listenBar(view) {
    * @param {() => unknown} heard
    */
   const on = (id, kind, heard) => element(document, id).addEventListener(kind, heard);
-  on('start', 'click', () => perform(view, 'drive', { start: true }));
-  on('pause', 'click', () => perform(view, 'drive', { pause: true }));
+  on('start', 'click', () => perform(view, 'drive', { start: true }, briefly(view, STARTED)));
+  on('pause', 'click', () => perform(view, 'drive', { pause: true }, briefly(view, PAUSED)));
+  on('agents', 'focus', () => {
+    field(document, 'agents').dataset['held'] = field(document, 'agents').value;
+  });
+  on('agents', 'blur', () => {
+    const agents = field(document, 'agents');
+    if (agents.value === agents.dataset['held']) {
+      agents.value = String(/** @type {Snapshot} */ (view.state.snapshot).drive.agents);
+    }
+  });
   on('fewer', 'click', () => step(view, -1));
   on('more', 'click', () => step(view, 1));
   on('agents', 'change', () => typed(view));

@@ -17,6 +17,7 @@ import { loadMine } from './settings.js';
 /** @typedef {import('./types.js').Told} Told */
 
 const CURRENT = 'hypha.current';
+const DEFAULT_SAID = /^(took your default|your default scheduler setup was not taken)/u;
 const OVERLAYS = ['answering', 'roling'];
 const NO_PROJECT = "No project yet: type a project's folder above and click Open, or Create to start one in it.";
 
@@ -54,7 +55,6 @@ async function choose(view, project) {
     seen: 0,
     actor: null,
     goal: '',
-    greeted: false,
     roles: [],
     role: '',
     asking: '',
@@ -158,7 +158,9 @@ async function create(view) {
     const body = { folder: wanted, verb: 'init', arguments: {} };
     const created = /** @type {Told} */ (await call(view, '/api/do', body));
     await enter(view, wanted);
-    say(view, created.text, false);
+    const lines = created.text.split('\n');
+    const kept = lines.slice(1).filter((line) => DEFAULT_SAID.test(line));
+    say(view, [...lines.slice(0, 1), ...kept].join('\n'), false);
   } catch (failure) {
     say(view, String(failure), true);
   }

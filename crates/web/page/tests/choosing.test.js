@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { groups, NAMES, usual } from '../tiles.js';
-import { like, opened, sample } from './fake.js';
-import { all, click, mouse, needed, press, shown, text } from './dom.js';
+import { BARN, like, looking, opened, SHOP, sample } from './fake.js';
+import { all, click, mouse, needed, press, settle, shown, text } from './dom.js';
 
 /** @typedef {import('happy-dom').Window} Window */
 /** @typedef {import('../types.js').Layout} Layout */
@@ -11,11 +11,14 @@ const TASK = '#map-body .spot[data-key="t-wy7d"]';
 const OTHER = '#map-body .spot[data-key="q-z88t"]';
 const DRIVEN = like({ drive: { ...sample.drive, command: 'agent {brief}' } });
 
-/** @param {Layout | null} [layout] */
-async function chosen(layout = null) {
+/**
+ * @param {Layout | null} [layout]
+ * @param {import('./fake.js').Route} [show]
+ */
+async function chosen(layout = null, show = (body) => ({ body: { text: `${String(body['id'])} shown` } })) {
   const page = await opened({
     '/api/look': () => ({ body: DRIVEN }),
-    '/api/show': (body) => ({ body: { text: `${String(body['id'])} shown` } }),
+    '/api/show': show,
     '/api/arrangement': () => ({ body: { layout, source: 'project', message: '' } }),
   });
   const box = needed(page.window, '#map-body');
@@ -55,7 +58,61 @@ test('the Node tab shows only while a node is chosen, and its group shows the ta
   assert.deepEqual(side(page.window), ['Knowledge', 'Runs', 'Activity']);
   assert.equal(needed(page.window, '#tab-activity').getAttribute('aria-selected'), 'true');
   assert.equal(shown(page.window, '#activity'), true);
+  assert.ok(!all(page.window, '#panel-list button').includes('Node'));
+  await pressed(page.window, TASK, [100, 100]);
   assert.ok(all(page.window, '#panel-list button').includes('Node'));
+});
+
+test('two quick clicks on a node choose it and let it go, whatever order the answers come in', async () => {
+  /** @type {(() => void)[]} */
+  const gates = [];
+  const page = await chosen(
+    null,
+    (body) =>
+      new Promise((resolve) => {
+        gates.push(() => resolve({ body: { text: `${String(body['id'])} shown` } }));
+      }),
+  );
+  await pressed(page.window, TASK, [100, 100]);
+  await pressed(page.window, TASK, [100, 100]);
+  for (const gate of gates.splice(0)) {
+    gate();
+  }
+  await settle();
+  assert.equal(shown(page.window, '#detail'), false);
+  await pressed(page.window, TASK, [100, 100]);
+  await pressed(page.window, OTHER, [100, 100]);
+  for (const gate of gates.splice(0).reverse()) {
+    gate();
+  }
+  await settle();
+  assert.equal(text(page.window, '#detail-text .record pre'), 'q-z88t shown');
+});
+
+test('after Escape closed the settings and Escape let a node go, the next click chooses it and the one after lets it go', async () => {
+  const page = await chosen();
+  await click(page.window, '#settings-open');
+  await press(page.window, 'Escape');
+  await pressed(page.window, TASK, [100, 100]);
+  await press(page.window, 'Escape');
+  await pressed(page.window, TASK, [100, 100]);
+  assert.equal(shown(page.window, '#detail'), true);
+  await pressed(page.window, TASK, [100, 100]);
+  assert.equal(shown(page.window, '#detail'), false);
+});
+
+test('a node chosen before a switch to another project and back is no longer chosen', async () => {
+  const page = await opened({
+    '/api/hello': () => ({ body: { folder: '/home/me', version: '0.1.0', projects: [SHOP, BARN] } }),
+    '/api/look': looking({ [SHOP]: DRIVEN, [BARN]: like({ ...DRIVEN, project: BARN }) }),
+    '/api/show': (body) => ({ body: { text: `${String(body['id'])} shown` } }),
+  });
+  await click(page.window, '#needs-body .id');
+  assert.equal(shown(page.window, '#detail'), true);
+  await click(page.window, '#projects .project:nth-child(2) button');
+  await click(page.window, '#projects .project:first-child button');
+  assert.equal(page.window.document.querySelector('#tab-detail'), null);
+  assert.equal(shown(page.window, '#detail'), false);
 });
 
 test('a second click on the chosen node, a click on the background or Escape unchooses it; a pan and another node do not', async () => {

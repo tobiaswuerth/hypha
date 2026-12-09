@@ -56,8 +56,12 @@ test('the bar says whether the scheduler is on, how many work of how many wanted
 test('Start and Pause send only themselves, and a step or a typed number of agents is saved at once and shown at once', async () => {
   const page = await driven(ON, { '/api/do': () => KEPT });
   await click(page.window, '#start');
+  assert.equal(text(page.window, '#notice'), 'Started: agents start as work is due.');
   await click(page.window, '#pause');
+  assert.equal(text(page.window, '#notice'), 'Paused: no further agent starts, and those at work finish their job.');
+  await click(page.window, '#notice');
   await click(page.window, '#more');
+  assert.equal(shown(page.window, '#notice'), false);
   assert.equal(field(page.window, '#agents').value, '4');
   await click(page.window, '#fewer');
   await choose(page.window, '#agents', '7');
@@ -85,6 +89,16 @@ test('Start and Pause send only themselves, and a step or a typed number of agen
   await click(page.window, '#more');
   await choose(page.window, '#agents', '16');
   assert.deepEqual(argued(page).slice(11), [{ agents: 16 }, { agents: 16 }]);
+});
+
+test('a change of agents the project refuses says why in the bar', async () => {
+  const refused = { status: 422, body: { error: 'no project in /home/me/shop: run hypha init', code: 'missing' } };
+  const page = await driven(ON, { '/api/do': () => refused });
+  await click(page.window, '#more');
+  assert.equal(text(page.window, '#notice'), 'no project in /home/me/shop: run hypha init');
+  await click(page.window, '#notice');
+  await click(page.window, '#pause');
+  assert.equal(text(page.window, '#notice'), 'no project in /home/me/shop: run hypha init');
 });
 
 test('a typed number out of range is not sent, says why and shows what the project holds', async () => {
@@ -125,6 +139,24 @@ test('a look that set out before a change of agents is dropped, so the bar never
   assert.deepEqual(argued(page), [{ agents: 4 }]);
 });
 
+test('the agents field follows the project again once it loses the focus without a change', async () => {
+  const page = await driven(ON);
+  const agents = field(page.window, '#agents');
+  agents.focus();
+  agents.dispatchEvent(new page.window.FocusEvent('focus'));
+  page.seen.now = like({ drive: { ...ON.drive, agents: 5 }, seq: 33 });
+  await page.timers[0]?.();
+  assert.equal(agents.value, '3');
+  agents.blur();
+  agents.dispatchEvent(new page.window.FocusEvent('blur'));
+  assert.equal(agents.value, '5');
+  assert.deepEqual(page.sent('/api/do'), []);
+  agents.dispatchEvent(new page.window.FocusEvent('focus'));
+  agents.value = '9';
+  agents.dispatchEvent(new page.window.FocusEvent('blur'));
+  assert.equal(agents.value, '9');
+});
+
 test('the agents field keeps what is typed while it has the focus, and a look sets it otherwise', async () => {
   const page = await driven(ON);
   const agents = field(page.window, '#agents');
@@ -155,7 +187,8 @@ test('Save in the settings keeps the command, the model, the runs and the check 
     },
     { folder: SHOP, verb: 'drive', arguments: { model: 'big', runs: 10, 'check-seconds': 60 } },
   ]);
-  assert.equal(text(page.window, '#notice'), 'the scheduler is paused: 2 agents at once, 10 runs per start');
+  assert.equal(text(page.window, '#driving-told'), 'Kept the scheduler settings.');
+  assert.equal(shown(page.window, '#notice'), false);
 });
 
 test('what is typed into the settings survives the next look, and a reopening shows what the project holds', async () => {
@@ -176,7 +209,8 @@ test('settings that are refused stay as typed, and the page says why', async () 
   const page = await driven(sample, { '/api/do': () => refused });
   type(page.window, { '#command': 'agent' });
   await send(page.window, '#driving');
-  assert.equal(text(page.window, '#notice'), 'the command names no {brief} or {file}: add one');
+  assert.equal(text(page.window, '#driving-told'), 'the command names no {brief} or {file}: add one');
+  assert.equal(shown(page.window, '#notice'), false);
   page.seen.now = like({ seq: 23 });
   await page.timers[0]?.();
   assert.deepEqual(typed(page.window), ['agent', '', '30', '120']);

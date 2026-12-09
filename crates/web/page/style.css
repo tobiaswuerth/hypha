@@ -64,7 +64,7 @@ body > header {
   position: relative;
   z-index: 4;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px 10px;
   padding: 4px 10px;
@@ -130,15 +130,10 @@ form {
 }
 
 #adding {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  z-index: 5;
+  flex: none;
   padding: 6px 10px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.18);
 }
 
 form input {
@@ -147,7 +142,11 @@ form input {
 }
 
 #live {
+  flex: 0 1 auto;
+  min-width: 0;
   margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--muted);
   font-size: 12px;
   white-space: nowrap;

@@ -41,14 +41,17 @@ fn the_default_scheduler_setup_is_answered_and_a_project_opened_without_a_comman
 }
 
 #[test]
-fn a_broken_default_is_refused_with_the_fix() -> Result<(), Box<dyn Error>> {
+fn a_broken_default_is_refused_with_the_fix_and_a_project_still_opens() -> Result<(), Box<dyn Error>> {
     let folder = project("mine-web-broken")?;
     let door = door(&folder);
     fs::write(folder.join("drive.txt"), "agents = many\n")?;
     let refused = respond(&post(DRIVE_DEFAULT, &json!({})), &door);
     assert_eq!(refused.status, 422);
     assert!(text(&answer(&refused)?, "/error").contains("hypha drive --save-default"));
-    let opened = respond(&post(OPEN, &json!({ "folder": folder })), &door);
-    assert_eq!(opened.status, 422);
+    let opened = answer(&respond(&post(OPEN, &json!({ "folder": folder })), &door))?;
+    assert!(
+        text(&opened, "/took").starts_with("your default scheduler setup was not taken: drive.txt line 1"),
+        "{opened}"
+    );
     Ok(())
 }

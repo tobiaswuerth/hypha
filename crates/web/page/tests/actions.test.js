@@ -41,7 +41,11 @@ test('create starts a project in the folder typed in, opens it and says what was
   /** @type {Route} */
   const init = (body) =>
     body['folder'] === BARN
-      ? { body: { text: `created the project in ${BARN}` } }
+      ? {
+          body: {
+            text: `created the project in ${BARN}\nSTORE  ok\ntook your default scheduler setup: x\nPUT AGENTS TO WORK  then Start`,
+          },
+        }
       : { status: 422, body: { error: `${SHOP} already holds a project`, code: 'exists' } };
   const page = await opened({
     '/api/look': looking({ [SHOP]: sample, [BARN]: like({ project: BARN }) }),
@@ -54,7 +58,8 @@ test('create starts a project in the folder typed in, opens it and says what was
   assert.equal(text(page.window, '#notice'), `${SHOP} already holds a project`);
   await create(page.window, BARN);
   assert.deepEqual(page.sent('/api/do').at(-1), { folder: BARN, verb: 'init', arguments: {} });
-  assert.equal(text(page.window, '#notice'), `created the project in ${BARN}`);
+  assert.equal(text(page.window, '#notice'), `created the project in ${BARN}\ntook your default scheduler setup: x`);
+  assert.equal(page.window.document.querySelector('#notice')?.getAttribute('title'), 'Press to close');
   assert.deepEqual(all(page.window, '#projects .current button:first-child'), ['barn']);
 });
 

@@ -1,6 +1,7 @@
 #cockpit {
+  flex: 0 1 auto;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px 8px;
   margin: 0;
@@ -33,7 +34,9 @@
 }
 
 #crew {
-  max-width: 32em;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 14em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -70,7 +73,50 @@
 }
 
 #settings::backdrop {
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(16, 22, 32, 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  #settings::backdrop {
+    background: rgba(0, 0, 0, 0.7);
+  }
+}
+
+#cockpit > *,
+#panel-menu,
+#settings-open,
+#plus,
+.brand {
+  flex: none;
+  white-space: nowrap;
+}
+
+#cockpit > #crew {
+  flex: 0 1 auto;
+}
+
+#notice {
+  cursor: pointer;
+}
+
+#notice::after {
+  content: "×";
+  float: right;
+  margin-left: 8px;
+  color: var(--muted);
+}
+
+.told {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.told.failed {
+  color: var(--trouble);
+}
+
+.told[hidden] {
+  display: none;
 }
 
 #settings[open] {
@@ -142,5 +188,11 @@
 @supports (overscroll-behavior: contain) {
   .settings-section {
     overscroll-behavior: contain;
+  }
+}
+
+@supports (scrollbar-width: none) {
+  #projects {
+    scrollbar-width: none;
   }
 }

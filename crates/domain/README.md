@@ -129,7 +129,8 @@ store's health, and how answers and failures read.
 - `drive`: how a project is driven. The settings `ON`, `AGENTS`, `RUNS`, `SINCE`, `COMMAND`, `MODEL`, `SAID` and
   `SAID_AT` make a `Drive` (`drive`; a missing or non-numeric one takes the usual: off, 1 agent, 30 runs). `count`
   holds `--agents` and `--runs` to 1 up to a most (`MOST_AGENTS` 16, `MOST_RUNS` 10,000). `words` splits a command at
-  blanks, a double quote grouping what it holds. `agent_name` takes 1 to `MOST_NAME_CHARS` (32) letters, digits, `-`
+  blanks, a double quote grouping what it holds, and `fits` holds a command to `MOST_COMMAND_CHARS` (4,000) with a
+  message that names the limit. `agent_name` takes 1 to `MOST_NAME_CHARS` (32) letters, digits, `-`
   and `_`, and not `all`, so that a name reaches no shell unquoted; `startable` refuses a drive without a command.
   `CHECK_SECONDS` holds the seconds a goal's check may run, 120 unless set, at most 3,600.
 - `limits`: the limits that were keys once and are fixed now, each a `Fixed` (name, value, `Unit`, meaning, and
@@ -171,7 +172,8 @@ store's health, and how answers and failures read.
   read by `parse` from the `key = value` lines of `drive.txt` (a line it cannot hold is refused as `drive.txt line <n>:
   <problem>: <fix>`, a command without `{brief}` or `{file}` too) and written by `written`; `kept` takes it whole from a
   project's `Drive`, `missing` keeps what a project without a command has not set, `assignments` lists the settings to
-  write and `describe` says it in one line.
+  write and `describe` says it in one line. A byte order mark at the start is skipped, and a value a message shows
+  is cut to 40 characters (`one_line` of `render::lists`).
 - `playbook`: a project's setup without its graph as a `Playbook` (the policy keys it lists, the drive settings it
   lists but the command, and role files), read by `parse` from the text of a file `playbooks/<name>.txt` and written
   by `written`. The sections are `[policy]` (`key = value`), `[drive]` (`agents`, `runs`, `check_seconds`, `model`) and

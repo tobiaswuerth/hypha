@@ -1,13 +1,15 @@
 use crate::answers::{Code, Failure};
 use crate::drive::{
-    AGENTS, CHECK_SECONDS, COMMAND, Drive, MODEL, MOST_AGENTS, MOST_CHECK_SECONDS, MOST_RUNS, RUNS, words,
+    AGENTS, CHECK_SECONDS, COMMAND, Drive, MODEL, MOST_AGENTS, MOST_CHECK_SECONDS, MOST_RUNS, RUNS, fits, words,
 };
 use crate::profiles::briefed;
-use crate::render::lists::number;
+use crate::render::lists::{number, one_line};
 
 pub const FILE: &str = "drive.txt";
 const COMMENT: char = '#';
 const SEPARATOR: char = '=';
+const BOM: char = '\u{feff}';
+const MOST_SHOWN_CHARS: usize = 40;
 const HEADER: [&str; 2] = [
     "# Your default scheduler setup: a project without a command of its own takes what it has not set.",
     "# hypha drive --save-default writes it from a project, hypha drive --use-default writes it into one.",
@@ -112,6 +114,10 @@ pub fn describe(defaults: &Defaults) -> String {
     parts.join(", ")
 }
 
+fn shown(text: &str) -> String {
+    one_line(text, MOST_SHOWN_CHARS)
+}
+
 fn refused(line: usize, problem: &str, fix: &str) -> Failure {
     Failure::new(Code::Argument, format!("{FILE} line {line}: {problem}: {fix}"))
 }
@@ -121,7 +127,7 @@ fn counted(line: usize, key: &str, value: &str, most: usize) -> Result<usize, Fa
     count.ok_or_else(|| {
         refused(
             line,
-            &format!("{key} = {value} is not allowed"),
+            &format!("{key} = {} is not allowed", shown(value)),
             &format!("write a whole number from 1 to {most}"),
         )
     })
@@ -135,7 +141,7 @@ fn setting(defaults: &mut Defaults, line: usize, text: &str) -> Result<(), Failu
     let Some((key, value)) = text.split_once(SEPARATOR) else {
         return Err(refused(
             line,
-            &format!("{text:?} sets nothing"),
+            &format!("{:?} sets nothing", shown(text)),
             "write key = value, like agents = 2",
         ));
     };
@@ -145,7 +151,9 @@ fn setting(defaults: &mut Defaults, line: usize, text: &str) -> Result<(), Failu
     }
     match key {
         COMMAND => {
-            briefed(&words(value)).map_err(|failure| refused(line, &failure.message, "fix the command"))?;
+            fits(value)
+                .and_then(|()| briefed(&words(value)))
+                .map_err(|failure| refused(line, &failure.message, "fix the command"))?;
             defaults.command = Some(value.to_owned());
         }
         MODEL => defaults.model = Some(value.to_owned()),
@@ -155,7 +163,7 @@ fn setting(defaults: &mut Defaults, line: usize, text: &str) -> Result<(), Failu
         _ => {
             return Err(refused(
                 line,
-                &format!("{key:?} is no setting"),
+                &format!("{:?} is no setting", shown(key)),
                 "use command, model, agents, runs or check_seconds",
             ));
         }
@@ -165,6 +173,7 @@ fn setting(defaults: &mut Defaults, line: usize, text: &str) -> Result<(), Failu
 
 pub fn parse(text: &str) -> Result<Defaults, Failure> {
     let mut defaults = Defaults::default();
+    let text = text.strip_prefix(BOM).unwrap_or(text);
     for (at, raw) in text.lines().enumerate() {
         let line = raw.trim();
         if !line.is_empty() && !line.starts_with(COMMENT) {

@@ -211,6 +211,7 @@ function openNode(view, id) {
 /** @param {View} view */
 function closeNode(view) {
   const { state } = view;
+  state.asked = '';
   if (state.chosen === '') {
     return;
   }
@@ -229,12 +230,21 @@ function closeNode(view) {
  * @param {string} id
  */
 async function show(view, id) {
+  const { state } = view;
+  state.asked = id;
   try {
-    const shown = /** @type {Told} */ (await call(view, '/api/show', { folder: view.state.current, id }));
+    const shown = /** @type {Told} */ (await call(view, '/api/show', { folder: state.current, id }));
+    if (state.asked !== id) {
+      return;
+    }
+    state.asked = '';
     fillNode(view, id, shown.text);
     openNode(view, id);
   } catch (failure) {
-    say(view, String(failure), true);
+    if (state.asked === id) {
+      state.asked = '';
+      say(view, String(failure), true);
+    }
   }
 }
 

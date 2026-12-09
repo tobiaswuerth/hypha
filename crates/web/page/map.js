@@ -141,7 +141,7 @@ async function drop(view) {
     }
   } else if (drag.moved) {
     keep(view);
-  } else if (view.state.chosen === id) {
+  } else if (view.state.chosen === id || view.state.asked === id) {
     view.acts.unchoose();
   } else if (view.state.snapshot?.nodes.some((node) => node.id === id)) {
     await view.acts.show(id);

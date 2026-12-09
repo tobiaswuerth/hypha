@@ -284,13 +284,15 @@ function flip(view, name) {
 function drawMenu(view, hidden) {
   const { document } = view;
   const list = element(document, 'panel-list');
-  if (list.children.length !== NAMES.length) {
-    const made = NAMES.map((name) =>
+  const listed = NAMES.filter((name) => name !== absent(view));
+  const away = hidden.filter((name) => listed.includes(name));
+  if ([...list.children].map((choice) => choice.getAttribute('data-panel')).join() !== listed.join()) {
+    const made = listed.map((name) =>
       el(document, 'button', { type: 'button', 'data-panel': name, onclick: () => flip(view, name) }, titleOf(name)),
     );
     list.replaceChildren(...made);
   }
-  const lone = NAMES.length - hidden.length === 1;
+  const lone = listed.length - away.length === 1;
   for (const choice of list.children) {
     const name = String(choice.getAttribute('data-panel'));
     const shown = !hidden.includes(name);
@@ -298,7 +300,7 @@ function drawMenu(view, hidden) {
     choice.setAttribute('title', shown ? `Hide ${titleOf(name)}` : `Show ${titleOf(name)} again`);
     choice.toggleAttribute('disabled', lone && shown);
   }
-  element(document, 'panels').textContent = hidden.length > 0 ? `Panels · ${hidden.length} hidden` : 'Panels';
+  element(document, 'panels').textContent = away.length > 0 ? `Panels · ${away.length} hidden` : 'Panels';
 }
 
 /**
@@ -308,6 +310,11 @@ function drawMenu(view, hidden) {
 function showMenu(view, open) {
   element(view.document, 'panel-list').hidden = !open;
   element(view.document, 'panels').setAttribute('aria-expanded', String(open));
+}
+
+/** @param {View} view */
+function closeMenu(view) {
+  showMenu(view, false);
 }
 
 /**
@@ -388,4 +395,4 @@ function listenMenu(view) {
   });
 }
 
-export { arrange, listenFrame, showPanel };
+export { arrange, closeMenu, listenFrame, showPanel };

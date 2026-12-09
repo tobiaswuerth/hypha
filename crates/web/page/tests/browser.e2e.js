@@ -6,12 +6,14 @@ import process from 'node:process';
 import { test } from 'node:test';
 import {
   broken,
+  dimmed,
   CHANNELS,
   fills,
   HALF,
   hypha,
   launch,
   middle,
+  narrow,
   PATIENCE_MS,
   project,
   rail,
@@ -228,7 +230,7 @@ async function dragged(page) {
  */
 async function driven(page, agent) {
   await page.locator('#settings').waitFor(VISIBLE);
-  const unset = await page.locator('#setup').isVisible();
+  const [unset, dim] = [await page.locator('#setup').isVisible(), await dimmed(page)];
   await page.locator('#command').fill(`"${process.execPath}" "${agent}" {file}`);
   await page.locator('#driving button[type="submit"]').click();
   await page.keyboard.press('Escape');
@@ -239,7 +241,7 @@ async function driven(page, agent) {
   await page.locator('#start').click();
   await page.locator('#agents-body .card.hue-0').waitFor(VISIBLE);
   await page.locator('#agents-body progress').waitFor(VISIBLE);
-  const setup = { unset, set: await page.locator('#setup').isVisible() };
+  const setup = { unset, dim, set: await page.locator('#setup').isVisible() };
   const dock = await traced(page);
   await page.locator('#tab-activity').click();
   await page.locator('#activity-body .id').first().click();
@@ -371,13 +373,14 @@ test('the view follows a project live in a real browser, creates another, drives
       default: true,
     });
     assert.deepEqual(await filled(page), { wide: true, loaded: true, back: true });
+    assert.deepEqual(await narrow(page), { row: true, clear: true });
     assert.deepEqual(await stripped(page), { narrow: true, down: true, back: true, focus: 'tab-activity' });
     assert.deepEqual(await scrolled(page), { overflows: true, bare: true, scrolls: true, same: true });
     assert.equal(await created(page, String(other)), 2);
     assert.equal((await geometry(page)).tall, true);
     const drove = await driven(page, agent);
     assert.match(drove.row, RAN);
-    assert.deepEqual(drove.setup, { unset: true, set: false });
+    assert.deepEqual(drove.setup, { unset: true, dim: true, set: false });
     const { strip, ...dock } = drove.dock;
     assert.deepEqual(dock, { held: { down: false, end: false }, wide: true, quiet: 0 });
     assert.match(strip, SPAWNED);

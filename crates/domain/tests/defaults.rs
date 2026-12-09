@@ -2,7 +2,7 @@ use std::error::Error;
 
 use hypha_domain::answers::Code;
 use hypha_domain::defaults::{Defaults, assignments, describe, kept, missing, parse, written};
-use hypha_domain::drive::{AGENTS, CHECK_SECONDS, COMMAND, Drive, MODEL, RUNS};
+use hypha_domain::drive::{AGENTS, CHECK_SECONDS, COMMAND, Drive, MODEL, RUNS, fits};
 
 fn whole() -> Defaults {
     Defaults {
@@ -61,6 +61,35 @@ fn a_file_that_names_only_some_settings_sets_only_those() -> Result<(), Box<dyn 
         written(&read)
     );
     assert_eq!(parse("")?, Defaults::default());
+    assert_eq!(
+        parse("\u{feff}agents = 2\n")?,
+        Defaults {
+            agents: Some(2),
+            ..Defaults::default()
+        }
+    );
+    Ok(())
+}
+
+#[test]
+fn a_long_value_is_cut_in_the_message_and_a_long_command_is_refused_with_the_limit() -> Result<(), Box<dyn Error>> {
+    let digits = "9".repeat(5_000);
+    let failure = parse(&format!("agents = {digits}\n")).err().ok_or("took 5000 digits")?;
+    assert!(failure.message.len() < 300, "{}", failure.message);
+    assert!(failure.message.contains("agents = 9999999999"), "{}", failure.message);
+    assert!(failure.message.contains('…'), "{}", failure.message);
+    let line = parse(&format!("{digits}\n")).err().ok_or("took a line of digits")?;
+    assert!(line.message.len() < 300, "{}", line.message);
+    let key = parse(&format!("{digits} = 1\n")).err().ok_or("took a key of digits")?;
+    assert!(key.message.len() < 300, "{}", key.message);
+    let command = format!("command = agent {{brief}} {}\n", "x".repeat(4_000));
+    let long = parse(&command).err().ok_or("took a long command")?;
+    assert_eq!(
+        long.message,
+        "drive.txt line 1: the command is 4014 characters long: keep it to at most 4000, and put what does not fit in a \
+         script that it runs: fix the command"
+    );
+    assert_eq!(fits(&"x".repeat(4_000)), Ok(()));
     Ok(())
 }
 

@@ -163,26 +163,108 @@ fn a_missing_or_broken_default_and_a_missing_home_are_refused_with_the_fix() -> 
     assert_eq!(none.code, Code::Missing);
     assert!(none.message.contains("hypha drive --save-default"), "{}", none.message);
     fs::write(home.join("drive.txt"), "agents = lots\n")?;
-    let broken = adopt(&target.directory, &home).err().ok_or("read a broken default")?;
-    assert_eq!(broken.code, Code::Argument);
+    let refused = driven(&target, Arguments::default().with("use-default", true))
+        .err()
+        .ok_or("used a broken default")?;
+    assert_eq!(refused.code, Code::Argument);
     assert!(
-        broken
+        refused
             .message
             .contains("drive.txt line 1: agents = lots is not allowed"),
         "{}",
-        broken.message
+        refused.message
     );
     assert!(
-        broken.message.contains("hypha drive --save-default"),
+        refused.message.contains("hypha drive --save-default"),
         "{}",
-        broken.message
+        refused.message
     );
     let homeless = setting("mine-homeless", Path::new(""))?;
     init(&homeless)?;
-    let lost = driven(&homeless, Arguments::default().with("save-default", true))
-        .err()
-        .ok_or("saved without a home")?;
+    let commanded = Arguments::default()
+        .with("command", "agent {brief}")
+        .with("save-default", true);
+    let lost = driven(&homeless, commanded).err().ok_or("saved without a home")?;
     assert_eq!(lost.code, Code::Missing);
     assert_eq!(scheduler(Path::new(""))?, None::<Defaults>);
+    Ok(())
+}
+
+#[test]
+fn a_default_is_not_saved_from_a_project_without_a_command() -> Result<(), Box<dyn Error>> {
+    let home = home("mine-bare-home")?;
+    let bare = setting("mine-bare", &home)?;
+    init(&bare)?;
+    let refused = driven(&bare, Arguments::default().with("save-default", true))
+        .err()
+        .ok_or("saved a default without a command")?;
+    assert_eq!(refused.code, Code::Argument);
+    assert!(
+        refused
+            .message
+            .contains("this project has no command to keep as your default"),
+        "{}",
+        refused.message
+    );
+    assert!(refused.message.contains("--command"), "{}", refused.message);
+    assert!(!home.join("drive.txt").exists());
+    Ok(())
+}
+
+#[test]
+fn a_broken_default_never_stops_init_or_opening_and_says_how_to_fix_it() -> Result<(), Box<dyn Error>> {
+    let home = home("mine-never-home")?;
+    let broken = ["color = red\n", "agents 2\n", "runs = 2\nruns = 3\n", "agents = 0\n"];
+    for (at, text) in broken.iter().enumerate() {
+        fs::write(home.join("drive.txt"), text)?;
+        let fresh = setting(&format!("mine-never-{at}"), &home)?;
+        let made = init(&fresh)?;
+        assert!(
+            made.contains("your default scheduler setup was not taken: drive.txt line"),
+            "{made}"
+        );
+        assert!(made.contains("fix or delete"), "{made}");
+        assert_eq!(stored(&fresh)?.command, "");
+        let opened = adopt(&fresh.directory, &home)?;
+        assert!(
+            opened.starts_with("your default scheduler setup was not taken"),
+            "{opened}"
+        );
+    }
+    let own = setting("mine-never-own", &home)?;
+    init(&own)?;
+    driven(&own, Arguments::default().with("command", "agent {brief}"))?;
+    fs::write(home.join("drive.txt"), format!("agents = {}\n", "9".repeat(5_000)))?;
+    assert_eq!(adopt(&own.directory, &home)?, "");
+    let long = setting("mine-never-long", &home)?;
+    let made = init(&long)?;
+    assert!(made.len() < 2_000, "{}", made.len());
+    assert!(made.contains('…'), "{made}");
+    fs::write(home.join("drive.txt"), "\u{feff}agents = 2\ncommand = agent {file}\n")?;
+    let bom = setting("mine-never-bom", &home)?;
+    init(&bom)?;
+    assert_eq!(stored(&bom)?.agents, 2);
+    fs::write(home.join("drive.txt"), "# nothing set yet\n")?;
+    let empty = setting("mine-never-empty", &home)?;
+    let made = init(&empty)?;
+    assert!(!made.contains("default scheduler setup"), "{made}");
+    Ok(())
+}
+
+#[test]
+fn a_command_longer_than_the_limit_is_refused_with_the_limit() -> Result<(), Box<dyn Error>> {
+    let home = home("mine-long-home")?;
+    let long = setting("mine-long", &home)?;
+    init(&long)?;
+    let command = format!("agent {{brief}} {}", "x".repeat(4_000));
+    let refused = driven(&long, Arguments::default().with("command", command.as_str()))
+        .err()
+        .ok_or("took a command past the limit")?;
+    assert_eq!(refused.code, Code::Argument);
+    assert_eq!(
+        refused.message,
+        "the command is 4014 characters long: keep it to at most 4000, and put what does not fit in a script that it runs"
+    );
+    assert_eq!(stored(&long)?.command, "");
     Ok(())
 }

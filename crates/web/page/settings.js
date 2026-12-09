@@ -2,14 +2,18 @@ import { given, perform, typed } from './acts.js';
 import { call } from './api.js';
 import { resetBuiltIn, resetLayout, saveDefault } from './arrange.js';
 import { button, el, element, field, live, say, section } from './draw.js';
+import { closeMenu } from './frame.js';
 
 /** @typedef {import('./types.js').View} View */
 /** @typedef {import('./types.js').DriveDefault} DriveDefault */
 /** @typedef {import('./types.js').Defaulted} Defaulted */
 /** @typedef {import('./types.js').Told} Told */
+/** @typedef {import('./acts.js').Teller} Teller */
 
 const SECTIONS = ['scheduler', 'roles', 'layout', 'server'];
 const OTHER = 'other';
+const MOST_COMMAND_CHARS = 4000;
+const TOLD = ['driving-told', 'mine-told'];
 const FOCUSABLE = 'select, input, textarea, button:not([disabled])';
 const NO_DEFAULT =
   'No default of yours yet: Save as my default keeps this setup for new projects and for those opened without a command.';
@@ -98,12 +102,44 @@ function scheduled(view) {
   };
 }
 
+/**
+ * @param {View} view
+ * @param {string} id
+ * @param {string} done
+ * @returns {Teller}
+ */
+function teller(view, id, done) {
+  return (ok, text) => {
+    const told = element(view.document, id);
+    told.textContent = ok ? done : text;
+    told.classList.toggle('failed', !ok);
+    told.hidden = false;
+  };
+}
+
+/**
+ * @param {View} view
+ * @param {string} id
+ * @param {string} done
+ * @param {import('./types.js').Given} wanted
+ */
+async function steer(view, id, done, wanted) {
+  const command = typed(view, 'command');
+  if (command.length > MOST_COMMAND_CHARS) {
+    const long = `the command is ${command.length} characters long: keep it to at most ${MOST_COMMAND_CHARS}, and put what does not fit in a script that it runs`;
+    teller(view, id, done)(false, long);
+    return false;
+  }
+  return (await perform(view, 'drive', wanted, teller(view, id, done))) !== null;
+}
+
 /** @param {View} view */
 function drawMine(view) {
   const { document, state } = view;
-  const { mine } = state;
+  const { mine, mineProblem } = state;
   const text = mine === null ? NO_DEFAULT : `Your default: ${mine.text}.`;
-  element(document, 'mine-text').textContent = text;
+  element(document, 'mine-text').textContent =
+    mineProblem === '' ? text : `Your default cannot be read: ${mineProblem}`;
   element(document, 'mine-use').toggleAttribute('disabled', mine === null);
 }
 
@@ -111,17 +147,16 @@ function drawMine(view) {
 async function loadMine(view) {
   try {
     const answer = /** @type {DriveDefault} */ (await call(view, '/api/drive-default', {}));
-    view.state.mine = answer.default;
+    Object.assign(view.state, { mine: answer.default, mineProblem: '' });
   } catch (failure) {
-    view.state.mine = null;
-    say(view, String(failure), true);
+    Object.assign(view.state, { mine: null, mineProblem: String(failure) });
   }
   drawMine(view);
 }
 
 /** @param {View} view */
 async function saveMine(view) {
-  if ((await perform(view, 'drive', { ...scheduled(view), 'save-default': true })) !== null) {
+  if (await steer(view, 'mine-told', 'Kept as your default.', { ...scheduled(view), 'save-default': true })) {
     await loadMine(view);
   }
 }
@@ -130,7 +165,8 @@ async function saveMine(view) {
 async function useMine(view) {
   const { text } = /** @type {Defaulted} */ (view.state.mine);
   const asked = `Write your default over this project's scheduler setup? ${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
-  if (view.host.confirm(asked) && (await perform(view, 'drive', { 'use-default': true })) !== null) {
+  const told = teller(view, 'mine-told', 'Took your default.');
+  if (view.host.confirm(asked) && (await perform(view, 'drive', { 'use-default': true }, told)) !== null) {
     fillScheduler(view);
   }
 }
@@ -143,6 +179,10 @@ async function useMine(view) {
 function openSettings(view, name, opener) {
   const box = dialog(view);
   if (!box.open) {
+    closeMenu(view);
+    for (const id of TOLD) {
+      element(view.document, id).hidden = true;
+    }
     view.state.opener = opener ?? /** @type {HTMLElement} */ (view.document.activeElement);
     fillScheduler(view);
     drawMine(view);
@@ -237,7 +277,7 @@ function listenSettings(view) {
   on('template', 'change', () => chooseTemplate(view));
   on('driving', 'submit', (event) => {
     event.preventDefault();
-    return perform(view, 'drive', scheduled(view));
+    return steer(view, 'driving-told', 'Kept the scheduler settings.', scheduled(view));
   });
   on('mine-save', 'click', () => saveMine(view));
   on('mine-use', 'click', () => useMine(view));
