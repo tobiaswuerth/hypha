@@ -84,6 +84,8 @@ from or held to.
   fixed intervals (`BEAT_MILLISECONDS`, `MCP_LEASE_SECONDS`), the `history` of the newest `MOST_HISTORY` (1,000) jobs
   with the runs that live, the policy, the drive with the runs spent since its start, and the playbooks of the home
   as `Shelved` (each read, or marked with the problem of its file).
+- ``enlist_here`` puts the project of a folder on the list of projects: a folder without a project is passed over,
+  and any other failure to open its store is returned, so that ``hypha serve`` names it instead of skipping the project.
 - ``offered`` gives the built-in command templates (store ``DEFAULT_TEMPLATES``) beside those of the user's file in
   Hypha's home (store ``templates_file``, empty while there is none), both parsed by domain ``templates``: the user's
   entries first, and an entry of the file replaces a built-in one of the same name (domain ``merged``). A user file that cannot be read
