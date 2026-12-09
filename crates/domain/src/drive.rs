@@ -1,4 +1,5 @@
 use crate::answers::{Code, Failure};
+use crate::fields::BREAKS;
 use crate::values::EVERYONE;
 
 pub const ON: &str = "on";
@@ -80,7 +81,7 @@ pub fn count(name: &str, given: i64, most: usize) -> Result<usize, Failure> {
 }
 
 pub fn one_line(name: &str, value: &str) -> Result<(), Failure> {
-    if value.contains(['\n', '\r']) {
+    if value.contains(BREAKS) {
         return Err(Failure::new(
             Code::Argument,
             format!("--{name} is one line: write it as the command takes it"),
@@ -90,7 +91,7 @@ pub fn one_line(name: &str, value: &str) -> Result<(), Failure> {
 }
 
 pub fn fits(command: &str) -> Result<(), Failure> {
-    if command.contains(['\n', '\r']) {
+    if command.contains(BREAKS) {
         return Err(Failure::new(
             Code::Argument,
             "the command is one line: join its words with spaces, or put them in a script that it runs",

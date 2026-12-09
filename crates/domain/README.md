@@ -29,7 +29,7 @@ store's health, and how answers and failures read.
 - `fields`: `plain` holds every text and list argument of a verb to plain text: it ends each line with a newline alone and
   refuses any other control character than newline and tab, and the characters that turn the writing direction
   (U+202A to U+202E, U+2066 to U+2069), so that nothing an agent writes moves a terminal's cursor, sets its title or
-  shows text in another order than it holds. It checks and normalises title (one line, 1 to 120 characters), body (at most `MOST_BODY_CHARS`, 1,200),
+  shows text in another order than it holds. It checks and normalises title (one line by any of the `BREAKS` of Unicode, at least one letter or digit as `worded` says, at most 120 characters), body (at most `MOST_BODY_CHARS`, 1,200),
   criterion (at most `MOST_CRITERION_CHARS`, 240, and needed by goals and tasks), a checkpoint note (at most
   `MOST_NOTE_CHARS`, 500), area (lower-case path), tags, refs and priority (1 to 3, default 2); `joined` names the
   word (`and`, `&`, `+`, `;`) by which a title joins steps; `changeable` says which field a kind lets change (content
@@ -57,7 +57,7 @@ store's health, and how answers and failures read.
   both), `citable` (a current finding, decision or summary), `resumable` (a release after a checkpoint, or parts
   added, since the claim) and `whole` (no open parts left, for done or dropped) check a conclusion; `finding_title`
   and `no_result_title` hold `--finding` and `--nothing` to one title and say how to fit them, `--nothing` with a
-  reason; `stated` refuses a finding whose title starts with `No result: `, which marks what `--nothing` records and
+  reason that holds a word; `stated` refuses a finding whose title starts with `No result: `, which marks what `--nothing` records and
   what the audits spare; `last_checkpoint` (the
   newest that is not late) and `claimed_since` (the seq of the last claim); `complete` tells a goal whose tasks are
   all settled, and `unplanned` one with no open task (a later task is not open).
@@ -159,7 +159,7 @@ store's health, and how answers and failures read.
 - `drive`: how a project is driven. The settings `ON`, `AGENTS`, `RUNS`, `SINCE`, `COMMAND`, `MODEL`, `SAID` and
   `SAID_AT` make a `Drive` (`drive`; a missing or non-numeric one takes the usual: off, 1 agent, 30 runs). `count`
   holds `--agents` and `--runs` to 1 up to a most (`MOST_AGENTS` 16, `MOST_RUNS` 10,000). `words` splits a command at
-  blanks, a double quote grouping what it holds, and `fits` holds a command to one line whose quotes close and to `MOST_COMMAND_CHARS`
+  blanks, a double quote grouping what it holds, and `fits` holds a command to one line (no `BREAKS`) whose quotes close and to `MOST_COMMAND_CHARS`
   (4,000), with a message that names the limit; `one_line` holds the model to one line, so that a saved default and a
   playbook read back what they wrote. `agent_name` takes 1 to `MOST_NAME_CHARS` (32) letters, digits, `-`
   and `_`, and not `all`, so that a name reaches no shell unquoted; `startable` refuses a drive without a command.

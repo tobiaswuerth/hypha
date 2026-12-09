@@ -49,11 +49,32 @@ fn a_control_character_or_a_turn_of_the_writing_direction_is_refused_by_its_code
 
 #[test]
 fn a_title_is_one_line_whatever_character_would_break_it() {
-    for broken in ["one\u{2028}two", "one\u{2029}two", "one\ntwo", "one\rtwo"] {
+    for broken in [
+        "one\u{2028}two",
+        "one\u{2029}two",
+        "one\ntwo",
+        "one\rtwo",
+        "one\u{b}two",
+        "one\u{c}two",
+        "one\u{85}two",
+    ] {
         assert_eq!(
             title(broken).err().map(|failure| failure.message),
             Some("a title is one line: put the rest in --body".to_owned()),
             "{broken:?}"
         );
     }
+}
+
+#[test]
+fn a_title_without_a_letter_or_digit_is_refused_however_long_it_is() {
+    for wordless in ["\u{200B}", " \u{2060}\u{FEFF} ", "---", "!? …"] {
+        assert_eq!(
+            title(wordless).err().map(|failure| failure.message),
+            Some("a title needs a word: say in one line what the node holds".to_owned()),
+            "{wordless:?}"
+        );
+    }
+    assert_eq!(title("5 %"), Ok("5 %".to_owned()));
+    assert_eq!(title("日本"), Ok("日本".to_owned()));
 }

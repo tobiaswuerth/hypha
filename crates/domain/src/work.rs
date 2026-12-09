@@ -1,5 +1,5 @@
 use crate::answers::{Code, Failure};
-use crate::fields::{MOST_TITLE_CHARS, title};
+use crate::fields::{MOST_TITLE_CHARS, title, worded};
 use crate::kinds::Kind;
 use crate::relations::SUPERSEDING;
 use crate::render::delta::{freed, took_over};
@@ -263,7 +263,7 @@ pub fn finding_title(text: &str) -> Result<String, Failure> {
 }
 
 pub fn no_result_title(reason: &str) -> Result<String, Failure> {
-    if reason.trim().is_empty() {
+    if !worded(reason) {
         return Err(Failure::new(
             Code::Argument,
             "--nothing needs a reason: say in one line why the task gave no result",
