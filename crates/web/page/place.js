@@ -7,6 +7,7 @@ import { cell, meter } from './cells.js';
 /** @typedef {{ cells: number[], x: number[], near: Arc[][] }} Held */
 /** @typedef {{ mass: number, at: (node: number) => number, low: number, high: number }} Rest */
 /** @typedef {{ nodes: number[], left: number | undefined, right: number | undefined }} Run */
+/** @typedef {{ nodes: number[], low: number, high: number }} Room */
 
 export const SWEEPS = 10;
 export const PLACE_WORK = 20_000;
@@ -93,7 +94,7 @@ function fitted(run, { cells, x, near }, rest) {
  * @param {number} centre
  */
 function squeeze(row, held, centre) {
-  fitted(row, held, { mass: centre, at: () => 0, low: -Infinity, high: Infinity });
+  fitted(row, held, { mass: centre, at: () => 0, low: Number.NEGATIVE_INFINITY, high: Number.POSITIVE_INFINITY });
 }
 
 /**
@@ -116,6 +117,33 @@ function runs(row, free) {
   }
   return found;
 }
+
+/**
+ * @param {number[][]} rows
+ * @param {number[]} cells
+ * @param {number[]} x
+ * @param {Set<number>} free
+ * @returns {{ rooms: Room[], reach: [number, number][] }}
+ */
+function spaces(rows, cells, x, free) {
+  const gap = (/** @type {number} */ one, /** @type {number} */ other) =>
+    Math.ceil((cell(cells, one) + cell(cells, other)) / HALF);
+  const rooms = /** @type {Room[]} */ ([]);
+  const reach = /** @type {[number, number][]} */ ([]);
+  for (const row of rows) {
+    for (const { nodes, left, right } of runs(row, free)) {
+      const low = left === undefined ? Number.NEGATIVE_INFINITY : cell(x, left) + gap(left, cell(nodes, 0));
+      const high =
+        right === undefined ? Number.POSITIVE_INFINITY : cell(x, right) - gap(right, cell(nodes, nodes.length - 1));
+      for (const node of nodes) {
+        reach[node] = [low, high];
+      }
+      rooms.push({ nodes, low, high });
+    }
+  }
+  return { rooms, reach };
+}
+
 /**
  * @param {number[][]} rows
  * @param {number[]} cells
@@ -123,36 +151,27 @@ function runs(row, free) {
  * @param {Course[]} courses
  */
 function aimed(rows, cells, x, courses) {
+  const free = new Set(courses.flatMap((course) => course.middle));
+  const { rooms, reach } = spaces(rows, cells, x, free);
   const target = [...x];
   for (const { from, to, middle } of courses) {
+    const each = middle.map((node) => cell(reach, node));
+    const low = Math.max(...each.map(([least]) => least));
+    const high = Math.min(...each.map(([, most]) => most));
+    const centre = (cell(x, from) + cell(x, to)) / HALF;
+    const aim = low <= high ? between(centre, low, high) : centre;
     for (const node of middle) {
-      target[node] = (cell(x, from) + cell(x, to)) / HALF;
+      target[node] = aim;
     }
   }
-  const free = new Set(courses.flatMap((course) => course.middle));
   const none = cells.map(() => /** @type {Arc[]} */ ([]));
-  const gap = (/** @type {number} */ one, /** @type {number} */ other) =>
-    Math.ceil((cell(cells, one) + cell(cells, other)) / HALF);
-  for (const row of rows) {
-    for (const { nodes, left, right } of runs(row, free)) {
-      const [first, last] = [cell(nodes, 0), cell(nodes, nodes.length - 1)];
-      fitted(
-        nodes,
-        { cells, x, near: none },
-        {
-          mass: 1,
-          at: (node) => cell(target, node),
-          low: left === undefined ? -Infinity : cell(x, left) + gap(left, first),
-          high: right === undefined ? Infinity : cell(x, right) - gap(right, last),
-        },
-      );
-    }
+  for (const { nodes, low, high } of rooms) {
+    fitted(nodes, { cells, x, near: none }, { mass: 1, at: (node) => cell(target, node), low, high });
   }
   for (const node of free) {
     x[node] = Math.round(cell(x, node));
   }
 }
-
 /**
  * @param {number[][]} rows
  * @param {number[]} cells

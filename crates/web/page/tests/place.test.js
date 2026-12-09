@@ -161,6 +161,87 @@ test('the point of a wire keeps half of both cells away from a box beside it, al
   assert.equal(Number(x[2]) - Number(x[1]), 101);
   assert.ok(x.every(Number.isInteger));
 });
+test('a long wire that a box pushes aside in one row stands aside in every row, on one line, not back and forth', () => {
+  const x = put(
+    [[0], [1], [3, 2], [4], [5]],
+    [
+      ...arcs(
+        [
+          [0, 1],
+          [1, 2],
+          [2, 4],
+          [4, 5],
+        ],
+        2,
+      ),
+      ...arcs(
+        [
+          [0, 3],
+          [3, 5],
+        ],
+        8,
+      ),
+    ],
+    [190, 10, 10, 190, 10, 190],
+    [{ from: 0, to: 5, middle: [1, 2, 4] }],
+  );
+  assert.ok(Number(x[2]) - Number(x[3]) >= 100);
+  assert.deepEqual([x[1], x[4]], [x[2], x[2]]);
+});
+
+test('a long wire held to one place in one row by the boxes on both sides stands there in every row', () => {
+  const x = put(
+    [[0], [1], [3, 2, 4], [5]],
+    [
+      ...arcs(
+        [
+          [0, 1],
+          [1, 2],
+          [2, 5],
+        ],
+        2,
+      ),
+      ...arcs([[2, 3]], 8),
+      ...arcs([[0, 4]], 1),
+    ],
+    [190, 10, 10, 190, 190, 190],
+    [{ from: 0, to: 5, middle: [1, 2] }],
+  );
+  assert.equal(Number(x[2]) - Number(x[3]), 100);
+  assert.equal(Number(x[4]) - Number(x[2]), 100);
+  assert.notEqual(x[2], Math.round((Number(x[0]) + Number(x[5])) / 2));
+  assert.equal(x[1], x[2]);
+});
+
+test('a long wire that no one place suits in every row passes each row as near the middle of its ends as it can', () => {
+  const x = put(
+    [[0], [1, 2, 3], [5, 4], [6]],
+    [
+      ...arcs(
+        [
+          [0, 1],
+          [1, 4],
+          [4, 6],
+        ],
+        2,
+      ),
+      ...arcs(
+        [
+          [0, 2],
+          [0, 3],
+        ],
+        8,
+      ),
+      ...arcs([[6, 5]], 1),
+    ],
+    [190, 10, 190, 190, 10, 190, 190],
+    [{ from: 0, to: 6, middle: [1, 4] }],
+  );
+  assert.equal(Number(x[2]) - Number(x[1]), 100);
+  assert.ok(Number(x[5]) + 100 > Number(x[2]) - 100);
+  assert.equal(x[4], Math.round((Number(x[0]) + Number(x[6])) / 2));
+});
+
 test('a stronger pull to the middle brings the nodes of a plan closer together, and never overlaps them', () => {
   const rows = [
     [0, 1, 2],

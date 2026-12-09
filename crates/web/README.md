@@ -229,8 +229,9 @@ projects through `app`.
   (`order.js`, at most 12 sweeps, fewer for a dense plan, as are the rounds and pull steps of `place.js`, so that 500
   tasks with 8 edges each take about 20 ms, and about 40 ms when they stand in 30 nested goals), the places across from a fit of each row to its neighbours that holds the
   order, with a pull to the middle that grows (four steps) while the plan is wider than the map body allows; once the
-  boxes and borders stand, the dummy points of each wire are fitted again, those held, to the middle between the wire's
-  ends, so a long wire stands on one line wherever its rows have room and no pull or border bends it (`place.js`), and `layered.js` joins these (it also wraps a row wider than
+  boxes and borders stand, the dummy points of each wire are fitted again, those held, to the one place nearest the
+  middle between the wire's ends that all its rows allow, so a long wire stands on one line and no pull or border bends
+  it (`place.js`), and `layered.js` joins these (it also wraps a row wider than
   the map body into balanced rows). Frames never overlap: `nest.js` gives each goal a left and a right border node in
   every row it spans, the order of each row is sorted goal by goal (the members of a goal next to each other between
   its borders, a goal by the mean of its members, and two sub-goals of one parent that share the row before keep the
