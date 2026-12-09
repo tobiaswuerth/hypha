@@ -241,8 +241,12 @@ jobs:
           "$python" -m http.server 8731 --bind 127.0.0.1 --directory "$RUNNER_TEMP/served" \
             > "$RUNNER_TEMP/served.log" 2>&1 &
           server=$!
-          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 --output /dev/null \
-            "$HYPHA_RELEASES/latest/download/SHA256SUMS"
+          curl --fail --silent --show-error --retry 60 --retry-connrefused --retry-delay 1 --retry-max-time 90 \
+            --output /dev/null "$HYPHA_RELEASES/latest/download/SHA256SUMS" || {
+            cat "$RUNNER_TEMP/served.log"
+            echo "::error::the local server of the archives did not answer within 90 s: its log is above"
+            exit 1
+          }
           installs() {
             if test "$RUNNER_OS" = Windows; then
               powershell -NoProfile -ExecutionPolicy Bypass -Command \
