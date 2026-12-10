@@ -13,7 +13,9 @@ pub const TESTS: &str = "tests";
 pub const UNREAD: [&str; 3] = ["build.rs", "examples", "benches"];
 pub const PAGE: &str = "crates/web/page";
 pub const RUST: [&str; 1] = ["rs"];
-pub const PAGE_KINDS: [&str; 5] = ["js", "css", "html", "ts", "svg"];
+pub const PAGE_KINDS: [&str; 13] = [
+    "js", "mjs", "cjs", "jsx", "ts", "mts", "cts", "tsx", "css", "html", "htm", "svg", "xml",
+];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Source {

@@ -110,7 +110,6 @@ export interface Drive {
   checkSeconds: number;
 }
 
-/** Your default scheduler setup, from drive.txt in Hypha's home folder: what it leaves out is null. */
 export interface Defaulted {
   command: string | null;
   model: string | null;

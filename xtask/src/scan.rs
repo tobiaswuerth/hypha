@@ -116,3 +116,52 @@ fn raw(rest: &[char]) -> Option<usize> {
         .position(|window| window == closing);
     Some(end.map_or(rest.len(), |end| opened + end + closing.len()))
 }
+
+#[must_use]
+pub fn attributes(code: &str) -> Vec<(usize, String)> {
+    let characters: Vec<char> = code.chars().collect();
+    let mut found = Vec::new();
+    let mut line = 1;
+    let mut at = 0;
+    while let Some(rest @ [_, ..]) = characters.get(at..) {
+        let opened = opening(rest);
+        let length = opened.map_or(1, |bracket| bracket + closing(rest.get(bracket..).unwrap_or_default()));
+        let span: String = rest.iter().take(length).collect();
+        if opened.is_some() {
+            found.push((line, span.clone()));
+        }
+        line += span.matches('\n').count();
+        at += length;
+    }
+    found
+}
+
+fn closing(rest: &[char]) -> usize {
+    let mut depth = 0_usize;
+    for (at, character) in rest.iter().enumerate() {
+        match character {
+            '[' => depth += 1,
+            ']' if depth == 1 => return at + 1,
+            ']' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    rest.len()
+}
+
+fn opening(rest: &[char]) -> Option<usize> {
+    let (hash, tail) = rest.split_first()?;
+    let spaced = |from: usize| {
+        from + tail
+            .get(from..)
+            .unwrap_or_default()
+            .iter()
+            .take_while(|each| each.is_whitespace())
+            .count()
+    };
+    let mut at = spaced(0);
+    if tail.get(at) == Some(&'!') {
+        at = spaced(at + 1);
+    }
+    (*hash == '#' && tail.get(at) == Some(&'[')).then_some(at + 1)
+}

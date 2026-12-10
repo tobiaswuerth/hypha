@@ -31,10 +31,13 @@ Runs the gate: every check a change must pass, in one command, stopping at the f
   among them), and every other `rustflags`, `-A`, `--allow`, `--cap-lints` and `CLIPPY_CONF_DIR` in
   `.cargo/config.toml`. It refuses a set variable of the environment whose name holds `RUSTFLAGS`,
   `CLIPPY_CONF_DIR`, `CARGO_ALIAS_` or `OVERFLOW_CHECKS`, since each can steer the build.
-- `shape` holds the code: no comments, no `#[allow]`, `#[expect]` or `#[warn]`, no file over 400 lines, no tests and
-  no `static` in `src/`, one meaning for each type name. Every file under `src/` and under a folder of `tests/` is
-  declared by a `mod` line of its parent; no module names its file with `#[path]`, and no file is pasted in with
-  `include!`.
+- `shape` holds the code: no comments, `#[doc = ...]` included, no `#[allow]`, `#[expect]` or `#[warn]`, however many
+  lines the attribute takes, no file over 400 lines, no tests and no `static` in `src/`, one meaning for each type
+  name. Every file under `src/` and under a folder of `tests/` is declared by a `mod` line of its parent; no module
+  names its file with `#[path]`, and no file is pasted in with `include!`. In the page, `remarks` reads each script,
+  style, markup and declaration as its language does (`scripts` for scripts and JSDoc), past strings, templates,
+  patterns, attribute values and raw text, into the expressions of templates and the scripts and styles of markup, and
+  names every comment: a JSDoc block may hold only type tags (`TAGS`), each with its type and at most one name.
 - `shape` keeps each effect in its home crate: environment, process, clock (`std::time`, any `Instant`), random
   values (`RandomState`) and streams in `hypha`; tokio's timers in `hypha`, `mcp` and `web`, for the heartbeat and
   for slow requests; the disk and `std::os` in `store`; the network (`std::net`, `tokio::net`) in `web`; threads and

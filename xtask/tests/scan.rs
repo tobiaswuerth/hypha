@@ -1,4 +1,4 @@
-use xtask::scan::{Scanned, paths, scan, words};
+use xtask::scan::{Scanned, attributes, paths, scan, words};
 
 fn code(text: &str) -> String {
     scan(text).code
@@ -85,4 +85,13 @@ fn a_line_splits_into_words_and_into_paths_that_keep_their_colons() {
     assert_eq!(found, ["places", "iter", "any", "std", "path", "Path", "exists_now"]);
     let found: Vec<&str> = paths(line).filter(|path| !path.is_empty()).collect();
     assert_eq!(found, ["places", "iter", "any", "std::path::Path::exists_now"]);
+}
+
+#[test]
+fn an_attribute_spans_its_brackets_however_deep_and_however_many_lines() {
+    assert_eq!(
+        attributes("fn one() {}\n#[a([1, [2]],\n  b)]\nfn two() {}\n"),
+        [(2, "#[a([1, [2]],\n  b)]".to_owned())]
+    );
+    assert_eq!(attributes("#![a("), [(1, "#![a(".to_owned())]);
 }
