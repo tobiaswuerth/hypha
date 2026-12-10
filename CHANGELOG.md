@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.8.8 - 2026-12-10
+
 - Building Hypha from source: the gate refuses a file the build reads that git does not track, such as a page or
   template caught by an ignore rule, so that a clean checkout builds what yours built; and it names a tracked file it
   cannot read instead of reading it as empty.
