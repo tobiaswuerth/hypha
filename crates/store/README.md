@@ -22,7 +22,7 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
 - `find` walks up from a folder. At a git worktree it uses the store of the main checkout when that has one (domain
   `main_checkout`); otherwise the first folder that holds `.hypha/store.db` is the project.
 - `keep_brief` writes the brief of a run to `.hypha/briefs/<name>.md`, creating the folder: it writes a sibling
-  `<name>.hypha-new` and renames it over the file, so that a reader never sees half of it. `drop_brief` removes the
+  staged file and renames it over the file, so that a reader never sees half of it (`put`, below). `drop_brief` removes the
   file. It belongs to the run of that name: `hypha work` writes it before its command starts and removes it when the
   job is settled. A run that died leaves it, and the next run of the name replaces it. `keep_tools` writes the
   harness's tools file `<name>.json` beside it, and `drop_brief` removes both.
@@ -56,7 +56,7 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   `.hypha/layout.json`, the layout of the view's panels for one project (`None` while there is none), and
   `default_arrangement` and `keep_default_arrangement` read and write `layout.json` beside the registry file, creating
   its folder, the layout of every project that has none of its own (`None` until one is saved; a read creates
-  nothing). Each write goes through a sibling `layout.hypha-new` that is renamed over the file. The text is the
+  nothing). Each write goes through a sibling staged file that is renamed over the file (`put`, below). The text is the
   page's, kept whole: the store neither reads nor checks it (`web` does). The project's file belongs to the human who
   arranges the view and lives until they reset it or delete the project; the default belongs to the user, who saves
   it from the view and may edit or delete it by hand. Hypha never removes it.
@@ -154,3 +154,8 @@ Creates, finds and opens a project's SQLite store, and reads and writes the grap
   know. A store that stays locked by other calls past the busy timeout answers `<store> stayed busy with other calls
   for 5 s, so this call wrote nothing: try again`; `busy` tells that failure apart from the others.
 - Sessions are `u64` in domain and signed integers in SQLite; the bits are kept as they are.
+- `put` writes every file the store keeps whole: it stages the text in `<name>.hypha-new-<n>` beside the file, the first
+  `n` below `MOST_STAGED` (64) that it creates anew, flushes it to disk, and renames it over the file, so that a reader
+  sees the old text or the new one, a crash leaves one of them, and writers of one file at once each stage their own.
+  A staged file outlives only a write cut off between its creation and its rename; `put` passes it over, and it may be
+  deleted while no Hypha command runs. With every name taken, `put` names the files to delete.

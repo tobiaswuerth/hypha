@@ -43,7 +43,7 @@ fn a_project_keeps_its_layout_in_its_own_folder_until_it_drops_it() -> Result<()
     keep_project_arrangement(&site, "{\"b\":2}")?;
     assert_eq!(project_arrangement(&site)?, Some("{\"b\":2}".to_owned()));
     let left = names(&site.project.join(FOLDER))?;
-    assert!(!left.iter().any(|name| name.ends_with("hypha-new")), "{left:?}");
+    assert!(!left.iter().any(|name| name.contains("hypha-new")), "{left:?}");
     drop_project_arrangement(&site)?;
     assert!(!path.exists());
     assert_eq!(project_arrangement(&site)?, None);

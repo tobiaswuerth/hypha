@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use hypha_app::{Rounds, Setting, enlist, known, round};
 use hypha_domain::kinds::Kind;
 use hypha_domain::values::Node;
+use hypha_store::MOST_STAGED;
 use hypha_testkit::fresh;
 
 use super::{Fleet, driven, task};
@@ -129,7 +130,9 @@ fn a_list_that_cannot_be_written_is_said_beside_the_missing_project() -> Result<
     let gone = fresh!("round-stuck")?;
     let list = registry("round-stuck-list")?;
     enlist(&list, &gone)?;
-    fs::create_dir(list.with_extension("hypha-new"))?;
+    for number in 0..MOST_STAGED {
+        fs::create_dir(list.with_extension(format!("hypha-new-{number}")))?;
+    }
     let said = round(&mut rounds(&list), NOW, &mut Fleet::default());
     let text = said.first().ok_or("nothing was said")?;
     assert!(!text.ends_with("it is off the list of projects"), "{text}");
