@@ -28,7 +28,6 @@ export interface Frame {
   height: number;
 }
 
-/** What the map folds, hides and how it arranges the goals, kept per project. */
 export interface Shown {
   folded: string[];
   notes: boolean;
@@ -41,7 +40,6 @@ export interface Drag {
   y: number;
   at: Place;
   moved: boolean;
-  /** How far the pointer went since the press, in pixels: under 5 a press is a click. */
   travel: number;
 }
 
@@ -67,7 +65,6 @@ export interface Pane {
   marks: Mark[];
   unseen: number;
   follows: boolean;
-  /** Where the list was scrolled at its last scroll event, to tell a scroll down from a scroll up. */
   top: number;
   reading: boolean;
   held: boolean;
@@ -88,20 +85,14 @@ export interface State {
   kind: string;
   stopped: boolean;
   goal: string;
-  /** The projects whose first look the page answered, so that the settings open once at most for each. */
   greeted: string[];
-  /** Counts the changes sent: a look that set out before the last of them is dropped. */
   epoch: number;
   layout: Layout;
-  /** The id of the node the Node tab shows, or '' while none is chosen. */
   chosen: string;
-  /** The id of the node whose record is on its way, or '' while none is asked for. */
   asked: string;
   before: string;
-  /** The element the settings return the focus to when they close. */
   opener: HTMLElement | null;
   mine: Defaulted | null;
-  /** Why your default cannot be read, or '' while it can. */
   mineProblem: string;
   tracing: boolean;
   arranged: string;
@@ -130,7 +121,6 @@ export interface State {
   fault: string;
 }
 
-/** The limit the flow tab's editor holds open: `owner` is the id of the node or edge that carries it. */
 export interface Editing {
   owner: string;
   bound: Bound;

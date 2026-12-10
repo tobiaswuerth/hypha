@@ -47,7 +47,7 @@ fn a_file_of_the_page_is_no_longer_than_the_most_lines_and_is_told_where_to_name
         pages: vec![
             page("app.js", "const one = 1;\n".repeat(MOST_LINES)),
             page("board.css", "\n".repeat(MOST_LINES + 1)),
-            page("tests/fake.js", "// one\n".repeat(MOST_LINES + 2)),
+            page("tests/fake.js", "one();\n".repeat(MOST_LINES + 2)),
         ],
         ..sound(&[], &[])
     };
@@ -83,6 +83,51 @@ fn no_check_is_silenced_in_code_or_in_tests() {
     );
 }
 
+#[test]
+fn a_silencing_attribute_over_several_lines_is_named_at_its_start() {
+    for silencing in [
+        "#[cfg_attr(\n    test,\n    allow(dead_code)\n)]",
+        "#[allow(\n    dead_code\n)]",
+        "#[allow\n(dead_code)]",
+        "#[expect ( dead_code )]",
+        "# [ allow ( dead_code ) ]",
+        "#\n[allow(dead_code)]",
+    ] {
+        let found = app("tests/one.rs", &format!("\n{silencing}\nconst ONE: u8 = 1;\n"));
+        assert_eq!(
+            found,
+            ["crates/app/tests/one.rs:2: silences a check: change the code, or ask the maintainer"],
+            "{silencing}"
+        );
+    }
+}
+
+#[test]
+fn a_doc_attribute_is_a_comment_and_one_that_hides_is_not() {
+    for documented in [
+        "#[doc = \"One\"]",
+        "#![doc = include_str!(\"../README.md\")]",
+        "#[cfg_attr(docsrs, doc = \"One\")]",
+        "#[doc =\n    \"One\"\n]",
+    ] {
+        let found = app("src/lib.rs", &format!("{documented}\npub const ONE: u8 = 1;\n"));
+        assert_eq!(
+            found,
+            ["crates/app/src/lib.rs:1: holds a comment: say it with a name, a type or a test"],
+            "{documented}"
+        );
+    }
+    assert_eq!(
+        app("src/lib.rs", "#[doc(hidden)]\npub const ONE: u8 = 1;\n"),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn a_test_marked_over_several_lines_is_named_too() {
+    let found = app("src/lib.rs", "#[cfg(\n    test\n)]\nmod tests {}\n");
+    assert_eq!(found.len(), 1, "{found:?}");
+}
 #[test]
 fn tests_live_outside_the_code() {
     for marked in ["#[cfg(test)]\nmod tests {}\n", "#[test]\nfn one() {}\n"] {

@@ -94,7 +94,9 @@ and no build step.
   `app.js` it calls through `view.acts`.
 - Every element is built from text with `el(...)`, never from markup, so that nothing an agent writes runs in the
   browser.
-- Types are JSDoc and `types.d.ts`, checked strictly by `tsc`. `types.d.ts` gathers the declarations of `types/`:
+- Types are JSDoc and `types.d.ts`, checked strictly by `tsc`. A JSDoc block holds type tags only (`@param`, `@type`,
+  `@typedef`, ...), each with its type and at most one name: prose there is a comment, and what it would say belongs in
+  a name, a type or the README. `types.d.ts` gathers the declarations of `types/`:
   `answers.d.ts` the JSON the view answers, `flowing.d.ts` that of the flow, `layout.d.ts` the layout and `view.d.ts`
   the state of the page. `tests/fixture.json` is what `/api/look` answers for the sample project of `crates/web/tests/contract.rs`. When that
   answer changes on purpose, run `HYPHA_ACCEPT=1 cargo test -p hypha-web --test contract`, read the fixture's diff,

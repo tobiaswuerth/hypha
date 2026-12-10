@@ -69,10 +69,12 @@ projects through `app`.
   - `/api/flow` with `folder`: the flow of the project, for the page's flow tab, which fetches it only while it is open
     (it is no part of `/api/look`). It answers `flow` (`nodes`: `kind`, `id`, `label`, `detail` lines and `limits`;
     `edges`: `from`, `to`, `label`, `order` and `limits`), `stats` (`jobs`; `roles`: `role`, `runs`, `live`, `endings`
-    as `result` and `count`, `meanSeconds`, `medianSeconds`; `transitions`: `from`, `to`, `count`, `meanGapSeconds`),
+    as `result` and `count`, `meanSeconds`, `medianSeconds`; `transitions`, from the role of each job to that of the job that started next: `from`, `to`, `count`,
+    `meanGapSeconds`),
     `policy` (as in `/api/look`), `drive` (`on`, `agents`, `runs`, `spent`, `checkSeconds`, `model`) and `playbooks`
     (`name`, `default`, `problem`, `policy` as keys to values, `drive` with `agents`, `runs`, `checkSeconds` and
-    `model` or null, `roles` as names). A node `id` is `<kind>:<name>` with the kind `state`, `role`, `action`, `effect`
+    `model` or null, `roles` as names; a broken one holds
+    only its `problem`, with the line and the fix). A node `id` is `<kind>:<name>` with the kind `state`, `role`, `action`, `effect`
     or `rest`. A limit (`key`, `value`, `unit`, `source`, `editable`, `least`, `most`, `meaning`) bounds a node or an
     edge: edit a `policy` one with `/api/do` and the verb `policy` (`set`), a `drive` one (`agents`, `runs`,
     `check_seconds`) with the verb `drive` (`agents`, `runs`, `check-seconds`), a `role` one (`minutes`) with

@@ -1,7 +1,8 @@
 use std::collections::BTreeMap;
 
 use crate::effects::{leading, reaches};
-use crate::scan::{Scanned, numbered, scan, words};
+use crate::remarks::remarks;
+use crate::scan::{Scanned, attributes, numbered, scan, words};
 use crate::shape::Violation;
 use crate::workspace::{SHIPPED, Source, Workspace};
 
@@ -13,6 +14,8 @@ pub const UNSHIPPED: [&str; 2] = ["crates/testkit/", "xtask/"];
 pub const DECLARING: [&str; 5] = ["struct", "enum", "trait", "type", "union"];
 pub const TEST: &str = "test";
 pub const LEVELS: [&str; 3] = ["allow(", "expect(", "warn("];
+pub const REMARK: &str = "holds a comment: say it with a name, a type or a test";
+pub const DOCUMENTED: &str = "doc=";
 
 #[must_use]
 pub fn check(workspace: &Workspace) -> Vec<Violation> {
@@ -34,6 +37,11 @@ pub fn check(workspace: &Workspace) -> Vec<Violation> {
     found.extend(shipped.iter().flat_map(|(source, scanned)| held(source, scanned)));
     found.extend(renamed(&shipped));
     found.extend(workspace.pages.iter().filter_map(|page| long(page, SPLIT_PAGE)));
+    found.extend(workspace.pages.iter().flat_map(|page| {
+        remarks(&page.path, &page.text)
+            .into_iter()
+            .map(move |line| violation(page, line, REMARK.to_owned()))
+    }));
     found
 }
 
@@ -47,27 +55,28 @@ fn ships(source: &Source) -> bool {
 }
 
 fn written(source: &Source, scanned: &Scanned) -> Vec<Violation> {
-    let comments = scanned.comments.iter().map(|&line| {
+    let spans = attributes(&scanned.code);
+    let documented = spans.iter().filter(|(_, span)| documents(span)).map(|(line, _)| *line);
+    let comments = scanned
+        .comments
+        .iter()
+        .copied()
+        .chain(documented)
+        .map(|line| violation(source, line, REMARK.to_owned()));
+    let silenced = spans.iter().filter(|(_, span)| silences(span)).map(|&(number, _)| {
         violation(
             source,
-            line,
-            "holds a comment: say it with a name, a type or a test".to_owned(),
+            number,
+            "silences a check: change the code, or ask the maintainer".to_owned(),
         )
     });
-    let silenced = numbered(&scanned.code)
-        .filter(|(_, line)| silences(line))
-        .map(|(number, _)| {
-            violation(
-                source,
-                number,
-                "silences a check: change the code, or ask the maintainer".to_owned(),
-            )
-        });
     comments.chain(long(source, SPLIT)).chain(silenced).collect()
 }
 
 fn held(source: &Source, scanned: &Scanned) -> Vec<Violation> {
-    let tested = numbered(&scanned.code).filter(|(_, line)| marks_a_test(line));
+    let tested = attributes(&scanned.code)
+        .into_iter()
+        .filter(|(_, span)| words(span).any(|word| word == TEST));
     let tested = tested.map(|(number, _)| {
         violation(
             source,
@@ -115,16 +124,18 @@ fn declared(line: &str) -> Option<String> {
     declares.then(|| leading(words.next().unwrap_or_default()))
 }
 
-fn attribute(line: &str) -> bool {
-    line.contains("#[") || line.contains("#![")
+fn silences(span: &str) -> bool {
+    let joined: String = span.split_whitespace().collect();
+    LEVELS.iter().any(|level| joined.contains(level))
 }
 
-fn silences(line: &str) -> bool {
-    attribute(line) && LEVELS.iter().any(|level| line.contains(level))
-}
-
-fn marks_a_test(line: &str) -> bool {
-    attribute(line) && words(line).any(|word| word == TEST)
+fn documents(span: &str) -> bool {
+    let joined: String = span.split_whitespace().collect();
+    joined.match_indices(DOCUMENTED).any(|(at, _)| {
+        joined
+            .get(..at)
+            .is_some_and(|before| !before.ends_with(|character: char| character.is_alphanumeric() || character == '_'))
+    })
 }
 
 fn keeps(line: &str) -> bool {
