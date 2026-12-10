@@ -81,6 +81,7 @@ fn the_gate_runs_every_session_fast_ones_first_and_says_that_it_passed() -> Resu
             "xtask: fmt",
             "xtask: shape",
             "xtask: lint",
+            "xtask: inputs",
             "xtask: test",
             "xtask: passed"
         ]

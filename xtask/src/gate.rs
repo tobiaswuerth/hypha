@@ -5,7 +5,7 @@ use std::process::Command;
 
 use crate::shape::violations;
 use crate::workspace::read;
-use crate::{files, pinned};
+use crate::{files, inputs, pinned};
 
 pub const GATE: &str = "gate";
 
@@ -26,6 +26,7 @@ pub enum Work {
     Commands(&'static [Step]),
     Files,
     Shape,
+    Inputs,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,7 +41,7 @@ pub const BIOME: &str = "node_modules/@biomejs/biome/bin/biome";
 pub const TSC: &str = "node_modules/typescript/bin/tsc";
 pub const NPM: &str = if cfg!(windows) { "npm.cmd" } else { "npm" };
 
-pub const SESSIONS: [Session; 5] = [
+pub const SESSIONS: [Session; 6] = [
     Session {
         name: "files",
         holds: "git tracks or ignores every file, ignores none the build reads, and tracked text is clean",
@@ -86,6 +87,12 @@ pub const SESSIONS: [Session; 5] = [
             },
         ]),
         fix: "Change the code as each lint or type error says. No lint is silenced, no type is loosened.",
+    },
+    Session {
+        name: "inputs",
+        holds: "the build reads only files git tracks",
+        work: Work::Inputs,
+        fix: "Track each file the build reads, as each finding says. No finding is silenced.",
     },
     Session {
         name: "test",
@@ -235,6 +242,17 @@ fn passes(
             } else {
                 tell(&format!(
                     "git cannot list the files in {}: run the gate in a git checkout, with git on PATH",
+                    root.display()
+                ));
+                false
+            }
+        }
+        Work::Inputs => {
+            if let Some(found) = inputs::check(root, capture) {
+                listed(&found, tell)
+            } else {
+                tell(&format!(
+                    "cargo clippy cannot build {}: run cargo xtask lint to see why; or git cannot list its files: run the gate in a git checkout, with git on PATH",
                     root.display()
                 ));
                 false

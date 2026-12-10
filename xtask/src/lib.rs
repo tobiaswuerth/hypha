@@ -1,6 +1,7 @@
 pub mod effects;
 pub mod files;
 pub mod gate;
+pub mod inputs;
 pub mod lessons;
 pub mod manifests;
 pub mod modules;

@@ -111,7 +111,7 @@ and no build step.
 
 ## The gate
 
-`cargo xtask gate` runs five sessions, the fast ones first, and stops at the first that fails. `cargo xtask <session>`
+`cargo xtask gate` runs six sessions, the fast ones first, and stops at the first that fails. `cargo xtask <session>`
 runs one.
 
 | Session | Holds |
@@ -120,6 +120,7 @@ runs one.
 | `fmt` | `cargo fmt --all --check`; Biome's format of the page |
 | `shape` | each crate's dependencies to its layer row; the pinned configuration; each effect in its home crate; every file declared by a `mod` line; the lessons of earlier bugs; no comments, no silenced lint, no file over 400 lines, the page's scripts, styles, markup, declarations and tests included |
 | `lint` | `cargo clippy --workspace --all-targets --locked` against the lint table; Biome's lints of `biome.jsonc` and the TypeScript compiler of `tsconfig.json` over the page, warnings as errors |
+| `inputs` | git tracks every file the build reads, as the compiler's lists of what each unit read name them |
 | `test` | every test passes, and the tests run every line and every function (`cargo llvm-cov`); the page's tests run every line, branch and function of it (`node --test`); a browser test drives the built binary |
 
 ## When a check fails

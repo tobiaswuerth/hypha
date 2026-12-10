@@ -28,7 +28,7 @@ hypha-mcp = ["hypha-app", "hypha-domain", "rmcp", "tokio"]
 hypha-web = ["hypha-app", "hypha-domain", "serde_json", "tokio", "hypha-testkit"]
 hypha = ["hypha-app", "hypha-cli", "hypha-mcp", "hypha-web", "hypha-testkit", "ctrlc", "process-wrap", "serde_json", "sysinfo"]
 hypha-testkit = []
-xtask = ["toml", "hypha-testkit"]
+xtask = ["toml", "serde_json", "hypha-testkit"]
 
 [workspace.dependencies]
 hypha-app = { path = "crates/app" }

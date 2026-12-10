@@ -1329,3 +1329,13 @@ empty file after a crash unless it flushes the new file to disk before the renam
 **Hypha:** the store flushes each staged file with `sync_all` before it renames it over the file it replaces, so that a
 crash leaves the old text or the new one; each writer stages under the first free name, taken with an exclusive create,
 so that writers of one file at once never share a staged file.
+
+### Detecting incorrect build rules (Licker and Rice, 2019)
+
+Shows that build definitions miss inputs in practice, in 31 open-source projects, and finds them by comparing the files
+a clean build actually read, traced, with what its rules declare.
+[doi:10.1109/ICSE.2019.00125](https://doi.org/10.1109/ICSE.2019.00125)
+
+**Hypha:** the gate's `inputs` session takes what the build read from the compiler's own lists of each unit's inputs,
+not from file names, and refuses each of those files that git does not track, so that a clean checkout builds what the
+checkout built.
