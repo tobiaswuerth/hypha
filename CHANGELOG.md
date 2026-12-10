@@ -4,6 +4,9 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- On Linux and macOS, Ctrl+C, SIGTERM or SIGHUP no longer leaves an agent running without a `hypha work` to watch it.
+  `hypha work` ends its agent with every process the agent started and settles the run, which hands the task back;
+  Ctrl+C on `hypha serve` in a terminal reaches its `hypha work` processes, which do the same.
 - Two writers of one file at once, such as two `hypha serve` listing their projects or two saves of a layout, no
   longer fail with "Access is denied" or "cannot find the file", or leave a file mixed from both: each stages its
   text in a file of its own. A file is flushed to disk before it takes the place of the old one, so that a crash

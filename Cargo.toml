@@ -26,7 +26,7 @@ hypha-app = ["hypha-domain", "hypha-store", "hypha-testkit"]
 hypha-cli = ["hypha-app", "hypha-domain", "clap"]
 hypha-mcp = ["hypha-app", "hypha-domain", "rmcp", "tokio"]
 hypha-web = ["hypha-app", "hypha-domain", "serde_json", "tokio", "hypha-testkit"]
-hypha = ["hypha-app", "hypha-cli", "hypha-mcp", "hypha-web", "hypha-testkit", "process-wrap", "serde_json", "sysinfo"]
+hypha = ["hypha-app", "hypha-cli", "hypha-mcp", "hypha-web", "hypha-testkit", "ctrlc", "process-wrap", "serde_json", "sysinfo"]
 hypha-testkit = []
 xtask = ["toml", "hypha-testkit"]
 
@@ -45,6 +45,7 @@ clap ={ version = "4.6.10", default-features = false, features = [
     "suggestions",
     "usage",
 ] }
+ctrlc = { version = "3.5.3", features = ["termination"] }
 process-wrap = { version = "11.0.0", default-features = false, features = [
     "creation-flags",
     "job-object",

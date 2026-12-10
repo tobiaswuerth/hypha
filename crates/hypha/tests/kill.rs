@@ -5,6 +5,8 @@ mod projects;
 mod tree;
 
 use std::error::Error;
+#[cfg(unix)]
+use std::process::Command;
 
 use common::{hypha, said};
 use projects::{goal, shown, step};
@@ -56,5 +58,31 @@ fn a_command_that_ends_while_its_child_lives_ends_its_run_and_takes_the_child_wi
     );
     let (ended, told) = tree.finish()?;
     assert!(ended, "{told}");
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn a_signal_to_a_work_ends_its_command_with_what_it_started_and_hands_the_task_back() -> Result<(), Box<dyn Error>> {
+    for signal in ["INT", "TERM", "HUP"] {
+        let (folder, goal) = goal(&format!("kill-signal-{signal}"))?;
+        let task = step(&folder, &goal)?;
+        let mut tree = Tree::start(&folder, true)?;
+        let sent = Command::new("kill")
+            .args([format!("-{signal}"), tree.work.id().to_string()])
+            .status()?;
+        assert!(sent.success(), "kill -{signal} failed");
+        assert_eq!(
+            tree.rest()?,
+            Vec::<String>::new(),
+            "a process of the command outlived SIG{signal}"
+        );
+        let (ended, told) = tree.finish()?;
+        assert!(ended, "SIG{signal}: {told}");
+        assert!(
+            shown(&folder, &task)?.starts_with(&format!("{task} task open ")),
+            "SIG{signal} left the task held"
+        );
+    }
     Ok(())
 }

@@ -46,7 +46,10 @@ MCP server, one job or the server of the view and the scheduler, writes the answ
   which on Windows would wait for every process in it. The command starts in a job object on
   Windows and in a process group of its own elsewhere, and is killed when `Os` drops it, so that a `hypha work` that
   dies takes the processes of its command with it on Windows however it dies, and on Unix when it returns or
-  unwinds, not when it is killed. Its process id is recorded in the run once it started. It refuses to run inside a run of a role.
+  unwinds, not when it is killed with SIGKILL. On Unix `Os` handles SIGINT, SIGTERM and SIGHUP with `ctrlc`: the handler
+  marks the run halted and wakes the beat, and the next poll kills the command's group, so that the run ends and is
+  settled as any run whose command ended, and Ctrl+C on a `hypha work` or on a `hypha serve` in a terminal, which
+  reaches the `hypha work` processes of the serve too, leaves no agent behind. Its process id is recorded in the run once it started. It refuses to run inside a run of a role.
 - Lists the processes of a run for the view: `listed` reads every process with `sysinfo`; app shares one reading among the calls of 2 s and picks
   `descendants` of the run from it, and `hypha serve` passes it to the view with `now` and `entropy`.
 - `now` is the unix time in seconds; `entropy` hashes the nanoseconds since the epoch with a fresh `RandomState`.

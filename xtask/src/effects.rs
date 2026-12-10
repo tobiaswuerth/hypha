@@ -14,7 +14,7 @@ pub struct Effect {
     pub homes: &'static [&'static str],
 }
 
-pub const EFFECTS: [Effect; 13] = [
+pub const EFFECTS: [Effect; 14] = [
     Effect {
         does: "reads the environment",
         uses: &["std::env"],
@@ -91,6 +91,11 @@ pub const EFFECTS: [Effect; 13] = [
         does: "waits for a signal",
         uses: &["tokio::signal"],
         homes: &[],
+    },
+    Effect {
+        does: "handles a signal",
+        uses: &["ctrlc"],
+        homes: &["crates/hypha/"],
     },
 ];
 
