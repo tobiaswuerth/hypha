@@ -1,5 +1,7 @@
 use std::process::{Command, Stdio};
-use std::sync::{Condvar, Mutex, PoisonError};
+#[cfg(unix)]
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::Duration;
 
 use hypha_app::{BEAT_MILLISECONDS, Process, Trace};
@@ -9,9 +11,16 @@ use crate::launch::{leader, told};
 use crate::{AGENT, ROLE, RUN_END, announce, now};
 
 #[derive(Debug, Default)]
-pub struct Os {
+struct Rest {
     beat: Mutex<()>,
-    rest: Condvar,
+    woken: Condvar,
+    #[cfg(unix)]
+    halted: AtomicBool,
+}
+
+#[derive(Debug, Default)]
+pub struct Os {
+    rest: Arc<Rest>,
 }
 
 #[cfg(windows)]
@@ -22,6 +31,28 @@ pub fn contain(command: &mut CommandWrap) {
 #[cfg(unix)]
 pub fn contain(command: &mut CommandWrap) {
     command.wrap(process_wrap::std::ProcessGroup::leader());
+}
+
+#[cfg(unix)]
+impl Rest {
+    fn halt(&self) {
+        self.halted.store(true, Ordering::SeqCst);
+        self.woken.notify_all();
+    }
+}
+
+#[cfg(unix)]
+impl Os {
+    fn guard(&self) -> Result<(), String> {
+        let rest = Arc::clone(&self.rest);
+        ctrlc::set_handler(move || rest.halt()).map_err(told())
+    }
+
+    fn halted(&self, child: &mut dyn ChildWrapper) {
+        if self.rest.halted.load(Ordering::SeqCst) {
+            drop(child.kill());
+        }
+    }
 }
 
 impl Process for Os {
@@ -35,6 +66,8 @@ impl Process for Os {
         command: &[String],
         trace: Trace,
     ) -> Result<Self::Child, String> {
+        #[cfg(unix)]
+        self.guard()?;
         let program = command.first().map_or("", String::as_str);
         let arguments = command.get(1..).unwrap_or_default();
         let errors = trace.twin().map_err(told())?;
@@ -57,6 +90,8 @@ impl Process for Os {
     }
 
     fn poll(&self, child: &mut Self::Child) -> Result<Option<Option<i32>>, String> {
+        #[cfg(unix)]
+        self.halted(child.as_mut());
         let Some(ended) = leader(child.as_mut()).try_wait().map_err(told())? else {
             return Ok(None);
         };
@@ -69,8 +104,11 @@ impl Process for Os {
     }
 
     fn pause(&self) {
-        let held = self.beat.lock().unwrap_or_else(PoisonError::into_inner);
-        let rested = self.rest.wait_timeout(held, Duration::from_millis(BEAT_MILLISECONDS));
+        let held = self.rest.beat.lock().unwrap_or_else(PoisonError::into_inner);
+        let rested = self
+            .rest
+            .woken
+            .wait_timeout(held, Duration::from_millis(BEAT_MILLISECONDS));
         drop(rested);
     }
 

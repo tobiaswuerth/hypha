@@ -16,6 +16,9 @@ hypha-web = { workspace = true }
 process-wrap = { workspace = true }
 sysinfo = { workspace = true }
 
+[target.'cfg(unix)'.dependencies]
+ctrlc = { workspace = true }
+
 [dev-dependencies]
 hypha-testkit = { workspace = true }
 serde_json = { workspace = true }
