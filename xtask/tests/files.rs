@@ -318,3 +318,22 @@ fn a_capture_holds_what_the_program_wrote_when_it_succeeded() {
     assert_eq!(capture(&step("git", &["no-such-command"]), root), None);
     assert_eq!(capture(&step("no-such-program", &[]), root), None);
 }
+
+#[test]
+fn a_tracked_file_that_cannot_be_read_is_named_and_one_deleted_while_working_passes() -> Result<(), Box<dyn Error>> {
+    let root = fresh!("unreadable")?;
+    fs::create_dir(root.join("folder.txt"))?;
+    let found = found(&root, ADA, &[], &["folder.txt", "deleted.txt"]);
+    let [one] = found.as_slice() else {
+        return Err(format!("not one finding: {found:?}").into());
+    };
+    assert!(
+        one.starts_with("folder.txt:1: git tracks it, but it cannot be read: "),
+        "{one}"
+    );
+    assert!(
+        one.ends_with(": make it a readable file again, or remove it with git rm"),
+        "{one}"
+    );
+    Ok(())
+}

@@ -1,6 +1,7 @@
 use core::ops::RangeInclusive;
 use core::str;
 use std::fs;
+use std::io::{self, ErrorKind};
 use std::iter::once;
 use std::path::Path;
 
@@ -61,8 +62,11 @@ pub fn check(
     let mut found: Vec<Violation> = untracked.iter().map(|path| stray(path)).collect();
     found.extend(ignored.iter().filter(|path| built(path)).map(|path| hidden(path)));
     for path in tracked {
-        let bytes = fs::read(root.join(&path)).unwrap_or_default();
-        found.extend(inspect(&path, &bytes, &homes));
+        match fs::read(root.join(&path)) {
+            Ok(bytes) => found.extend(inspect(&path, &bytes, &homes)),
+            Err(error) if error.kind() == ErrorKind::NotFound => {}
+            Err(error) => found.push(unread(&path, &error)),
+        }
     }
     found.sort_unstable();
     Some(found)
@@ -137,7 +141,8 @@ fn short(path: &str) -> Option<String> {
     (long && !kept.is_empty()).then(|| format!("{parent}{kept}~"))
 }
 
-fn paths(listed: &[u8]) -> Vec<String> {
+#[must_use]
+pub fn paths(listed: &[u8]) -> Vec<String> {
     listed
         .split(|&byte| byte == 0)
         .filter(|path| !path.is_empty())
@@ -149,6 +154,16 @@ fn built(path: &str) -> bool {
     path == LOCK
         || BUILT.iter().any(|extension| path.ends_with(extension))
         || (path.ends_with('/') && MEMBERS.iter().any(|folder| path.starts_with(folder)))
+}
+
+fn unread(path: &str, error: &io::Error) -> Violation {
+    violation(
+        path,
+        1,
+        format!(
+            "git tracks it, but it cannot be read: {error}: make it a readable file again, or remove it with git rm"
+        ),
+    )
 }
 
 fn stray(path: &str) -> Violation {
