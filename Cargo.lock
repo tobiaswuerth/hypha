@@ -1313,6 +1313,7 @@ name = "xtask"
 version = "1.8.7"
 dependencies = [
  "hypha-testkit",
+ "serde_json",
  "toml",
 ]
 
