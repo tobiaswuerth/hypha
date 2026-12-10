@@ -4,6 +4,8 @@ What changed for users, newest first.
 
 ## Unreleased
 
+## 1.8.7 - 2026-12-10
+
 - On Linux and macOS, Ctrl+C, SIGTERM or SIGHUP no longer leaves an agent running without a `hypha work` to watch it.
   `hypha work` ends its agent with every process the agent started and settles the run, which hands the task back;
   Ctrl+C on `hypha serve` in a terminal reaches its `hypha work` processes, which do the same.
