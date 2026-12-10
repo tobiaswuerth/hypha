@@ -1319,3 +1319,13 @@ whatever libraries the system holds, and measures what that costs against dynami
 **Hypha:** every released binary holds its C library, on Windows through the one entry of `.cargo/config.toml` that
 passes flags to the compiler, so that `hypha.exe` starts without the Visual C++ runtime and the gate tests the
 linking a release ships.
+
+### Crash consistency: rethinking the fundamental abstractions of the file system (Pillai et al., 2015)
+
+Shows that an application that replaces a file by writing a new one and renaming it over the old can keep a torn or
+empty file after a crash unless it flushes the new file to disk before the rename, and that file systems differ here.
+[doi:10.1145/2788401](https://doi.org/10.1145/2788401)
+
+**Hypha:** the store flushes each staged file with `sync_all` before it renames it over the file it replaces, so that a
+crash leaves the old text or the new one; each writer stages under the first free name, taken with an exclusive create,
+so that writers of one file at once never share a staged file.

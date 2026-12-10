@@ -1,12 +1,12 @@
 use core::str;
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 #[cfg(unix)]
 use std::os::unix::fs::FileExt;
 #[cfg(windows)]
 use std::os::windows::fs::FileExt;
 use std::path::{Path, PathBuf};
 
-use hypha_domain::answers::Failure;
+use hypha_domain::answers::{Code, Failure};
 
 use crate::Site;
 use crate::ledger::storage;
@@ -19,6 +19,7 @@ pub const MOST_TRACE_BYTES: u64 = 65_536;
 pub const CHECKS: &str = "checks";
 pub const MOST_PROOF_BYTES: u64 = 8_192;
 const NEW: &str = "hypha-new";
+pub const MOST_STAGED: usize = 64;
 const LONGEST_CHARACTER: usize = 4;
 const CONTINUATION_MASK: u8 = 0b1100_0000;
 const CONTINUATION: u8 = 0b1000_0000;
@@ -201,7 +202,39 @@ pub fn placed(path: &Path, content: &str) -> Result<(), Failure> {
 }
 
 pub fn put(path: &Path, content: &str) -> Result<(), Failure> {
-    let staged = path.with_extension(NEW);
+    let staged = staged(path)?;
     fs::write(&staged, content).map_err(storage(path))?;
+    OpenOptions::new()
+        .write(true)
+        .open(&staged)
+        .and_then(|file| file.sync_all())
+        .map_err(storage(path))?;
     fs::rename(&staged, path).map_err(storage(path))
+}
+
+fn staged(path: &Path) -> Result<PathBuf, Failure> {
+    let mut refused = Ok(());
+    for number in 0..MOST_STAGED {
+        let staged = path.with_extension(format!("{NEW}-{number}"));
+        match File::create_new(&staged) {
+            Ok(_) => return Ok(staged),
+            Err(error) => refused = Err(error),
+        }
+    }
+    if !path
+        .with_extension(format!("{NEW}-0"))
+        .try_exists()
+        .map_err(storage(path))?
+    {
+        refused.map_err(storage(path))?;
+    }
+    let pattern = path.with_extension(format!("{NEW}-*"));
+    Err(Failure::new(
+        Code::Storage,
+        format!(
+            "{MOST_STAGED} unfinished writes of {} are left beside it: delete {} while no Hypha command runs",
+            path.display(),
+            pattern.display()
+        ),
+    ))
 }

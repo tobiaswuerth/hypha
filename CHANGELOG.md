@@ -4,6 +4,11 @@ What changed for users, newest first.
 
 ## Unreleased
 
+- Two writers of one file at once, such as two `hypha serve` listing their projects or two saves of a layout, no
+  longer fail with "Access is denied" or "cannot find the file", or leave a file mixed from both: each stages its
+  text in a file of its own. A file is flushed to disk before it takes the place of the old one, so that a crash
+  leaves the old text or the new one.
+
 ## 1.8.6 - 2026-12-09
 
 - Text that you or an agent write, a title, body, tag, ref, note or any other argument, may no longer hold a control
